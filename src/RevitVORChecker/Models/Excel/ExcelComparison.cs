@@ -79,9 +79,9 @@ internal static class ExcelComparison {
                 .ToList();
         }
 
-        List<string> vorFiles = FindFiles(@"_ВОР\.xlsm$");
-        List<string> insulationFiles = FindFiles(@"ВОР_Изоляция\.xlsx$");
-        List<string> directCalculationFiles = FindFiles(@"Изоляция_\(\+Прямой расчет\)\.xlsx$");
+        List<string> vorFiles = FindFiles(@"_ВОР КР\.xlsm$");
+        List<string> insulationFiles = FindFiles(@"_ВОР КР Изоляция\.xlsx$");
+        List<string> directCalculationFiles = FindFiles(@"_ВОР КР_Изоляция_\(\(\+Прямой расчет\)\)\.xlsx$");
         ReportMissingFiles(vorFiles, insulationFiles, directCalculationFiles, comparisonWriter);
         ReportUnknownFiles(fileNames, modelsFolder, vorFiles, insulationFiles, directCalculationFiles, comparisonWriter);
 
@@ -285,13 +285,13 @@ internal static class ExcelComparison {
         FindingWriter writer) {
 
         var expectedFiles = new[] {
-            (Files: vorFiles, Mask: "*_ВОР.xlsm"),
-            (Files: insulationFiles, Mask: "*ВОР_Изоляция.xlsx"),
-            (Files: directCalculationFiles, Mask: "*КЖ_Изоляция_(+Прямой расчет).xlsx")
+            (Files: vorFiles, Mask: "*_ВОР КР.xlsm"),
+            (Files: insulationFiles, Mask: "*_ВОР КР Изоляция.xlsx"),
+            (Files: directCalculationFiles, Mask: "*_ВОР КР_Изоляция_(+Прямой расчет).xlsx")
         };
         foreach(var expected in expectedFiles.Where(expected => expected.Files.Count == 0)) {
             writer.Add(
-                "В папке нет файла " + expected.Mask + " (стандарт имён: «Имя проекта_ВОР.xlsm», «…ВОР_Изоляция.xlsx», "
+                "В папке нет файла " + expected.Mask + " (стандарт имён: «Имя проекта_ВОР КР.xlsm», «…ВОР КР Изоляция.xlsx», "
                 + "«…КЖ_Изоляция_(+Прямой расчет).xlsx»).");
         }
     }
