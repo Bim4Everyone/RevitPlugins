@@ -128,7 +128,7 @@ internal class CheckProcess {
             string schedulesFile = ReadSchedules(models, workFolder, log);
             NextStep();
 
-            List<Finding> findings = CheckModels(models, settings, workFolder, classifierPath, schedulesFile, folder, log);
+            List<Finding> findings = CheckModels(models, settings, workFolder, classifierPath, schedulesFile, folder, log, settings.MultipleExcelFiles);
             NextStep();
 
             if(settings.TakeScreenshots) {
@@ -212,6 +212,19 @@ internal class CheckProcess {
                 JsonFiles.Save(Path.Combine(workFolder, "clashes_" + model.Key + ".json"), clashes);
                 log.Write("   пересечений " + clashes.Clashes.Count + ", дублей " + clashes.Duplicates.Count
                           + ", ошибок геометрии " + clashes.GeometryErrorCount + ", " + clashes.Seconds + " с");
+
+                if(settings.MultipleExcelFiles) {
+                    var linkPaths = models
+                        .Where(m => m.Key != model.Key)
+                        .Select(m => m.Value)
+                        .ToList();
+                    var schedules = ScheduleTableReader.Read(
+                        document,
+                        new[] { ExcelComparison.VorSchedule, ExcelComparison.InsulationSchedule, ExcelComparison.DirectCalculationSchedule },
+                        linkPaths);
+                    JsonFiles.Save(Path.Combine(workFolder, "schedules_" + model.Key + ".json"), schedules);
+                    log.Write("   спецификаций: " + schedules.Schedules.Count);
+                }
             } catch(OperationCanceledException) {
                 throw;
             } catch(Exception ex) {
@@ -267,7 +280,8 @@ internal class CheckProcess {
         string classifierPath,
         string schedulesFile,
         string folder,
-        CheckLog log) {
+        CheckLog log,
+        bool multipleExcelFiles) {
 
         var modelFiles = GetWorkFiles(models, workFolder, "model_");
         var clashFiles = GetWorkFiles(models, workFolder, "clashes_");
@@ -296,8 +310,11 @@ internal class CheckProcess {
         List<Finding> excelFindings = ExcelComparison.Compare(
             File.Exists(schedulesFile) ? schedulesFile : "",
             folder,
+            workFolder,
             modelFiles,
-            settings.Project);
+            settings.Project,
+            multipleExcelFiles,
+            models);
         log.Write("   записей: " + excelFindings.Count);
         return findings.Concat(excelFindings).ToList();
     }

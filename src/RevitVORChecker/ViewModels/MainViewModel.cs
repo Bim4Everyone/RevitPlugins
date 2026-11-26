@@ -28,6 +28,7 @@ internal class MainViewModel : BaseViewModel {
     private string _clashTolerance = string.Empty;
     private bool _takeScreenshots;
     private bool _checkWorksets;
+    private bool _multipleExcelFiles;
     private string _projectSummary = string.Empty;
     private string? _errorText;
     private ProjectCard? _projectCard;
@@ -114,6 +115,11 @@ internal class MainViewModel : BaseViewModel {
         set => RaiseAndSetIfChanged(ref _checkWorksets, value);
     }
 
+    public bool MultipleExcelFiles {
+        get => _multipleExcelFiles;
+        set => RaiseAndSetIfChanged(ref _multipleExcelFiles, value);
+    }
+
     /// <summary>
     /// Краткое описание данных проекта.
     /// </summary>
@@ -132,6 +138,7 @@ internal class MainViewModel : BaseViewModel {
         ClashTolerance = string.IsNullOrWhiteSpace(_pluginConfig.ClashToleranceMm) ? "50" : _pluginConfig.ClashToleranceMm;
         TakeScreenshots = _pluginConfig.TakeScreenshots;
         CheckWorksets = _pluginConfig.CheckWorksets;
+        MultipleExcelFiles = _pluginConfig.MultipleExcelFiles;
         ModelsFolder = _pluginConfig.ModelsFolder;
     }
 
@@ -141,6 +148,7 @@ internal class MainViewModel : BaseViewModel {
         _pluginConfig.ClashToleranceMm = ClashTolerance ?? "50";
         _pluginConfig.TakeScreenshots = TakeScreenshots;
         _pluginConfig.CheckWorksets = CheckWorksets;
+        _pluginConfig.MultipleExcelFiles = MultipleExcelFiles;
         _pluginConfig.SaveProjectConfig();
     }
 

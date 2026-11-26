@@ -21,13 +21,23 @@ internal static class ExcelComparison {
     /// </summary>
     /// <param name="schedulesFile">schedules.json со спецификациями сводной модели (может отсутствовать).</param>
     /// <param name="modelsFolder">Папка с моделями и выгрузками ВОР.</param>
+    /// <param name="workFolder">Рабочая папка проверки (для файлов schedules_*.json в режиме множества Excel).</param>
     /// <param name="modelFiles">Файлы model_*.json.</param>
     /// <param name="project">Данные проекта.</param>
+    /// <param name="multipleExcelFiles">Режим множества файлов Excel: для каждого файла Revit свои 3 файла выгрузки.</param>
+    /// <param name="models">Имя модели → путь к .rvt (требуется для режима множества Excel).</param>
     public static List<Finding> Compare(
         string schedulesFile,
         string modelsFolder,
+        string workFolder,
         IEnumerable<string> modelFiles,
-        ProjectCard project) {
+        ProjectCard project,
+        bool multipleExcelFiles = false,
+        OrderedMap<string, string>? models = null) {
+
+        if(multipleExcelFiles && models != null) {
+            return CompareMultiple(modelsFolder, workFolder, models, project);
+        }
 
         var schedules = new OrderedMap<string, ScheduleTableData>();
         if(!string.IsNullOrEmpty(schedulesFile) && File.Exists(schedulesFile)) {
@@ -36,7 +46,7 @@ internal static class ExcelComparison {
             }
         }
 
-        List<ModelSummary> models = ModelSummary.Load(modelFiles);
+        List<ModelSummary> modelSummaries = ModelSummary.Load(modelFiles);
         var findings = new List<Finding>();
         var comparisonWriter = new FindingWriter(
             findings,
@@ -95,7 +105,7 @@ internal static class ExcelComparison {
 
                 List<SheetRow> rows = workbook.ReadSheet(sheets[sourceSheet]);
                 List<VorRecord> records = VorRecord.ReadAll(rows);
-                var fileRecordsByBlock = VolumeIntegrityChecker.Check(records, models, project, fileName, integrityWriter);
+                var fileRecordsByBlock = VolumeIntegrityChecker.Check(records, modelSummaries, project, fileName, integrityWriter);
                 foreach(var block in fileRecordsByBlock) {
                     vorRecordsByBlock.GetOrAdd(block.Key, () => new List<VorRecord>()).AddRange(block.Value);
                 }
@@ -116,7 +126,7 @@ internal static class ExcelComparison {
         }
 
         if(isVorScheduleCompared) {
-            ReportUnsortedModels(models, comparisonWriter);
+            ReportUnsortedModels(modelSummaries, comparisonWriter);
         }
 
         foreach(string insulationFile in insulationFiles) {
@@ -142,6 +152,115 @@ internal static class ExcelComparison {
         }
 
         VentilationChecker.Check(modelsFolder, fileNames, vorRecordsByBlock, ventilationWriter);
+        return findings;
+    }
+
+    /// <summary>
+    /// Режим множества файлов Excel: для каждого файла Revit свои 3 файла выгрузки.
+    /// </summary>
+    private static List<Finding> CompareMultiple(
+        string modelsFolder,
+        string workFolder,
+        OrderedMap<string, string> models,
+        ProjectCard project) {
+
+        var findings = new List<Finding>();
+        var comparisonWriter = new FindingWriter(
+            findings,
+            ReportSections.ExcelComparison,
+            ReportSections.GetTitle(ReportSections.ExcelComparison));
+        var integrityWriter = new FindingWriter(
+            findings,
+            ReportSections.Integrity,
+            ReportSections.GetTitle(ReportSections.Integrity));
+        var ventilationWriter = new FindingWriter(
+            findings,
+            ReportSections.Ventilation,
+            ReportSections.GetTitle(ReportSections.Ventilation));
+
+        var vorRecordsByBlock = new OrderedMap<string, List<VorRecord>>();
+
+        foreach(var model in models) {
+            string modelName = model.Key;
+            string schedulesPath = Path.Combine(workFolder, "schedules_" + modelName + ".json");
+
+            // Загружаем спецификации для этой модели
+            var schedules = new OrderedMap<string, ScheduleTableData>();
+            if(File.Exists(schedulesPath)) {
+                foreach(ScheduleTableData schedule in JsonFiles.Load<ScheduleTablesData>(schedulesPath).Schedules) {
+                    schedules[schedule.Name] = schedule;
+                }
+            }
+
+            // Ожидаемые файлы Excel для этой модели
+            var expectedFiles = new[] {
+                (FileName: modelName + "_ВОР КР.xlsm", ScheduleName: VorSchedule, Writer: comparisonWriter),
+                (FileName: modelName + "_ВОР КР Изоляция.xlsm", ScheduleName: InsulationSchedule, Writer: comparisonWriter),
+                (FileName: modelName + "_ВОР КР_Изоляция_(+Прямой расчет).xlsx", ScheduleName: DirectCalculationSchedule, Writer: comparisonWriter),
+            };
+
+            foreach(var (fileName, scheduleName, writer) in expectedFiles) {
+                string excelPath = Path.Combine(modelsFolder, fileName);
+                if(!File.Exists(excelPath)) {
+                    writer.Add(
+                        "Для модели «" + modelName + "» не найден файл «" + fileName + "» (ожидалось по маске «"
+                        + modelName + "_…»). Проверка для этого файла пропущена.",
+                        FindingKinds.Clarify);
+                    continue;
+                }
+
+                ScheduleTableData? schedule = schedules.TryGetValue(scheduleName, out var s) && !s.IsMissing
+                    ? s
+                    : null;
+                if(schedule == null) {
+                    writer.Add(
+                        "Для модели «" + modelName + "» спецификация «" + scheduleName + "» не прочитана из файла Revit.",
+                        FindingKinds.Clarify);
+                    continue;
+                }
+
+                string displayName = Path.GetFileName(excelPath);
+                TryProcessFile(displayName, writer, () => {
+                    using var workbook = new XlsxReader(excelPath);
+                    List<SheetRow> rows = workbook.ReadSheet(workbook.GetSheetPaths().Values.First());
+
+                    if(scheduleName == VorSchedule) {
+                        ScheduleTableData? insulation = schedules.TryGetValue(InsulationSchedule, out var ins) && !ins.IsMissing
+                            ? ins
+                            : null;
+                        new VorScheduleComparer().Compare(schedule, rows, displayName, writer, insulation);
+                    } else if(scheduleName == InsulationSchedule) {
+                        new VorScheduleComparer().Compare(schedule, rows, displayName, writer);
+                    } else if(scheduleName == DirectCalculationSchedule) {
+                        DirectCalculationComparer.Compare(schedule, rows, displayName, writer);
+                    }
+                });
+
+                // Собираем записи ВОР для проверки целостности объёмов
+                if(scheduleName == VorSchedule) {
+                    try {
+                        using var workbook2 = new XlsxReader(excelPath);
+                        OrderedMap<string, string> sheets = workbook2.GetSheetPaths();
+                        string sourceSheet = sheets.Keys.FirstOrDefault(name => string.Equals(name.Trim(), "исходная вор", StringComparison.OrdinalIgnoreCase));
+                        if(sourceSheet != null) {
+                            List<SheetRow> rows = workbook2.ReadSheet(sheets[sourceSheet]);
+                            List<VorRecord> records = VorRecord.ReadAll(rows);
+                            var fileRecordsByBlock = VolumeIntegrityChecker.Check(records, new List<ModelSummary>(), project, displayName, integrityWriter);
+                            foreach(var block in fileRecordsByBlock) {
+                                vorRecordsByBlock.GetOrAdd(block.Key, () => new List<VorRecord>()).AddRange(block.Value);
+                            }
+                        }
+                    } catch(Exception ex) {
+                        integrityWriter.Add(
+                            displayName + ": не удалось прочитать записи ВОР для проверки целостности ("
+                            + ex.GetBaseException().Message + ").",
+                            FindingKinds.Clarify);
+                    }
+                }
+            }
+        }
+
+        VentilationChecker.Check(modelsFolder, new List<string>(), vorRecordsByBlock, ventilationWriter);
         return findings;
     }
 

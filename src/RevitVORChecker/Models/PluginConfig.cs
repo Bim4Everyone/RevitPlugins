@@ -38,6 +38,11 @@ internal class PluginConfig : ProjectConfig {
 
     public bool CheckWorksets { get; set; } = true;
 
+    /// <summary>
+    /// Режим множества файлов Excel: для каждого файла Revit свои 3 файла выгрузки ВОР.
+    /// </summary>
+    public bool MultipleExcelFiles { get; set; } = false;
+
     public static PluginConfig GetPluginConfig(IConfigSerializer configSerializer) {
         return new ProjectConfigBuilder()
             .SetSerializer(configSerializer)

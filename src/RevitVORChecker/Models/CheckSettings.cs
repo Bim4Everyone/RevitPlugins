@@ -28,5 +28,10 @@ internal class CheckSettings {
     /// </summary>
     public bool CheckWorksets { get; set; } = true;
 
+    /// <summary>
+    /// Режим множества файлов Excel: для каждого файла Revit свои 3 файла выгрузки ВОР.
+    /// </summary>
+    public bool MultipleExcelFiles { get; set; } = false;
+
     public ProjectCard Project { get; set; } = new();
 }

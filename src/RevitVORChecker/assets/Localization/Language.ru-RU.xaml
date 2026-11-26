@@ -11,6 +11,7 @@
     <system:String x:Key="MainWindow.ClashTolerance">Допуск пересечений, мм:</system:String>
     <system:String x:Key="MainWindow.TakeScreenshots">Делать скриншоты (дольше; без них — только текст и ID)</system:String>
     <system:String x:Key="MainWindow.CheckWorksets">Проверять распределение элементов ВОР по рабочим наборам</system:String>
+    <system:String x:Key="MainWindow.MultipleExcelFiles">Множество файлов Excel</system:String>
     <system:String x:Key="MainWindow.LocalOnly">Всё выполняется на этом ПК, без сети. Модели открываются отсоединённо и закрываются без сохранения. Реестр замечаний — в «&lt;папка&gt;\Локальная проверка\».</system:String>
     <system:String x:Key="MainWindow.ButtonRun">Запустить проверку</system:String>
     <system:String x:Key="MainWindow.ButtonCancel">Отмена</system:String>

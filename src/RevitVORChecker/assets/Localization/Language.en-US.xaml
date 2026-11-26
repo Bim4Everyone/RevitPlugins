@@ -11,6 +11,7 @@
     <system:String x:Key="MainWindow.ClashTolerance">Clash tolerance, mm:</system:String>
     <system:String x:Key="MainWindow.TakeScreenshots">Take screenshots (slower; without them — text and IDs only)</system:String>
     <system:String x:Key="MainWindow.CheckWorksets">Check that takeoff elements are in takeoff worksets</system:String>
+    <system:String x:Key="MainWindow.MultipleExcelFiles">Multiple Excel files</system:String>
     <system:String x:Key="MainWindow.LocalOnly">Everything runs on this PC without network access. Models are opened detached and closed without saving. The issue register is saved to «&lt;folder&gt;\Локальная проверка\».</system:String>
     <system:String x:Key="MainWindow.ButtonRun">Run check</system:String>
     <system:String x:Key="MainWindow.ButtonCancel">Cancel</system:String>
