@@ -89,6 +89,24 @@ internal static class RegistryDocumentBuilder {
         }
 
         body.Append(WordXml.Paragraph(""));
+        body.Append(WordXml.Paragraph("Содержание", bold: true, size: 22));
+        body.Append(WordXml.Paragraph(""));
+
+        var sectionFindingsCounts = sections.ToDictionary(
+            section => section,
+            section => findings.Count(finding => finding.Section == section));
+
+        foreach(string section in sections) {
+            int count = sectionFindingsCounts[section];
+            string title = _standardSections.Contains(section)
+                ? ReportSections.GetTitle(section)
+                : findings.Where(finding => finding.Section == section).Select(finding => finding.Title).FirstOrDefault() ?? section;
+            string number = ReportSections.GetNumber(section);
+            string countText = count == 0 ? "— замечаний нет" : count + " замечание" + (count == 1 ? "" : "й");
+            body.Append(WordXml.Paragraph(number + ". " + title + " — " + countText, size: 20));
+        }
+
+        body.Append(WordXml.Paragraph(""));
         body.Append(WordXml.TableStart(_columns.Select(column => column.Width)));
         body.Append(WordXml.HeaderRow(_columns.Select(column => column.Title), _columns.Select(column => column.Width)));
 
