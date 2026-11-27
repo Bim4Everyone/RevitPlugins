@@ -214,7 +214,7 @@ They may contain categories or parameters that are not available in this file.</
     <system:String
         x:Key="Navigator.SuccessLoad">File successfully loaded</system:String>
     <system:String
-        x:Key="Navigator.ClashComments">Comments of clash '{0}'</system:String>
+        x:Key="Navigator.ClashComments">Comments of clash "{0}"</system:String>
 
     <system:String
         x:Key="ReportsMerge.ConflictedClashes">Conflicted clashes</system:String>
@@ -307,4 +307,78 @@ They may contain categories or parameters that are not available in this file.</
         x:Key="ReportsMergeDialog.ShowComments">Show comments</system:String>
     <system:String
         x:Key="ReportsMergeDialog.PickElement">Select element in model</system:String>
+    <system:String
+        x:Key="NavigatorPage.Clashes">Clashes</system:String>
+    <system:String
+        x:Key="NavigatorPage.ShowImaginary">Elements without intersections</system:String>
+    <system:String
+        x:Key="NavigatorPage.ShowImaginaryTooltip">Shows elements from this check's search sets that don't form clashes. The intersection percentage is recalculated.</system:String>
+    <system:String
+        x:Key="NavigatorPage.Stats">Selections intersection:</system:String>
+    <system:String
+        x:Key="NavigatorPage.NoIntersection">no intersection</system:String>
+    <system:String
+        x:Key="NavigatorPage.Selected">Selected:</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickInModel">Select in model</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickFirst">Select elements 1 of selected clashes</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickSecond">Select elements 2 of selected clashes</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickBoth">Select both elements of selected clashes</system:String>
+    <system:String
+        x:Key="NavigatorPage.Show">Show</system:String>
+    <system:String
+        x:Key="NavigatorPage.ShowTooltip">Show on 3D view</system:String>
+    <system:String
+        x:Key="NavigatorPage.OpenComments">Open comments</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.ClashName">Name</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.ClashStatus">Status</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.Comments">Comm.</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.IntersectionVolume">Volume, m³</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstElementIntersectionPercentage">% el. 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondElementIntersectionPercentage">% el. 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstId">Id 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstCategory">Category 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstFamilyName">Family 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstTypeName">Type 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstLevel">Level 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstDocumentName">File 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstElementVolume">Volume 1, m³</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondId">Id 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondCategory">Category 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondFamilyName">Family 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondTypeName">Type 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondLevel">Level 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondDocumentName">File 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondElementVolume">Volume 2, m³</system:String>
+    <system:String
+        x:Key="CommentsDialog.Empty">No comments yet</system:String>
+    <system:String
+        x:Key="CommentsDialog.NewComment">New comment</system:String>
+    <system:String
+        x:Key="CommentsDialog.Add">Add comment</system:String>
+    <system:String
+        x:Key="CommentsDialog.Delete">Delete comment</system:String>
 </ResourceDictionary>

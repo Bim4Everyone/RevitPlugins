@@ -62,6 +62,8 @@ internal class ImaginaryFirstClashViewModel
 
     public string CommentsTitle => ClashName;
 
+    public string NewCommentBody { get; set; }
+
     public bool CanEditComments {
         get => false;
         set { return; }

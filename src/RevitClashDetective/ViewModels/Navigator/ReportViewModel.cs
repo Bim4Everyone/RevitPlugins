@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -26,6 +27,7 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
 
     private string _name;
     private bool _hasUnsavedChanges;
+    private bool _isApplyingStatus;
     private List<ClashViewModel> _allClashes;
     private ObservableCollection<ClashViewModel> _clashes;
     private IClashViewModel _selectedGuiClash;
@@ -91,22 +93,20 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
 
     public IClashViewModel SelectedGuiClash {
         get => _selectedGuiClash;
-        set {
-            if(!(_selectedGuiClash?.Equals(value) ?? false)) {
-                if(_selectedGuiClash is not null) {
-                    _selectedGuiClash.PropertyChanged -= OnSelectedGuiClashChanged;
-                }
-                RaiseAndSetIfChanged(ref _selectedGuiClash, value);
-                if(_selectedGuiClash is not null) {
-                    _selectedGuiClash.PropertyChanged += OnSelectedGuiClashChanged;
-                }
-            }
-        }
+        set => RaiseAndSetIfChanged(ref _selectedGuiClash, value);
     }
 
     public ObservableCollection<IClashViewModel> GuiClashes {
         get => _guiClashes;
-        private set => RaiseAndSetIfChanged(ref _guiClashes, value);
+        private set {
+            foreach(var clash in _guiClashes ?? []) {
+                clash.PropertyChanged -= OnGuiClashPropertyChanged;
+            }
+            RaiseAndSetIfChanged(ref _guiClashes, value);
+            foreach(var clash in _guiClashes ?? []) {
+                clash.PropertyChanged += OnGuiClashPropertyChanged;
+            }
+        }
     }
 
     public ObservableCollection<IClashViewModel> SelectedGuiClashes {
@@ -140,6 +140,8 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
     public ICommand PickSecondElementsCommand { get; private set; }
 
     public ICommand PickBothElementsCommand { get; private set; }
+
+    public ICommand SelectClashesCommand { get; private set; }
 
     public IOpenFileDialogService OpenFileDialogService { get; }
 
@@ -214,6 +216,7 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
             PickSecondElements, CanPickElements);
         PickBothElementsCommand = RelayCommand.Create(
             PickBothElements, CanPickElements);
+        SelectClashesCommand = RelayCommand.Create<IList>(SelectClashes);
     }
 
     private void Save() {
@@ -357,24 +360,27 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         HasUnsavedChanges = true;
     }
 
-    private void OnSelectedGuiClashChanged(object sender, PropertyChangedEventArgs e) {
-        if(string.IsNullOrWhiteSpace(e.PropertyName)) {
-            return;
-        }
-        var prop = typeof(IClashViewModel).GetProperty(e.PropertyName);
-        if(prop is null) {
-            return;
-        }
-        if(prop.Name == nameof(IClashViewModel.ClashStatus)) {
-            // мультиредактирование только для статуса коллизии
-            object newValue = prop.GetValue(SelectedGuiClash);
+    private void SelectClashes(IList clashes) {
+        SelectedGuiClashes = new ObservableCollection<IClashViewModel>(
+            clashes?.OfType<IClashViewModel>() ?? []);
+    }
 
-            IClashViewModel[] sheets = [.. SelectedGuiClashes];
-            foreach(var item in sheets) {
-                if(!item.Equals(SelectedGuiClash)) {
-                    prop.SetValue(item, newValue);
-                }
+    // мультиредактирование только для статуса коллизии
+    private void OnGuiClashPropertyChanged(object sender, PropertyChangedEventArgs e) {
+        if(_isApplyingStatus
+            || e.PropertyName != nameof(IClashViewModel.ClashStatus)
+            || sender is not IClashViewModel changed
+            || !SelectedGuiClashes.Contains(changed)) {
+            return;
+        }
+
+        try {
+            _isApplyingStatus = true;
+            foreach(var clash in SelectedGuiClashes.Where(c => !ReferenceEquals(c, changed)).ToArray()) {
+                clash.ClashStatus = changed.ClashStatus;
             }
+        } finally {
+            _isApplyingStatus = false;
         }
     }
 

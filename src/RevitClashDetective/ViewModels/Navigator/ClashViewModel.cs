@@ -28,6 +28,7 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
     private ClashCommentViewModel _selectedComment;
     private bool _canEditComments = true;
     private bool _visited;
+    private string _newCommentBody;
 
     public ClashViewModel(RevitRepository revitRepository, ClashModel clash, ILocalizationService localizationService) {
         _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
@@ -63,7 +64,7 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
         Clash = clash;
         Clash.SetRevitRepository(_revitRepository);
 
-        AddCommentCommand = RelayCommand.Create(AddComment);
+        AddCommentCommand = RelayCommand.Create(AddComment, CanAddComment);
         RemoveCommentCommand = RelayCommand.Create<ClashCommentViewModel>(RemoveComment, CanRemoveComment);
     }
 
@@ -114,6 +115,11 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
     public ClashCommentViewModel SelectedComment {
         get => _selectedComment;
         set => RaiseAndSetIfChanged(ref _selectedComment, value);
+    }
+
+    public string NewCommentBody {
+        get => _newCommentBody;
+        set => RaiseAndSetIfChanged(ref _newCommentBody, value);
     }
 
     public bool CanEditComments {
@@ -310,7 +316,16 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
     }
 
     private void AddComment() {
-        AddComment(new ClashComment() { Author = _revitRepository.UiApplication.Application.Username });
+        AddComment(new ClashComment() {
+            Author = _revitRepository.UiApplication.Application.Username,
+            Body = NewCommentBody.Trim(),
+            CreatedDate = DateTime.Now
+        });
+        NewCommentBody = string.Empty;
+    }
+
+    private bool CanAddComment() {
+        return CanEditComments && !string.IsNullOrWhiteSpace(NewCommentBody);
     }
 
     private void RemoveComment(ClashCommentViewModel comment) {

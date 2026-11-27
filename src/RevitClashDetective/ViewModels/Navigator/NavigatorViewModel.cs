@@ -62,6 +62,11 @@ internal class NavigatorViewModel : BaseViewModel {
             ?? throw new ArgumentNullException(nameof(filterContextsProvider));
         _reportsDirectory = GetReportsDirectory();
         Reports = [];
+        EditableClashStatuses = [
+            new ClashStatusViewModel(_localizationService, ClashStatus.Active),
+            new ClashStatusViewModel(_localizationService, ClashStatus.Analized),
+            new ClashStatusViewModel(_localizationService, ClashStatus.Solved)
+        ];
 
         InitializeReports(reportName);
 
@@ -70,10 +75,13 @@ internal class NavigatorViewModel : BaseViewModel {
         DeleteCommand = RelayCommand.CreateAsync(DeleteAsync, CanDelete);
         OpenReportsFolderCommand = RelayCommand.Create(OpenReportsFolder);
         SelectClashCommand = RelayCommand.Create<IClashViewModel>(SelectClash, CanSelectClash);
+        EditCommentsCommand = RelayCommand.CreateAsync<ICommentable>(ShowCommentsAsync, CanEditComments);
     }
 
 
     public ICommand SelectClashCommand { get; }
+    public ICommand EditCommentsCommand { get; }
+    public IReadOnlyCollection<ClashStatusViewModel> EditableClashStatuses { get; }
     public ICommand OpenClashDetectorCommand { get; }
     public ICommand LoadCommand { get; }
     public ICommand DeleteCommand { get; }
@@ -259,5 +267,16 @@ internal class NavigatorViewModel : BaseViewModel {
 
     private bool CanSelectClash(IClashViewModel p) {
         return p != null && p.GetElements().Count > 0;
+    }
+
+    private async Task ShowCommentsAsync(ICommentable commentable) {
+        var dialog = new CommentsDialog(commentable, _contentDialogService) {
+            Title = _localizationService.GetLocalizedString("Navigator.ClashComments", commentable.CommentsTitle)
+        };
+        await dialog.ShowAsync();
+    }
+
+    private bool CanEditComments(ICommentable commentable) {
+        return commentable is not null && commentable.CanEditComments;
     }
 }

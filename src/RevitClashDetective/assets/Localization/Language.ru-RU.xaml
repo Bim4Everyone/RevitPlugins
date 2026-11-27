@@ -214,7 +214,7 @@
     <system:String
         x:Key="Navigator.SuccessLoad">Файл успешно загружен</system:String>
     <system:String
-        x:Key="Navigator.ClashComments">Комментарии коллизии '{0}'</system:String>
+        x:Key="Navigator.ClashComments">Комментарии коллизии «{0}»</system:String>
 
     <system:String
         x:Key="ReportsMerge.ConflictedClashes">Конфликтующие коллизии</system:String>
@@ -307,4 +307,78 @@
         x:Key="ReportsMergeDialog.ShowComments">Показать комментарии</system:String>
     <system:String
         x:Key="ReportsMergeDialog.PickElement">Выделить элемент в модели</system:String>
+    <system:String
+        x:Key="NavigatorPage.Clashes">Коллизии</system:String>
+    <system:String
+        x:Key="NavigatorPage.ShowImaginary">Элементы без пересечений</system:String>
+    <system:String
+        x:Key="NavigatorPage.ShowImaginaryTooltip">Показывает элементы из поисковых наборов данной проверки, которые не образуют коллизий. При этом процент пересечения пересчитывается.</system:String>
+    <system:String
+        x:Key="NavigatorPage.Stats">Пересечение выборок:</system:String>
+    <system:String
+        x:Key="NavigatorPage.NoIntersection">без пересечения</system:String>
+    <system:String
+        x:Key="NavigatorPage.Selected">Выбрано:</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickInModel">Выделить в модели</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickFirst">Выделить элементы 1 выбранных коллизий</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickSecond">Выделить элементы 2 выбранных коллизий</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickBoth">Выделить оба элемента выбранных коллизий</system:String>
+    <system:String
+        x:Key="NavigatorPage.Show">Показать</system:String>
+    <system:String
+        x:Key="NavigatorPage.ShowTooltip">Показать на 3D-виде</system:String>
+    <system:String
+        x:Key="NavigatorPage.OpenComments">Открыть комментарии</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.ClashName">Название</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.ClashStatus">Статус</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.Comments">Комм.</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.IntersectionVolume">Объём, м³</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstElementIntersectionPercentage">% эл. 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondElementIntersectionPercentage">% эл. 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstId">Id 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstCategory">Категория 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstFamilyName">Семейство 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstTypeName">Тип 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstLevel">Уровень 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstDocumentName">Файл 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstElementVolume">Объём 1, м³</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondId">Id 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondCategory">Категория 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondFamilyName">Семейство 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondTypeName">Тип 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondLevel">Уровень 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondDocumentName">Файл 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondElementVolume">Объём 2, м³</system:String>
+    <system:String
+        x:Key="CommentsDialog.Empty">Комментариев пока нет</system:String>
+    <system:String
+        x:Key="CommentsDialog.NewComment">Новый комментарий</system:String>
+    <system:String
+        x:Key="CommentsDialog.Add">Добавить комментарий</system:String>
+    <system:String
+        x:Key="CommentsDialog.Delete">Удалить комментарий</system:String>
 </ResourceDictionary>

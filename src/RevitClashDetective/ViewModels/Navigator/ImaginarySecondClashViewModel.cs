@@ -60,6 +60,8 @@ internal class ImaginarySecondClashViewModel
         set { return; }
     }
 
+    public string NewCommentBody { get; set; }
+
     public bool CanEditComments {
         get => false;
         set { return; }

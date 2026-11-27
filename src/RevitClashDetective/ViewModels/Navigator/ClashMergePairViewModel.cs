@@ -168,6 +168,8 @@ internal class ClashMergePairViewModel : BaseViewModel, ICommentable {
 
     public ClashCommentViewModel SelectedComment { get; set; }
 
+    public string NewCommentBody { get; set; }
+
     public bool CanEditComments {
         get => false;
         set { return; }

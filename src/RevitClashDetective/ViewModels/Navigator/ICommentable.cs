@@ -11,6 +11,11 @@ internal interface ICommentable {
     ICommand AddCommentCommand { get; }
     ICommand RemoveCommentCommand { get; }
     ClashCommentViewModel SelectedComment { get; set; }
+
+    /// <summary>
+    /// Текст нового комментария, который добавляет <see cref="AddCommentCommand"/>
+    /// </summary>
+    string NewCommentBody { get; set; }
     bool CanEditComments { get; set; }
     ObservableCollection<ClashCommentViewModel> Comments { get; }
 }

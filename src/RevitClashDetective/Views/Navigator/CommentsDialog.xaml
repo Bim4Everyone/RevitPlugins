@@ -1,0 +1,142 @@
+<ui:ContentDialog
+    x:Class="RevitClashDetective.Views.Navigator.CommentsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    xmlns:converters="clr-namespace:dosymep.WpfCore.Converters;assembly=dosymep.WpfCore"
+    xmlns:vm="clr-namespace:RevitClashDetective.ViewModels.Navigator"
+    xmlns:navigator="clr-namespace:RevitClashDetective.Views.Navigator"
+    mc:Ignorable="d"
+    x:ClassModifier="internal"
+    x:Name="_this"
+    DialogMaxWidth="640"
+    CloseButtonText="{me:LocalizationSource Close}"
+    d:DataContext="{d:DesignInstance vm:ClashViewModel, IsDesignTimeCreatable=False}">
+    <ui:ContentDialog.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="pack://application:,,,/Wpf.Ui;component/Controls/ContentDialog/ContentDialog.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style
+                BasedOn="{StaticResource {x:Type ui:ContentDialog}}"
+                TargetType="{x:Type navigator:CommentsDialog}" />
+            <converters:BoolToVisibilityConverter
+                x:Key="BoolToVisibilityConverter" />
+        </ResourceDictionary>
+    </ui:ContentDialog.Resources>
+
+    <DockPanel
+        Width="560">
+        <!-- новый комментарий -->
+        <DockPanel
+            DockPanel.Dock="Bottom"
+            Margin="0 12 0 0"
+            Visibility="{Binding CanEditComments, Converter={StaticResource BoolToVisibilityConverter}}">
+            <ui:Button
+                DockPanel.Dock="Right"
+                Margin="8 0 0 0"
+                VerticalAlignment="Bottom"
+                Appearance="Primary"
+                ToolTip="{me:LocalizationSource CommentsDialog.Add}"
+                Command="{Binding AddCommentCommand}"
+                Icon="{ui:SymbolIcon Symbol=Send20}" />
+            <ui:TextBox
+                PlaceholderText="{me:LocalizationSource CommentsDialog.NewComment}"
+                TextWrapping="Wrap"
+                MaxHeight="120"
+                VerticalScrollBarVisibility="Auto"
+                Text="{Binding NewCommentBody, UpdateSourceTrigger=PropertyChanged}">
+                <ui:TextBox.InputBindings>
+                    <KeyBinding
+                        Key="Enter"
+                        Command="{Binding AddCommentCommand}" />
+                </ui:TextBox.InputBindings>
+            </ui:TextBox>
+        </DockPanel>
+
+        <Grid>
+            <ui:TextBlock
+                Margin="6"
+                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                Text="{me:LocalizationSource CommentsDialog.Empty}">
+                <ui:TextBlock.Style>
+                    <Style
+                        TargetType="ui:TextBlock">
+                        <Setter
+                            Property="Visibility"
+                            Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger
+                                Binding="{Binding Comments.Count}"
+                                Value="0">
+                                <Setter
+                                    Property="Visibility"
+                                    Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ui:TextBlock.Style>
+            </ui:TextBlock>
+
+            <ScrollViewer
+                MaxHeight="420"
+                VerticalScrollBarVisibility="Auto">
+                <ItemsControl
+                    ItemsSource="{Binding Comments}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid
+                                Margin="0 6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition
+                                        Width="Auto" />
+                                    <ColumnDefinition
+                                        Width="*" />
+                                    <ColumnDefinition
+                                        Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon
+                                    Grid.Column="0"
+                                    Margin="0 2 10 0"
+                                    VerticalAlignment="Top"
+                                    FontSize="24"
+                                    Symbol="PersonCircle24" />
+                                <StackPanel
+                                    Grid.Column="1">
+                                    <StackPanel
+                                        Orientation="Horizontal">
+                                        <ui:TextBlock
+                                            FontWeight="SemiBold"
+                                            Text="{Binding Author}" />
+                                        <ui:TextBlock
+                                            Margin="8 0 0 0"
+                                            VerticalAlignment="Bottom"
+                                            FontSize="12"
+                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                            Text="{Binding Date, StringFormat='dd.MM.yyyy HH:mm'}" />
+                                    </StackPanel>
+                                    <ui:TextBlock
+                                        TextWrapping="Wrap"
+                                        Text="{Binding Body}" />
+                                </StackPanel>
+                                <ui:Button
+                                    Grid.Column="2"
+                                    VerticalAlignment="Top"
+                                    Appearance="Transparent"
+                                    ToolTip="{me:LocalizationSource CommentsDialog.Delete}"
+                                    Icon="{ui:SymbolIcon Symbol=Delete16}"
+                                    Visibility="{Binding DataContext.CanEditComments, ElementName=_this, Converter={StaticResource BoolToVisibilityConverter}}"
+                                    Command="{Binding DataContext.RemoveCommentCommand, ElementName=_this}"
+                                    CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</ui:ContentDialog>
