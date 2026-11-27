@@ -107,23 +107,29 @@ internal static class TypeParameterRules {
                 problems.Add("ФОП_РАЗМ_Толщина_ДЕ не заполнен.", null, element);
                 continue;
             }
-           
-            string? expectedSize = GetExpectedSize(element, typeName);
+
+            if(!double.TryParse(value.Replace(",", "."), NumberStyles.Float, PythonFormat.Invariant, out double sizeValue)) {
+                problems.Add("ФОП_РАЗМ_Толщина_ДЕ имеет нечисловое значение «" + value + "».", null, element);
+                continue;
+            }
+
+            double? expectedSize = GetExpectedSizeMm(element, typeName);
             bool isExempt = typeName.Contains("Приям") || typeName.Contains("Перепад") || typeName.Contains("ФПлита");
-            if(expectedSize != null && !isExempt && Regex.Replace(value, @"\D", "") != expectedSize) {
-                problems.Add("ФОП_РАЗМ_Толщина_ДЕ не равен толщине конструкции.", "«" + value + "» вместо " + expectedSize + " мм", element);
+            if(expectedSize.HasValue && !isExempt && Math.Abs(sizeValue - expectedSize.Value) > 0.01) {
+                problems.Add("ФОП_РАЗМ_Толщина_ДЕ не равен толщине конструкции.", "«" + value + "» вместо " + expectedSize.Value.ToString("0", PythonFormat.Invariant) + " мм", element);
             }
         }
 
         problems.AddFindings(findings, ReportSections.Size, context.FileName);
     }
+
     private static void CheckHeight(ModelCheckContext context, FindingCollection findings) {
         var problems = new GroupedElements();
         foreach(ElementData element in context.VorElements) {
             string typeName = element.TypeName;
-            
+
             if(ModelCheckContext.IsInsulation(element)
-               || !ModelCheckContext.ContainsAny(typeName, _heightKeys)){
+               || !ModelCheckContext.ContainsAny(typeName, _heightKeys)) {
                 continue;
             }
 
@@ -132,14 +138,25 @@ internal static class TypeParameterRules {
                 problems.Add("ФОП_РАЗМ_Высота_ДЕ не заполнен.", null, element);
                 continue;
             }
+
+            if(!double.TryParse(value.Replace(",", "."), NumberStyles.Float, PythonFormat.Invariant, out double heightValue)) {
+                problems.Add("ФОП_РАЗМ_Высота_ДЕ имеет нечисловое значение «" + value + "».", null, element);
+                continue;
+            }
+
+            double? expectedHeight = GetExpectedHeightMm(element, typeName);
+            if(expectedHeight.HasValue && Math.Abs(heightValue - expectedHeight.Value) > 0.01) {
+                problems.Add("ФОП_РАЗМ_Высота_ДЕ не равен высоте конструкции.", "«" + value + "» вместо " + expectedHeight.Value.ToString("0", PythonFormat.Invariant) + " мм", element);
+            }
         }
 
         problems.AddFindings(findings, ReportSections.Size, context.FileName);
     }
+
     /// <summary>
     /// Толщина конструкции, мм: из параметра «Толщина» / «Площадка_Толщина» или из имени типа «…-200 (…)».
     /// </summary>
-    private static string? GetExpectedSize(ElementData element, string typeName) {
+    private static double? GetExpectedSizeMm(ElementData element, string typeName) {
         string? thickness = element.GetParameter("Толщина");
         if(string.IsNullOrEmpty(thickness)) {
             thickness = element.GetParameter("Площадка_Толщина");
@@ -152,11 +169,32 @@ internal static class TypeParameterRules {
                             && number.Count(character => character == '.') <= 1
                             && number != ".";
             if(isNumber) {
-                return ((long) Math.Round(parsed, MidpointRounding.ToEven)).ToString(PythonFormat.Invariant);
+                return Math.Round(parsed, MidpointRounding.ToEven);
             }
         }
 
         Match sizeInName = Regex.Match(typeName, @"-(\d+)(?:[хx×]\d+)?\s*\(");
-        return sizeInName.Success ? sizeInName.Groups[1].Value : null;
+        return sizeInName.Success ? (double) long.Parse(sizeInName.Groups[1].Value) : null;
+    }
+
+    /// <summary>
+    /// Высота конструкции, мм: из параметра «Высота» или из имени типа «…-3000 (…)».
+    /// </summary>
+    private static double? GetExpectedHeightMm(ElementData element, string typeName) {
+        string? height = element.GetParameter("Высота");
+
+        if(!string.IsNullOrEmpty(height)) {
+            string number = Regex.Replace(height, @"[^\d.,]", "").Replace(",", ".");
+            bool isNumber = double.TryParse(number, NumberStyles.Float, PythonFormat.Invariant, out double parsed)
+                            && Regex.IsMatch(number, @"^\d*\.?\d*$")
+                            && number.Count(character => character == '.') <= 1
+                            && number != ".";
+            if(isNumber) {
+                return Math.Round(parsed, MidpointRounding.ToEven);
+            }
+        }
+
+        Match heightInName = Regex.Match(typeName, @"-(\d+)(?:[хx×]\d+)?\s*\(");
+        return heightInName.Success ? (double) long.Parse(heightInName.Groups[1].Value) : null;
     }
 }
