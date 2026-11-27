@@ -1,0 +1,129 @@
+<ui:ContentDialog
+    x:Class="RevitClashDetective.Views.Navigator.ColumnsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    xmlns:converters="clr-namespace:dosymep.WpfCore.Converters;assembly=dosymep.WpfCore"
+    xmlns:vm="clr-namespace:RevitClashDetective.ViewModels.Navigator.ClashList"
+    xmlns:navigator="clr-namespace:RevitClashDetective.Views.Navigator"
+    mc:Ignorable="d"
+    x:ClassModifier="internal"
+    Title="{me:LocalizationSource ColumnsDialog.Title}"
+    DialogMaxWidth="760"
+    PrimaryButtonAppearance="Primary"
+    PrimaryButtonText="{me:LocalizationSource ColumnsDialog.Apply}"
+    SecondaryButtonText="{me:LocalizationSource ColumnsDialog.Default}"
+    CloseButtonText="{me:LocalizationSource Cancel}"
+    d:DataContext="{d:DesignInstance vm:ColumnsSelectionViewModel, IsDesignTimeCreatable=False}">
+    <ui:ContentDialog.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="pack://application:,,,/Wpf.Ui;component/Controls/ContentDialog/ContentDialog.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style
+                BasedOn="{StaticResource {x:Type ui:ContentDialog}}"
+                TargetType="{x:Type navigator:ColumnsDialog}" />
+            <converters:BoolToVisibilityConverter
+                x:Key="BoolToVisibilityConverter" />
+            <DataTemplate
+                x:Key="ColumnCheckBox"
+                DataType="{x:Type vm:SelectableColumnViewModel}">
+                <CheckBox
+                    Margin="0 2"
+                    Content="{Binding Property.DisplayName}"
+                    IsEnabled="{Binding IsEnabled}"
+                    IsChecked="{Binding IsSelected}" />
+            </DataTemplate>
+            <Style
+                x:Key="SectionHeader"
+                TargetType="ui:TextBlock">
+                <Setter
+                    Property="Margin"
+                    Value="0 0 0 4" />
+                <Setter
+                    Property="FontWeight"
+                    Value="SemiBold" />
+            </Style>
+            <Style
+                x:Key="ExtraHeader"
+                TargetType="ui:TextBlock">
+                <Setter
+                    Property="Margin"
+                    Value="0 10 0 2" />
+                <Setter
+                    Property="FontSize"
+                    Value="12" />
+                <Setter
+                    Property="Foreground"
+                    Value="{DynamicResource TextFillColorTertiaryBrush}" />
+            </Style>
+        </ResourceDictionary>
+    </ui:ContentDialog.Resources>
+
+    <StackPanel
+        Width="680">
+        <ui:TextBlock
+            Margin="0 0 0 12"
+            TextWrapping="Wrap"
+            Text="{me:LocalizationSource ColumnsDialog.Description}" />
+        <ScrollViewer
+            MaxHeight="440"
+            VerticalScrollBarVisibility="Auto">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition
+                        Width="1.4*" />
+                    <ColumnDefinition
+                        Width="*" />
+                    <ColumnDefinition
+                        Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel
+                    Grid.Column="0">
+                    <ui:TextBlock
+                        Style="{StaticResource SectionHeader}"
+                        Text="{me:LocalizationSource ClashPropertyGroup.Clash}" />
+                    <ItemsControl
+                        ItemsSource="{Binding ClashColumns}"
+                        ItemTemplate="{StaticResource ColumnCheckBox}" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1">
+                    <ui:TextBlock
+                        Style="{StaticResource SectionHeader}"
+                        Text="{me:LocalizationSource ClashPropertyGroup.FirstElement}" />
+                    <ItemsControl
+                        ItemsSource="{Binding FirstElementColumns}"
+                        ItemTemplate="{StaticResource ColumnCheckBox}" />
+                    <ui:TextBlock
+                        Style="{StaticResource ExtraHeader}"
+                        Visibility="{Binding HasElementParams, Converter={StaticResource BoolToVisibilityConverter}}"
+                        Text="{me:LocalizationSource ColumnsDialog.Extra}" />
+                    <ItemsControl
+                        ItemsSource="{Binding FirstElementParamColumns}"
+                        ItemTemplate="{StaticResource ColumnCheckBox}" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="2">
+                    <ui:TextBlock
+                        Style="{StaticResource SectionHeader}"
+                        Text="{me:LocalizationSource ClashPropertyGroup.SecondElement}" />
+                    <ItemsControl
+                        ItemsSource="{Binding SecondElementColumns}"
+                        ItemTemplate="{StaticResource ColumnCheckBox}" />
+                    <ui:TextBlock
+                        Style="{StaticResource ExtraHeader}"
+                        Visibility="{Binding HasElementParams, Converter={StaticResource BoolToVisibilityConverter}}"
+                        Text="{me:LocalizationSource ColumnsDialog.Extra}" />
+                    <ItemsControl
+                        ItemsSource="{Binding SecondElementParamColumns}"
+                        ItemTemplate="{StaticResource ColumnCheckBox}" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </StackPanel>
+</ui:ContentDialog>

@@ -189,6 +189,22 @@
                             Text="{Binding SelectedReport.SecondIntersectionPercentage, Mode=OneWay, StringFormat='2 — {0} %'}" />
                     </ui:TextBlock>
 
+                    <!-- инструменты списка -->
+                    <DockPanel
+                        DockPanel.Dock="Top"
+                        Margin="0 0 0 6">
+                        <StackPanel
+                            x:Name="_listTools"
+                            DockPanel.Dock="Right"
+                            Orientation="Horizontal">
+                            <ui:Button
+                                Margin="6 0 0 0"
+                                ToolTip="{me:LocalizationSource NavigatorPage.Columns}"
+                                Command="{Binding ClashList.OpenColumnsDialogCommand}"
+                                Content="{ui:SymbolIcon Symbol=ColumnTriple20}" />
+                        </StackPanel>
+                    </DockPanel>
+
                     <!-- выделение и показ коллизий -->
                     <DockPanel
                         DockPanel.Dock="Bottom"
@@ -266,6 +282,9 @@
                         <i:Interaction.Behaviors>
                             <res:EditCellOnClickBehavior
                                 EditableColumnKey="ClashStatus" />
+                            <res:ClashColumnsBehavior
+                                VisibleColumnKeys="{Binding ClashList.VisibleColumnKeys}"
+                                ElementParamProperties="{Binding ClashList.ElementParamProperties}" />
                         </i:Interaction.Behaviors>
                         <ui:DataGrid.RowStyle>
                             <Style
@@ -410,7 +429,6 @@
                                 Width="90"
                                 res:ClashColumn.Key="IntersectionVolume"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.IntersectionVolume}"
                                 Binding="{Binding IntersectionVolume, Mode=OneWay}" />
@@ -418,7 +436,6 @@
                                 Width="70"
                                 res:ClashColumn.Key="FirstElementIntersectionPercentage"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.FirstElementIntersectionPercentage}"
                                 Binding="{Binding FirstElementIntersectionPercentage, Mode=OneWay}" />
@@ -426,7 +443,6 @@
                                 Width="70"
                                 res:ClashColumn.Key="SecondElementIntersectionPercentage"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.SecondElementIntersectionPercentage}"
                                 Binding="{Binding SecondElementIntersectionPercentage, Mode=OneWay}" />
@@ -434,7 +450,6 @@
                                 Width="80"
                                 res:ClashColumn.Key="FirstId"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.FirstId}"
                                 Binding="{Binding FirstId, Mode=OneWay}" />
@@ -442,7 +457,6 @@
                                 Width="116"
                                 res:ClashColumn.Key="FirstCategory"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.FirstCategory}"
                                 Binding="{Binding FirstCategory, Mode=OneWay}" />
@@ -450,7 +464,6 @@
                                 Width="170"
                                 res:ClashColumn.Key="FirstFamilyName"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.FirstFamilyName}"
                                 Binding="{Binding FirstFamilyName, Mode=OneWay}" />
@@ -458,7 +471,6 @@
                                 Width="170"
                                 res:ClashColumn.Key="FirstTypeName"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.FirstTypeName}"
                                 Binding="{Binding FirstTypeName, Mode=OneWay}" />
@@ -466,7 +478,6 @@
                                 Width="90"
                                 res:ClashColumn.Key="FirstLevel"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.FirstLevel}"
                                 Binding="{Binding FirstLevel, Mode=OneWay}" />
@@ -474,7 +485,6 @@
                                 Width="150"
                                 res:ClashColumn.Key="FirstDocumentName"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.FirstDocumentName}"
                                 Binding="{Binding FirstDocumentName, Mode=OneWay}" />
@@ -482,7 +492,6 @@
                                 Width="90"
                                 res:ClashColumn.Key="FirstElementVolume"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.FirstElementVolume}"
                                 Binding="{Binding FirstElementVolume, Mode=OneWay}" />
@@ -490,7 +499,6 @@
                                 Width="80"
                                 res:ClashColumn.Key="SecondId"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.SecondId}"
                                 Binding="{Binding SecondId, Mode=OneWay}" />
@@ -498,7 +506,6 @@
                                 Width="116"
                                 res:ClashColumn.Key="SecondCategory"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.SecondCategory}"
                                 Binding="{Binding SecondCategory, Mode=OneWay}" />
@@ -506,7 +513,6 @@
                                 Width="170"
                                 res:ClashColumn.Key="SecondFamilyName"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.SecondFamilyName}"
                                 Binding="{Binding SecondFamilyName, Mode=OneWay}" />
@@ -514,7 +520,6 @@
                                 Width="170"
                                 res:ClashColumn.Key="SecondTypeName"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.SecondTypeName}"
                                 Binding="{Binding SecondTypeName, Mode=OneWay}" />
@@ -522,7 +527,6 @@
                                 Width="90"
                                 res:ClashColumn.Key="SecondLevel"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.SecondLevel}"
                                 Binding="{Binding SecondLevel, Mode=OneWay}" />
@@ -530,7 +534,6 @@
                                 Width="150"
                                 res:ClashColumn.Key="SecondDocumentName"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.SecondDocumentName}"
                                 Binding="{Binding SecondDocumentName, Mode=OneWay}" />
@@ -538,7 +541,6 @@
                                 Width="90"
                                 res:ClashColumn.Key="SecondElementVolume"
                                 IsReadOnly="True"
-                                Visibility="Collapsed"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.SecondElementVolume}"
                                 Binding="{Binding SecondElementVolume, Mode=OneWay}" />

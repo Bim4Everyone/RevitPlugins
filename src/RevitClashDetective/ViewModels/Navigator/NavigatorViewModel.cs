@@ -18,6 +18,7 @@ using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.RevitClashReport;
 using RevitClashDetective.Services.ReportsMerging;
 using RevitClashDetective.Services.RevitViewSettings;
+using RevitClashDetective.ViewModels.Navigator.ClashList;
 using RevitClashDetective.Views.Navigator;
 
 using Wpf.Ui;
@@ -46,6 +47,7 @@ internal class NavigatorViewModel : BaseViewModel {
         IContentDialogService contentDialogService,
         SettingsConfig settingsConfig,
         FilterContextsProvider filterContextsProvider,
+        ClashListViewModel clashList,
         string reportName = null) {
 
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
@@ -60,6 +62,7 @@ internal class NavigatorViewModel : BaseViewModel {
         _settingsConfig = settingsConfig ?? throw new ArgumentNullException(nameof(settingsConfig));
         _filterContextsProvider = filterContextsProvider
             ?? throw new ArgumentNullException(nameof(filterContextsProvider));
+        ClashList = clashList ?? throw new ArgumentNullException(nameof(clashList));
         _reportsDirectory = GetReportsDirectory();
         Reports = [];
         EditableClashStatuses = [
@@ -82,6 +85,7 @@ internal class NavigatorViewModel : BaseViewModel {
     public ICommand SelectClashCommand { get; }
     public ICommand EditCommentsCommand { get; }
     public IReadOnlyCollection<ClashStatusViewModel> EditableClashStatuses { get; }
+    public ClashListViewModel ClashList { get; }
     public ICommand OpenClashDetectorCommand { get; }
     public ICommand LoadCommand { get; }
     public ICommand DeleteCommand { get; }

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Dynamic;
 
 using Autodesk.Revit.DB;
 
@@ -75,16 +74,19 @@ internal interface IClashViewModel : INotifyPropertyChanged, ICommentable {
     bool Visited { get; set; }
 
     /// <summary>
-    /// Значения дополнительных параметров первого элемента коллизии.
-    /// Названия генерируемых свойств должны быть в формате Field0, Field1 и так далее.
+    /// Значения дополнительных параметров первого элемента коллизии в порядке названий параметров
     /// </summary>
-    ExpandoObject FirstElementParams { get; }
+    IReadOnlyList<string> FirstElementParamValues { get; }
 
     /// <summary>
-    /// Значения дополнительных параметров второго элемента коллизии.
-    /// Названия генерируемых свойств должны быть в формате Field0, Field1 и так далее.
+    /// Значения дополнительных параметров второго элемента коллизии в порядке названий параметров
     /// </summary>
-    ExpandoObject SecondElementParams { get; }
+    IReadOnlyList<string> SecondElementParamValues { get; }
+
+    /// <summary>
+    /// Дополнительные параметры обоих элементов коллизии
+    /// </summary>
+    IReadOnlyList<ElementParamViewModel> ElementParams { get; }
 
     /// <summary>
     /// Первый элемент, участвующий в коллизии
@@ -105,8 +107,7 @@ internal interface IClashViewModel : INotifyPropertyChanged, ICommentable {
     ICollection<ElementModel> GetElements();
 
     /// <summary>
-    /// Назначает значения дополнительных параметров <see cref="FirstElementParams"/> и <see cref="SecondElementParams"/>.
-    /// Названия генерируемых свойств в объектах должны быть в формате Field0, Field1 и так далее.
+    /// Назначает значения дополнительных параметров обоих элементов коллизии
     /// </summary>
     /// <param name="paramNames">Названия параметров</param>
     void SetElementParams(string[] paramNames);

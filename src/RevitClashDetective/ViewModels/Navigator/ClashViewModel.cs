@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.Dynamic;
 using System.Linq;
 using System.Windows.Input;
 
@@ -19,7 +18,6 @@ using RevitClashDetective.Models.Extensions;
 
 namespace RevitClashDetective.ViewModels.Navigator;
 internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<ClashViewModel> {
-    public const string ElementParamFieldName = "Field";
     private ClashStatus _clashStatus;
     private string _clashName;
     private readonly RevitRepository _revitRepository;
@@ -29,6 +27,7 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
     private bool _canEditComments = true;
     private bool _visited;
     private string _newCommentBody;
+    private ClashElementParams _elementParams = new([], null, null);
 
     public ClashViewModel(RevitRepository revitRepository, ClashModel clash, ILocalizationService localizationService) {
         _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
@@ -48,7 +47,6 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
         FirstFamilyName = clash.MainElement.FamilyName;
         FirstDocumentName = clash.MainElement.DocumentName;
         FirstLevel = clash.MainElement.Level;
-        FirstElementParams = new ExpandoObject();
 
         SecondId = clash.OtherElement.Id;
         SecondCategory = clash.OtherElement.Category;
@@ -56,7 +54,6 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
         SecondFamilyName = clash.OtherElement.FamilyName;
         SecondLevel = clash.OtherElement.Level;
         SecondDocumentName = clash.OtherElement.DocumentName;
-        SecondElementParams = new ExpandoObject();
 
         SetIntersectionData(clash);
 
@@ -153,9 +150,11 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
 
     public string SecondCategory { get; }
 
-    public ExpandoObject FirstElementParams { get; }
+    public IReadOnlyList<string> FirstElementParamValues => _elementParams.FirstValues;
 
-    public ExpandoObject SecondElementParams { get; }
+    public IReadOnlyList<string> SecondElementParamValues => _elementParams.SecondValues;
+
+    public IReadOnlyList<ElementParamViewModel> ElementParams => _elementParams.Rows;
 
     private ClashData ClashData { get; set; }
 
@@ -258,14 +257,13 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
     }
 
     public void SetElementParams(string[] paramNames) {
-        var firstElement = GetFirstElement().GetElement(_revitRepository.DocInfos);
-        if(firstElement is not null) {
-            SetElementParams(FirstElementParams, firstElement, paramNames);
-        }
-        var secondElement = GetSecondElement().GetElement(_revitRepository.DocInfos);
-        if(secondElement is not null) {
-            SetElementParams(SecondElementParams, secondElement, paramNames);
-        }
+        _elementParams = new ClashElementParams(
+            paramNames,
+            GetFirstElement().GetElement(_revitRepository.DocInfos),
+            GetSecondElement().GetElement(_revitRepository.DocInfos));
+        RaisePropertyChanged(nameof(FirstElementParamValues));
+        RaisePropertyChanged(nameof(SecondElementParamValues));
+        RaisePropertyChanged(nameof(ElementParams));
     }
 
     public void ResetComments(IEnumerable<ClashCommentViewModel> comments) {
@@ -305,13 +303,6 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
     private void OnCommentPropertyChanged(object sender, PropertyChangedEventArgs e) {
         if(e.PropertyName == nameof(ClashCommentViewModel.Body)) {
             Changed?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private void SetElementParams(IDictionary<string, object> elementParams, Element element, string[] paramNames) {
-        elementParams.Clear();
-        for(int i = 0; i < paramNames.Length; i++) {
-            elementParams.Add($"{ElementParamFieldName}{i}", element.GetParamValueAsString(paramNames[i]));
         }
     }
 

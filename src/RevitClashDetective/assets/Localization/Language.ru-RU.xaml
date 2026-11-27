@@ -381,4 +381,62 @@
         x:Key="CommentsDialog.Add">Добавить комментарий</system:String>
     <system:String
         x:Key="CommentsDialog.Delete">Удалить комментарий</system:String>
+    <system:String
+        x:Key="ClashProperty.ClashName">Название</system:String>
+    <system:String
+        x:Key="ClashProperty.ClashStatus">Статус</system:String>
+    <system:String
+        x:Key="ClashProperty.Comments">Комментарии</system:String>
+    <system:String
+        x:Key="ClashProperty.IntersectionVolume">Объём пересечения, м³</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstElementIntersectionPercentage">% пересечения элемента 1</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondElementIntersectionPercentage">% пересечения элемента 2</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstId">Id 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstCategory">Категория 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstFamilyName">Семейство 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstTypeName">Тип 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstLevel">Уровень 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstDocumentName">Файл 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstElementVolume">Объём 1, м³</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondId">Id 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondCategory">Категория 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondFamilyName">Семейство 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondTypeName">Тип 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondLevel">Уровень 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondDocumentName">Файл 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondElementVolume">Объём 2, м³</system:String>
+    <system:String
+        x:Key="ClashPropertyGroup.Clash">Коллизия</system:String>
+    <system:String
+        x:Key="ClashPropertyGroup.FirstElement">Элемент 1</system:String>
+    <system:String
+        x:Key="ClashPropertyGroup.SecondElement">Элемент 2</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Title">Столбцы списка</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Description">Отметьте свойства, которые показывать столбцами. Список дополнительных параметров редактируется в панели свойств.</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Extra">Дополнительные</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Apply">Применить</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Default">По умолчанию</system:String>
+    <system:String
+        x:Key="NavigatorPage.Columns">Столбцы списка</system:String>
 </ResourceDictionary>

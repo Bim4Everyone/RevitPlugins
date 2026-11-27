@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Dynamic;
 using System.Windows.Input;
 
 using Autodesk.Revit.DB;
@@ -24,6 +23,7 @@ internal class ImaginarySecondClashViewModel
     private readonly RevitRepository _revitRepository;
     private readonly ElementViewModel _secondElement;
     private bool _visited;
+    private ClashElementParams _elementParams = new([], null, null);
 
     public ImaginarySecondClashViewModel(
         RevitRepository revitRepository,
@@ -45,8 +45,6 @@ internal class ImaginarySecondClashViewModel
         SecondFamilyName = _secondElement.Element.FamilyName;
         SecondDocumentName = _secondElement.Element.DocumentName;
         SecondLevel = _secondElement.Element.Level;
-        FirstElementParams = new ExpandoObject();
-        SecondElementParams = new ExpandoObject();
 
         AddCommentCommand = RelayCommand.Create(() => { }, () => false);
         RemoveCommentCommand = RelayCommand.Create(() => { }, () => false);
@@ -86,9 +84,12 @@ internal class ImaginarySecondClashViewModel
 
     public string FirstDocumentName => string.Empty;
 
-    public ExpandoObject FirstElementParams { get; }
+    public IReadOnlyList<string> FirstElementParamValues => _elementParams.FirstValues;
 
-    public ExpandoObject SecondElementParams { get; }
+    public IReadOnlyList<string> SecondElementParamValues => _elementParams.SecondValues;
+
+    public IReadOnlyList<ElementParamViewModel> ElementParams => _elementParams.Rows;
+
 
     public string FirstLevel => string.Empty;
 
@@ -150,16 +151,12 @@ internal class ImaginarySecondClashViewModel
     }
 
     public void SetElementParams(string[] paramNames) {
-        ((IDictionary<string, object>) FirstElementParams).Clear();
-        var secondElementParams = (IDictionary<string, object>) SecondElementParams;
-        secondElementParams.Clear();
-
-        var secondElement = GetSecondElement().GetElement(_revitRepository.DocInfos);
-        if(secondElement is not null) {
-            for(int i = 0; i < paramNames.Length; i++) {
-                secondElementParams.Add($"{ClashViewModel.ElementParamFieldName}{i}",
-                    secondElement.GetParamValueAsString(paramNames[i]));
-            }
-        }
+        _elementParams = new ClashElementParams(
+            paramNames,
+            null,
+            GetSecondElement().GetElement(_revitRepository.DocInfos));
+        RaisePropertyChanged(nameof(FirstElementParamValues));
+        RaisePropertyChanged(nameof(SecondElementParamValues));
+        RaisePropertyChanged(nameof(ElementParams));
     }
 }

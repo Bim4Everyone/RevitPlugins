@@ -24,6 +24,7 @@ using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.GraphicView;
 using RevitClashDetective.Models.Handlers;
 using RevitClashDetective.ViewModels.Navigator;
+using RevitClashDetective.ViewModels.Navigator.ClashList;
 using RevitClashDetective.Views.Navigator;
 
 using Wpf.Ui;
@@ -76,6 +77,12 @@ public class GetClashesCommand : BasePluginCommand {
             .ToSelf()
             .InSingletonScope();
 
+        kernel.Bind<ClashPropertiesProvider>()
+            .ToSelf()
+            .InSingletonScope();
+        kernel.Bind<ClashListViewModel>()
+            .ToSelf()
+            .InSingletonScope();
         kernel.Bind<NavigatorViewModel>()
             .ToSelf()
             .InSingletonScope()

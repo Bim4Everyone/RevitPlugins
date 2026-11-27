@@ -381,4 +381,62 @@ They may contain categories or parameters that are not available in this file.</
         x:Key="CommentsDialog.Add">Add comment</system:String>
     <system:String
         x:Key="CommentsDialog.Delete">Delete comment</system:String>
+    <system:String
+        x:Key="ClashProperty.ClashName">Name</system:String>
+    <system:String
+        x:Key="ClashProperty.ClashStatus">Status</system:String>
+    <system:String
+        x:Key="ClashProperty.Comments">Comments</system:String>
+    <system:String
+        x:Key="ClashProperty.IntersectionVolume">Intersection volume, m³</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstElementIntersectionPercentage">Element 1 intersection, %</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondElementIntersectionPercentage">Element 2 intersection, %</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstId">Id 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstCategory">Category 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstFamilyName">Family 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstTypeName">Type 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstLevel">Level 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstDocumentName">File 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstElementVolume">Volume 1, m³</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondId">Id 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondCategory">Category 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondFamilyName">Family 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondTypeName">Type 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondLevel">Level 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondDocumentName">File 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondElementVolume">Volume 2, m³</system:String>
+    <system:String
+        x:Key="ClashPropertyGroup.Clash">Clash</system:String>
+    <system:String
+        x:Key="ClashPropertyGroup.FirstElement">Element 1</system:String>
+    <system:String
+        x:Key="ClashPropertyGroup.SecondElement">Element 2</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Title">List columns</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Description">Check the properties to show as columns. The additional parameters list is edited in the properties panel.</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Extra">Additional</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Apply">Apply</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Default">Default</system:String>
+    <system:String
+        x:Key="NavigatorPage.Columns">List columns</system:String>
 </ResourceDictionary>

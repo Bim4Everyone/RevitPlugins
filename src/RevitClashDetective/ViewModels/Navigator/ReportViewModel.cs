@@ -203,6 +203,15 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         SetIntersectionPercentage(GuiClashes);
     }
 
+    /// <summary>
+    /// Обновляет значения дополнительных параметров элементов после изменения списка параметров в настройках
+    /// </summary>
+    public void ResetAdditionalParams() {
+        SetAdditionalParamValues([.. Clashes]);
+        SetAdditionalParamValues(_imaginaryFirstClashes ?? []);
+        SetAdditionalParamValues(_imaginarySecondClashes ?? []);
+    }
+
     private void Initialize(RevitRepository revitRepository, string name) {
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
         Name = name ?? throw new ArgumentNullException(nameof(name));
@@ -257,11 +266,8 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
     }
 
     private void SetAdditionalParamValues(ICollection<IClashViewModel> clashes) {
-        string[] paramsNames = _settingsConfig.ParamNames;
-        if(paramsNames.Length > 0) {
-            foreach(var clash in clashes) {
-                clash.SetElementParams(paramsNames);
-            }
+        foreach(var clash in clashes) {
+            clash.SetElementParams(_settingsConfig.ParamNames);
         }
     }
 
