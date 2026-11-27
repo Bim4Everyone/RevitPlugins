@@ -111,7 +111,7 @@ internal static class TypeParameterRules {
             string? expectedSize = GetExpectedSize(element, typeName);
             bool isExempt = typeName.Contains("Приям") || typeName.Contains("Перепад") || typeName.Contains("ФПлита");
             if(expectedSize != null && !isExempt && Regex.Replace(value, @"\D", "") != expectedSize) {
-                problems.Add("ФОП_Размер не равен толщине конструкции.", "«" + value + "» вместо " + expectedSize + " мм", element);
+                problems.Add("ФОП_РАЗМ_Толщина_ДЕ не равен толщине конструкции.", "«" + value + "» вместо " + expectedSize + " мм", element);
             }
         }
 
@@ -129,7 +129,7 @@ internal static class TypeParameterRules {
 
             string value = element.GetParameterOrEmpty(ModelCheckContext.HeightParameter).Trim();
             if(value.Length == 0) {
-                problems.Add("ФОП_РАЗМ_Толщина_ДЕ не заполнен.", null, element);
+                problems.Add("ФОП_РАЗМ_Высота_ДЕ не заполнен.", null, element);
                 continue;
             }
         }
