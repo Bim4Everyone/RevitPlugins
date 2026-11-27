@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Dynamic;
 using System.Linq;
 using System.Windows.Input;
@@ -33,6 +35,10 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
 
         ClashName = clash.Name;
         Comments = [..clash.Comments?.Select(c => new ClashCommentViewModel(_revitRepository, c)) ?? []];
+        foreach(var comment in Comments) {
+            comment.PropertyChanged += OnCommentPropertyChanged;
+        }
+        Comments.CollectionChanged += OnCommentsCollectionChanged;
         SelectedComment = Comments.FirstOrDefault();
 
         FirstId = clash.MainElement.Id;
@@ -61,6 +67,11 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
         RemoveCommentCommand = RelayCommand.Create<ClashCommentViewModel>(RemoveComment, CanRemoveComment);
     }
 
+    /// <summary>
+    /// Событие изменения данных коллизии, которые сохраняются в отчет: названия, статуса или комментариев
+    /// </summary>
+    public event EventHandler Changed;
+
     public ICommand AddCommentCommand { get; }
 
     public ICommand RemoveCommentCommand { get; }
@@ -68,9 +79,10 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
     public ClashStatus ClashStatus {
         get => _clashStatus;
         set {
-            if(value != ClashStatus.Imaginary) {
+            if(value != ClashStatus.Imaginary && value != _clashStatus) {
                 RaiseAndSetIfChanged(ref _clashStatus, value);
                 RaisePropertyChanged(nameof(ClashStatusName));
+                Changed?.Invoke(this, EventArgs.Empty);
             }
         }
     }
@@ -81,7 +93,12 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
 
     public string ClashName {
         get => _clashName;
-        set => RaiseAndSetIfChanged(ref _clashName, value);
+        set {
+            if(value != _clashName) {
+                RaiseAndSetIfChanged(ref _clashName, value);
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
+        }
     }
 
     public bool ClashDataIsValid {
@@ -246,6 +263,9 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
     }
 
     public void ResetComments(IEnumerable<ClashCommentViewModel> comments) {
+        foreach(var comment in Comments) {
+            comment.PropertyChanged -= OnCommentPropertyChanged;
+        }
         Comments.Clear();
         foreach(var c in comments) {
             AddComment(c.GetComment());
@@ -264,6 +284,22 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
         var commentVm = new ClashCommentViewModel(_revitRepository, comment);
         Comments.Add(commentVm);
         SelectedComment = commentVm;
+    }
+
+    private void OnCommentsCollectionChanged(object sender, NotifyCollectionChangedEventArgs e) {
+        foreach(var comment in e.OldItems?.OfType<ClashCommentViewModel>() ?? []) {
+            comment.PropertyChanged -= OnCommentPropertyChanged;
+        }
+        foreach(var comment in e.NewItems?.OfType<ClashCommentViewModel>() ?? []) {
+            comment.PropertyChanged += OnCommentPropertyChanged;
+        }
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnCommentPropertyChanged(object sender, PropertyChangedEventArgs e) {
+        if(e.PropertyName == nameof(ClashCommentViewModel.Body)) {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private void SetElementParams(IDictionary<string, object> elementParams, Element element, string[] paramNames) {

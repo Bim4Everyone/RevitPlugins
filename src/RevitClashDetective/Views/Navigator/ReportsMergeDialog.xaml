@@ -1,0 +1,600 @@
+<ui:ContentDialog
+    x:Class="RevitClashDetective.Views.Navigator.ReportsMergeDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    xmlns:converters="clr-namespace:dosymep.WpfCore.Converters;assembly=dosymep.WpfCore"
+    xmlns:vm="clr-namespace:RevitClashDetective.ViewModels.Navigator"
+    xmlns:navigator="clr-namespace:RevitClashDetective.Views.Navigator"
+    mc:Ignorable="d"
+    x:ClassModifier="internal"
+    x:Name="_this"
+    Title="{me:LocalizationSource ReportsMergeDialog.Title}"
+    DialogMaxWidth="1100"
+    PrimaryButtonAppearance="Primary"
+    PrimaryButtonText="{me:LocalizationSource ReportsMergeDialog.Load}"
+    CloseButtonText="{me:LocalizationSource Cancel}"
+    d:DataContext="{d:DesignInstance vm:ReportsMergeViewModel, IsDesignTimeCreatable=False}">
+    <ui:ContentDialog.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="pack://application:,,,/Wpf.Ui;component/Controls/ContentDialog/ContentDialog.xaml" />
+                <ResourceDictionary
+                    Source="../../Resources/CustomStyles.xaml" />
+                <ResourceDictionary
+                    Source="../../Resources/ClashStatusResources.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style
+                BasedOn="{StaticResource {x:Type ui:ContentDialog}}"
+                TargetType="{x:Type navigator:ReportsMergeDialog}" />
+            <converters:BoolToVisibilityConverter
+                x:Key="BoolToVisibilityConverter" />
+
+            <!-- список комментариев только для чтения -->
+            <DataTemplate
+                x:Key="ReadOnlyCommentsTemplate">
+                <ItemsControl
+                    MaxHeight="300"
+                    Width="320"
+                    ItemsSource="{Binding}">
+                    <ItemsControl.Template>
+                        <ControlTemplate
+                            TargetType="ItemsControl">
+                            <ScrollViewer
+                                VerticalScrollBarVisibility="Auto">
+                                <ItemsPresenter />
+                            </ScrollViewer>
+                        </ControlTemplate>
+                    </ItemsControl.Template>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel
+                                Margin="0 4">
+                                <DockPanel>
+                                    <ui:TextBlock
+                                        FontWeight="SemiBold"
+                                        Text="{Binding Author}" />
+                                    <ui:TextBlock
+                                        Margin="8 0 0 0"
+                                        FontSize="12"
+                                        Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                        Text="{Binding Date, StringFormat='dd.MM.yyyy HH:mm'}" />
+                                </DockPanel>
+                                <ui:TextBlock
+                                    TextWrapping="Wrap"
+                                    Text="{Binding Body}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DataTemplate>
+
+            <Style
+                x:Key="StatusEllipse"
+                TargetType="Ellipse">
+                <Setter
+                    Property="Width"
+                    Value="10" />
+                <Setter
+                    Property="Height"
+                    Value="10" />
+                <Setter
+                    Property="Margin"
+                    Value="0 0 8 0" />
+                <Setter
+                    Property="VerticalAlignment"
+                    Value="Center" />
+            </Style>
+            <Style
+                x:Key="VersionBorder"
+                TargetType="Border"
+                BasedOn="{StaticResource CustomBorder}">
+                <Setter
+                    Property="Margin"
+                    Value="0 0 0 10" />
+            </Style>
+        </ResourceDictionary>
+    </ui:ContentDialog.Resources>
+
+    <Grid
+        MinHeight="420">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition
+                Width="260" />
+            <ColumnDefinition
+                Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TextBlock
+            Grid.Row="0"
+            Grid.ColumnSpan="2"
+            Margin="0 0 0 12"
+            TextWrapping="Wrap"
+            Text="{me:LocalizationSource ReportsMergeDialog.Description}" />
+
+        <!-- дерево конфликтов -->
+        <Border
+            Grid.Row="1"
+            Grid.Column="0"
+            Margin="0 0 12 0"
+            Style="{StaticResource CustomBorder}">
+            <DockPanel>
+                <ui:TextBlock
+                    DockPanel.Dock="Top"
+                    Margin="0 0 0 6"
+                    FontSize="12"
+                    Text="{me:LocalizationSource ReportsMergeDialog.ReportsTree}" />
+                <TreeView
+                    x:Name="_tree"
+                    ItemsSource="{Binding VisibleReports}">
+                    <i:Interaction.Triggers>
+                        <i:EventTrigger
+                            EventName="SelectedItemChanged">
+                            <i:InvokeCommandAction
+                                Command="{Binding SelectMergePairCommand}"
+                                CommandParameter="{Binding SelectedItem, ElementName=_tree}" />
+                        </i:EventTrigger>
+                    </i:Interaction.Triggers>
+                    <TreeView.Resources>
+                        <HierarchicalDataTemplate
+                            DataType="{x:Type vm:ReportMergePairViewModel}"
+                            ItemsSource="{Binding Items}">
+                            <ui:TextBlock>
+                                <Run
+                                    Text="{Binding Name, Mode=OneWay}" />
+                                <Run
+                                    Text="{Binding ClashesCount, Mode=OneWay, StringFormat='({0})'}" />
+                            </ui:TextBlock>
+                        </HierarchicalDataTemplate>
+                        <HierarchicalDataTemplate
+                            DataType="{x:Type vm:ClashMergeCollection}"
+                            ItemsSource="{Binding Items}">
+                            <ui:TextBlock>
+                                <Run
+                                    Text="{Binding Name, Mode=OneWay}" />
+                                <Run
+                                    Text="{Binding ClashesCount, Mode=OneWay, StringFormat='({0})'}" />
+                            </ui:TextBlock>
+                        </HierarchicalDataTemplate>
+                        <DataTemplate
+                            DataType="{x:Type vm:ClashMergePairViewModel}">
+                            <StackPanel
+                                Orientation="Horizontal">
+                                <ui:SymbolIcon
+                                    Width="16"
+                                    Margin="0 0 6 0"
+                                    Symbol="Eye16"
+                                    Visibility="{Binding Visited, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                <ui:TextBlock
+                                    Text="{Binding Name}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </TreeView.Resources>
+                </TreeView>
+            </DockPanel>
+        </Border>
+
+        <ui:TextBlock
+            Grid.Row="1"
+            Grid.Column="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Text="{me:LocalizationSource ReportsMergeDialog.SelectClash}">
+            <ui:TextBlock.Style>
+                <Style
+                    TargetType="ui:TextBlock">
+                    <Setter
+                        Property="Visibility"
+                        Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger
+                            Binding="{Binding SelectedClashMergePairItem}"
+                            Value="{x:Null}">
+                            <Setter
+                                Property="Visibility"
+                                Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ui:TextBlock.Style>
+        </ui:TextBlock>
+
+        <!-- выбранная пара коллизий -->
+        <StackPanel
+            Grid.Row="1"
+            Grid.Column="1"
+            DataContext="{Binding SelectedClashMergePairItem}">
+            <StackPanel.Style>
+                <Style
+                    TargetType="StackPanel">
+                    <Style.Triggers>
+                        <DataTrigger
+                            Binding="{Binding}"
+                            Value="{x:Null}">
+                            <Setter
+                                Property="Visibility"
+                                Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+            <UniformGrid
+                Columns="2">
+                <!-- существующая версия -->
+                <Border
+                    Margin="0 0 5 10"
+                    Style="{StaticResource CustomBorder}">
+                    <StackPanel>
+                        <CheckBox
+                            FontWeight="SemiBold"
+                            Content="{me:LocalizationSource ReportsMergeDialog.Existing}"
+                            IsChecked="{Binding ExistingClashSelected}" />
+                        <DockPanel
+                            Margin="0 6 0 0">
+                            <CheckBox
+                                Width="110"
+                                Content="{me:LocalizationSource ReportsMergeDialog.Name}"
+                                IsChecked="{Binding ExistingNameSelected}" />
+                            <ui:TextBlock
+                                VerticalAlignment="Center"
+                                TextTrimming="CharacterEllipsis"
+                                Text="{Binding Existing.ClashName}" />
+                        </DockPanel>
+                        <DockPanel
+                            Margin="0 6 0 0">
+                            <CheckBox
+                                Width="110"
+                                Content="{me:LocalizationSource ReportsMergeDialog.Status}"
+                                IsChecked="{Binding ExistingStatusSelected}" />
+                            <Ellipse
+                                Style="{StaticResource StatusEllipse}"
+                                Fill="{Binding Existing.ClashStatus, Converter={StaticResource ClashStatusToBrushConverter}}" />
+                            <ui:TextBlock
+                                VerticalAlignment="Center"
+                                Text="{Binding Existing.ClashStatusName}" />
+                        </DockPanel>
+                        <DockPanel
+                            Margin="0 6 0 0">
+                            <CheckBox
+                                Width="110"
+                                Content="{me:LocalizationSource ReportsMergeDialog.Comments}"
+                                IsChecked="{Binding ExistingCommentsSelected}" />
+                            <Grid
+                                HorizontalAlignment="Left">
+                                <ui:Button
+                                    Icon="{ui:SymbolIcon Symbol=Comment16}"
+                                    ToolTip="{me:LocalizationSource ReportsMergeDialog.ShowComments}"
+                                    Content="{Binding Existing.Comments.Count}">
+                                    <i:Interaction.Triggers>
+                                        <i:EventTrigger
+                                            EventName="Click">
+                                            <i:ChangePropertyAction
+                                                TargetName="_existingCommentsFlyout"
+                                                PropertyName="IsOpen"
+                                                Value="True" />
+                                        </i:EventTrigger>
+                                    </i:Interaction.Triggers>
+                                </ui:Button>
+                                <ui:Flyout
+                                    x:Name="_existingCommentsFlyout"
+                                    Placement="Bottom">
+                                    <ContentPresenter
+                                        Content="{Binding Existing.Comments}"
+                                        ContentTemplate="{StaticResource ReadOnlyCommentsTemplate}" />
+                                </ui:Flyout>
+                            </Grid>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- импортируемая версия -->
+                <Border
+                    Margin="5 0 0 10"
+                    Style="{StaticResource CustomBorder}">
+                    <StackPanel>
+                        <CheckBox
+                            FontWeight="SemiBold"
+                            Content="{me:LocalizationSource ReportsMergeDialog.Importing}"
+                            IsChecked="{Binding ImportingClashSelected}" />
+                        <DockPanel
+                            Margin="0 6 0 0">
+                            <CheckBox
+                                Width="110"
+                                Content="{me:LocalizationSource ReportsMergeDialog.Name}"
+                                IsChecked="{Binding ImportingNameSelected}" />
+                            <ui:TextBlock
+                                VerticalAlignment="Center"
+                                TextTrimming="CharacterEllipsis"
+                                Text="{Binding Importing.ClashName}" />
+                        </DockPanel>
+                        <DockPanel
+                            Margin="0 6 0 0">
+                            <CheckBox
+                                Width="110"
+                                Content="{me:LocalizationSource ReportsMergeDialog.Status}"
+                                IsChecked="{Binding ImportingStatusSelected}" />
+                            <Ellipse
+                                Style="{StaticResource StatusEllipse}"
+                                Fill="{Binding Importing.ClashStatus, Converter={StaticResource ClashStatusToBrushConverter}}" />
+                            <ui:TextBlock
+                                VerticalAlignment="Center"
+                                Text="{Binding Importing.ClashStatusName}" />
+                        </DockPanel>
+                        <DockPanel
+                            Margin="0 6 0 0">
+                            <CheckBox
+                                Width="110"
+                                Content="{me:LocalizationSource ReportsMergeDialog.Comments}"
+                                IsChecked="{Binding ImportingCommentsSelected}" />
+                            <Grid
+                                HorizontalAlignment="Left">
+                                <ui:Button
+                                    Icon="{ui:SymbolIcon Symbol=Comment16}"
+                                    ToolTip="{me:LocalizationSource ReportsMergeDialog.ShowComments}"
+                                    Content="{Binding Importing.Comments.Count}">
+                                    <i:Interaction.Triggers>
+                                        <i:EventTrigger
+                                            EventName="Click">
+                                            <i:ChangePropertyAction
+                                                TargetName="_importingCommentsFlyout"
+                                                PropertyName="IsOpen"
+                                                Value="True" />
+                                        </i:EventTrigger>
+                                    </i:Interaction.Triggers>
+                                </ui:Button>
+                                <ui:Flyout
+                                    x:Name="_importingCommentsFlyout"
+                                    Placement="Bottom">
+                                    <ContentPresenter
+                                        Content="{Binding Importing.Comments}"
+                                        ContentTemplate="{StaticResource ReadOnlyCommentsTemplate}" />
+                                </ui:Flyout>
+                            </Grid>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- итоговый вариант -->
+            <Border
+                Style="{StaticResource VersionBorder}">
+                <StackPanel>
+                    <ui:TextBlock
+                        FontWeight="SemiBold"
+                        Text="{me:LocalizationSource ReportsMergeDialog.Result}" />
+                    <Grid
+                        Margin="0 6 0 0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="*" />
+                            <ColumnDefinition
+                                Width="210" />
+                            <ColumnDefinition
+                                Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel
+                            Grid.Column="0">
+                            <ui:TextBlock
+                                FontSize="12"
+                                Text="{me:LocalizationSource ReportsMergeDialog.Name}" />
+                            <ui:TextBox
+                                Margin="0 4 0 0"
+                                ClearButtonEnabled="False"
+                                Text="{Binding ClashName, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            Margin="10 0">
+                            <ui:TextBlock
+                                FontSize="12"
+                                Text="{me:LocalizationSource ReportsMergeDialog.Status}" />
+                            <ComboBox
+                                Margin="0 4 0 0"
+                                ItemsSource="{Binding ClashStatuses}"
+                                SelectedValuePath="Status"
+                                SelectedValue="{Binding ClashStatus}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel
+                                            Orientation="Horizontal">
+                                            <Ellipse
+                                                Style="{StaticResource StatusEllipse}"
+                                                Fill="{Binding Status, Converter={StaticResource ClashStatusToBrushConverter}}" />
+                                            <ui:TextBlock
+                                                Text="{Binding Name}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="2">
+                            <ui:TextBlock
+                                FontSize="12"
+                                Text="{me:LocalizationSource ReportsMergeDialog.Comments}" />
+                            <Grid
+                                Margin="0 4 0 0"
+                                HorizontalAlignment="Left">
+                                <ui:Button
+                                    Icon="{ui:SymbolIcon Symbol=Comment16}"
+                                    ToolTip="{me:LocalizationSource ReportsMergeDialog.ShowComments}"
+                                    Content="{Binding MergedCommentsCount}">
+                                    <i:Interaction.Triggers>
+                                        <i:EventTrigger
+                                            EventName="Click">
+                                            <i:ChangePropertyAction
+                                                TargetName="_resultCommentsFlyout"
+                                                PropertyName="IsOpen"
+                                                Value="True" />
+                                        </i:EventTrigger>
+                                    </i:Interaction.Triggers>
+                                </ui:Button>
+                                <ui:Flyout
+                                    x:Name="_resultCommentsFlyout"
+                                    Placement="Bottom">
+                                    <ContentPresenter
+                                        Content="{Binding Comments}"
+                                        ContentTemplate="{StaticResource ReadOnlyCommentsTemplate}" />
+                                </ui:Flyout>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- информация о коллизии -->
+            <Border
+                Style="{StaticResource VersionBorder}">
+                <StackPanel>
+                    <DockPanel>
+                        <ui:TextBlock
+                            VerticalAlignment="Center"
+                            FontWeight="SemiBold"
+                            Text="{me:LocalizationSource ReportsMergeDialog.ClashInfo}" />
+                        <ui:Button
+                            HorizontalAlignment="Right"
+                            Icon="{ui:SymbolIcon Symbol=Cube16}"
+                            Content="{me:LocalizationSource ReportsMergeDialog.Show}"
+                            Command="{Binding DataContext.ShowClashCommand, ElementName=_this}"
+                            CommandParameter="{Binding Existing}" />
+                    </DockPanel>
+                    <Grid
+                        Margin="0 6 0 0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="130" />
+                            <ColumnDefinition
+                                Width="1.5*" />
+                            <ColumnDefinition
+                                Width="*" />
+                            <ColumnDefinition
+                                Width="1.5*" />
+                            <ColumnDefinition
+                                Width="80" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition
+                                Height="Auto" />
+                            <RowDefinition
+                                Height="Auto" />
+                            <RowDefinition
+                                Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.Resources>
+                            <Style
+                                TargetType="ui:TextBlock">
+                                <Setter
+                                    Property="Margin"
+                                    Value="0 4 8 4" />
+                                <Setter
+                                    Property="VerticalAlignment"
+                                    Value="Center" />
+                                <Setter
+                                    Property="TextTrimming"
+                                    Value="CharacterEllipsis" />
+                            </Style>
+                        </Grid.Resources>
+
+                        <ui:TextBlock
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            FontSize="12"
+                            Text="{me:LocalizationSource ReportsMergeDialog.File}" />
+                        <ui:TextBlock
+                            Grid.Row="0"
+                            Grid.Column="2"
+                            FontSize="12"
+                            Text="{me:LocalizationSource ReportsMergeDialog.Category}" />
+                        <ui:TextBlock
+                            Grid.Row="0"
+                            Grid.Column="3"
+                            FontSize="12"
+                            Text="{me:LocalizationSource ReportsMergeDialog.Family}" />
+                        <ui:TextBlock
+                            Grid.Row="0"
+                            Grid.Column="4"
+                            FontSize="12"
+                            Text="Id" />
+
+                        <DockPanel
+                            Grid.Row="1"
+                            Grid.Column="0">
+                            <ui:TextBlock
+                                FontWeight="SemiBold"
+                                Text="{me:LocalizationSource ReportsMergeDialog.Element1}" />
+                            <ui:Button
+                                HorizontalAlignment="Right"
+                                Margin="0 0 8 0"
+                                ToolTip="{me:LocalizationSource ReportsMergeDialog.PickElement}"
+                                Icon="{ui:SymbolIcon Symbol=CursorClick20}"
+                                Command="{Binding DataContext.PickElementCommand, ElementName=_this}"
+                                CommandParameter="{Binding Existing.Clash.MainElement}" />
+                        </DockPanel>
+                        <ui:TextBlock
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            ToolTip="{Binding Existing.Clash.MainElement.DocumentName}"
+                            Text="{Binding Existing.Clash.MainElement.DocumentName}" />
+                        <ui:TextBlock
+                            Grid.Row="1"
+                            Grid.Column="2"
+                            Text="{Binding Existing.Clash.MainElement.Category}" />
+                        <ui:TextBlock
+                            Grid.Row="1"
+                            Grid.Column="3"
+                            ToolTip="{Binding Existing.Clash.MainElement.FamilyName}"
+                            Text="{Binding Existing.Clash.MainElement.FamilyName}" />
+                        <ui:TextBlock
+                            Grid.Row="1"
+                            Grid.Column="4"
+                            Text="{Binding Existing.Clash.MainElement.Id}" />
+
+                        <DockPanel
+                            Grid.Row="2"
+                            Grid.Column="0">
+                            <ui:TextBlock
+                                FontWeight="SemiBold"
+                                Text="{me:LocalizationSource ReportsMergeDialog.Element2}" />
+                            <ui:Button
+                                HorizontalAlignment="Right"
+                                Margin="0 0 8 0"
+                                ToolTip="{me:LocalizationSource ReportsMergeDialog.PickElement}"
+                                Icon="{ui:SymbolIcon Symbol=CursorClick20}"
+                                Command="{Binding DataContext.PickElementCommand, ElementName=_this}"
+                                CommandParameter="{Binding Existing.Clash.OtherElement}" />
+                        </DockPanel>
+                        <ui:TextBlock
+                            Grid.Row="2"
+                            Grid.Column="1"
+                            ToolTip="{Binding Existing.Clash.OtherElement.DocumentName}"
+                            Text="{Binding Existing.Clash.OtherElement.DocumentName}" />
+                        <ui:TextBlock
+                            Grid.Row="2"
+                            Grid.Column="2"
+                            Text="{Binding Existing.Clash.OtherElement.Category}" />
+                        <ui:TextBlock
+                            Grid.Row="2"
+                            Grid.Column="3"
+                            ToolTip="{Binding Existing.Clash.OtherElement.FamilyName}"
+                            Text="{Binding Existing.Clash.OtherElement.FamilyName}" />
+                        <ui:TextBlock
+                            Grid.Row="2"
+                            Grid.Column="4"
+                            Text="{Binding Existing.Clash.OtherElement.Id}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Grid>
+</ui:ContentDialog>

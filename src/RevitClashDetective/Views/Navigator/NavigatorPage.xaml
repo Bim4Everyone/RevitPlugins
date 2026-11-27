@@ -1,0 +1,134 @@
+<core:WpfUIPlatformPage
+    x:Class="RevitClashDetective.Views.Navigator.NavigatorPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:core="clr-namespace:dosymep.WpfUI.Core"
+    xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:converters="clr-namespace:dosymep.WpfCore.Converters;assembly=dosymep.WpfCore"
+    xmlns:vm="clr-namespace:RevitClashDetective.ViewModels.Navigator"
+    ScrollViewer.CanContentScroll="False"
+    mc:Ignorable="d"
+    d:DesignHeight="700"
+    d:DesignWidth="1100"
+    x:ClassModifier="internal"
+    d:DataContext="{d:DesignInstance vm:NavigatorViewModel, IsDesignTimeCreatable=False}">
+    <core:WpfUIPlatformPage.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="../../Resources/CustomStyles.xaml" />
+                <ResourceDictionary
+                    Source="../../Resources/CustomDataGrid.xaml" />
+                <ResourceDictionary
+                    Source="pack://application:,,,/Wpf.Ui;component/Controls/DataGrid/DataGrid.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <converters:BoolToVisibilityConverter
+                x:Key="BoolToVisibilityConverter" />
+        </ResourceDictionary>
+    </core:WpfUIPlatformPage.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition
+                Height="Auto" />
+            <RowDefinition
+                Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- операции над отчетами -->
+        <StackPanel
+            Grid.Row="0"
+            Margin="0 0 0 8"
+            Orientation="Horizontal">
+            <ui:Button
+                ToolTip="{me:LocalizationSource NavigatorPage.Load}"
+                Command="{Binding LoadCommand}"
+                Content="{ui:SymbolIcon Symbol=ArrowDownload20}" />
+            <ui:Button
+                Margin="6 0 0 0"
+                ToolTip="{me:LocalizationSource NavigatorPage.Save}"
+                Command="{Binding SelectedReport.SaveCommand}"
+                Content="{ui:SymbolIcon Symbol=Save20}" />
+            <ui:Button
+                Margin="6 0 0 0"
+                ToolTip="{me:LocalizationSource NavigatorPage.SaveAs}"
+                Command="{Binding SelectedReport.SaveAsCommand}"
+                Content="{ui:SymbolIcon Symbol=SaveEdit20}" />
+            <ui:Button
+                Margin="6 0 0 0"
+                ToolTip="{me:LocalizationSource NavigatorPage.OpenFolder}"
+                Command="{Binding OpenReportsFolderCommand}"
+                Content="{ui:SymbolIcon Symbol=FolderOpen20}" />
+            <ComboBox
+                Margin="6 0 0 0"
+                Width="360"
+                FontWeight="SemiBold"
+                DisplayMemberPath="Name"
+                ItemsSource="{Binding Reports}"
+                SelectedItem="{Binding SelectedReport}" />
+            <ui:Button
+                Margin="6 0 0 0"
+                Appearance="Danger"
+                ToolTip="{me:LocalizationSource NavigatorPage.Delete}"
+                Command="{Binding DeleteCommand}"
+                Content="{ui:SymbolIcon Symbol=Delete20}" />
+            <ui:TextBlock
+                Margin="12 0 0 0"
+                VerticalAlignment="Center"
+                FontWeight="SemiBold"
+                Visibility="{Binding SelectedReport.HasUnsavedChanges, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}"
+                Text="{me:LocalizationSource NavigatorPage.UnsavedChanges}" />
+        </StackPanel>
+
+        <Grid
+            Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition
+                    Width="490" />
+                <ColumnDefinition
+                    Width="10" />
+                <ColumnDefinition
+                    Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- список коллизий -->
+            <Border
+                Grid.Column="0"
+                Style="{StaticResource CustomBorder}">
+                <ui:DataGrid
+                    x:Name="_clashesGrid"
+                    AutoGenerateColumns="False"
+                    CanUserAddRows="False"
+                    CanUserDeleteRows="False"
+                    IsReadOnly="True"
+                    Style="{StaticResource CustomResizableDataGridStyle}"
+                    ItemsSource="{Binding SelectedReport.GuiClashes}"
+                    SelectedItem="{Binding SelectedReport.SelectedGuiClash}">
+                    <ui:DataGrid.Columns>
+                        <DataGridTextColumn
+                            Width="*"
+                            Header="{me:LocalizationSource NavigatorPage.NameHeader}"
+                            Binding="{Binding ClashName}" />
+                        <DataGridTextColumn
+                            Width="160"
+                            Header="{me:LocalizationSource NavigatorPage.StatusHeader}"
+                            Binding="{Binding ClashStatusName}" />
+                    </ui:DataGrid.Columns>
+                </ui:DataGrid>
+            </Border>
+
+            <GridSplitter
+                Grid.Column="1"
+                Style="{StaticResource CustomGridSplitter}" />
+
+            <!-- свойства выбранной коллизии -->
+            <Border
+                Grid.Column="2"
+                Style="{StaticResource CustomBorder}" />
+        </Grid>
+    </Grid>
+</core:WpfUIPlatformPage>

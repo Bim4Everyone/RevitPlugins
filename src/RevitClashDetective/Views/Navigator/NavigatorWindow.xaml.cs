@@ -1,43 +1,53 @@
 using System;
 using System.Windows;
 
-using DevExpress.Xpf.Grid;
+using dosymep.SimpleServices;
 
-using RevitClashDetective.Models;
-using RevitClashDetective.ViewModels.Navigator;
+using Ninject;
+
+using Wpf.Ui;
 
 namespace RevitClashDetective.Views.Navigator;
 
-internal partial class NavigatorWindow {
-    public NavigatorWindow(SettingsConfig config) {
-        if(config is null) {
-            throw new ArgumentNullException(nameof(config));
-        }
+internal partial class NavigatorWindow : IDisposable {
+    private readonly IKernel _kernel;
 
+    public NavigatorWindow(
+        IKernel kernel,
+        NavigatorPage page,
+        IContentDialogService contentDialogService,
+        ILoggerService loggerService,
+        ISerializationService serializationService,
+        ILanguageService languageService,
+        ILocalizationService localizationService,
+        IUIThemeService uiThemeService,
+        IUIThemeUpdaterService themeUpdaterService)
+        : base(
+            loggerService,
+            serializationService,
+            languageService,
+            localizationService,
+            uiThemeService,
+            themeUpdaterService) {
         InitializeComponent();
-        string[] paramNames = config.ParamNames;
-        int startFirst = 10;
-        int startSecond = 17;
-        for(int i = 0; i < paramNames.Length; i++, startFirst++, startSecond += 2) {
-            var firstElementColumn = new GridColumn() {
-                Header = $"{paramNames[i]} (1)",
-                VisibleIndex = startFirst,
-                FieldName = $"{nameof(IClashViewModel.FirstElementParams)}.{ClashViewModel.ElementParamFieldName}{i}"
-            };
-            var secondElementColumn = new GridColumn() {
-                Header = $"{paramNames[i]} (2)",
-                VisibleIndex = startSecond,
-                FieldName = $"{nameof(IClashViewModel.SecondElementParams)}.{ClashViewModel.ElementParamFieldName}{i}"
-            };
-            _selectedReportView._dg.Columns.Add(firstElementColumn);
-            _selectedReportView._dg.Columns.Add(secondElementColumn);
-        }
+        _kernel = kernel ?? throw new ArgumentNullException(nameof(kernel));
+        contentDialogService.SetDialogHost(_rootContentDialog);
+        _frame.Content = page ?? throw new ArgumentNullException(nameof(page));
     }
 
     public override string PluginName => nameof(RevitClashDetective);
+
     public override string ProjectConfigName => nameof(NavigatorWindow);
+
+    public void Dispose() {
+        _kernel?.Dispose();
+    }
 
     private void ButtonCancel_Click(object sender, RoutedEventArgs e) {
         Close();
+    }
+
+    private void NavigatorWindow_OnClosed(object sender, EventArgs e) {
+        Dispose();
     }
 }

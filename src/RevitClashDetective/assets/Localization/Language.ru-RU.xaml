@@ -239,4 +239,72 @@
         x:Key="ClashStatus.Solved">Исправлено</system:String>
     <system:String
         x:Key="ClashStatus.Imaginary">Нет пересечения</system:String>
+    <system:String
+        x:Key="Navigator.Title">Навигатор</system:String>
+    <system:String
+        x:Key="Navigator.DeleteTitle">Удалить отчёт?</system:String>
+    <system:String
+        x:Key="Navigator.DeleteReportPrompt">Отчёт «{0}» и все комментарии к его коллизиям будут удалены без возможности восстановления.</system:String>
+    <system:String
+        x:Key="Delete">Удалить</system:String>
+    <system:String
+        x:Key="Close">Закрыть</system:String>
+    <system:String
+        x:Key="NavigatorPage.Load">Загрузить отчёт из файла</system:String>
+    <system:String
+        x:Key="NavigatorPage.Save">Сохранить</system:String>
+    <system:String
+        x:Key="NavigatorPage.SaveAs">Сохранить как…</system:String>
+    <system:String
+        x:Key="NavigatorPage.OpenFolder">Открыть папку с отчётами</system:String>
+    <system:String
+        x:Key="NavigatorPage.Delete">Удалить отчёт</system:String>
+    <system:String
+        x:Key="NavigatorPage.UnsavedChanges">Есть несохранённые изменения</system:String>
+    <system:String
+        x:Key="NavigatorPage.NameHeader">Название</system:String>
+    <system:String
+        x:Key="NavigatorPage.StatusHeader">Статус</system:String>
+    <system:String
+        x:Key="LoadModeDialog.Load">Загрузить</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Title">Загрузка отчёта: конфликтующие коллизии</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Description">Часть коллизий в файле отличается от открытого отчёта. Для каждой коллизии выберите, какие значения оставить. Остальные коллизии объединятся автоматически.</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.ReportsTree">Отчёты, требующие внимания</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Existing">Существующая версия</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Importing">Импортируемая версия</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Result">Итоговый вариант</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.ClashInfo">Информация о коллизии</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Show">Показать</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Load">Загрузить</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.SelectClash">Выберите коллизию слева</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.File">Файл</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Category">Категория</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Family">Семейство</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Element1">Элемент 1</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Element2">Элемент 2</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Comments">Комментарии</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Name">Название</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Status">Статус</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.ShowComments">Показать комментарии</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.PickElement">Выделить элемент в модели</system:String>
 </ResourceDictionary>

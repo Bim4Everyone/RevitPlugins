@@ -23,7 +23,8 @@ internal class ReportsMergeViewModel : BaseViewModel {
     public ReportsMergeViewModel(
         RevitRepository revitRepository,
         ILocalizationService localization,
-        ReportSetsIntersectionResult reportsMerging
+        ReportSetsIntersectionResult reportsMerging,
+        ICommand showClashCommand
     ) {
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
         _localization = localization ?? throw new ArgumentNullException(nameof(localization));
@@ -33,11 +34,14 @@ internal class ReportsMergeViewModel : BaseViewModel {
             .._reportsMerging.GetMergePairs(_localization).Select(p => new ReportMergePairViewModel(_localization, p))
         ];
         VisibleReports = [.._allMergePairs.Where(p => p.ClashesCount > 0)];
-        AcceptMergeCommand = RelayCommand.Create(() => { }, CanAcceptMerge);
+        ShowClashCommand = showClashCommand ?? throw new ArgumentNullException(nameof(showClashCommand));
+        SelectMergePairCommand = RelayCommand.Create<object>(SelectMergePair);
         PickElementCommand = RelayCommand.Create<ElementModel>(PickElement, CanPickElement);
     }
 
-    public ICommand AcceptMergeCommand { get; }
+    public ICommand ShowClashCommand { get; }
+
+    public ICommand SelectMergePairCommand { get; }
 
     public ICommand PickElementCommand { get; }
 
@@ -55,10 +59,6 @@ internal class ReportsMergeViewModel : BaseViewModel {
     }
 
     public ICollection<ReportViewModel> GetMergeResult() {
-        if(!CanAcceptMerge()) {
-            throw new InvalidOperationException();
-        }
-
         List<ReportViewModel> result = [
             .._reportsMerging.LeftOuterSet.Reports, .. _reportsMerging.RightOuterSet.Reports
         ];
@@ -66,8 +66,10 @@ internal class ReportsMergeViewModel : BaseViewModel {
         return result;
     }
 
-    private bool CanAcceptMerge() {
-        return true;
+    private void SelectMergePair(object treeItem) {
+        if(treeItem is ClashMergePairViewModel pair) {
+            SelectedClashMergePairItem = pair;
+        }
     }
 
     private void PickElement(ElementModel element) {

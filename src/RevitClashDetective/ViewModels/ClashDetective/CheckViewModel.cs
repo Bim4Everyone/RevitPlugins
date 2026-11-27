@@ -12,9 +12,7 @@ using RevitClashDetective.Models.ClashDetection;
 using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.Interfaces;
-using RevitClashDetective.ViewModels.Navigator;
 using RevitClashDetective.Views;
-using RevitClashDetective.Views.Navigator;
 
 using Wpf.Ui;
 
@@ -188,19 +186,7 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
     }
 
     private void ShowClashes() {
-        var view = new NavigatorWindow(_settingsConfig) {
-            DataContext = new NavigatorViewModel(
-            _revitRepository,
-            OpenFileDialogService,
-            SaveFileDialogService,
-            MessageBoxService,
-            _localizationService,
-            _contentDialogService,
-            _settingsConfig,
-            _filterContextsProvider,
-            ReportName) { OpenFromClashDetector = true }
-        };
-        view.Show();
+        new GetClashesCommand().ExecuteCommand(_revitRepository.UiApplication, ReportName);
     }
 
     private bool CanShowClashes() {

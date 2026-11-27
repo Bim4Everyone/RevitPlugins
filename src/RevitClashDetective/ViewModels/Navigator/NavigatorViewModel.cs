@@ -1,15 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Windows;
+using System.Threading.Tasks;
 using System.Windows.Input;
-
-using Autodesk.Revit.UI;
-
-using DevExpress.Mvvm;
-using DevExpress.Mvvm.POCO;
 
 using dosymep.Bim4Everyone;
 using dosymep.SimpleServices;
@@ -22,26 +18,24 @@ using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.RevitClashReport;
 using RevitClashDetective.Services.ReportsMerging;
 using RevitClashDetective.Services.RevitViewSettings;
+using RevitClashDetective.Views.Navigator;
 
 using Wpf.Ui;
-
-using IMessageBoxService = dosymep.SimpleServices.IMessageBoxService;
-using IOpenFileDialogService = dosymep.SimpleServices.IOpenFileDialogService;
-using ISaveFileDialogService = dosymep.SimpleServices.ISaveFileDialogService;
+using Wpf.Ui.Controls;
+using Wpf.Ui.Extensions;
 
 namespace RevitClashDetective.ViewModels.Navigator;
 
-internal class NavigatorViewModel : BaseViewModel, ISupportServices {
+internal class NavigatorViewModel : BaseViewModel {
     private readonly RevitRepository _revitRepository;
     private readonly ILocalizationService _localizationService;
     private readonly IContentDialogService _contentDialogService;
     private readonly SettingsConfig _settingsConfig;
     private readonly FilterContextsProvider _filterContextsProvider;
+    private readonly string _reportsDirectory;
     private bool _openFromClashDetector;
     private ReportViewModel _selectedFile;
     private ObservableCollection<ReportViewModel> _reports;
-    private ReportsMergeViewModel _reportsMergeViewModel;
-    private bool _showReportsMergeView;
 
     public NavigatorViewModel(
         RevitRepository revitRepository,
@@ -55,34 +49,27 @@ internal class NavigatorViewModel : BaseViewModel, ISupportServices {
         string reportName = null) {
 
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
-        OpenFileDialogService = openFileDialogService ?? throw new ArgumentNullException(nameof(openFileDialogService));
-        SaveFileDialogService = saveFileDialogService ?? throw new ArgumentNullException(nameof(saveFileDialogService));
+        OpenFileDialogService = openFileDialogService
+            ?? throw new ArgumentNullException(nameof(openFileDialogService));
+        SaveFileDialogService = saveFileDialogService
+            ?? throw new ArgumentNullException(nameof(saveFileDialogService));
         MessageBoxService = messageBoxService ?? throw new ArgumentNullException(nameof(messageBoxService));
         _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
-        _contentDialogService = contentDialogService ?? throw new ArgumentNullException(nameof(contentDialogService));
+        _contentDialogService = contentDialogService
+            ?? throw new ArgumentNullException(nameof(contentDialogService));
         _settingsConfig = settingsConfig ?? throw new ArgumentNullException(nameof(settingsConfig));
         _filterContextsProvider = filterContextsProvider
             ?? throw new ArgumentNullException(nameof(filterContextsProvider));
+        _reportsDirectory = GetReportsDirectory();
         Reports = [];
 
-        if(reportName == null) {
-            InitializeReports();
-        } else {
-            InitializeReports(reportName);
-        }
+        InitializeReports(reportName);
 
-        ServiceContainer = new ServiceContainer(this);
         OpenClashDetectorCommand = RelayCommand.Create(OpenClashDetector, CanOpenClashDetector);
-        LoadCommand = RelayCommand.Create(Load);
-        DeleteCommand = RelayCommand.Create(Delete, CanDelete);
+        LoadCommand = RelayCommand.CreateAsync(LoadAsync);
+        DeleteCommand = RelayCommand.CreateAsync(DeleteAsync, CanDelete);
+        OpenReportsFolderCommand = RelayCommand.Create(OpenReportsFolder);
         SelectClashCommand = RelayCommand.Create<IClashViewModel>(SelectClash, CanSelectClash);
-        EditCommentsCommand = RelayCommand.Create<ICommentable>(ShowCommentsEditor, CanEditComments);
-        ShowCommentsCommand = RelayCommand.Create<ICommentable>(ShowComments, CanEditComments);
-        AcceptReportsMergeCommand =
-            RelayCommand.Create<ReportsMergeViewModel>(AcceptReportsMerge, CanAcceptReportsMerge);
-        CancelReportsMergeCommand = RelayCommand.Create(CancelReportsMerge);
-        SaveAllReportsCommand = RelayCommand.Create(SaveAllReports, CanSaveAllReports);
-        AskForSaveCommand = RelayCommand.Create(AskForSave);
     }
 
 
@@ -90,26 +77,10 @@ internal class NavigatorViewModel : BaseViewModel, ISupportServices {
     public ICommand OpenClashDetectorCommand { get; }
     public ICommand LoadCommand { get; }
     public ICommand DeleteCommand { get; }
-    public ICommand SaveAllReportsCommand { get; }
-    public ICommand AskForSaveCommand { get; }
-    public ICommand EditCommentsCommand { get; }
-    public ICommand ShowCommentsCommand { get; }
-    public ICommand AcceptReportsMergeCommand { get; }
-    public ICommand CancelReportsMergeCommand { get; }
+    public ICommand OpenReportsFolderCommand { get; }
     public IOpenFileDialogService OpenFileDialogService { get; }
     public ISaveFileDialogService SaveFileDialogService { get; }
     public IMessageBoxService MessageBoxService { get; }
-    public IServiceContainer ServiceContainer { get; }
-
-    public ReportsMergeViewModel ReportsMergeViewModel {
-        get => _reportsMergeViewModel;
-        set => RaiseAndSetIfChanged(ref _reportsMergeViewModel, value);
-    }
-
-    public bool ShowReportsMergeView {
-        get => _showReportsMergeView;
-        set => RaiseAndSetIfChanged(ref _showReportsMergeView, value);
-    }
 
     public ObservableCollection<ReportViewModel> Reports {
         get => _reports;
@@ -126,22 +97,24 @@ internal class NavigatorViewModel : BaseViewModel, ISupportServices {
         set => RaiseAndSetIfChanged(ref _selectedFile, value);
     }
 
-    private void InitializeReports(string reportName = null) {
-        string reportsDir = Path.Combine(
+    private string GetReportsDirectory() {
+        return Path.Combine(
             RevitRepository.LocalProfilePath,
             ModuleEnvironment.RevitVersion,
             nameof(RevitClashDetective),
             _revitRepository.GetObjectName());
+    }
 
-        if(!Directory.Exists(reportsDir)) {
+    private void InitializeReports(string reportName) {
+        if(!Directory.Exists(_reportsDirectory)) {
             return;
         }
 
         ICollection<ReportViewModel> reports;
         if(reportName != null) {
-            reports = GetReports(Path.Combine(reportsDir, reportName + ".json"));
+            reports = GetReports(Path.Combine(_reportsDirectory, reportName + ".json"));
         } else {
-            reports = Directory.GetFiles(reportsDir, "*.json")
+            reports = Directory.GetFiles(_reportsDirectory, "*.json")
                 .SelectMany(GetReports)
                 .ToArray();
         }
@@ -160,13 +133,9 @@ internal class NavigatorViewModel : BaseViewModel, ISupportServices {
         return OpenFromClashDetector;
     }
 
-    private void AskForSave() {
-        if(MessageBoxService.Show(_localizationService.GetLocalizedString("Navigator.SavePrompt"),
-            _localizationService.GetLocalizedString("BIM"),
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question) == MessageBoxResult.Yes) {
-            SaveAllReports();
-        }
+    private void OpenReportsFolder() {
+        Directory.CreateDirectory(_reportsDirectory);
+        Process.Start("explorer.exe", $"\"{_reportsDirectory}\"");
     }
 
     /// <summary>
@@ -190,7 +159,7 @@ internal class NavigatorViewModel : BaseViewModel, ISupportServices {
             .ToArray();
     }
 
-    private void Load() {
+    private async Task LoadAsync() {
         string path = _revitRepository.GetFileDialogPath();
         if(!OpenFileDialogService.ShowDialog(path)) {
             throw new OperationCanceledException();
@@ -202,22 +171,26 @@ internal class NavigatorViewModel : BaseViewModel, ISupportServices {
         var reportsIntersection = existingReportsSet.Intersect(importingReportsSet);
         var namesResolver = new ReportsIntersectionResolver();
         if(reportsIntersection.HasIntersection) {
-            switch(GetLoadMode(string.Join(", ", reportsIntersection.LeftInnerSet.Reports.Select(r => r.Name)))) {
-                case TaskDialogResult.CommandLink1: {
-                    StartReportsMerge(reportsIntersection);
+            var loadMode = new LoadModeViewModel(
+                _localizationService,
+                string.Join(", ", reportsIntersection.LeftInnerSet.Reports.Select(r => r.Name)));
+            if(await new LoadModeDialog(loadMode, _contentDialogService).ShowAsync() != ContentDialogResult.Primary) {
+                return;
+            }
+            switch(loadMode.GetSelectedMode()) {
+                case ReportsLoadMode.Merge: {
+                    if(!await MergeReportsAsync(reportsIntersection)) {
+                        return;
+                    }
                     break;
                 }
-                case TaskDialogResult.CommandLink2: {
+                case ReportsLoadMode.Replace: {
                     SetReports(namesResolver.Replace(reportsIntersection));
                     break;
                 }
-                case TaskDialogResult.CommandLink3: {
+                case ReportsLoadMode.CopyAndRename: {
                     SetReports(namesResolver.CopyAndRename(reportsIntersection));
                     break;
-                }
-                default: {
-                    // отмена
-                    return;
                 }
             }
         } else {
@@ -228,25 +201,47 @@ internal class NavigatorViewModel : BaseViewModel, ISupportServices {
         _revitRepository.CommonConfig.SaveProjectConfig();
     }
 
+    /// <returns>True, если отчеты объединены, иначе False</returns>
+    private async Task<bool> MergeReportsAsync(ReportSetsIntersectionResult reportsIntersection) {
+        var vm = new ReportsMergeViewModel(
+            _revitRepository,
+            _localizationService,
+            reportsIntersection,
+            SelectClashCommand);
+        if(vm.VisibleReports.Any(r => r.Items.Count > 0)
+            && await new ReportsMergeDialog(vm, _contentDialogService).ShowAsync() != ContentDialogResult.Primary) {
+            return false;
+        }
+
+        SetReports(vm.GetMergeResult());
+        return true;
+    }
+
     private void SetReports(IEnumerable<ReportViewModel> reports) {
         Reports = new ObservableCollection<ReportViewModel>(reports.OrderBy(r => r.Name));
         SelectedReport = null;
         SelectedReport = Reports.FirstOrDefault();
     }
 
-    private void Delete() {
-        if(MessageBoxService.Show(
-            _localizationService.GetLocalizedString("Navigator.DeletePrompt"),
-            _localizationService.GetLocalizedString("BIM"),
-            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.Cancel) == MessageBoxResult.Yes) {
-            DeleteConfig(SelectedReport.GetUpdatedConfig());
-            Reports.Remove(SelectedReport);
-            SelectedReport = Reports.FirstOrDefault();
+    private async Task DeleteAsync() {
+        var result = await _contentDialogService.ShowSimpleDialogAsync(new SimpleContentDialogCreateOptions() {
+            Title = _localizationService.GetLocalizedString("Navigator.DeleteTitle"),
+            Content = _localizationService.GetLocalizedString("Navigator.DeleteReportPrompt", SelectedReport.Name),
+            PrimaryButtonText = _localizationService.GetLocalizedString("Delete"),
+            CloseButtonText = _localizationService.GetLocalizedString("Cancel")
+        });
+        if(result != ContentDialogResult.Primary) {
+            return;
         }
+
+        DeleteConfig(SelectedReport.GetUpdatedConfig());
+        Reports.Remove(SelectedReport);
+        SelectedReport = Reports.FirstOrDefault();
     }
 
     private void DeleteConfig(ClashesConfig config) {
-        if(File.Exists(config.ProjectConfigPath) && config.ProjectConfigPath.EndsWith(".json", StringComparison.CurrentCultureIgnoreCase)) {
+        if(File.Exists(config.ProjectConfigPath)
+            && config.ProjectConfigPath.EndsWith(".json", StringComparison.CurrentCultureIgnoreCase)) {
             File.Delete(config.ProjectConfigPath);
         }
     }
@@ -264,86 +259,5 @@ internal class NavigatorViewModel : BaseViewModel, ISupportServices {
 
     private bool CanSelectClash(IClashViewModel p) {
         return p != null && p.GetElements().Count > 0;
-    }
-
-    private void SaveAllReports() {
-        foreach(var report in Reports) {
-            report.SaveCommand.Execute(default);
-        }
-    }
-
-    private bool CanSaveAllReports() {
-        return Reports.Count > 0;
-    }
-
-    private void ShowCommentsEditor(ICommentable commentable) {
-        var dialogService = this.GetService<IDialogService>();
-        dialogService.ShowDialog(
-            dialogCommands: [
-                new UICommand(
-                    id: MessageBoxResult.OK,
-                    caption: _localizationService.GetLocalizedString("Ok"),
-                    command: null,
-                    isDefault: true,
-                    isCancel: false)
-            ],
-            title: _localizationService.GetLocalizedString("Navigator.ClashComments", commentable.CommentsTitle),
-            viewModel: commentable);
-    }
-
-    private bool CanEditComments(ICommentable clash) {
-        return clash is not null;
-    }
-
-    private void ShowComments(ICommentable commentable) {
-        bool backup = commentable.CanEditComments;
-        commentable.CanEditComments = false;
-        ShowCommentsEditor(commentable);
-        commentable.CanEditComments = backup;
-    }
-
-    private TaskDialogResult GetLoadMode(string names) {
-        var dialog = new TaskDialog(_localizationService.GetLocalizedString("ReportsResolver.Header")) {
-            MainContent = _localizationService.GetLocalizedString("ReportsResolver.Body", names)
-        };
-        dialog.AddCommandLink(
-            TaskDialogCommandLinkId.CommandLink1,
-            _localizationService.GetLocalizedString("ReportsResolver.Merge"));
-        dialog.AddCommandLink(
-            TaskDialogCommandLinkId.CommandLink2,
-            _localizationService.GetLocalizedString("ReportsResolver.Replace"));
-        dialog.AddCommandLink(
-            TaskDialogCommandLinkId.CommandLink3,
-            _localizationService.GetLocalizedString("ReportsResolver.CopyAndRename"));
-        dialog.CommonButtons = TaskDialogCommonButtons.Cancel;
-        return dialog.Show();
-    }
-
-    private void StartReportsMerge(ReportSetsIntersectionResult reportsIntersection) {
-        ReportsMergeViewModel = new ReportsMergeViewModel(_revitRepository, _localizationService, reportsIntersection);
-        if(ReportsMergeViewModel.VisibleReports.All(r => r.Items.Count == 0)) {
-            AcceptReportsMergeCommand.Execute(ReportsMergeViewModel);
-            return;
-        }
-        ShowReportsMergeView = true;
-    }
-
-    private void AcceptReportsMerge(ReportsMergeViewModel vm) {
-        SetReports(vm.GetMergeResult());
-        ShowReportsMergeView = false;
-        ReportsMergeViewModel = null;
-    }
-
-    private bool CanAcceptReportsMerge(ReportsMergeViewModel vm) {
-        if(vm is null) {
-            return false;
-        }
-
-        return vm.AcceptMergeCommand.CanExecute(null);
-    }
-
-    private void CancelReportsMerge() {
-        ShowReportsMergeView = false;
-        ReportsMergeViewModel = null;
     }
 }

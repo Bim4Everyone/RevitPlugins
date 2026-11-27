@@ -5,7 +5,6 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Windows.Input;
-using System.Windows.Threading;
 
 using dosymep.Revit.Geometry;
 using dosymep.SimpleServices;
@@ -26,8 +25,7 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
     private RevitRepository _revitRepository;
 
     private string _name;
-    private string _message;
-    private DispatcherTimer _timer;
+    private bool _hasUnsavedChanges;
     private List<ClashViewModel> _allClashes;
     private ObservableCollection<ClashViewModel> _clashes;
     private IClashViewModel _selectedGuiClash;
@@ -86,9 +84,9 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         set => RaiseAndSetIfChanged(ref _name, value);
     }
 
-    public string Message {
-        get => _message;
-        set => RaiseAndSetIfChanged(ref _message, value);
+    public bool HasUnsavedChanges {
+        get => _hasUnsavedChanges;
+        private set => RaiseAndSetIfChanged(ref _hasUnsavedChanges, value);
     }
 
     public IClashViewModel SelectedGuiClash {
@@ -188,7 +186,13 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
 
     public void ResetClashes(IEnumerable<ClashViewModel> clashes) {
         ShowImaginaryClashes = false;
+        foreach(var clash in _allClashes ?? []) {
+            clash.Changed -= OnClashChanged;
+        }
         _allClashes = clashes.ToList();
+        foreach(var clash in _allClashes) {
+            clash.Changed += OnClashChanged;
+        }
         var documentNames = _revitRepository.DocInfos.Select(item => item.Doc.Title).ToList();
         Clashes = new ObservableCollection<ClashViewModel>(_allClashes.Where(item => IsValid(documentNames, item)));
 
@@ -200,8 +204,6 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
     private void Initialize(RevitRepository revitRepository, string name) {
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
         Name = name ?? throw new ArgumentNullException(nameof(name));
-
-        InitializeTimer();
 
         SaveCommand = RelayCommand.Create(Save);
         SaveAsCommand = RelayCommand.Create(SaveAs);
@@ -216,16 +218,14 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
 
     private void Save() {
         GetUpdatedConfig().SaveProjectConfig();
-        Message = _localization.GetLocalizedString("Navigator.SuccessSave");
-        RefreshMessage();
+        HasUnsavedChanges = false;
     }
 
     private void SaveAs() {
         var config = GetUpdatedConfig();
         var saver = new ConfigSaverService(_revitRepository, SaveFileDialogService);
         saver.Save(config);
-        Message = _localization.GetLocalizedString("Navigator.SuccessSave");
-        RefreshMessage();
+        HasUnsavedChanges = false;
     }
 
     private void InitializeClashes(IEnumerable<ClashModel> clashModels) {
@@ -353,15 +353,8 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
                 _revitRepository.ConvertToM3(e.GetSolids().Sum(s => s.GetVolumeOrDefault(0) ?? 0))))];
     }
 
-    private void InitializeTimer() {
-        _timer = new DispatcherTimer {
-            Interval = new TimeSpan(0, 0, 0, 3)
-        };
-        _timer.Tick += (s, a) => { Message = null; _timer.Stop(); };
-    }
-
-    private void RefreshMessage() {
-        _timer.Start();
+    private void OnClashChanged(object sender, EventArgs e) {
+        HasUnsavedChanges = true;
     }
 
     private void OnSelectedGuiClashChanged(object sender, PropertyChangedEventArgs e) {

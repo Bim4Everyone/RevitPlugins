@@ -239,4 +239,72 @@ They may contain categories or parameters that are not available in this file.</
         x:Key="ClashStatus.Solved">Solved</system:String>
     <system:String
         x:Key="ClashStatus.Imaginary">No intersection</system:String>
+    <system:String
+        x:Key="Navigator.Title">Navigator</system:String>
+    <system:String
+        x:Key="Navigator.DeleteTitle">Delete report?</system:String>
+    <system:String
+        x:Key="Navigator.DeleteReportPrompt">Report "{0}" and all comments on its clashes will be deleted permanently.</system:String>
+    <system:String
+        x:Key="Delete">Delete</system:String>
+    <system:String
+        x:Key="Close">Close</system:String>
+    <system:String
+        x:Key="NavigatorPage.Load">Load report from file</system:String>
+    <system:String
+        x:Key="NavigatorPage.Save">Save</system:String>
+    <system:String
+        x:Key="NavigatorPage.SaveAs">Save as…</system:String>
+    <system:String
+        x:Key="NavigatorPage.OpenFolder">Open reports folder</system:String>
+    <system:String
+        x:Key="NavigatorPage.Delete">Delete report</system:String>
+    <system:String
+        x:Key="NavigatorPage.UnsavedChanges">There are unsaved changes</system:String>
+    <system:String
+        x:Key="NavigatorPage.NameHeader">Name</system:String>
+    <system:String
+        x:Key="NavigatorPage.StatusHeader">Status</system:String>
+    <system:String
+        x:Key="LoadModeDialog.Load">Load</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Title">Report loading: conflicting clashes</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Description">Some clashes in the file differ from the open report. For each clash choose which values to keep. Other clashes will be merged automatically.</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.ReportsTree">Reports requiring attention</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Existing">Existing version</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Importing">Importing version</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Result">Result</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.ClashInfo">Clash information</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Show">Show</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Load">Load</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.SelectClash">Select a clash on the left</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.File">File</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Category">Category</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Family">Family</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Element1">Element 1</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Element2">Element 2</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Comments">Comments</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Name">Name</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Status">Status</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.ShowComments">Show comments</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.PickElement">Select element in model</system:String>
 </ResourceDictionary>

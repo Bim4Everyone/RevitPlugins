@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Controls;
 
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.UI;
@@ -13,7 +14,7 @@ using dosymep.Bim4Everyone;
 using dosymep.Bim4Everyone.ProjectConfigs;
 using dosymep.Bim4Everyone.SimpleServices;
 using dosymep.WpfCore.Ninject;
-using dosymep.Xpf.Core.Ninject;
+using dosymep.WpfUI.Core.Ninject;
 
 using Ninject;
 
@@ -23,7 +24,6 @@ using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.GraphicView;
 using RevitClashDetective.Models.Handlers;
 using RevitClashDetective.ViewModels.Navigator;
-using RevitClashDetective.Views;
 using RevitClashDetective.Views.Navigator;
 
 using Wpf.Ui;
@@ -36,7 +36,17 @@ public class GetClashesCommand : BasePluginCommand {
     }
 
     protected override void Execute(UIApplication uiApplication) {
-        using var kernel = uiApplication.CreatePlatformServices();
+        ExecuteCommand(uiApplication, null);
+    }
+
+    /// <summary>
+    /// Открывает навигатор
+    /// </summary>
+    /// <param name="uiApplication">Приложение Revit</param>
+    /// <param name="reportName">Название отчета, который надо открыть, или null, чтобы открыть все отчеты</param>
+    public void ExecuteCommand(UIApplication uiApplication, string reportName) {
+        // ядро освобождается окном при закрытии
+        IKernel kernel = uiApplication.CreatePlatformServices();
         kernel.Bind<RevitRepository>()
             .ToSelf()
             .InSingletonScope();
@@ -69,16 +79,23 @@ public class GetClashesCommand : BasePluginCommand {
         kernel.Bind<NavigatorViewModel>()
             .ToSelf()
             .InSingletonScope()
-            .WithConstructorArgument("reportName", (string) null);
+            .WithConstructorArgument("reportName", reportName);
         kernel.Bind<IContentDialogService>()
             .To<ContentDialogService>()
             .InSingletonScope();
         kernel.Bind<SettingsConfig>()
-            .ToMethod(c => SettingsConfig.GetSettingsConfig(c.Kernel.Get<IConfigSerializer>()));
+            .ToMethod(c => SettingsConfig.GetSettingsConfig(c.Kernel.Get<IConfigSerializer>()))
+            .InSingletonScope();
         kernel.UseWpfOpenFileDialog<NavigatorViewModel>(
             filter: "NavisClashReport (*.xml)|*.xml|PluginClashReport (*.json)|*.json");
         kernel.UseWpfSaveFileDialog<NavigatorViewModel>();
-        kernel.UseXtraMessageBox<NavigatorViewModel>();
+        kernel.UseWpfUIMessageBox<NavigatorViewModel>();
+        kernel.UseWpfUIThemeUpdater();
+
+        kernel.Bind<NavigatorPage>()
+            .ToSelf()
+            .InSingletonScope()
+            .WithPropertyValue(nameof(Page.DataContext), c => c.Kernel.Get<NavigatorViewModel>());
         kernel.Bind<NavigatorWindow>()
             .ToSelf()
             .InSingletonScope()
@@ -89,6 +106,7 @@ public class GetClashesCommand : BasePluginCommand {
             $"/{assemblyName};component/assets/Localization/Language.xaml",
             CultureInfo.GetCultureInfo("ru-RU"));
 
+        kernel.Get<NavigatorViewModel>().OpenFromClashDetector = reportName is not null;
         kernel.Get<NavigatorWindow>().Show();
     }
 }

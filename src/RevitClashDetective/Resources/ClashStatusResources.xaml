@@ -8,6 +8,23 @@
         x:Key="True">True</system:Boolean>
     <system:Boolean
         x:Key="False">False</system:Boolean>
+    <Visibility
+        x:Key="Visible">Visible</Visibility>
+    <Visibility
+        x:Key="Collapsed">Collapsed</Visibility>
+    <SolidColorBrush
+        x:Key="ClashStatusActiveBrush"
+        Color="#C42B1C" />
+    <SolidColorBrush
+        x:Key="ClashStatusAnalizedBrush"
+        Color="#0067C0" />
+    <SolidColorBrush
+        x:Key="ClashStatusSolvedBrush"
+        Color="#0F7B0F" />
+    <SolidColorBrush
+        x:Key="ClashStatusImaginaryBrush"
+        Color="#8A8A8A" />
+
     <converters:ObjectToObjectConverter
         x:Key="ClashStatusToBoolConverter">
         <converters:CoupleItem
@@ -24,18 +41,33 @@
             Target="{StaticResource False}" />
     </converters:ObjectToObjectConverter>
     <converters:ObjectToObjectConverter
-        x:Key="ClashStatusToImageConverter">
+        x:Key="ClashStatusToVisibilityConverter">
         <converters:CoupleItem
             Source="{x:Static m:ClashStatus.Active}"
-            Target="pack://application:,,,/DevExpress.Images.v21.2;component/Images/XAF/State_Priority_High.png" />
+            Target="{StaticResource Visible}" />
         <converters:CoupleItem
             Source="{x:Static m:ClashStatus.Analized}"
-            Target="pack://application:,,,/DevExpress.Images.v21.2;component/Images/XAF/State_Priority_Low.png" />
+            Target="{StaticResource Visible}" />
         <converters:CoupleItem
             Source="{x:Static m:ClashStatus.Solved}"
-            Target="pack://application:,,,/DevExpress.Images.v21.2;component/Images/XAF/State_Priority_Normal.png" />
+            Target="{StaticResource Visible}" />
         <converters:CoupleItem
             Source="{x:Static m:ClashStatus.Imaginary}"
-            Target="pack://application:,,,/DevExpress.Images.v21.2;component/DevAV/Actions/Delete_32x32.png" />
+            Target="{StaticResource Collapsed}" />
+    </converters:ObjectToObjectConverter>
+    <converters:ObjectToObjectConverter
+        x:Key="ClashStatusToBrushConverter">
+        <converters:CoupleItem
+            Source="{x:Static m:ClashStatus.Active}"
+            Target="{StaticResource ClashStatusActiveBrush}" />
+        <converters:CoupleItem
+            Source="{x:Static m:ClashStatus.Analized}"
+            Target="{StaticResource ClashStatusAnalizedBrush}" />
+        <converters:CoupleItem
+            Source="{x:Static m:ClashStatus.Solved}"
+            Target="{StaticResource ClashStatusSolvedBrush}" />
+        <converters:CoupleItem
+            Source="{x:Static m:ClashStatus.Imaginary}"
+            Target="{StaticResource ClashStatusImaginaryBrush}" />
     </converters:ObjectToObjectConverter>
 </ResourceDictionary>
