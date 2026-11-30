@@ -16,5 +16,4 @@ jobs:
     uses: ./.github/workflows/build-plugin.yml
     with:
       plugin-name: "RevitClashDetective"
-      use-devexpress: true
     secrets: inherit
