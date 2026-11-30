@@ -1,0 +1,27 @@
+<ui:ContentDialog
+    x:Class="RevitClashDetective.Views.Navigator.ClashRenameDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    xmlns:navigator="clr-namespace:RevitClashDetective.Views.Navigator"
+    x:ClassModifier="internal"
+    Title="{me:LocalizationSource ClashRenameDialog.Title}"
+    PrimaryButtonAppearance="Primary"
+    PrimaryButtonText="{me:LocalizationSource Save}"
+    IsPrimaryButtonEnabled="{Binding IsValid}"
+    CloseButtonText="{me:LocalizationSource Cancel}">
+    <ui:ContentDialog.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../../Resources/CustomStyles.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Wpf.Ui;component/Controls/ContentDialog/ContentDialog.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style BasedOn="{StaticResource {x:Type ui:ContentDialog}}" TargetType="{x:Type navigator:ClashRenameDialog}" />
+        </ResourceDictionary>
+    </ui:ContentDialog.Resources>
+    <StackPanel FocusManager.FocusedElement="{Binding ElementName=_name}">
+        <ui:TextBox x:Name="_name" MinWidth="320" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Margin="0 6 0 0" Text="{Binding ErrorText}" Style="{StaticResource CustomErrorText}" />
+    </StackPanel>
+</ui:ContentDialog>

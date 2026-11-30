@@ -18,6 +18,7 @@ internal class EntityNameViewModel : BaseViewModel {
     private readonly List<string> _existingNames;
     private string _name;
     private string _errorText;
+    private bool _isValid;
 
     /// <param name="localization">Сервис локализации</param>
     /// <param name="existingNames">Уже занятые имена</param>
@@ -39,8 +40,13 @@ internal class EntityNameViewModel : BaseViewModel {
 
     public string Name {
         get => _name;
-        set => RaiseAndSetIfChanged(ref _name, value);
+        set {
+            RaiseAndSetIfChanged(ref _name, value);
+            RaiseAndSetIfChanged(ref _isValid, Validate(), nameof(IsValid));
+        }
     }
+
+    public bool IsValid => _isValid;
 
     public string ErrorText {
         get => _errorText;
@@ -48,6 +54,10 @@ internal class EntityNameViewModel : BaseViewModel {
     }
 
     private bool CanAccept() {
+        return IsValid;
+    }
+
+    private bool Validate() {
         if(string.IsNullOrWhiteSpace(Name)) {
             ErrorText = _localization.GetLocalizedString("EntityNameView.Validation.EmptyName");
             return false;

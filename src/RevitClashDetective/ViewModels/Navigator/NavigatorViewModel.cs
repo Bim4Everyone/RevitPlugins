@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Input;
 
 using dosymep.Bim4Everyone;
@@ -19,6 +20,7 @@ using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.RevitClashReport;
 using RevitClashDetective.Services.ReportsMerging;
 using RevitClashDetective.Services.RevitViewSettings;
+using RevitClashDetective.ViewModels.Common;
 using RevitClashDetective.ViewModels.Navigator.ClashList;
 using RevitClashDetective.Views.Navigator;
 
@@ -38,6 +40,11 @@ internal class NavigatorViewModel : BaseViewModel {
     private bool _openFromClashDetector;
     private ReportViewModel _selectedFile;
     private ObservableCollection<ReportViewModel> _reports;
+    private bool _isDetailsPanelExpanded = true;
+    private GridLength _listColumnWidth = new(490);
+    private GridLength _detailsColumnWidth = new(1, GridUnitType.Star);
+    private GridLength _savedListWidth;
+    private GridLength _savedDetailsWidth;
 
     public NavigatorViewModel(
         RevitRepository revitRepository,
@@ -80,11 +87,52 @@ internal class NavigatorViewModel : BaseViewModel {
         OpenReportsFolderCommand = RelayCommand.Create(OpenReportsFolder);
         SelectClashCommand = RelayCommand.Create<IClashViewModel>(SelectClash, CanSelectClash);
         EditCommentsCommand = RelayCommand.CreateAsync<ICommentable>(ShowCommentsAsync, CanEditComments);
+        RenameClashCommand = RelayCommand.CreateAsync<IClashViewModel>(RenameClashAsync, clash => clash is ClashViewModel);
+        ToggleDetailsPanelCommand = RelayCommand.Create(ToggleDetailsPanel);
     }
 
 
     public ICommand SelectClashCommand { get; }
     public ICommand EditCommentsCommand { get; }
+    public ICommand RenameClashCommand { get; }
+    public ICommand ToggleDetailsPanelCommand { get; }
+
+    public bool IsDetailsPanelExpanded {
+        get => _isDetailsPanelExpanded;
+        private set => RaiseAndSetIfChanged(ref _isDetailsPanelExpanded, value);
+    }
+
+    public GridLength ListColumnWidth {
+        get => _listColumnWidth;
+        set => RaiseAndSetIfChanged(ref _listColumnWidth, value);
+    }
+
+    public GridLength DetailsColumnWidth {
+        get => _detailsColumnWidth;
+        set => RaiseAndSetIfChanged(ref _detailsColumnWidth, value);
+    }
+
+    private void ToggleDetailsPanel() {
+        if(IsDetailsPanelExpanded) {
+            _savedListWidth = ListColumnWidth;
+            _savedDetailsWidth = DetailsColumnWidth;
+            ListColumnWidth = new GridLength(1, GridUnitType.Star);
+            DetailsColumnWidth = GridLength.Auto;
+        } else {
+            ListColumnWidth = _savedListWidth;
+            DetailsColumnWidth = _savedDetailsWidth;
+        }
+
+        IsDetailsPanelExpanded = !IsDetailsPanelExpanded;
+    }
+
+    private async Task RenameClashAsync(IClashViewModel clash) {
+        var vm = new EntityNameViewModel(_localizationService, [], clash.ClashName);
+        if(await new ClashRenameDialog(vm, _contentDialogService).ShowAsync() == ContentDialogResult.Primary) {
+            clash.ClashName = vm.Name.Trim();
+            ClashList.RefreshView();
+        }
+    }
     public IReadOnlyCollection<ClashStatusViewModel> EditableClashStatuses { get; }
     public ClashListViewModel ClashList { get; }
     public ICommand OpenClashDetectorCommand { get; }

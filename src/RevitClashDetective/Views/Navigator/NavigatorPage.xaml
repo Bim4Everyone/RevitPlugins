@@ -143,11 +143,11 @@
             Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition
-                    Width="490" />
+                    Width="{Binding ListColumnWidth, Mode=TwoWay}" />
                 <ColumnDefinition
-                    Width="10" />
+                    Width="Auto" />
                 <ColumnDefinition
-                    Width="*" />
+                    Width="{Binding DetailsColumnWidth, Mode=TwoWay}" />
             </Grid.ColumnDefinitions>
 
             <!-- список коллизий -->
@@ -680,12 +680,381 @@
 
             <GridSplitter
                 Grid.Column="1"
+                Width="10"
+                ResizeDirection="Columns"
+                ResizeBehavior="PreviousAndNext"
+                Visibility="{Binding IsDetailsPanelExpanded, Converter={StaticResource BoolToVisibilityConverter}}"
                 Style="{StaticResource CustomGridSplitter}" />
 
-            <!-- свойства выбранной коллизии -->
-            <Border
-                Grid.Column="2"
-                Style="{StaticResource CustomBorder}" />
+            <Grid Grid.Column="2"
+                  Visibility="{Binding IsDetailsPanelExpanded, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Border VerticalAlignment="Top">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource CustomBorder}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedReport.SelectedGuiClash}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <DockPanel>
+                        <ui:Button DockPanel.Dock="Right" Appearance="Subtle" Icon="{ui:SymbolIcon Symbol=ChevronRight20}"
+                               Content="{me:LocalizationSource Details.Collapse}" Command="{Binding DataContext.ToggleDetailsPanelCommand, RelativeSource={RelativeSource AncestorType=Page}}" />
+                        <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.NoSelection}" />
+                    </DockPanel>
+                </Border>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer.Style>
+                        <Style TargetType="ScrollViewer">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedReport.SelectedGuiClash}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ScrollViewer.Style>
+                    <StackPanel DataContext="{Binding SelectedReport.SelectedGuiClash}">
+                        <Border Style="{StaticResource CustomBorder}">
+                            <StackPanel>
+                                <DockPanel Margin="0 0 0 6">
+                                    <ui:Button DockPanel.Dock="Right" Appearance="Subtle" Icon="{ui:SymbolIcon Symbol=ChevronRight20}"
+                               Content="{me:LocalizationSource Details.Collapse}" Command="{Binding DataContext.ToggleDetailsPanelCommand, RelativeSource={RelativeSource AncestorType=Page}}" />
+                                    <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" FontWeight="SemiBold"
+                                               Text="{me:LocalizationSource Details.ClashProperties}" />
+                                    <StackPanel Orientation="Horizontal" Margin="10 0"
+                                                Visibility="{Binding Visited, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <ui:SymbolIcon Symbol="Eye20" Margin="0 0 4 0" />
+                                        <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.Visited}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <Grid Margin="0 4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="200" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.Name}" />
+                                <DockPanel Grid.Column="1">
+                                    <ui:Button DockPanel.Dock="Right" Margin="6 0 0 0" Appearance="Secondary"
+                                               Content="{ui:SymbolIcon Symbol=Edit20}"
+                                               ToolTip="{me:LocalizationSource Details.Rename}"
+                                               Command="{Binding DataContext.RenameClashCommand, RelativeSource={RelativeSource AncestorType=Page}}" CommandParameter="{Binding}" Visibility="{Binding ClashStatus, Converter={StaticResource ClashStatusToVisibilityConverter}}" />
+                                    <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="{Binding ClashName}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ClashStatus}" Value="Imaginary">
+                                                        <Setter Property="Text" Value="{me:LocalizationSource Details.Imaginary}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DockPanel>
+                            </Grid>
+                                <Grid Margin="0 4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="200" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.Status}" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Ellipse Width="12" Height="12" Margin="0 0 8 0"
+                                             Fill="{Binding ClashStatus, Converter={StaticResource ClashStatusToBrushConverter}}" />
+                                    <ComboBox Width="200" ItemsSource="{Binding DataContext.EditableClashStatuses, RelativeSource={RelativeSource AncestorType=Page}}"
+                                              DisplayMemberPath="Name" SelectedValuePath="Status"
+                                              SelectedValue="{Binding ClashStatus}" Visibility="{Binding ClashStatus, Converter={StaticResource ClashStatusToVisibilityConverter}}" />
+                                    <ComboBox Width="200" Text="{Binding ClashStatusName, Mode=OneWay}" IsEditable="True"
+                                              IsEnabled="False">
+                                        <ComboBox.Style>
+                                            <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ClashStatus}" Value="Imaginary">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ComboBox.Style>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Grid>
+                                <Grid Visibility="{Binding ClashStatus, Converter={StaticResource ClashStatusToVisibilityConverter}}">
+                            <Grid Margin="0 4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="200" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.Volume}" />
+                                <TextBlock Grid.Column="1">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="{Binding IntersectionVolume, StringFormat={}{0:0.##}}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ClashDataIsValid}" Value="False">
+                                                    <Setter Property="Text" Value="—" />
+                                                    <Setter Property="Foreground" Value="Orange" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Grid>
+                                <Grid Visibility="{Binding ClashStatus, Converter={StaticResource ClashStatusToVisibilityConverter}}">
+                            <Grid Margin="0 4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="200" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.Percent1}" />
+                                <TextBlock Grid.Column="1">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="{Binding FirstElementIntersectionPercentage, StringFormat={}{0:0.##}}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ClashDataIsValid}" Value="False">
+                                                    <Setter Property="Text" Value="—" />
+                                                    <Setter Property="Foreground" Value="Orange" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Grid>
+                                <Grid Visibility="{Binding ClashStatus, Converter={StaticResource ClashStatusToVisibilityConverter}}">
+                            <Grid Margin="0 4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="200" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.Percent2}" />
+                                <TextBlock Grid.Column="1">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="{Binding SecondElementIntersectionPercentage, StringFormat={}{0:0.##}}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ClashDataIsValid}" Value="False">
+                                                    <Setter Property="Text" Value="—" />
+                                                    <Setter Property="Foreground" Value="Orange" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Grid>
+                                <Grid Visibility="{Binding ClashStatus, Converter={StaticResource ClashStatusToVisibilityConverter}}">
+                                    <Grid Margin="0 4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="200" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.Comments}" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <TextBlock VerticalAlignment="Center" FontWeight="Bold" Text="{Binding Comments.Count}" />
+                                    <ui:Button Content="{ui:SymbolIcon Symbol=Comment16}" ToolTip="{me:LocalizationSource Comments}"
+                                       Command="{Binding DataContext.EditCommentsCommand, RelativeSource={RelativeSource AncestorType=Page}}" Margin="8 0 0 0" Appearance="Secondary" CommandParameter="{Binding}" />
+                                </StackPanel>
+                            </Grid>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding ClashDataIsValid}" Value="False" />
+                                                        <Condition Binding="{Binding ClashStatus, Converter={StaticResource ClashStatusToBoolConverter}}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <ui:SymbolIcon Symbol="Warning20" Foreground="Orange" Margin="0 0 6 0" />
+                                    <TextBlock Foreground="Orange" TextWrapping="Wrap" Text="{me:LocalizationSource Details.InvalidData}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Margin="0 8 0 0" Style="{StaticResource CustomBorder}">
+                            <StackPanel>
+                                <TextBlock FontWeight="SemiBold" Text="{me:LocalizationSource Details.ElementProperties}" />
+                                <Grid Margin="0 4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Grid.Column="1">
+                                    <TextBlock Text="{me:LocalizationSource Details.NoElement}"
+                                               Visibility="{Binding HasFirstElement, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                                    <StackPanel Orientation="Horizontal"
+                                                Visibility="{Binding HasFirstElement, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold"
+                                                   Text="{me:LocalizationSource Details.Element1}" />
+                                        <ui:Button Content="{ui:SymbolIcon Symbol=Cursor20}" ToolTip="{me:LocalizationSource Details.Element1}"
+                                       Command="{Binding DataContext.SelectedReport.PickFirstElementsCommand, RelativeSource={RelativeSource AncestorType=Page}}" Margin="8 0 0 0" Appearance="Secondary" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Grid.Column="2">
+                                    <TextBlock Text="{me:LocalizationSource Details.NoElement}"
+                                               Visibility="{Binding HasSecondElement, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                                    <StackPanel Orientation="Horizontal"
+                                                Visibility="{Binding HasSecondElement, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold"
+                                                   Text="{me:LocalizationSource Details.Element2}" />
+                                        <ui:Button Content="{ui:SymbolIcon Symbol=Cursor20}" ToolTip="{me:LocalizationSource Details.Element2}"
+                                       Command="{Binding DataContext.SelectedReport.PickSecondElementsCommand, RelativeSource={RelativeSource AncestorType=Page}}" Margin="8 0 0 0" Appearance="Secondary" />
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                                <Grid Margin="0 4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.Id}" />
+                                <TextBlock Grid.Column="1" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding HasFirstElement, Converter={StaticResource BoolToVisibilityConverter}}"
+                                           ToolTip="{Binding FirstId}" Text="{Binding FirstId}" />
+                                <TextBlock Grid.Column="2" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding HasSecondElement, Converter={StaticResource BoolToVisibilityConverter}}"
+                                           ToolTip="{Binding SecondId}" Text="{Binding SecondId}" />
+                            </Grid>
+                                <Grid Margin="0 4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.Category}" />
+                                <TextBlock Grid.Column="1" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding HasFirstElement, Converter={StaticResource BoolToVisibilityConverter}}"
+                                           ToolTip="{Binding FirstCategory}" Text="{Binding FirstCategory}" />
+                                <TextBlock Grid.Column="2" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding HasSecondElement, Converter={StaticResource BoolToVisibilityConverter}}"
+                                           ToolTip="{Binding SecondCategory}" Text="{Binding SecondCategory}" />
+                            </Grid>
+                                <Grid Margin="0 4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.Family}" />
+                                <TextBlock Grid.Column="1" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding HasFirstElement, Converter={StaticResource BoolToVisibilityConverter}}"
+                                           ToolTip="{Binding FirstFamilyName}" Text="{Binding FirstFamilyName}" />
+                                <TextBlock Grid.Column="2" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding HasSecondElement, Converter={StaticResource BoolToVisibilityConverter}}"
+                                           ToolTip="{Binding SecondFamilyName}" Text="{Binding SecondFamilyName}" />
+                            </Grid>
+                                <Grid Margin="0 4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.Type}" />
+                                <TextBlock Grid.Column="1" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding HasFirstElement, Converter={StaticResource BoolToVisibilityConverter}}"
+                                           ToolTip="{Binding FirstTypeName}" Text="{Binding FirstTypeName}" />
+                                <TextBlock Grid.Column="2" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding HasSecondElement, Converter={StaticResource BoolToVisibilityConverter}}"
+                                           ToolTip="{Binding SecondTypeName}" Text="{Binding SecondTypeName}" />
+                            </Grid>
+                                <Grid Margin="0 4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.Level}" />
+                                <TextBlock Grid.Column="1" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding HasFirstElement, Converter={StaticResource BoolToVisibilityConverter}}"
+                                           ToolTip="{Binding FirstLevel}" Text="{Binding FirstLevel}" />
+                                <TextBlock Grid.Column="2" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding HasSecondElement, Converter={StaticResource BoolToVisibilityConverter}}"
+                                           ToolTip="{Binding SecondLevel}" Text="{Binding SecondLevel}" />
+                            </Grid>
+                                <Grid Margin="0 4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.File}" />
+                                <TextBlock Grid.Column="1" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding HasFirstElement, Converter={StaticResource BoolToVisibilityConverter}}"
+                                           ToolTip="{Binding FirstDocumentName}" Text="{Binding FirstDocumentName}" />
+                                <TextBlock Grid.Column="2" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding HasSecondElement, Converter={StaticResource BoolToVisibilityConverter}}"
+                                           ToolTip="{Binding SecondDocumentName}" Text="{Binding SecondDocumentName}" />
+                            </Grid>
+                                <Grid Margin="0 4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.ElementVolume}" />
+                                <TextBlock Grid.Column="1" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding HasFirstElement, Converter={StaticResource BoolToVisibilityConverter}}"
+                                           ToolTip="{Binding FirstElementVolume}" Text="{Binding FirstElementVolume, StringFormat={}{0:0.##}}" />
+                                <TextBlock Grid.Column="2" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding HasSecondElement, Converter={StaticResource BoolToVisibilityConverter}}"
+                                           ToolTip="{Binding SecondElementVolume}" Text="{Binding SecondElementVolume, StringFormat={}{0:0.##}}" />
+                            </Grid>
+                                <ItemsControl ItemsSource="{Binding ElementParams}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0 4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Text="{Binding FirstValue, TargetNullValue='—'}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" Text="{Binding SecondValue, TargetNullValue='—'}" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Margin="0 6 0 0" Text="{me:LocalizationSource Details.NoParams}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ElementParams.Count}" Value="0">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+            <Border Grid.Column="2" Width="40" Style="{StaticResource CustomBorder}"
+                    Visibility="{Binding IsDetailsPanelExpanded, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                <StackPanel HorizontalAlignment="Center">
+                    <ui:Button Appearance="Subtle" Content="{ui:SymbolIcon Symbol=ChevronLeft20}"
+                               ToolTip="{me:LocalizationSource Details.Expand}"
+                               Command="{Binding ToggleDetailsPanelCommand}" />
+                    <TextBlock Margin="0 10 0 0" Text="{me:LocalizationSource Details.ClashProperties}">
+                        <TextBlock.LayoutTransform><RotateTransform Angle="90" /></TextBlock.LayoutTransform>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
         </Grid>
     </Grid>
 </core:WpfUIPlatformPage>

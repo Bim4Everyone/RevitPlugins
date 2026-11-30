@@ -74,6 +74,9 @@ internal class ImaginarySecondClashViewModel
 
     public ClashStatus ClashStatus { get => ClashStatus.Imaginary; set { return; } }
 
+    public bool HasFirstElement => FirstId != ElementId.InvalidElementId;
+    public bool HasSecondElement => SecondId != ElementId.InvalidElementId;
+
     public ClashChunk Chunk { get; set; }
 
     public string ClashStatusName { get; }
