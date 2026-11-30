@@ -46,7 +46,11 @@ internal class ClashPropertiesProvider {
                 c => c.SecondElementIntersectionPercentage,
                 false),
 
-            Create(ClashPropertyGroup.FirstElement, nameof(IClashViewModel.FirstId), c => c.FirstId, true),
+            Create(ClashPropertyGroup.FirstElement,
+                nameof(IClashViewModel.FirstId),
+                c => c.FirstIdValue,
+                true,
+                nameof(IClashViewModel.FirstIdValue)),
             Create(ClashPropertyGroup.FirstElement, nameof(IClashViewModel.FirstCategory), c => c.FirstCategory, true),
             Create(ClashPropertyGroup.FirstElement,
                 nameof(IClashViewModel.FirstFamilyName),
@@ -65,7 +69,11 @@ internal class ClashPropertiesProvider {
         ];
         properties.AddRange(CreateParams(ClashPropertyGroup.FirstElement, paramNames));
         properties.AddRange([
-            Create(ClashPropertyGroup.SecondElement, nameof(IClashViewModel.SecondId), c => c.SecondId, true),
+            Create(ClashPropertyGroup.SecondElement,
+                nameof(IClashViewModel.SecondId),
+                c => c.SecondIdValue,
+                true,
+                nameof(IClashViewModel.SecondIdValue)),
             Create(ClashPropertyGroup.SecondElement,
                 nameof(IClashViewModel.SecondCategory),
                 c => c.SecondCategory,

@@ -117,11 +117,12 @@ internal class NavigatorViewModel : BaseViewModel {
         }
 
         vm.AcceptViewCommand.Execute(null);
-        foreach(var report in Reports) {
-            report.ResetAdditionalParams();
-        }
+        ClashList.ResetProperties(_settingsConfig.ParamNames, () => {
+            foreach(var report in Reports) {
+                report.ResetAdditionalParams();
+            }
+        });
 
-        ClashList.ResetProperties(_settingsConfig.ParamNames);
         RaisePropertyChanged(nameof(ParamsCount));
     }
 
@@ -164,7 +165,6 @@ internal class NavigatorViewModel : BaseViewModel {
         var vm = new EntityNameViewModel(_localizationService, [], clash.ClashName);
         if(await new ClashRenameDialog(vm, _contentDialogService).ShowAsync() == ContentDialogResult.Primary) {
             clash.ClashName = vm.Name.Trim();
-            ClashList.RefreshView();
         }
     }
     public IReadOnlyCollection<ClashStatusViewModel> EditableClashStatuses { get; }
@@ -196,11 +196,13 @@ internal class NavigatorViewModel : BaseViewModel {
 
             if(_selectedFile is not null) {
                 _selectedFile.PropertyChanged -= OnSelectedReportChanged;
+                _selectedFile.ClashesChanged -= OnSelectedReportClashesChanged;
             }
 
             RaiseAndSetIfChanged(ref _selectedFile, value);
             if(_selectedFile is not null) {
                 _selectedFile.PropertyChanged += OnSelectedReportChanged;
+                _selectedFile.ClashesChanged += OnSelectedReportClashesChanged;
             }
 
             UpdateClashSource();
@@ -215,6 +217,10 @@ internal class NavigatorViewModel : BaseViewModel {
 
     private void UpdateClashSource() {
         ClashList.SetSource(SelectedReport?.GuiClashes ?? []);
+    }
+
+    private void OnSelectedReportClashesChanged(object sender, EventArgs e) {
+        ClashList.RefreshAfterClashChange();
     }
 
     private string GetReportsDirectory() {

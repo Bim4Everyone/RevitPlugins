@@ -5,6 +5,8 @@ using System.Windows.Input;
 
 using Autodesk.Revit.DB;
 
+using dosymep.Revit;
+
 using dosymep.SimpleServices;
 using dosymep.WPF.Commands;
 using dosymep.WPF.ViewModels;
@@ -73,6 +75,10 @@ internal class ImaginarySecondClashViewModel
 
 
     public ClashStatus ClashStatus { get => ClashStatus.Imaginary; set { return; } }
+
+    public long FirstIdValue => FirstId.GetIdValue();
+
+    public long SecondIdValue => SecondId.GetIdValue();
 
     public bool HasFirstElement => FirstId != ElementId.InvalidElementId;
     public bool HasSecondElement => SecondId != ElementId.InvalidElementId;

@@ -8,6 +8,8 @@ using System.Windows.Input;
 
 using Autodesk.Revit.DB;
 
+using dosymep.Revit;
+
 using dosymep.WPF.Commands;
 using dosymep.WPF.ViewModels;
 using dosymep.SimpleServices;
@@ -86,6 +88,10 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
             }
         }
     }
+
+    public long FirstIdValue => FirstId.GetIdValue();
+
+    public long SecondIdValue => SecondId.GetIdValue();
 
     public bool HasFirstElement => FirstId != ElementId.InvalidElementId;
     public bool HasSecondElement => SecondId != ElementId.InvalidElementId;

@@ -186,6 +186,8 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         return _allClashes ?? [];
     }
 
+    public event EventHandler ClashesChanged;
+
     public void ResetClashes(IEnumerable<ClashViewModel> clashes) {
         ShowImaginaryClashes = false;
         foreach(var clash in _allClashes ?? []) {
@@ -198,8 +200,9 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         var documentNames = _revitRepository.DocInfos.Select(item => item.Doc.Title).ToList();
         Clashes = new ObservableCollection<ClashViewModel>(_allClashes.Where(item => IsValid(documentNames, item)));
 
-        GuiClashes = new ObservableCollection<IClashViewModel>(Clashes.OrderBy(c => c.ClashName));
-        SetAdditionalParamValues(GuiClashes);
+        var rows = new ObservableCollection<IClashViewModel>(Clashes.OrderBy(c => c.ClashName));
+        SetAdditionalParamValues(rows);
+        GuiClashes = rows;
         SetIntersectionPercentage(GuiClashes);
     }
 
@@ -364,6 +367,7 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
 
     private void OnClashChanged(object sender, EventArgs e) {
         HasUnsavedChanges = true;
+        ClashesChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void SelectClashes(IList clashes) {

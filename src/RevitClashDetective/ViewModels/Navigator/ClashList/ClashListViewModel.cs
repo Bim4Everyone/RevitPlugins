@@ -109,10 +109,16 @@ internal class ClashListViewModel : BaseViewModel {
 
     public void RefreshView() {
         CommitEdit();
-        if(!UpdateGroups((IEnumerable<IClashViewModel>) Clashes.Source)) {
+        if(Clashes.Source is IEnumerable<IClashViewModel> source && !UpdateGroups(source)) {
             Clashes.View?.Refresh();
         }
         UpdateVisibleCount();
+    }
+
+    public void RefreshAfterClashChange() {
+        if(HasListOptions || !string.IsNullOrWhiteSpace(SearchText) || Clashes.View?.SortDescriptions.Count > 0) {
+            _searchDelay.Action();
+        }
     }
 
     private bool UpdateGroups(IEnumerable<IClashViewModel> clashes) {
@@ -257,7 +263,15 @@ internal class ClashListViewModel : BaseViewModel {
     /// Пересоздает свойства коллизий по новому списку дополнительных параметров
     /// и убирает настройки списка, которые ссылаются на удаленные параметры
     /// </summary>
-    public void ResetProperties(string[] paramNames) {
+    public void ResetProperties(string[] paramNames, Action updateParameterValues = null) {
+        var source = Clashes.Source as ICollection<IClashViewModel>;
+        var oldParameters = ElementParamProperties.ToDictionary(property => property.PropertyPath, property => property.Key);
+        var sortDescriptions = Clashes.View?.SortDescriptions.ToArray() ?? [];
+        if(updateParameterValues is not null) {
+            CommitEdit();
+            Clashes.Source = null;
+        }
+
         Properties = _propertiesProvider.GetProperties(paramNames);
         var keys = Properties.Select(p => p.Key).ToHashSet();
         foreach(string key in VisibleColumnKeys.Where(k => !keys.Contains(k)).ToArray()) {
@@ -272,6 +286,24 @@ internal class ClashListViewModel : BaseViewModel {
             RaisePropertyChanged(nameof(GroupingSummary));
             Filter.RemoveRulesWithout(Properties);
             SetFilter(Filter);
+        }
+
+        if(updateParameterValues is null) {
+            return;
+        }
+
+        updateParameterValues();
+        SetSource(source ?? Array.Empty<IClashViewModel>());
+        var newParameters = ElementParamProperties.ToDictionary(property => property.Key, property => property.PropertyPath);
+        using(Clashes.View.DeferRefresh()) {
+            Clashes.View.SortDescriptions.Clear();
+            foreach(var sort in sortDescriptions) {
+                if(!oldParameters.TryGetValue(sort.PropertyName, out string key)) {
+                    Clashes.View.SortDescriptions.Add(sort);
+                } else if(newParameters.TryGetValue(key, out string path)) {
+                    Clashes.View.SortDescriptions.Add(new SortDescription(path, sort.Direction));
+                }
+            }
         }
     }
 

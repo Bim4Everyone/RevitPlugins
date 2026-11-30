@@ -583,6 +583,7 @@
                             <DataGridTextColumn
                                 Width="80"
                                 res:ClashColumn.Key="FirstId"
+                                SortMemberPath="FirstIdValue"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.FirstId}"
@@ -632,6 +633,7 @@
                             <DataGridTextColumn
                                 Width="80"
                                 res:ClashColumn.Key="SecondId"
+                                SortMemberPath="SecondIdValue"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
                                 Header="{me:LocalizationSource NavigatorPage.Header.SecondId}"

@@ -12,6 +12,10 @@ namespace RevitClashDetective.ViewModels.Navigator;
 internal interface IClashViewModel : INotifyPropertyChanged, ICommentable {
     ClashStatus ClashStatus { get; set; }
 
+    long FirstIdValue { get; }
+
+    long SecondIdValue { get; }
+
     ClashChunk Chunk { get; set; }
 
     string ClashStatusName { get; }
