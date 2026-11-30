@@ -336,7 +336,8 @@ internal class FiltersViewModel : BaseViewModel, IWindowClosingHandler {
             SelectedFilter.Name,
             SelectedFilter.FilterProvider.GetFilter(),
             MessageBoxService);
-        var view = new RevitClashDetective.Views.Filters.SearchSetView() { DataContext = vm };
+        var view = _resolutionRoot.Get<RevitClashDetective.Views.Filters.SearchSetView>();
+        view.DataContext = vm;
         view.Show();
     }
 
