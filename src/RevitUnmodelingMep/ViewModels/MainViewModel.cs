@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Input;
 using dosymep.Bim4Everyone.ProjectConfigs;
 using dosymep.SimpleServices;
@@ -33,6 +34,7 @@ internal class MainViewModel : BaseViewModel {
     private string _errorText;
     private string _saveProperty;
     private ObservableCollection<ConsumableTypeItem> _consumableTypes;
+    private ListCollectionView _groupedConsumableTypes;
     private ObservableCollection<CategoryAssignmentItem> _categoryAssignments;
     private bool _onlyPlacedInProject = true;
     private bool _includeSmr = true;
@@ -131,7 +133,17 @@ internal class MainViewModel : BaseViewModel {
         set {
             RaiseAndSetIfChanged(ref _consumableTypes, value);
             _consumableTemplateManager?.Attach(_consumableTypes);
+            var view = new ListCollectionView(_consumableTypes);
+            view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ConsumableTypeItem.SelectedCategory)));
+            view.LiveGroupingProperties.Add(nameof(ConsumableTypeItem.SelectedCategory));
+            view.IsLiveGrouping = true;
+            GroupedConsumableTypes = view;
         }
+    }
+
+    public ListCollectionView GroupedConsumableTypes {
+        get => _groupedConsumableTypes;
+        private set => RaiseAndSetIfChanged(ref _groupedConsumableTypes, value);
     }
 
     /// <summary>

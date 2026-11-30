@@ -273,7 +273,27 @@
                                 BorderThickness="0"
                                 Padding="0 0 20 0"
                                 Margin="0 0 -20 0">
-                                <ItemsControl ItemsSource="{Binding ConsumableTypes}">
+                                <ItemsControl ItemsSource="{Binding GroupedConsumableTypes}">
+                                    <ItemsControl.GroupStyle>
+                                        <GroupStyle>
+                                            <GroupStyle.ContainerStyle>
+                                                <Style TargetType="GroupItem">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="GroupItem">
+                                                                <Expander Margin="0 0 0 8" IsExpanded="False" HorizontalContentAlignment="Stretch">
+                                                                    <Expander.Header>
+                                                                        <TextBlock FontWeight="SemiBold" Text="{Binding Name.Name}" />
+                                                                    </Expander.Header>
+                                                                    <ItemsPresenter Margin="16 8 0 0" />
+                                                                </Expander>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </GroupStyle.ContainerStyle>
+                                        </GroupStyle>
+                                    </ItemsControl.GroupStyle>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Grid Margin="0 0 0 8">
