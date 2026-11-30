@@ -25,6 +25,8 @@
                 <ResourceDictionary
                     Source="../../Resources/CustomDataGrid.xaml" />
                 <ResourceDictionary
+                    Source="pack://application:,,,/Wpf.Ui;component/Controls/Button/Button.xaml" />
+                <ResourceDictionary
                     Source="pack://application:,,,/Wpf.Ui;component/Controls/DataGrid/DataGrid.xaml" />
                 <ResourceDictionary
                     Source="../../Resources/ClashStatusResources.xaml" />
