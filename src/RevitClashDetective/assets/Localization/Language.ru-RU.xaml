@@ -498,4 +498,17 @@
     <system:String x:Key="Details.NoParams">Список дополнительных параметров пуст</system:String>
     <system:String x:Key="ClashRenameDialog.Title">Переименовать коллизию</system:String>
     <system:String x:Key="Save">Сохранить</system:String>
+    <system:String x:Key="ViewSettingsDialog.Title">Настройки показа на 3D-виде</system:String>
+    <system:String x:Key="ViewSettingsDialog.SectionBox">Делать 3D подрезку</system:String>
+    <system:String x:Key="ViewSettingsDialog.SectionBoxMode">Режим 3D подрезки</system:String>
+    <system:String x:Key="ViewSettingsDialog.SectionBoxOffset">Отступ подрезки, мм</system:String>
+    <system:String x:Key="ViewSettingsDialog.Isolate">Изолировать элементы коллизии</system:String>
+    <system:String x:Key="ViewSettingsDialog.Color">Окрашивать элементы коллизии</system:String>
+    <system:String x:Key="ViewSettingsDialog.Element1">Элемент 1</system:String>
+    <system:String x:Key="ViewSettingsDialog.Element2">Элемент 2</system:String>
+    <system:String x:Key="NavigatorParamsDialog.Title">Дополнительные параметры</system:String>
+    <system:String x:Key="NavigatorParamsDialog.Description">Значения параметров показываются в свойствах элементов сверху вниз и доступны в фильтре, группировке и столбцах.</system:String>
+    <system:String x:Key="NavigatorParamsDialog.Empty">Список пуст. Добавьте параметр кнопкой «+».</system:String>
+    <system:String x:Key="NavigatorPage.ViewSettings">Настройки показа на 3D-виде</system:String>
+    <system:String x:Key="Details.ExtraParams">Дополнительные параметры</system:String>
 </ResourceDictionary>

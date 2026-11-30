@@ -22,6 +22,7 @@ using RevitClashDetective.Services.ReportsMerging;
 using RevitClashDetective.Services.RevitViewSettings;
 using RevitClashDetective.ViewModels.Common;
 using RevitClashDetective.ViewModels.Navigator.ClashList;
+using RevitClashDetective.ViewModels.Settings;
 using RevitClashDetective.Views.Navigator;
 
 using Wpf.Ui;
@@ -89,6 +90,8 @@ internal class NavigatorViewModel : BaseViewModel {
         EditCommentsCommand = RelayCommand.CreateAsync<ICommentable>(ShowCommentsAsync, CanEditComments);
         RenameClashCommand = RelayCommand.CreateAsync<IClashViewModel>(RenameClashAsync, clash => clash is ClashViewModel);
         ToggleDetailsPanelCommand = RelayCommand.Create(ToggleDetailsPanel);
+        OpenViewSettingsCommand = RelayCommand.CreateAsync(OpenViewSettingsAsync);
+        OpenParamsDialogCommand = RelayCommand.CreateAsync(OpenParamsDialogAsync);
     }
 
 
@@ -96,6 +99,37 @@ internal class NavigatorViewModel : BaseViewModel {
     public ICommand EditCommentsCommand { get; }
     public ICommand RenameClashCommand { get; }
     public ICommand ToggleDetailsPanelCommand { get; }
+    public ICommand OpenViewSettingsCommand { get; }
+    public ICommand OpenParamsDialogCommand { get; }
+    public int ParamsCount => _settingsConfig.ParamNames.Length;
+
+    private async Task OpenViewSettingsAsync() {
+        var vm = CreateSettings();
+        if(await new ViewSettingsDialog(vm, _contentDialogService).ShowAsync() == ContentDialogResult.Primary) {
+            vm.AcceptViewCommand.Execute(null);
+        }
+    }
+
+    private async Task OpenParamsDialogAsync() {
+        var vm = CreateSettings();
+        if(await new NavigatorParamsDialog(vm, _contentDialogService).ShowAsync() != ContentDialogResult.Primary) {
+            return;
+        }
+
+        vm.AcceptViewCommand.Execute(null);
+        foreach(var report in Reports) {
+            report.ResetAdditionalParams();
+        }
+
+        ClashList.ResetProperties(_settingsConfig.ParamNames);
+        RaisePropertyChanged(nameof(ParamsCount));
+    }
+
+    private SettingsViewModel CreateSettings() {
+        var vm = new SettingsViewModel(_revitRepository, _settingsConfig, _localizationService);
+        vm.LoadViewCommand.Execute(null);
+        return vm;
+    }
 
     public bool IsDetailsPanelExpanded {
         get => _isDetailsPanelExpanded;

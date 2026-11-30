@@ -349,6 +349,11 @@
                                 ToolTip="{me:LocalizationSource NavigatorPage.ShowTooltip}"
                                 Command="{Binding SelectClashCommand}"
                                 CommandParameter="{Binding SelectedReport.SelectedGuiClash}" />
+                            <ui:Button
+                                Margin="6 0 0 0"
+                                Content="{ui:SymbolIcon Symbol=Settings20}"
+                                ToolTip="{me:LocalizationSource NavigatorPage.ViewSettings}"
+                                Command="{Binding OpenViewSettingsCommand}" />
                         </StackPanel>
                     </DockPanel>
 
@@ -1011,6 +1016,16 @@
                                            Visibility="{Binding HasSecondElement, Converter={StaticResource BoolToVisibilityConverter}}"
                                            ToolTip="{Binding SecondElementVolume}" Text="{Binding SecondElementVolume, StringFormat={}{0:0.##}}" />
                             </Grid>
+                                <ui:Button Margin="0 8 0 4" Appearance="Secondary"
+                                           Icon="{ui:SymbolIcon Symbol=Edit16}"
+                                           Command="{Binding DataContext.OpenParamsDialogCommand, RelativeSource={RelativeSource AncestorType=Page}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.ExtraParams}" />
+                                        <Border Style="{StaticResource CountBadge}">
+                                            <TextBlock Text="{Binding DataContext.ParamsCount, RelativeSource={RelativeSource AncestorType=Page}}" />
+                                        </Border>
+                                    </StackPanel>
+                                </ui:Button>
                                 <ItemsControl ItemsSource="{Binding ElementParams}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>

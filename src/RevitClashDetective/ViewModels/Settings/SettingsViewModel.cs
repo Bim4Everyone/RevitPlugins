@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Windows.Input;
 
@@ -24,6 +25,8 @@ internal class SettingsViewModel : BaseViewModel {
     private bool _applySectionBoxSettings;
     private bool _applyIsolationSettings;
     private bool _applyColorSettings;
+    private bool _canSave;
+    private readonly HashSet<ParamViewModel> _observedParams = [];
 
     public SettingsViewModel(RevitRepository revitRepository, SettingsConfig config, ILocalizationService localizationService) {
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
@@ -37,9 +40,13 @@ internal class SettingsViewModel : BaseViewModel {
                 .Cast<SectionBoxMode>()
                 .Select(w => new SectionBoxModeViewModel(w, _localizationService))];
         Params = [];
+        Params.CollectionChanged += (_, _) => OnParamsChanged();
+        MainElementVisibilitySettings.PropertyChanged += OnSettingsChanged;
+        SecondElementVisibilitySettings.PropertyChanged += OnSettingsChanged;
+        PropertyChanged += OnSettingsChanged;
 
         LoadViewCommand = RelayCommand.Create(LoadView);
-        AcceptViewCommand = RelayCommand.Create(AcceptView, CanAcceptView);
+        AcceptViewCommand = RelayCommand.Create(AcceptView, () => CanSave);
         AddParamCommand = RelayCommand.Create(AddParam);
         RemoveParamCommand = RelayCommand.Create<ParamViewModel>(RemoveParam, CanRemoveParam);
         MoveParamUpCommand = RelayCommand.Create<ParamViewModel>(MoveParamUp, CanMoveParamUp);
@@ -58,6 +65,8 @@ internal class SettingsViewModel : BaseViewModel {
     public ICommand AddParamCommand { get; }
 
     public ICommand RemoveParamCommand { get; }
+
+    public bool CanSave => _canSave;
 
     public string ErrorText {
         get => _errorText;
@@ -105,13 +114,44 @@ internal class SettingsViewModel : BaseViewModel {
 
     private void LoadView() {
         LoadConfig();
+        UpdateValidation();
     }
 
     private void AcceptView() {
         SaveConfig();
     }
 
-    private bool CanAcceptView() {
+    private void OnSettingsChanged(object sender, PropertyChangedEventArgs e) {
+        if(e.PropertyName is nameof(ErrorText) or nameof(CanSave) or nameof(SelectedParam)) {
+            return;
+        }
+
+        UpdateValidation();
+    }
+
+    private void OnParamsChanged() {
+        foreach(var param in _observedParams.Except(Params).ToArray()) {
+            param.PropertyChanged -= OnSettingsChanged;
+            _observedParams.Remove(param);
+        }
+
+        foreach(var param in Params) {
+            if(_observedParams.Add(param)) {
+                param.PropertyChanged += OnSettingsChanged;
+            }
+        }
+
+        UpdateValidation();
+    }
+
+    private void UpdateValidation() {
+        RaiseAndSetIfChanged(ref _canSave, Validate(), nameof(CanSave));
+    }
+
+    private bool Validate() {
+        if(SelectedSectionBoxMode is null) {
+            return false;
+        }
         if(MainElementVisibilitySettings.Transparency < 0 || SecondElementVisibilitySettings.Transparency < 0) {
             ErrorText = _localizationService.GetLocalizedString(
                 "SettingsWindow.Validation.TransparancyLessThanZero");
@@ -143,7 +183,7 @@ internal class SettingsViewModel : BaseViewModel {
                 "SettingsWindow.Validation.LongParam", longParam.Name.Substring(0, 16) + "...");
             return false;
         }
-        var duplicatedName = Params.GroupBy(p => p.Name).FirstOrDefault(g => g.Count() > 1);
+        var duplicatedName = Params.GroupBy(p => p.Name.Trim()).FirstOrDefault(g => g.Count() > 1);
         if(duplicatedName is not null) {
             ErrorText = _localizationService.GetLocalizedString(
                 "SettingsWindow.Validation.DuplicatedParam", duplicatedName.Key);
@@ -162,12 +202,14 @@ internal class SettingsViewModel : BaseViewModel {
         SecondElementVisibilitySettings.Transparency = _config.SecondElementVisibilitySettings.Transparency;
 
         SectionBoxOffset = _config.SectionBoxOffset;
-        SelectedSectionBoxMode = new SectionBoxModeViewModel(_config.SectionBoxModeSettings, _localizationService);
+        SelectedSectionBoxMode = SectionBoxModes.FirstOrDefault(mode => mode.Mode == _config.SectionBoxModeSettings)
+            ?? SectionBoxModes.First();
         ApplySectionBoxSettings = _config.ApplySectionBoxSettings;
         ApplyIsolationSettings = _config.ApplyIsolationSettings;
         ApplyColorSettings = _config.ApplyColorSettings;
 
-        Array.ForEach(_config.ParamNames, p => Params.Add(new ParamViewModel() { Name = p }));
+        Params.Clear();
+        Array.ForEach(_config.ParamNames, p => Params.Add(new ParamViewModel { Name = p }));
     }
 
     private void SaveConfig() {
@@ -185,7 +227,7 @@ internal class SettingsViewModel : BaseViewModel {
     private void MoveParamUp(ParamViewModel param) {
         int indexFrom = Params.IndexOf(param);
         int indexTo = indexFrom - 1;
-        (Params[indexFrom], Params[indexTo]) = (Params[indexTo], Params[indexFrom]);
+        Params.Move(indexFrom, indexTo);
         SelectedParam = Params[indexTo];
     }
 
@@ -197,7 +239,7 @@ internal class SettingsViewModel : BaseViewModel {
     private void MoveParamDown(ParamViewModel param) {
         int indexFrom = Params.IndexOf(param);
         int indexTo = indexFrom + 1;
-        (Params[indexFrom], Params[indexTo]) = (Params[indexTo], Params[indexFrom]);
+        Params.Move(indexFrom, indexTo);
         SelectedParam = Params[indexTo];
     }
 
@@ -208,8 +250,8 @@ internal class SettingsViewModel : BaseViewModel {
 
     private void AddParam() {
         var p = new ParamViewModel();
-        SelectedParam = p;
         Params.Add(p);
+        SelectedParam = p;
     }
 
     private void RemoveParam(ParamViewModel param) {
