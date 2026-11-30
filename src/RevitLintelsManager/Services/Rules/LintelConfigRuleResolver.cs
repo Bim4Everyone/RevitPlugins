@@ -14,6 +14,7 @@ public class LintelConfigRuleResolver : ILintelConfigRuleResolver {
     private readonly ILintelConfigRuleStorage _storage;
     private readonly ILintelConfigRuleSerializer _serializer;
     private readonly SystemPluginConfig _systemPluginConfig;
+    private readonly LintelConfigRuleValidator _validator = new();
     private IList<LintelConfigRule> _configs;
 
     /// <summary>Создаёт LintelConfigRuleResolver с переданными зависимостями.</summary>
@@ -44,24 +45,43 @@ public class LintelConfigRuleResolver : ILintelConfigRuleResolver {
                 configs.Add(config);
             }
         }
-        var template = LoadConfig(_storage.TemplateConfigRulePath);
+        var template = LoadConfig(_storage.TemplateConfigRulePath, isTemplate: true);
         if(template is not null) {
             template.RuleConfigName = _systemPluginConfig.DefaultLintelConfigRuleName;
-            configs.RemoveAll(config => string.Equals(config.RuleConfigName, template.RuleConfigName,
+            var local = configs.Find(config => string.Equals(config.RuleConfigName, template.RuleConfigName,
                 StringComparison.OrdinalIgnoreCase));
+            if(!_validator.Validate(template, local)) {
+                UpdateLocalTemplate(template);
+            }
+            configs.Remove(local);
             configs.Insert(0, template);
         }
         return configs;
     }
 
+    // Обновляет локальную копию, сохраняя доступ к корпоративным правилам при ошибке записи.
+    private void UpdateLocalTemplate(LintelConfigRule template) {
+        string path = _storage.GetProjectConfigRulePath(template.RuleConfigName);
+        if(string.IsNullOrEmpty(path)) {
+            return;
+        }
+        try {
+            _serializer.SaveConfigRule(template, path);
+            LoadErrors.Remove(LoadErrors.FirstOrDefault(error =>
+                string.Equals(error, path, StringComparison.OrdinalIgnoreCase)));
+        } catch(Exception ex) when(ex is IOException or UnauthorizedAccessException) {
+            _loggerService.Error(ex.Message);
+        }
+    }
+
     // Читает один файл и фиксирует ошибку загрузки.
-    private LintelConfigRule LoadConfig(string path) {
+    private LintelConfigRule LoadConfig(string path, bool isTemplate = false) {
         if(string.IsNullOrEmpty(path)) {
             return null;
         }
         try {
             var config = _serializer.LoadConfigRule(path);
-            if(config?.LintelPlaceRules is null) {
+            if(config?.LintelPlaceRules is null || (isTemplate && !_validator.IsValidTemplate(config))) {
                 throw new InvalidDataException(path);
             }
             config.RuleConfigName = Path.GetFileNameWithoutExtension(path);

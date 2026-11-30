@@ -259,9 +259,11 @@ internal class FamilySettingsViewModel : BaseViewModel {
             ? _localizationService.GetLocalizedString("Validation.SelectFamilyParameters") : null;
     }
 
+    // Сохраняет отображаемое имя категории семейства из каталога Revit.
     private static FamilyViewModel CreateFamilyViewModel(RevitFamily family) {
         return new FamilyViewModel {
             Name = family.Family.Name,
+            CategoryName = family.Family.FamilyCategory?.Name ?? family.FamilySymbols?.FirstOrDefault()?.Category?.Name,
             RevitFamily = family
         };
     }

@@ -55,7 +55,7 @@
     <system:String x:Key="Config.JsonFilter">JSON files (*.json)|*.json</system:String>
     <system:String x:Key="Config.InvalidFile">The file does not contain a lintel rule configuration.</system:String>
     <system:String x:Key="Config.ReplaceConfirm">A configuration with this name already exists. Replace it with the current rules?</system:String>
-    <system:String x:Key="Config.DeleteConfirm">Delete this configuration when settings are saved?</system:String>
+    <system:String x:Key="Config.DeleteConfirm">Delete this configuration?</system:String>
     <system:String x:Key="Config.ReadOnlyNote">Corporate rules are protected. Wall type assignments are saved for the current project.</system:String>
     <system:String x:Key="Config.LoadErrors">The following rule files could not be read:</system:String>
     <system:String x:Key="Rule.Create">Add wall rule</system:String>
@@ -107,6 +107,7 @@
     <system:String x:Key="Manager.Validation.InvalidSettingsJson">The project settings file contains invalid JSON or incorrectly formatted fields.</system:String>
     <system:String x:Key="Manager.Validation.Parameters">Some mapped lintel or opening parameters could not be resolved.</system:String>
     <system:String x:Key="Manager.Validation.Rules">The selected rule configuration is unavailable, empty, or contains invalid rule groups.</system:String>
+    <system:String x:Key="Manager.Validation.PlacementWalls">Assign wall types to the rule groups in the selected placement configuration.</system:String>
     <system:String x:Key="Manager.Validation.StructureRuleConflict">A structural wall type cannot also have a placement rule.</system:String>
     <system:String x:Key="Manager.SettingsCommandHint">Check the settings using the separate Lintel Manager Settings command.</system:String>
     <system:String x:Key="Manager.StartFailed">The configuration could not be loaded or the manager could not be opened. See the log for details.</system:String>

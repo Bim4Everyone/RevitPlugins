@@ -32,7 +32,6 @@ internal class PlacementSettingsViewModel : BaseViewModel {
     private readonly IMessageBoxService _messages;
     private readonly FamilySettingsViewModel _familySettings;
     private readonly GeneralSettingsViewModel _generalSettings;
-    private readonly HashSet<string> _deletedConfigs = new(StringComparer.OrdinalIgnoreCase);
     private readonly LintelManagerSettings _settings;
     private LintelConfigRuleViewModel _selectedConfig;
     private ObservableCollection<string> _lintelTypes;
@@ -138,23 +137,16 @@ internal class PlacementSettingsViewModel : BaseViewModel {
     }
 
     public IEnumerable<string> GetPendingPaths() {
-        return Configs.Where(config => config.IsDirty || config.IsReadOnly).Select(config => config.Name)
-            .Concat(_deletedConfigs).Distinct(StringComparer.OrdinalIgnoreCase)
+        return Configs.Where(config => config.IsDirty && !config.IsReadOnly).Select(config => config.Name)
             .Select(name => _storage.GetProjectConfigRulePath(name)
                 ?? throw new IOException(Text("Validation.RulesFolder")));
     }
 
     public void SaveConfigs() {
-        foreach(var config in Configs.Where(config => config.IsDirty || config.IsReadOnly)) {
+        foreach(var config in Configs.Where(config => config.IsDirty && !config.IsReadOnly)) {
             string path = _storage.GetProjectConfigRulePath(config.Name)
                           ?? throw new IOException(Text("Validation.RulesFolder"));
             _serializer.SaveConfigRule(config.GetConfig(), path);
-        }
-        foreach(string name in _deletedConfigs.Where(name => !Configs.Any(config => SameName(config.Name, name)))) {
-            string path = _storage.GetProjectConfigRulePath(name);
-            if(!string.IsNullOrEmpty(path) && File.Exists(path)) {
-                File.Delete(path);
-            }
         }
     }
 
@@ -408,12 +400,16 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         return config;
     }
 
+    // Удаляет пользовательскую конфигурацию сразу после подтверждения.
     private void DeleteConfig() {
-        if(!Confirm(Text("Config.DeleteConfirm") + Environment.NewLine + SelectedConfig.Name)) {
+        var config = SelectedConfig;
+        if(!Confirm(Text("Config.DeleteConfirm") + Environment.NewLine + config.Name)) {
             return;
         }
-        _deletedConfigs.Add(SelectedConfig.Name);
-        Configs.Remove(SelectedConfig);
+        string path = _storage.GetProjectConfigRulePath(config.Name)
+                      ?? throw new IOException(Text("Validation.RulesFolder"));
+        File.Delete(path);
+        Configs.Remove(config);
         SelectedConfig = Configs.FirstOrDefault();
     }
 

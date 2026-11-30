@@ -57,6 +57,8 @@ public class RevitLintelsManagerCommand : BasePluginCommand {
                 ShowSettingsWarning(messages, localization, ["Manager.Validation.ProjectRequired"]);
                 return;
             }
+            // Проверяет корпоративный шаблон и при первом запуске, до настройки проекта.
+            _ = kernel.Get<ILintelConfigRuleResolver>().LintelConfigRules;
             var settings = kernel.Get<IPluginConfigRepository>().LoadSettings();
             var resolver = kernel.Get<ILintelManagerConfigResolver>();
             var config = resolver.BuildLintelManagerConfig(settings);

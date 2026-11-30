@@ -50,6 +50,7 @@ internal class GeneralSettingsViewModel : BaseViewModel {
             systemConfig.ReinforcedConcreteCategories, catalog, localizationService);
         SteelTypes = new StructureTypeListViewModel(settings.SteelTypes ?? [], systemConfig.SteelCategories,
             catalog, localizationService);
+        SteelTypes.ExcludeTypes(ReinforcedConcreteTypes.GetSelectedTypes());
         ReinforcedConcreteTypes.SelectionChanged += OnConcreteTypeChanged;
         RefreshFixParameters();
         _familySettings.SelectionChanged += RefreshFixParameters;
@@ -175,8 +176,9 @@ internal class GeneralSettingsViewModel : BaseViewModel {
                                ?? FixParameters.First();
     }
 
-    // Синхронизирует назначения правил при явной отметке разрешённой стены.
+    // Скрывает выбранные ЖБ типы в металле и обновляет назначения стен.
     private void OnConcreteTypeChanged(StructureTypeViewModel type) {
+        SteelTypes.ExcludeTypes(ReinforcedConcreteTypes.GetSelectedTypes());
         if(type.Selection.Settings.IsWallType()) {
             StructureWallSelectionChanged?.Invoke(type.IsChecked ? type.Selection.Settings.TypeName : null);
             CommandManager.InvalidateRequerySuggested();

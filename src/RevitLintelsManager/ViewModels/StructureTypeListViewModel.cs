@@ -18,6 +18,7 @@ internal class StructureTypeListViewModel : BaseViewModel {
     public event Action<StructureTypeViewModel> SelectionChanged;
 
     private readonly IReadOnlyList<StructureTypeViewModel> _rows;
+    private HashSet<string> _excludedTypeIds = new(StringComparer.Ordinal);
     private string _searchText;
 
     /// <summary>Показывает доступные типы и восстанавливает их сохранённые отметки.</summary>
@@ -36,7 +37,10 @@ internal class StructureTypeListViewModel : BaseViewModel {
             row.PropertyChanged += OnRowChanged;
         }
         FilteredTypes = new ListCollectionView(_rows.OrderByDescending(row => row.IsChecked)
-            .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase).ToArray());
+            .ThenBy(row => row.Selection.Settings.TypeName, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase).ToArray()) {
+            Filter = MatchesFilter
+        };
     }
 
     public ICollectionView FilteredTypes { get; }
@@ -48,17 +52,35 @@ internal class StructureTypeListViewModel : BaseViewModel {
                 return;
             }
             RaiseAndSetIfChanged(ref _searchText, value);
-            string search = value?.Trim();
-            FilteredTypes.Filter = string.IsNullOrEmpty(search)
-                ? null
-                : item => ((StructureTypeViewModel) item).Name.IndexOf(search,
-                    StringComparison.CurrentCultureIgnoreCase) >= 0;
+            FilteredTypes.Refresh();
         }
+    }
+
+    /// <summary>Скрывает указанные типы и снимает их отметки.</summary>
+    public void ExcludeTypes(IEnumerable<StructureTypeSelection> types) {
+        var excludedIds = types.Select(type => type.UniqueId).ToHashSet(StringComparer.Ordinal);
+        if(_excludedTypeIds.SetEquals(excludedIds)) {
+            return;
+        }
+        _excludedTypeIds = excludedIds;
+        foreach(var row in _rows.Where(row => row.IsChecked && _excludedTypeIds.Contains(row.Selection.UniqueId))) {
+            row.IsChecked = false;
+        }
+        FilteredTypes.Refresh();
     }
 
     /// <summary>Возвращает отмеченные типы независимо от поискового фильтра.</summary>
     public IEnumerable<StructureTypeSelection> GetSelectedTypes() {
         return _rows.Where(row => row.IsChecked).Select(row => row.Selection);
+    }
+
+    // Совмещает исключение типов с поиском по подписи строки.
+    private bool MatchesFilter(object item) {
+        var row = (StructureTypeViewModel) item;
+        string search = _searchText?.Trim();
+        return !_excludedTypeIds.Contains(row.Selection.UniqueId)
+               && (string.IsNullOrEmpty(search)
+                   || row.Name.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0);
     }
 
     // Формирует подпись по типу, семейству и категории для различения одноимённых строк.
@@ -71,9 +93,11 @@ internal class StructureTypeListViewModel : BaseViewModel {
                 localization.GetLocalizedString("General.Category." + type.Settings.Category),
             _ => type.Settings.Category
         };
-        string[] details = [type.Settings.TypeName, type.Settings.FamilyName, category];
-        return new StructureTypeViewModel(type) {
-            Name = string.Join(" · ", details.Where(detail => !string.IsNullOrWhiteSpace(detail))),
+        string name = string.IsNullOrWhiteSpace(type.DisplayFamilyName)
+            ? type.Settings.TypeName
+            : $"{type.DisplayFamilyName}: {type.Settings.TypeName}";
+        return new StructureTypeViewModel(type, category, name) {
+            Name = $"{category} {name}",
             IsChecked = isChecked
         };
     }

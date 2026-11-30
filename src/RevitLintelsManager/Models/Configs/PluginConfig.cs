@@ -89,14 +89,33 @@ public class SystemPluginConfig {
     public string LintelLeftCornerParamName  => "Уголок слева";
     public string LintelRightWeldingParamName  => "Крепление на металл справа";
     public string LintelLeftWeldingParamName  => "Крепление на металл слева";
+    
     public IEnumerable<string> DefaultOpeningFamilyNames  => [
         "Двр_Двр_Однп", 
         "Двр_Двр_Двуп",
         "Двр_Про_Проем",
         "Двр_Люк_Ревизия",
-        "Окн_Окн_1 Ств Бизнес",
-        "Окн_Отв_Прямоуг_Стена"
+        "Окн_Окн_1",
+        "Окн_Окн_2",
+        "Окн_Окн_3",
+        "Окн_Окн_4",
+        "Окн_Отв_Прямоуг_Стена",
+        "Окн_Вит_Проем"
     ];
+    
+    public IEnumerable<string> DefaultConcreteNames  => [
+        "(К)", 
+        "(ЖБ)",
+        "(КР)",
+        "НсщКлн_Прямоуг",
+        "Н\u0063щКлн_Прямоуг",
+        "Несущие фундаменты"
+    ];
+    
+    public IEnumerable<string> DefaultMetalNames  => [
+        "НсщКлн_Стойка"
+    ];
+    
     public string OpeningHeightParamName  => LabelUtils.GetLabelFor(BuiltInParameter.INSTANCE_HEAD_HEIGHT_PARAM);
     public string OpeningWidthParamName  => LabelUtils.GetLabelFor(BuiltInParameter.FAMILY_WIDTH_PARAM);
     public string DefaultLintelConfigRuleName  => "A101";
@@ -104,7 +123,8 @@ public class SystemPluginConfig {
     public double DefaultMinimalHeightAboveLintelMm  => 100;
     public string DefaultRuleFolderName  => "Rules";
     public string DefaultSettingFolderName  => "dosymep";
-    public string DefaultSettingPath => @"W:\Проектный институт\Отд.стандарт.BIM и RD\BIM-Ресурсы\5-Надстройки\Bim4Everyone\A101\";
+    // public string DefaultSettingPath => @"W:\Проектный институт\Отд.стандарт.BIM и RD\BIM-Ресурсы\5-Надстройки\Bim4Everyone\A101\";
+    public string DefaultSettingPath => @"D:\!Test\W\Проектный институт\Отд.стандарт.BIM и RD\BIM-Ресурсы\5-Надстройки\Bim4Everyone\A101\";
     public double DefaultMinWidthMm => 400;
     public double DefaultMaxWidthMm => 900;
     public double DefaultWallSupportMm => 250;

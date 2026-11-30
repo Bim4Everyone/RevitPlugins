@@ -1,4 +1,12 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project>
+    <PropertyGroup>
+        <!-- Каталог промежуточных файлов и данных NuGet задаётся до импорта SDK. -->
+        <BaseIntermediateOutputPath Condition="'$(BaseIntermediateOutputPath)' == '' and '$(RevitVersion)' != ''">obj\$(RevitVersion)\</BaseIntermediateOutputPath>
+        <DefaultItemExcludes>$(DefaultItemExcludes);obj\**</DefaultItemExcludes>
+    </PropertyGroup>
+
+    <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
     <PropertyGroup>
         <UseWpfUI>true</UseWpfUI>
         <UseDevExpress>false</UseDevExpress>
@@ -8,4 +16,6 @@
         <Reference Remove="dosymep.Xpf.Core" />
         <Reference Remove="dosymep.Xpf.Core.Ninject" />
     </ItemGroup>
+
+    <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

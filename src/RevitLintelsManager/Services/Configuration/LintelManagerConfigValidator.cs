@@ -79,6 +79,9 @@ internal class LintelManagerConfigValidator(ISettingsCatalog repository) : ILint
             }
             foreach(string name in rule.WallTypeNames ?? []) {
                 int matches = wallNames[name].Count();
+                if(matches == 0) {
+                    continue;
+                }
                 if(matches > 1) {
                     errors.Add("Manager.Validation.AmbiguousWallType");
                 } else if(structureNames.Contains(name)) {
@@ -87,6 +90,9 @@ internal class LintelManagerConfigValidator(ISettingsCatalog repository) : ILint
                     errors.Add("Validation.DuplicateWall");
                 }
             }
+        }
+        if(usedWalls.Count == 0) {
+            errors.Add("Manager.Validation.PlacementWalls");
         }
         return errors.Distinct().ToList().AsReadOnly();
     }

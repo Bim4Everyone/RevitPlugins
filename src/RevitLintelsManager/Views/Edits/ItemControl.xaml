@@ -3,6 +3,20 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:edits="clr-namespace:RevitLintelsManager.Views.Edits"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <DataTemplate x:Key="SettingsCategoryTagTemplate">
+        <Border
+            Margin="0,0,8,0"
+            Padding="6,2"
+            VerticalAlignment="Center"
+            CornerRadius="4"
+            Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+            <TextBlock
+                FontSize="11"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Text="{Binding}" />
+        </Border>
+    </DataTemplate>
+
     <Style TargetType="edits:ItemControl">
         <Setter Property="Template">
             <Setter.Value>
@@ -16,14 +30,20 @@
                             Grid.Column="0"
                             VerticalAlignment="Center"
                             HorizontalAlignment="Center"
+                            AutomationProperties.Name="{TemplateBinding ItemName}"
                             IsChecked="{Binding IsChecked,
                                 RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
-                        <ui:TextBlock
-                            Grid.Column="1"
-                            VerticalAlignment="Center"
-                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                            Text="{TemplateBinding ItemName}"
-                            TextWrapping="WrapWithOverflow" />
+                        <DockPanel Grid.Column="1">
+                            <ContentPresenter
+                                DockPanel.Dock="Left"
+                                Content="{TemplateBinding CategoryName}"
+                                ContentTemplate="{StaticResource SettingsCategoryTagTemplate}" />
+                            <ui:TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                Text="{TemplateBinding ItemName}"
+                                TextWrapping="WrapWithOverflow" />
+                        </DockPanel>
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>

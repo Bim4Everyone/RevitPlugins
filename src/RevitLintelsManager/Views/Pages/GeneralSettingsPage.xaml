@@ -38,9 +38,21 @@
                         <DataTemplate>
                             <CheckBox
                                 Margin="4"
-                                Content="{Binding Name}"
+                                HorizontalContentAlignment="Stretch"
+                                AutomationProperties.Name="{Binding Name}"
                                 ToolTip="{Binding Name}"
-                                IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+                                IsChecked="{Binding IsChecked, Mode=TwoWay}">
+                                <DockPanel>
+                                    <ContentPresenter
+                                        DockPanel.Dock="Left"
+                                        Content="{Binding CategoryName}"
+                                        ContentTemplate="{StaticResource SettingsCategoryTagTemplate}" />
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        TextTrimming="CharacterEllipsis"
+                                        Text="{Binding TypeLabel}" />
+                                </DockPanel>
+                            </CheckBox>
                         </DataTemplate>
                     </Setter.Value>
                 </Setter>

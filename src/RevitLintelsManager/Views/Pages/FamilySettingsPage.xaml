@@ -105,12 +105,25 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vms:FamilyViewModel}">
                                     <RadioButton
-                                        Content="{Binding Name}"
+                                        HorizontalContentAlignment="Stretch"
                                         GroupName="LintelFamilies"
+                                        AutomationProperties.Name="{Binding Name}"
+                                        ToolTip="{Binding Name}"
                                         IsChecked="{Binding IsChecked, Mode=TwoWay}"
                                         Command="{Binding DataContext.SelectLintelFamilyCommand,
                                             RelativeSource={RelativeSource AncestorType={x:Type Page}}}"
-                                        CommandParameter="{Binding}" />
+                                        CommandParameter="{Binding}">
+                                        <DockPanel>
+                                            <ContentPresenter
+                                                DockPanel.Dock="Left"
+                                                Content="{Binding CategoryName}"
+                                                ContentTemplate="{StaticResource SettingsCategoryTagTemplate}" />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                TextTrimming="CharacterEllipsis"
+                                                Text="{Binding Name}" />
+                                        </DockPanel>
+                                    </RadioButton>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
@@ -214,6 +227,7 @@
                                             DataType="{x:Type vms:FamilyViewModel}">
                                             <edits:ItemControl
                                                 ItemName="{Binding Name}"
+                                                CategoryName="{Binding CategoryName}"
                                                 IsChecked="{Binding IsChecked, Mode=TwoWay}" />
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>

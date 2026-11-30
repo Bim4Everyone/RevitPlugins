@@ -16,6 +16,7 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
     private IEnumerable<RevitFamily> _lintelFamilies;
     private IEnumerable<RevitFamily> _openingFamilies;
     private IEnumerable<RevitWall> _revitWalls;
+    private IReadOnlyList<StructureTypeSelection> _structureTypes;
 
     private Document Document => source.Document;
     public string ProjectTitle => Document.Title;
@@ -39,6 +40,19 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
 
     /// <summary>Читает ключи типов согласованных категорий в исходном документе.</summary>
     public IReadOnlyList<StructureTypeSelection> GetStructureTypes() {
+        return _structureTypes ??= ReadStructureTypes();
+    }
+
+    /// <summary>Освобождает API-каталоги этапа старта перед немодальной работой.</summary>
+    public void ReleaseCatalogs() {
+        _lintelFamilies = null;
+        _openingFamilies = null;
+        _revitWalls = null;
+        _structureTypes = null;
+    }
+
+    // Собирает категории конструкций и сохраняет ключи их типоразмеров.
+    private IReadOnlyList<StructureTypeSelection> ReadStructureTypes() {
         var categories = systemPluginConfig.ReinforcedConcreteCategories.Union(systemPluginConfig.SteelCategories);
         using var filter = new ElementMulticategoryFilter(categories.ToList());
         using var collector = new FilteredElementCollector(Document);
@@ -49,15 +63,8 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
             .Where(item => item.Type is not FamilySymbol symbol || symbol.Family is not null)
             .Select(item => new StructureTypeSelection(
                 new StructureTypeSettings(item.Category.ToString(), (item.Type as FamilySymbol)?.Family.Name,
-                    item.Type.Name), StructureTypeResolution.Resolved, item.Type.UniqueId))
+                    item.Type.Name), StructureTypeResolution.Resolved, item.Type.UniqueId, item.Type.FamilyName))
             .ToList().AsReadOnly();
-    }
-
-    /// <summary>Освобождает API-каталоги этапа старта перед немодальной работой.</summary>
-    public void ReleaseCatalogs() {
-        _lintelFamilies = null;
-        _openingFamilies = null;
-        _revitWalls = null;
     }
 
     // Получает каталог семейств перемычек.
