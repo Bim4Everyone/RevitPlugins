@@ -9,6 +9,7 @@ internal interface IChecksRevitService {
     ChecksConfig GetChecksConfig();
     ChecksInitializationData GetInitializationData(ChecksConfig checksConfig);
     ChecksConfig Load(string fileName);
+    string[] GetExistingReportNames(ChecksConfig checksConfig);
     void Export(ChecksConfig checksConfig, string fileName);
     void SaveProject(ChecksConfig checksConfig);
     void RunCheck(CheckViewModel check);

@@ -49,12 +49,21 @@ internal sealed class ChecksRevitService : IChecksRevitService {
             .Select(item => new FilterProviderViewModel(item))
             .ToArray();
         string documentName = _revitRepository.GetDocumentName();
-        string[] reportNames = checksConfig.Checks
-            .Select(check => $"{documentName}_{check.Name}")
-            .Where(reportName => ClashesConfig.GetClashesConfig(
-                _revitRepository.GetObjectName(), reportName).Clashes.Count > 0)
-            .ToArray();
+        string[] reportNames = GetExistingReportNames(checksConfig);
         return new ChecksInitializationData(documentName, files, providers, reportNames);
+    }
+
+    public string[] GetExistingReportNames(ChecksConfig checksConfig) {
+        if(checksConfig is null) {
+            throw new ArgumentNullException(nameof(checksConfig));
+        }
+
+        string documentName = _revitRepository.GetDocumentName();
+        string objectName = _revitRepository.GetObjectName();
+        return checksConfig.Checks
+            .Select(check => $"{documentName}_{check.Name}")
+            .Where(reportName => ClashesConfig.GetClashesConfig(objectName, reportName).Clashes.Count > 0)
+            .ToArray();
     }
 
     public ChecksConfig Load(string fileName) {

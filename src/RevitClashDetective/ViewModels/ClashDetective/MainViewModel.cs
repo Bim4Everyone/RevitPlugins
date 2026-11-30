@@ -531,10 +531,17 @@ internal class MainViewModel : BaseViewModel {
 
             string fileName = OpenFileDialogService.File.FullName;
             ChecksConfig config;
+            string[] existingReportNames;
             try {
-                config = await _operations.RunAsync(
-                    () => _checksRevitService.Load(fileName),
-                    CancellationToken.None);
+                var import = await _operations.RunAsync(() => {
+                    ChecksConfig importedConfig = _checksRevitService.Load(fileName);
+                    return new {
+                        Config = importedConfig,
+                        ReportNames = _checksRevitService.GetExistingReportNames(importedConfig)
+                    };
+                }, CancellationToken.None);
+                config = import.Config;
+                existingReportNames = import.ReportNames;
             } catch(pyRevitLabs.Json.JsonSerializationException) {
                 ShowConfigError();
                 return;
@@ -546,7 +553,7 @@ internal class MainViewModel : BaseViewModel {
                 OpenFileDialogService,
                 MessageBoxService);
             configLoader.CheckConfig(config);
-            ReplaceChecks(config);
+            ReplaceChecks(config, existingReportNames);
             HasUnsavedChanges = true;
             ShowLoadMessage();
         } catch(OperationCanceledException) {
@@ -557,8 +564,16 @@ internal class MainViewModel : BaseViewModel {
         }
     }
 
-    private void ReplaceChecks(ChecksConfig config) {
+    private void ReplaceChecks(
+        ChecksConfig config,
+        IEnumerable<string> existingReportNames = null) {
         var newChecks = InitializeChecks(config).ToList();
+        if(existingReportNames is not null) {
+            var reportNames = new HashSet<string>(existingReportNames, StringComparer.CurrentCultureIgnoreCase);
+            foreach(var check in newChecks) {
+                check.HasReport = reportNames.Contains(check.ReportName);
+            }
+        }
         var nameResolver = new NameResolver<CheckViewModel>(AllChecks, newChecks);
         SetAllChecks(nameResolver.GetCollection().OrderBy(c => c.Name));
     }
