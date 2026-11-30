@@ -360,7 +360,7 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
         return target;
     }
 
-    // Проверяет хост, стену выреза, уровень и размеры проёма без повторного измерения кладки.
+    // Проверяет сохранённые параметры и привязки проёма перед операцией.
     private bool OpeningIsCurrent(FamilyInstance opening, ManagerOpeningSnapshot snapshot) {
         var document = source.Document;
         var names = state.Config.Parameters;
@@ -369,8 +369,7 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
             && document.GetElement(opening.LevelId)?.UniqueId == snapshot.LevelUniqueId
             && parameters.ReadLengthMm(opening, opening.Symbol, names[nameof(OpeningFamilyConfig.LintelOpeningWidth)])
                 == snapshot.WidthMm
-            && parameters.ReadLengthMm(opening, opening.Symbol, names[nameof(OpeningFamilyConfig.LintelOpeningHeight)])
-                == snapshot.HeightMm;
+            && parameters.ReadOpeningHeadHeightMm(opening) == snapshot.HeadHeightMm;
     }
 
     // Разрешает идентификатор только в исходном документе.

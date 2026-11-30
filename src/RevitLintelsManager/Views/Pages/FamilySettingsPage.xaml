@@ -42,9 +42,19 @@
         </Grid.RowDefinitions>
         <edits:CustomGroupEditControl
             VerticalAlignment="Stretch"
-            Icon="{ui:SymbolIcon scanText24}"
-            Header="{me:LocalizationSource FamilySettingsPage.LintelFamilies}">
-                
+            Icon="{ui:SymbolIcon scanText24}">
+            <edits:CustomGroupEditControl.HeaderContent>
+                <StackPanel>
+                    <ui:TextBlock
+                        FontTypography="BodyStrong"
+                        Text="{me:LocalizationSource FamilySettingsPage.LintelFamilies}" />
+                    <TextBlock
+                        FontSize="11"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding LintelFamiliesHint}" />
+                </StackPanel>
+            </edits:CustomGroupEditControl.HeaderContent>
+
             <edits:CustomGroupEditControl.EditControl>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -71,6 +81,7 @@
                         <ListBox
                             Style="{StaticResource SettingsListStyle}"
                             MaxHeight="330"
+                            VirtualizingPanel.ScrollUnit="Pixel"
                             ItemsSource="{Binding FilteredLintelFamilies}"
                             Loaded="OnLintelFamiliesLoaded"
                             SelectionMode="Single"
@@ -189,70 +200,51 @@
             <ContentPresenter.Content>
                 <edits:CustomGroupEditControl
                     VerticalAlignment="Stretch"
-                    Icon="{ui:SymbolIcon scanText24}"
-                    Header="{me:LocalizationSource FamilySettingsPage.OpeningFamilies}">
+                    Icon="{ui:SymbolIcon scanText24}">
+                    <edits:CustomGroupEditControl.HeaderContent>
+                        <StackPanel>
+                            <ui:TextBlock
+                                FontTypography="BodyStrong"
+                                Text="{me:LocalizationSource FamilySettingsPage.OpeningFamilies}" />
+                            <TextBlock
+                                FontSize="11"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="{Binding OpeningFamiliesHint}" />
+                        </StackPanel>
+                    </edits:CustomGroupEditControl.HeaderContent>
 
                     <edits:CustomGroupEditControl.EditControl>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition
-                                    Width="*"/>
-                                <ColumnDefinition/>
-                            </Grid.ColumnDefinitions>
-                            <DockPanel
-                                Grid.Column="0"
-                                Margin="0,0,12,0">
+                        <DockPanel>
+                            <ui:AutoSuggestBox
+                                Icon="{ui:SymbolIcon Search24}"
+                                DockPanel.Dock="Top"
+                                Margin="10,0,10,8"
+                                PlaceholderText="{me:LocalizationSource Search.Family}"
+                                Text="{Binding OpeningSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                                <i:Interaction.Triggers>
+                                    <i:EventTrigger EventName="TextChanged">
+                                        <i:InvokeCommandAction Command="{Binding SearchOpeningFamiliesCommand}" />
+                                    </i:EventTrigger>
+                                </i:Interaction.Triggers>
+                            </ui:AutoSuggestBox>
 
-                                <ui:AutoSuggestBox
-                                    Icon="{ui:SymbolIcon Search24}"
-                                    DockPanel.Dock="Top"
-                                    Margin="10,0,10,8"
-                                    PlaceholderText="{me:LocalizationSource Search.Family}"
-                                    Text="{Binding OpeningSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
-                                    <i:Interaction.Triggers>
-                                        <i:EventTrigger EventName="TextChanged">
-                                            <i:InvokeCommandAction Command="{Binding SearchOpeningFamiliesCommand}" />
-                                        </i:EventTrigger>
-                                    </i:Interaction.Triggers>
-                                </ui:AutoSuggestBox>
-
-                                <ListBox
-                                    Background="Transparent"
-                                    BorderThickness="0"
-                                    Style="{StaticResource SettingsListStyle}"
-                                    ItemContainerStyle="{StaticResource SettingsCheckListItemStyle}"
-                                    ItemsSource="{Binding FilteredOpeningFamilies}">
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate
-                                            DataType="{x:Type vms:FamilyViewModel}">
-                                            <edits:ItemControl
-                                                ItemName="{Binding Name}"
-                                                CategoryName="{Binding CategoryName}"
-                                                IsChecked="{Binding IsChecked, Mode=TwoWay}" />
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
-                            </DockPanel>
-
-                            <ScrollViewer
-                                Grid.Column="1"
-                                VerticalScrollBarVisibility="Auto"
-                                HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel>
-                                <edits:ComboBoxControl
-                                    WidthTextBlock="250"
-                                    TextTextBlock="{me:LocalizationSource FamilySettingsPage.OpeningHeightParamLabel}"
-                                    ItemsSource="{Binding OpeningParameters}"
-                                    SelectedValue="{Binding SelectedOpeningHeightParam}"/>
-
-                                <edits:ComboBoxControl
-                                    WidthTextBlock="250"
-                                    TextTextBlock="{me:LocalizationSource FamilySettingsPage.OpeningWidthParamLabel}"
-                                    ItemsSource="{Binding OpeningParameters}"
-                                    SelectedValue="{Binding SelectedOpeningWidthParam}"/>
-                            </StackPanel>
-                            </ScrollViewer>
-                        </Grid>
+                            <ListBox
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Style="{StaticResource SettingsListStyle}"
+                                ItemContainerStyle="{StaticResource SettingsCheckListItemStyle}"
+                                ItemsSource="{Binding FilteredOpeningFamilies}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate
+                                        DataType="{x:Type vms:FamilyViewModel}">
+                                        <edits:ItemControl
+                                            ItemName="{Binding Name}"
+                                            CategoryName="{Binding CategoryName}"
+                                            IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
                     </edits:CustomGroupEditControl.EditControl>
                 </edits:CustomGroupEditControl>
             </ContentPresenter.Content>

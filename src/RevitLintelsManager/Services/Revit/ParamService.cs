@@ -45,15 +45,18 @@ internal class ParamService(IRevitParamFactory revitParamFactory, ILoggerService
 
     /// <summary>Проверяет, что параметр имеет тип Да/Нет.</summary>
     public static bool IsYesNo(RevitParam parameter) {
-        if(parameter is null || parameter.StorageType != StorageType.Integer) {
+        return HasDataType(parameter, StorageType.Integer, SpecTypeId.Boolean.YesNo);
+    }
+
+    private static bool HasDataType(RevitParam parameter, StorageType storageType, ForgeTypeId dataType) {
+        if(parameter is null || parameter.StorageType != storageType) {
             return false;
         }
 
         try {
-            return parameter.UnitType == SpecTypeId.Boolean.YesNo;
+            return parameter.UnitType == dataType;
         } catch(ArgumentOutOfRangeException) {
-            // Тип некоторых встроенных параметров определяется только при чтении UnitType.
-            // Неизвестный тип нельзя считать параметром «Да/Нет».
+            // Фабрика может создать параметр для встроенного ID с неизвестным типом данных.
             return false;
         }
     }
@@ -65,13 +68,9 @@ internal class ParamService(IRevitParamFactory revitParamFactory, ILoggerService
     }
 
     /// <inheritdoc />
-    public RevitParam GetOpeningParam(RevitFamily[] families, string paramName, StorageType storageType) {
-        if(families is null || families.Length == 0) {
-            return null;
-        }
-        var parameter = GetLintelParam(families[0], paramName, storageType);
-        return parameter is not null && families.All(family => family.OrderedParams.Any(param =>
-            param.Name == parameter.Name && param.StorageType == storageType)) ? parameter : null;
+    public bool HasOpeningWidthParameter(RevitFamily family, string name) {
+        return family.OrderedParams.Any(parameter =>
+            parameter.Name == name && HasDataType(parameter, StorageType.Double, SpecTypeId.Length));
     }
 
     /// <inheritdoc />
@@ -100,7 +99,15 @@ internal class ParamService(IRevitParamFactory revitParamFactory, ILoggerService
 
     /// <inheritdoc />
     public double? ReadLengthMm(Element instance, Element type, string name) {
-        var parameter = FindMappedParameter(instance, type, name);
+        return ReadLengthMm(FindMappedParameter(instance, type, name));
+    }
+
+    /// <inheritdoc />
+    public double? ReadOpeningHeadHeightMm(FamilyInstance instance) {
+        return ReadLengthMm(instance.get_Parameter(BuiltInParameter.INSTANCE_HEAD_HEIGHT_PARAM));
+    }
+
+    private static double? ReadLengthMm(Parameter parameter) {
         if(parameter?.HasValue != true || parameter.StorageType != StorageType.Double
             || parameter.Definition.GetDataType() != SpecTypeId.Length) {
             return null;

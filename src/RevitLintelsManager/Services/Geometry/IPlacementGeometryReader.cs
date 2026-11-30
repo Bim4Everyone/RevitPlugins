@@ -15,19 +15,19 @@ internal interface IPlacementGeometryReader {
     /// <summary>Читает фактический вырез хоста и сопоставляет его с параметрами.</summary>
     /// <param name="geometry">Общие геометрические ресурсы текущего чтения.</param>
     /// <param name="instance">Экземпляр исходного документа.</param>
-    /// <param name="widthMm">Ширина из сопоставленного параметра в миллиметрах.</param>
-    /// <param name="heightMm">Высота из сопоставленного параметра в миллиметрах.</param>
+    /// <param name="widthMm">Ширина из системного параметра в миллиметрах.</param>
+    /// <param name="headHeightMm">Встроенная отметка верха относительно уровня для проверки неполного контура в миллиметрах.</param>
     /// <returns>Границы выреза и ориентация или причина недоступности.</returns>
     GeometryFacts ReadOpeningGeometry(IGeometryReadContext geometry, FamilyInstance instance,
-        double? widthMm, double? heightMm);
+        double? widthMm, double? headHeightMm);
 
     /// <summary>Собирает общий контур по граням экземпляра в соосных стенах кладки.</summary>
     /// <param name="geometry">Общие геометрические ресурсы текущего чтения.</param>
     /// <param name="instance">Экземпляр проёма исходного документа.</param>
-    /// <param name="widthMm">Сопоставленная ширина проёма в миллиметрах.</param>
-    /// <param name="heightMm">Сопоставленная высота проёма в миллиметрах.</param>
+    /// <param name="widthMm">Ширина из системного параметра в миллиметрах.</param>
+    /// <param name="headHeightMm">Встроенная отметка верха относительно уровня для проверки неполного контура в миллиметрах.</param>
     /// <param name="candidates">Соседние стены, допущенные по стадии и типу.</param>
     /// <returns>Основная стена для подбора и геометрия всего проёма.</returns>
     (Wall Wall, GeometryFacts Geometry) ReadAdjacentOpeningGeometry(IGeometryReadContext geometry,
-        FamilyInstance instance, double? widthMm, double? heightMm, IEnumerable<Wall> candidates);
+        FamilyInstance instance, double? widthMm, double? headHeightMm, IEnumerable<Wall> candidates);
 }

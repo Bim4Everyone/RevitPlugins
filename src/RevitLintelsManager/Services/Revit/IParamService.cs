@@ -28,12 +28,11 @@ internal interface IParamService {
     /// <returns>Параметр или null.</returns>
     RevitParam GetLintelParam(RevitFamily family, string paramName, StorageType storageType);
 
-    /// <summary>Находит общий параметр проёмов.</summary>
-    /// <param name="families">Семейства проёмов.</param>
-    /// <param name="paramName">Имя параметра.</param>
-    /// <param name="storageType">Тип хранения.</param>
-    /// <returns>Общий параметр или null.</returns>
-    RevitParam GetOpeningParam(RevitFamily[] families, string paramName, StorageType storageType);
+    /// <summary>Проверяет наличие в семействе параметра ширины с типом данных «Длина».</summary>
+    /// <param name="family">Семейство проёма.</param>
+    /// <param name="name">Имя параметра ширины.</param>
+    /// <returns>Признак наличия подходящего параметра.</returns>
+    bool HasOpeningWidthParameter(RevitFamily family, string name);
 
     /// <summary>Находит общий параметр фиксации.</summary>
     /// <param name="lintelConfig">Конфигурация перемычек.</param>
@@ -53,6 +52,11 @@ internal interface IParamService {
     /// <param name="name">Имя из сохранённого сопоставления.</param>
     /// <returns>Длина в мм или null при отсутствии доступного значения длины.</returns>
     double? ReadLengthMm(Element instance, Element type, string name);
+
+    /// <summary>Читает встроенную отметку верха проёма относительно уровня в миллиметрах.</summary>
+    /// <param name="instance">Экземпляр проёма.</param>
+    /// <returns>Отметка или null, если она недоступна.</returns>
+    double? ReadOpeningHeadHeightMm(FamilyInstance instance);
 
     /// <summary>Читает параметр с целочисленным хранением.</summary>
     /// <param name="instance">Читаемый экземпляр.</param>

@@ -36,21 +36,27 @@ internal partial class FamilySettingsPage {
             list.ScrollIntoView(family);
             list.UpdateLayout();
             if(list.ItemContainerGenerator.ContainerFromItem(family) is ListBoxItem item) {
-                item.BringIntoView();
-                FindRadioButton(item)?.Focus();
+                FindVisualChild<RadioButton>(item)?.Focus();
+                var scrollViewer = FindVisualChild<ScrollViewer>(list);
+                var viewport = scrollViewer is null ? null : FindVisualChild<ScrollContentPresenter>(scrollViewer);
+                if(viewport is not null) {
+                    double offset = item.TranslatePoint(new Point(0, item.ActualHeight / 2), viewport).Y
+                        - viewport.ActualHeight / 2;
+                    scrollViewer.ScrollToVerticalOffset(scrollViewer.VerticalOffset + offset);
+                }
             }
         });
     }
 
-    private static RadioButton FindRadioButton(DependencyObject parent) {
+    private static T FindVisualChild<T>(DependencyObject parent) where T : DependencyObject {
         for(int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++) {
             var child = VisualTreeHelper.GetChild(parent, index);
-            if(child is RadioButton radioButton) {
-                return radioButton;
+            if(child is T match) {
+                return match;
             }
-            var nestedRadioButton = FindRadioButton(child);
-            if(nestedRadioButton is not null) {
-                return nestedRadioButton;
+            var nested = FindVisualChild<T>(child);
+            if(nested is not null) {
+                return nested;
             }
         }
         return null;

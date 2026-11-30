@@ -249,7 +249,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
                 var element = ReadFamilySnapshot(instance, type, phaseNames, config.Parameters,
                     getElementName, getWorksetName);
                 if(type.IsOpening) {
-                    var opening = ReadOpening(instance, type.Symbol, element, hostId, widthMm, config,
+                    var opening = ReadOpening(instance, element, hostId, widthMm, config,
                         analysis, nearbyWalls[instance.Id]);
                     if(opening is not null) {
                         openings.Add(opening);
@@ -367,19 +367,22 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
     }
 
     // Сохраняет хост Revit и подтверждённую стену выреза отдельно.
-    private ManagerOpeningSnapshot ReadOpening(FamilyInstance instance, FamilySymbol type,
+    private ManagerOpeningSnapshot ReadOpening(FamilyInstance instance,
         ManagerFamilySnapshot element, string hostId, double? widthMm,
         ManagerConfigSnapshot config, IGeometryReadContext analysis, IEnumerable<Wall> nearbyWalls) {
-        double? height = ReadOptional(() => paramService.ReadLengthMm(instance, type,
-            config.Parameters[nameof(OpeningFamilyConfig.LintelOpeningHeight)]));
-        var (wall, geometry) = placements.ReadAdjacentOpeningGeometry(analysis, instance, widthMm, height, nearbyWalls);
+        double? headHeightMm = ReadOptional(() => paramService.ReadOpeningHeadHeightMm(instance));
+        var (wall, geometry) = placements.ReadAdjacentOpeningGeometry(analysis, instance, widthMm, headHeightMm, nearbyWalls);
         string cutWallId = wall?.UniqueId ?? hostId;
         if(wall is not null && cutWallId != hostId && PlacementRuleLookup.For(config)
             .Resolve(wall.WallType.UniqueId, widthMm).Issue == CalculationIssueCode.NoWidthRule) {
             return null;
         }
         string level = ReadOptional(() => (Document.GetElement(instance.LevelId) as Level)?.UniqueId);
-        return new ManagerOpeningSnapshot(element, hostId, widthMm, height, geometry, level, cutWallId);
+        double? height = geometry?.Cut?.Height ?? geometry?.OpenTop?.JambHeight;
+        double? heightMm = height.HasValue ? ToMillimeters(height.Value) : null;
+        return new ManagerOpeningSnapshot(element, hostId, widthMm, heightMm, geometry, level, cutWallId) {
+            HeadHeightMm = headHeightMm
+        };
     }
 
     // Индексирует пересечения рамок проёмов и стен нужной стадии один раз за расчёт диапазона.

@@ -29,7 +29,6 @@ internal class FamilySettingsViewModel : BaseViewModel {
     private FamilyViewModel _selectedLintelFamilyViewModel;
     private ObservableCollection<ParamViewModel> _lintelParametersDouble;
     private ObservableCollection<ParamViewModel> _lintelParametersInteger;
-    private ObservableCollection<ParamViewModel> _openingParameters;
     private ParamViewModel _selectedLintelWidthParam;
     private ParamViewModel _selectedLintelThicknessParam;
     private ParamViewModel _selectedLintelRightOffsetParam;
@@ -38,8 +37,6 @@ internal class FamilySettingsViewModel : BaseViewModel {
     private ParamViewModel _selectedLintelLeftCornerParam;
     private ParamViewModel _selectedLintelRightWeldingParam;
     private ParamViewModel _selectedLintelLeftWeldingParam;
-    private ParamViewModel _selectedOpeningHeightParam;
-    private ParamViewModel _selectedOpeningWidthParam;
     private ObservableCollection<FamilyViewModel> _openingFamilyViewModels;
     private ObservableCollection<FamilyViewModel> _selectedOpeningFamilyViewModels;
     private ObservableCollection<FamilyViewModel> _filteredLintelFamilies;
@@ -80,8 +77,6 @@ internal class FamilySettingsViewModel : BaseViewModel {
             }
             family.PropertyChanged += OnOpeningFamilyChanged;
         }
-        UpdateOpeningParameters(settings.OpeningFamilySettings?.LintelOpeningHeight,
-            settings.OpeningFamilySettings?.LintelOpeningWidth);
         ApplySearchLintelFamilies();
         ApplySearchOpeningFamilies();
     }
@@ -143,11 +138,6 @@ internal class FamilySettingsViewModel : BaseViewModel {
         set => RaiseAndSetIfChanged(ref _lintelParametersInteger, value);
     }
     
-    public ObservableCollection<ParamViewModel> OpeningParameters {
-        get => _openingParameters;
-        set => RaiseAndSetIfChanged(ref _openingParameters, value);
-    }
-    
     public ParamViewModel SelectedLintelWidthParam {
         get => _selectedLintelWidthParam;
         set => RaiseAndSetIfChanged(ref _selectedLintelWidthParam, value);
@@ -198,15 +188,11 @@ internal class FamilySettingsViewModel : BaseViewModel {
         set => RaiseAndSetIfChanged(ref _selectedOpeningFamilyViewModels, value);
     }
     
-    public ParamViewModel SelectedOpeningHeightParam {
-        get => _selectedOpeningHeightParam;
-        set => RaiseAndSetIfChanged(ref _selectedOpeningHeightParam, value);
-    }
-    
-    public ParamViewModel SelectedOpeningWidthParam {
-        get => _selectedOpeningWidthParam;
-        set => RaiseAndSetIfChanged(ref _selectedOpeningWidthParam, value);
-    }
+    public string LintelFamiliesHint => _localizationService.GetLocalizedString("FamilySettingsPage.LintelFamiliesHint",
+        string.Join(", ", _systemPluginConfig.DefaultLintelCats.Select(category => LabelUtils.GetLabelFor(category))));
+
+    public string OpeningFamiliesHint => _localizationService.GetLocalizedString("FamilySettingsPage.OpeningFamiliesHint",
+        _systemPluginConfig.OpeningWidthParamName);
     
     public IEnumerable<RevitFamily> GetSelectedFamilies() {
         var lintelFamily = _catalog.LintelFamilies.FirstOrDefault(
@@ -235,9 +221,7 @@ internal class FamilySettingsViewModel : BaseViewModel {
 
     public OpeningFamilySettings GetOpeningSettings() {
         return new OpeningFamilySettings {
-            FamilyNames = SelectedOpeningFamilyViewModels.Select(family => family.Name).ToArray(),
-            LintelOpeningHeight = SelectedOpeningHeightParam?.RevitParam?.Name,
-            LintelOpeningWidth = SelectedOpeningWidthParam?.RevitParam?.Name
+            FamilyNames = SelectedOpeningFamilyViewModels.Select(family => family.Name).ToArray()
         };
     }
 
@@ -252,8 +236,7 @@ internal class FamilySettingsViewModel : BaseViewModel {
             SelectedLintelWidthParam, SelectedLintelThicknessParam,
             SelectedLintelRightOffsetParam, SelectedLintelLeftOffsetParam,
             SelectedLintelRightCornerParam, SelectedLintelLeftCornerParam,
-            SelectedLintelRightWeldingParam, SelectedLintelLeftWeldingParam,
-            SelectedOpeningHeightParam, SelectedOpeningWidthParam
+            SelectedLintelRightWeldingParam, SelectedLintelLeftWeldingParam
         };
         return parameters.Any(parameter => parameter?.RevitParam is null)
             ? _localizationService.GetLocalizedString("Validation.SelectFamilyParameters") : null;
@@ -323,17 +306,6 @@ internal class FamilySettingsViewModel : BaseViewModel {
         SelectedLintelLeftWeldingParam = SelectParameter(LintelParametersInteger, settings.LintelLeftWelding);
     }
 
-    private void UpdateOpeningParameters(string heightName, string widthName) {
-        var families = SelectedOpeningFamilyViewModels.ToArray();
-        var parameters = families.Length == 0 ? [] : families[0].OrderedParams
-            .Where(param => param.StorageType == StorageType.Double)
-            .Where(param => families.All(family => family.OrderedParams.Any(other => other.Name == param.Name
-                && other.StorageType == StorageType.Double)));
-        OpeningParameters = CreateParameters(parameters);
-        SelectedOpeningHeightParam = SelectParameter(OpeningParameters, heightName);
-        SelectedOpeningWidthParam = SelectParameter(OpeningParameters, widthName);
-    }
-
     private void OnOpeningFamilyChanged(object sender, PropertyChangedEventArgs e) {
         if(e.PropertyName != nameof(FamilyViewModel.IsChecked) || sender is not FamilyViewModel family) {
             return;
@@ -343,8 +315,6 @@ internal class FamilySettingsViewModel : BaseViewModel {
         } else {
             SelectedOpeningFamilyViewModels.Remove(family);
         }
-        UpdateOpeningParameters(SelectedOpeningHeightParam?.RevitParam?.Name,
-            SelectedOpeningWidthParam?.RevitParam?.Name);
         SelectionChanged?.Invoke();
     }
 }

@@ -102,9 +102,7 @@ internal class PluginConfigRepository : IPluginConfigRepository {
     // Создаёт настройки семейств проёмов по умолчанию.
     private OpeningFamilySettings GetOpeningFamilySettings() {
         return new OpeningFamilySettings {
-            FamilyNames = _systemPluginConfig.DefaultOpeningFamilyNames,
-            LintelOpeningHeight = _systemPluginConfig.OpeningHeightParamName,
-            LintelOpeningWidth = _systemPluginConfig.OpeningWidthParamName
+            FamilyNames = _systemPluginConfig.DefaultOpeningFamilyNames
         };
     }
 }

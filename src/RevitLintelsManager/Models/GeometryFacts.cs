@@ -45,9 +45,6 @@ internal sealed class WallFrame(GeometryPoint origin, double xCos, double xSin, 
     }
 }
 
-/// <summary>Результат сравнения числовой высоты с измерениями одного выреза.</summary>
-internal enum CutHeightMatch { Unavailable, Neither, CutHeight, HeadAboveLevel, Both }
-
 /// <summary>Положение начала семейства и фактические направления с уже применёнными отражениями.</summary>
 internal sealed class InstancePlacement(GeometryPoint origin, GeometryPoint hand, GeometryPoint facing,
     bool mirrored, bool handFlipped, bool facingFlipped) {
@@ -67,16 +64,13 @@ internal sealed class InstancePlacement(GeometryPoint origin, GeometryPoint hand
     public AlignmentPlanes TransformAxes { get; }
 }
 
-/// <summary>Прямоугольный вырез хоста в футах и числовая сверка сопоставленных параметров.</summary>
-internal sealed class OpeningCut(GeometryPoint center, AlignmentPlanes targetPlanes, double width, double height,
-    bool? widthMatches, CutHeightMatch heightMatch) {
+/// <summary>Границы прямоугольного выреза в футах и плоскости установки перемычки.</summary>
+internal sealed class OpeningCut(GeometryPoint center, AlignmentPlanes targetPlanes, double width, double height) {
     public GeometryPoint Center { get; } = center;
     public AlignmentPlanes TargetPlanes { get; } = targetPlanes;
     public GeometryPoint TopCenter => TargetPlanes.Center;
     public double Width { get; } = width;
     public double Height { get; } = height;
-    public bool? WidthMatches { get; } = widthMatches;
-    public CutHeightMatch HeightMatch { get; } = heightMatch;
 }
 
 /// <summary>Три плоскости установки заданы общей точкой и единичными нормалями в координатах модели.</summary>

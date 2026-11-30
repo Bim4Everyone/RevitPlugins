@@ -116,7 +116,6 @@ public class SystemPluginConfig {
         "НсщКлн_Стойка"
     ];
     
-    public string OpeningHeightParamName  => LabelUtils.GetLabelFor(BuiltInParameter.INSTANCE_HEAD_HEIGHT_PARAM);
     public string OpeningWidthParamName  => LabelUtils.GetLabelFor(BuiltInParameter.FAMILY_WIDTH_PARAM);
     public string DefaultLintelConfigRuleName  => "A101";
     public string DefaultLintelFixParamName  => "ФОП_Фиксация решения";
@@ -135,6 +134,4 @@ public class SystemPluginConfig {
     public DisplayStyle ManagerViewDisplayStyle => DisplayStyle.Shading;
     public ViewDetailLevel ManagerViewDetailLevel => ViewDetailLevel.Fine;
     public string DefaultLintelType => String.Empty;
-
-    
 }

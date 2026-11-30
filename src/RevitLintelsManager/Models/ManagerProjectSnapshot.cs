@@ -47,7 +47,7 @@ internal sealed class ManagerFamilySnapshot(string uniqueId, string familyUnique
     public ManagerElementInfo Information { get; } = information;
 }
 
-/// <summary>Параметры проёма в мм; значение высоты сохраняет семантику настроенного параметра.</summary>
+/// <summary>Ширина по параметру и высота по фактическому вырезу проёма в миллиметрах.</summary>
 internal sealed class ManagerOpeningSnapshot(ManagerFamilySnapshot element, string hostWallUniqueId,
     double? widthMm, double? heightMm, GeometryFacts geometry = null) {
     /// <summary>Добавляет идентификатор уровня исходного проёма.</summary>
@@ -74,6 +74,7 @@ internal sealed class ManagerOpeningSnapshot(ManagerFamilySnapshot element, stri
     internal bool IsCutWall(string id) => id == CutWallUniqueId || Geometry?.AdditionalCutWallIds.Contains(id) == true;
     public double? WidthMm { get; } = widthMm;
     public double? HeightMm { get; } = heightMm;
+    internal double? HeadHeightMm { get; set; }
 }
 
 /// <summary>Значения настроенных параметров перемычки; опирание прочитано из параметров.</summary>

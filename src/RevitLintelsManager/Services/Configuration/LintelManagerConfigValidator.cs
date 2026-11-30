@@ -47,8 +47,7 @@ internal class LintelManagerConfigValidator(ISettingsCatalog repository) : ILint
         }
         RevitParam[] parameters = [
             family?.LintelWidth, family?.LintelThickness, family?.LintelRightOffset, family?.LintelLeftOffset,
-            family?.LintelRightCorner, family?.LintelLeftCorner, family?.LintelRightWelding, family?.LintelLeftWelding,
-            config.OpeningFamilyConfig?.LintelOpeningHeight, config.OpeningFamilyConfig?.LintelOpeningWidth
+            family?.LintelRightCorner, family?.LintelLeftCorner, family?.LintelRightWelding, family?.LintelLeftWelding
         ];
         if(parameters.Any(parameter => parameter is null)) {
             errors.Add("Manager.Validation.Parameters");

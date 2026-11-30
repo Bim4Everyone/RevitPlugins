@@ -75,8 +75,7 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
             [nameof(family.LintelLeftCorner)] = family.LintelLeftCorner.Name,
             [nameof(family.LintelRightWelding)] = family.LintelRightWelding.Name,
             [nameof(family.LintelLeftWelding)] = family.LintelLeftWelding.Name,
-            [nameof(opening.LintelOpeningHeight)] = opening.LintelOpeningHeight.Name,
-            [nameof(opening.LintelOpeningWidth)] = opening.LintelOpeningWidth.Name,
+            [nameof(opening.LintelOpeningWidth)] = opening.LintelOpeningWidth,
             [nameof(config.LintelFixParam)] = config.LintelFixParam.Name
         };
         var phase = repository.GetPhaseKey(config.PhaseId);
@@ -121,9 +120,7 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
         }
         return new OpeningFamilyConfig {
             RevitOpeningFamily = families,
-            LintelOpeningHeight = paramService.GetOpeningParam(families, settings.LintelOpeningHeight,
-                StorageType.Double),
-            LintelOpeningWidth = paramService.GetOpeningParam(families, settings.LintelOpeningWidth, StorageType.Double)
+            LintelOpeningWidth = systemConfig.OpeningWidthParamName
         };
     }
 

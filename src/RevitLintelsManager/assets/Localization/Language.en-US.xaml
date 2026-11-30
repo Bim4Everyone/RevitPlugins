@@ -71,7 +71,9 @@
     <system:String x:Key="MainWindow.Title">Lintel manager settings</system:String>
     <system:String x:Key="MainWindow.FamilySettings">Family settings</system:String>
     <system:String x:Key="FamilySettingsPage.LintelFamilies">Lintel parameter mapping</system:String>
-    <system:String x:Key="FamilySettingsPage.OpeningFamilies">Opening parameter mapping</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelFamiliesHint">Families in the {0} category</system:String>
+    <system:String x:Key="FamilySettingsPage.OpeningFamilies">Select opening families</system:String>
+    <system:String x:Key="FamilySettingsPage.OpeningFamiliesHint">Families with the {0} parameter</system:String>
     <system:String x:Key="FamilySettingsPage.LintelWidthParamLabel">Opening width</system:String>
     <system:String x:Key="FamilySettingsPage.LintelThicknessParamLabel">Wall thickness</system:String>
     <system:String x:Key="FamilySettingsPage.LintelRightOffsetParamLabel">Right bearing</system:String>
@@ -80,8 +82,6 @@
     <system:String x:Key="FamilySettingsPage.LintelLeftCornerParamLabel">Left angle</system:String>
     <system:String x:Key="FamilySettingsPage.LintelRightWeldingParamLabel">Right metal attachment</system:String>
     <system:String x:Key="FamilySettingsPage.LintelLeftWeldingParamLabel">Left metal attachment</system:String>
-    <system:String x:Key="FamilySettingsPage.OpeningHeightParamLabel">Opening head height</system:String>
-    <system:String x:Key="FamilySettingsPage.OpeningWidthParamLabel">Opening width</system:String>
     <system:String x:Key="FamilySettingsViewModel.ParamNoSelect">&lt; Parameter not selected &gt;</system:String>
     <system:String x:Key="FamilySettingsViewModel.NoLintelFamilies">&lt; No lintel families &gt;</system:String>
     <system:String x:Key="FamilySettingsViewModel.NoOpeningFamilies">&lt; No opening families &gt;</system:String>

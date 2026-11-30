@@ -74,7 +74,10 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
 
     // Получает каталог семейств проёмов.
     private IEnumerable<RevitFamily> GetOpeningFamilies() {
-        return GetRevitFamilies(systemPluginConfig.DefaultOpeningCats.ToList());
+        string widthName = systemPluginConfig.OpeningWidthParamName;
+        return GetRevitFamilies(systemPluginConfig.DefaultOpeningCats.ToList())
+            .Where(family => paramService.HasOpeningWidthParameter(family, widthName))
+            .ToArray();
     }
 
     // Получает типы семейств допустимых категорий.
