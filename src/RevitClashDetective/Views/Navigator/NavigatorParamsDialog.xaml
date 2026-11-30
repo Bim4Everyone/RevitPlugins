@@ -68,7 +68,7 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
-        <TextBlock Margin="0 6 0 0" Text="{Binding ErrorText}" TextWrapping="Wrap"
+        <ui:TextBlock Margin="0 6 0 0" Text="{Binding ErrorText}" TextWrapping="Wrap"
                    Style="{StaticResource CustomErrorText}" />
     </StackPanel>
 </ui:ContentDialog>

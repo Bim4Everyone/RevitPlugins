@@ -22,6 +22,6 @@
     </ui:ContentDialog.Resources>
     <StackPanel FocusManager.FocusedElement="{Binding ElementName=_name}">
         <ui:TextBox x:Name="_name" MinWidth="320" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
-        <TextBlock Margin="0 6 0 0" Text="{Binding ErrorText}" Style="{StaticResource CustomErrorText}" />
+        <ui:TextBlock Margin="0 6 0 0" Text="{Binding ErrorText}" Style="{StaticResource CustomErrorText}" />
     </StackPanel>
 </ui:ContentDialog>

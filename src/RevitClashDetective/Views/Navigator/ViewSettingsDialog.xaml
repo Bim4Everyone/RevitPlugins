@@ -44,7 +44,7 @@
             <TextBlock Margin="0 8 0 4" FontWeight="SemiBold" Text="{me:LocalizationSource ViewSettingsDialog.Element2}" />
             <settings:ElementVisibilitySettingsView DataContext="{Binding SecondElementVisibilitySettings}" />
         </StackPanel>
-        <TextBlock Margin="0 6 0 0" Text="{Binding ErrorText}" TextWrapping="Wrap"
+        <ui:TextBlock Margin="0 6 0 0" Text="{Binding ErrorText}" TextWrapping="Wrap"
                    Style="{StaticResource CustomErrorText}" />
     </StackPanel>
 </ui:ContentDialog>

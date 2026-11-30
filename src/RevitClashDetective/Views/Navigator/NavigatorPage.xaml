@@ -251,7 +251,7 @@
                             <ui:Button.Style>
                                 <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
                                     <Setter Property="HorizontalAlignment" Value="Left" />
-                                    <Setter Property="Content" Value="{me:LocalizationSource NavigatorPage.AddFilter}" />
+                                    <Setter Property="Content" Value="{DynamicResource NavigatorPage.AddFilter}" />
                                     <Setter Property="Icon" Value="{ui:SymbolIcon Symbol=Add20}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding ClashList.HasListOptions}" Value="True">
@@ -287,7 +287,7 @@
                             <ui:Button.Style>
                                 <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
                                     <Setter Property="HorizontalAlignment" Value="Left" />
-                                    <Setter Property="Content" Value="{me:LocalizationSource NavigatorPage.AddGrouping}" />
+                                    <Setter Property="Content" Value="{DynamicResource NavigatorPage.AddGrouping}" />
                                     <Setter Property="Icon" Value="{ui:SymbolIcon Symbol=Add20}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding ClashList.HasListOptions}" Value="True">
@@ -483,7 +483,7 @@
                                                                 Value="Imaginary">
                                                                 <Setter
                                                                     Property="Text"
-                                                                    Value="{me:LocalizationSource NavigatorPage.NoIntersection}" />
+                                                                    Value="{DynamicResource NavigatorPage.NoIntersection}" />
                                                                 <Setter
                                                                     Property="FontStyle"
                                                                     Value="Italic" />
@@ -709,7 +709,7 @@
                         </Style>
                     </Border.Style>
                     <DockPanel>
-                        <ui:Button DockPanel.Dock="Right" Appearance="Subtle" Icon="{ui:SymbolIcon Symbol=ChevronRight20}"
+                        <ui:Button DockPanel.Dock="Right" Appearance="Transparent" Icon="{ui:SymbolIcon Symbol=ChevronRight20}"
                                Content="{me:LocalizationSource Details.Collapse}" Command="{Binding DataContext.ToggleDetailsPanelCommand, RelativeSource={RelativeSource AncestorType=Page}}" />
                         <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.NoSelection}" />
                     </DockPanel>
@@ -728,7 +728,7 @@
                         <Border Style="{StaticResource CustomBorder}">
                             <StackPanel>
                                 <DockPanel Margin="0 0 0 6">
-                                    <ui:Button DockPanel.Dock="Right" Appearance="Subtle" Icon="{ui:SymbolIcon Symbol=ChevronRight20}"
+                                    <ui:Button DockPanel.Dock="Right" Appearance="Transparent" Icon="{ui:SymbolIcon Symbol=ChevronRight20}"
                                Content="{me:LocalizationSource Details.Collapse}" Command="{Binding DataContext.ToggleDetailsPanelCommand, RelativeSource={RelativeSource AncestorType=Page}}" />
                                     <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" FontWeight="SemiBold"
                                                Text="{me:LocalizationSource Details.ClashProperties}" />
@@ -755,7 +755,7 @@
                                                 <Setter Property="Text" Value="{Binding ClashName}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding ClashStatus}" Value="Imaginary">
-                                                        <Setter Property="Text" Value="{me:LocalizationSource Details.Imaginary}" />
+                                                        <Setter Property="Text" Value="{DynamicResource Details.Imaginary}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -1066,7 +1066,7 @@
             <Border Grid.Column="2" Width="40" Style="{StaticResource CustomBorder}"
                     Visibility="{Binding IsDetailsPanelExpanded, Converter={StaticResource InverseBoolToVisibilityConverter}}">
                 <StackPanel HorizontalAlignment="Center">
-                    <ui:Button Appearance="Subtle" Content="{ui:SymbolIcon Symbol=ChevronLeft20}"
+                    <ui:Button Appearance="Transparent" Content="{ui:SymbolIcon Symbol=ChevronLeft20}"
                                ToolTip="{me:LocalizationSource Details.Expand}"
                                Command="{Binding ToggleDetailsPanelCommand}" />
                     <TextBlock Margin="0 10 0 0" Text="{me:LocalizationSource Details.ClashProperties}">
