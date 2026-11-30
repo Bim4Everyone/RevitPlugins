@@ -204,16 +204,6 @@ They may contain categories or parameters that are not available in this file.</
         x:Key="MainWindow.Validation.SelectAnyCheck">At least one check must be selected for clash detection.</system:String>
 
     <system:String
-        x:Key="Navigator.DeletePrompt">Are you sure you want to delete the file?</system:String>
-    <system:String
-        x:Key="Navigator.SavePrompt">Save clash reports?</system:String>
-    <system:String
-        x:Key="Navigator.CannotSavePrompt">Unable to save current configuration, close window without saving?</system:String>
-    <system:String
-        x:Key="Navigator.SuccessSave">File successfully saved</system:String>
-    <system:String
-        x:Key="Navigator.SuccessLoad">File successfully loaded</system:String>
-    <system:String
         x:Key="Navigator.ClashComments">Comments of clash "{0}"</system:String>
 
     <system:String

@@ -204,16 +204,6 @@
         x:Key="MainWindow.Validation.SelectAnyCheck">Для поиска коллизий должна быть выбрана хотя бы одна проверка.</system:String>
 
     <system:String
-        x:Key="Navigator.DeletePrompt">Вы уверены, что хотите удалить файл?</system:String>
-    <system:String
-        x:Key="Navigator.SavePrompt">Сохранить отчеты о коллизиях?</system:String>
-    <system:String
-        x:Key="Navigator.CannotSavePrompt">Нельзя сохранить текущую конфигурацию, закрыть окно без сохранения?</system:String>
-    <system:String
-        x:Key="Navigator.SuccessSave">Файл успешно сохранен</system:String>
-    <system:String
-        x:Key="Navigator.SuccessLoad">Файл успешно загружен</system:String>
-    <system:String
         x:Key="Navigator.ClashComments">Комментарии коллизии «{0}»</system:String>
 
     <system:String
