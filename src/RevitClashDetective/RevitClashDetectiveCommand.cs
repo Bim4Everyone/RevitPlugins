@@ -29,10 +29,13 @@ using RevitClashDetective.Models.GraphicView;
 using RevitClashDetective.Models.Handlers;
 using RevitClashDetective.Services;
 using RevitClashDetective.ViewModels;
+using RevitClashDetective.ViewModels.ClashDetective;
 using RevitClashDetective.ViewModels.Navigator;
 using RevitClashDetective.ViewModels.Navigator.ClashList;
 using RevitClashDetective.Views;
 using RevitClashDetective.Views.Navigator;
+
+using ChecksPage = RevitClashDetective.Views.Checks.ChecksPage;
 
 using Wpf.Ui;
 using Wpf.Ui.Abstractions;
@@ -89,6 +92,8 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
         IKernel kernel = uiApplication.CreatePlatformServices();
         try {
             ConfigureKernel(kernel);
+            kernel.Get<ClashDetectiveSession>()
+                .OwnOperations(kernel.Get<ModelessRevitOperations>());
         } catch {
             kernel.Dispose();
             throw;
@@ -123,6 +128,14 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
             .InSingletonScope();
         kernel.Bind<ParameterFilterProvider>()
             .ToSelf()
+            .InSingletonScope();
+        kernel.Bind<ModelessRevitOperations>()
+            .ToSelf()
+            .InSingletonScope();
+        kernel.Bind<IModelessRevitOperations>()
+            .ToMethod(c => c.Kernel.Get<ModelessRevitOperations>());
+        kernel.Bind<IChecksRevitService>()
+            .To<ChecksRevitService>()
             .InSingletonScope();
         kernel.Bind<ClashDetectiveSession>()
             .ToSelf()
@@ -177,6 +190,20 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
             .ToSelf()
             .InSingletonScope()
             .WithPropertyValue(nameof(Page.DataContext), c => c.Kernel.Get<NavigatorViewModel>());
+        kernel.Bind<MainViewModel>()
+            .ToSelf()
+            .InSingletonScope()
+            .WithConstructorArgument("openFileDialogService",
+                c => c.Kernel.Get<MainWindowViewModel>().ChecksOpenFileDialogService)
+            .WithConstructorArgument("saveFileDialogService",
+                c => c.Kernel.Get<MainWindowViewModel>().ChecksSaveFileDialogService)
+            .WithConstructorArgument("messageBoxService",
+                c => c.Kernel.Get<MainWindowViewModel>().MessageBoxService)
+            .WithConstructorArgument("checksConfig", (object) null);
+        kernel.Bind<ChecksPage>()
+            .ToSelf()
+            .InSingletonScope()
+            .WithPropertyValue(nameof(Page.DataContext), c => c.Kernel.Get<MainViewModel>());
 
         kernel.Bind<Views.Common.EntityNameView>()
             .ToSelf()

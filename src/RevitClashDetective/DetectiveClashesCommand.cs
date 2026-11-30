@@ -89,6 +89,12 @@ public class DetectiveClashesCommand : BasePluginCommand {
             .InTransientScope();
 
         kernel.BindMainWindow<MainViewModel, MainWindow>();
+        kernel.Rebind<MainViewModel>()
+            .ToSelf()
+            .InSingletonScope()
+            .WithConstructorArgument("operations", (object) null)
+            .WithConstructorArgument("session", (object) null)
+            .WithConstructorArgument("checksRevitService", (object) null);
         kernel.UseWpfOpenFileDialog<MainViewModel>()
             .UseWpfSaveFileDialog<MainViewModel>()
             .UseWpfUIMessageBox<MainViewModel>();

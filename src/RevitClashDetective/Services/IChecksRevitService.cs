@@ -1,0 +1,15 @@
+using RevitClashDetective.Models;
+using RevitClashDetective.ViewModels.ClashDetective;
+
+namespace RevitClashDetective.Services;
+
+internal interface IChecksRevitService {
+    string RevitVersion { get; }
+    string FileDialogPath { get; }
+    ChecksConfig GetChecksConfig();
+    ChecksInitializationData GetInitializationData(ChecksConfig checksConfig);
+    ChecksConfig Load(string fileName);
+    void Export(ChecksConfig checksConfig, string fileName);
+    void SaveProject(ChecksConfig checksConfig);
+    void RunCheck(CheckViewModel check);
+}

@@ -12,6 +12,7 @@ using RevitClashDetective.Models.ClashDetection;
 using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.Interfaces;
+using RevitClashDetective.Services;
 using RevitClashDetective.Views;
 
 using Wpf.Ui;
@@ -23,6 +24,8 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
     private readonly SettingsConfig _settingsConfig;
     private readonly FilterContextsProvider _filterContextsProvider;
     private readonly IContentDialogService _contentDialogService;
+    private readonly ClashDetectiveSession _session;
+    private readonly string _documentName;
     private string _name;
     private string _errorText;
     private bool _hasReport;
@@ -38,7 +41,9 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
         SettingsConfig settingsConfig,
         FilterContextsProvider filterContextsProvider,
         IContentDialogService contentDialogService,
-        Check check = null) {
+        Check check = null,
+        ClashDetectiveSession session = null,
+        ChecksInitializationData initializationData = null) {
 
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
         _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
@@ -49,17 +54,21 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
         _filterContextsProvider = filterContextsProvider
                                   ?? throw new ArgumentNullException(nameof(filterContextsProvider));
         _contentDialogService = contentDialogService ?? throw new ArgumentNullException(nameof(contentDialogService));
+        _session = session;
+        _documentName = initializationData?.DocumentName;
         Name = check?.Name ?? _localizationService.GetLocalizedString("MainWindow.CheckDefaultName");
 
         if(check == null) {
-            InitializeSelections();
+            InitializeSelections(initializationData: initializationData);
             HasReport = false;
         } else {
-            InitializeFilterProviders(check);
+            InitializeFilterProviders(check, initializationData);
         }
 
         ShowClashesCommand = RelayCommand.Create(ShowClashes, CanShowClashes);
     }
+
+    public event EventHandler PersistedSettingsChanged;
 
     public ICommand ShowClashesCommand { get; }
     public bool IsFilterSelected => FirstSelection.SelectedProviders.Any() && SecondSelection.SelectedProviders.Any();
@@ -77,7 +86,12 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
 
     public string Name {
         get => _name;
-        set => RaiseAndSetIfChanged(ref _name, value);
+        set {
+            if(_name != value) {
+                RaiseAndSetIfChanged(ref _name, value);
+                PersistedSettingsChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
     }
 
     public string ErrorText {
@@ -95,7 +109,7 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
         set => RaiseAndSetIfChanged(ref _secondSelection, value);
     }
 
-    public string ReportName => $"{_revitRepository.GetDocumentName()}_{Name}";
+    public string ReportName => $"{_documentName ?? _revitRepository.GetDocumentName()}_{Name}";
 
     public IOpenFileDialogService OpenFileDialogService { get; }
     public ISaveFileDialogService SaveFileDialogService { get; }
@@ -139,24 +153,31 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
         var newClashes = GetClashes();
         config.Clashes = ClashesMarker.MarkSolvedClashes(newClashes, oldClashes).ToList();
         config.SaveProjectConfig();
-        HasReport = true;
     }
 
-    private void InitializeSelections(Check check = null) {
+    private void InitializeSelections(
+        Check check = null,
+        ChecksInitializationData initializationData = null) {
         FirstSelection = new SelectionViewModel(_revitRepository,
             _filterContextsProvider,
             _localizationService,
             _contentDialogService,
-            check?.FirstSelection);
+            check?.FirstSelection,
+            initializationData);
         SecondSelection = new SelectionViewModel(_revitRepository,
             _filterContextsProvider,
             _localizationService,
             _contentDialogService,
-            check?.SecondSelection);
+            check?.SecondSelection,
+            initializationData);
+        FirstSelection.PersistedSettingsChanged += OnPersistedSettingsChanged;
+        SecondSelection.PersistedSettingsChanged += OnPersistedSettingsChanged;
     }
 
-    private void InitializeFilterProviders(Check check) {
-        InitializeSelections(check);
+    private void InitializeFilterProviders(
+        Check check,
+        ChecksInitializationData initializationData = null) {
+        InitializeSelections(check, initializationData);
 
         string firstFiles = FirstSelection.GetMissedFiles();
         if(!string.IsNullOrEmpty(firstFiles)) {
@@ -180,13 +201,23 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
                 + Environment.NewLine;
         }
 
-        if(ClashesConfig.GetClashesConfig(_revitRepository.GetObjectName(), ReportName).Clashes.Count > 0) {
+        if(initializationData is not null) {
+            HasReport = initializationData.ExistingReportNames.Contains(ReportName);
+        } else if(ClashesConfig.GetClashesConfig(_revitRepository.GetObjectName(), ReportName).Clashes.Count > 0) {
             HasReport = true;
         }
     }
 
+    private void OnPersistedSettingsChanged(object sender, EventArgs e) {
+        PersistedSettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     private void ShowClashes() {
-        new GetClashesCommand().ExecuteCommand(_revitRepository.UiApplication, ReportName);
+        if(_session is null) {
+            new GetClashesCommand().ExecuteCommand(_revitRepository.UiApplication, ReportName);
+        } else {
+            _session.RequestReport(ReportName);
+        }
     }
 
     private bool CanShowClashes() {

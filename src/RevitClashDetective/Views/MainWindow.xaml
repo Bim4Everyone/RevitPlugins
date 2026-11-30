@@ -10,6 +10,7 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:vm="clr-namespace:RevitClashDetective.ViewModels"
     xmlns:navigatorViews="clr-namespace:RevitClashDetective.Views.Navigator"
+    xmlns:checksViews="clr-namespace:RevitClashDetective.Views.Checks"
     xmlns:wpfbehaviors="clr-namespace:dosymep.WpfCore.Behaviors;assembly=dosymep.WpfCore"
     mc:Ignorable="d"
     Title="{me:LocalizationSource ClashDetectiveWindow.Title}"
@@ -35,6 +36,10 @@
             AttachableService="{Binding SaveFileDialogService}" />
         <wpfbehaviors:WpfAttachServiceBehavior
             AttachableService="{Binding MessageBoxService}" />
+        <wpfbehaviors:WpfAttachServiceBehavior
+            AttachableService="{Binding ChecksOpenFileDialogService}" />
+        <wpfbehaviors:WpfAttachServiceBehavior
+            AttachableService="{Binding ChecksSaveFileDialogService}" />
     </i:Interaction.Behaviors>
     <Grid>
         <Grid.RowDefinitions>
@@ -79,6 +84,10 @@
                     Icon="{ui:SymbolIcon Symbol=DocumentTableCheckmark24}"
                     Content="{me:LocalizationSource Navigator.Title}"
                     TargetPageType="{x:Type navigatorViews:NavigatorPage}" />
+                <ui:NavigationViewItem
+                    Icon="{ui:SymbolIcon Symbol=CheckboxChecked24}"
+                    Content="{me:LocalizationSource ChecksPage.Title}"
+                    TargetPageType="{x:Type checksViews:ChecksPage}" />
             </ui:NavigationView.MenuItems>
         </ui:NavigationView>
 

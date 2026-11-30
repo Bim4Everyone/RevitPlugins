@@ -12,6 +12,16 @@
 
     <system:String
         x:Key="SettingsWindow.Title">Настройки</system:String>
+    <system:String
+        x:Key="ChecksPage.Title">Проверки</system:String>
+    <system:String
+        x:Key="ChecksPage.Run">Выполнить проверки</system:String>
+    <system:String
+        x:Key="ChecksPage.Error.DocumentUnavailable">Документ операции закрыт или больше не активен.</system:String>
+    <system:String
+        x:Key="ChecksPage.Error.OperationPending">Другая операция Revit уже поставлена в очередь или выполняется.</system:String>
+    <system:String
+        x:Key="PageMenu.SaveChangesPrompt">Сохраните изменения</system:String>
 
     <system:String
         x:Key="ElementVisibilitySettings.ColorLabel">Цвет:</system:String>

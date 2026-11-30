@@ -6,7 +6,9 @@ using RevitClashDetective.ViewModels.SearchSet;
 
 namespace RevitClashDetective.Services;
 
-internal class ClashDetectiveSession {
+internal class ClashDetectiveSession : IDisposable {
+    private ModelessRevitOperations _operations;
+
     public event EventHandler<ReportRequestedEventArgs> ReportRequested;
     public event EventHandler FiltersSaved;
     public event EventHandler<ReportsSavedEventArgs> ReportsSaved;
@@ -31,6 +33,20 @@ internal class ClashDetectiveSession {
 
     public void RequestSearchSets() {
         SearchSetsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    internal void OwnOperations(ModelessRevitOperations operations) {
+        if(operations is null) {
+            throw new ArgumentNullException(nameof(operations));
+        }
+        if(_operations is not null && !ReferenceEquals(_operations, operations)) {
+            throw new InvalidOperationException("The session already owns a Revit operations adapter.");
+        }
+        _operations = operations;
+    }
+
+    public void Dispose() {
+        _operations?.Dispose();
     }
 }
 

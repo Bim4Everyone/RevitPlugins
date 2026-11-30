@@ -35,7 +35,8 @@ internal class SelectionViewModel : BaseViewModel {
         FilterContextsProvider filterContextsProvider,
         ILocalizationService localizationService,
         IContentDialogService contentDialogService,
-        SelectionConfig selectionConfig = null) {
+        SelectionConfig selectionConfig = null,
+        ChecksInitializationData initializationData = null) {
 
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
         _filterContextsProvider = filterContextsProvider
@@ -43,7 +44,10 @@ internal class SelectionViewModel : BaseViewModel {
         _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
         _contentDialogService = contentDialogService ?? throw new ArgumentNullException(nameof(contentDialogService));
         _selectionConfig = selectionConfig;
-        if(selectionConfig == null) {
+        if(initializationData is not null) {
+            InitializeFiles(initializationData, selectionConfig);
+            InitializeProviders(initializationData, selectionConfig);
+        } else if(selectionConfig == null) {
             InitializeFiles();
             InitializeProviders();
         } else {
@@ -56,6 +60,8 @@ internal class SelectionViewModel : BaseViewModel {
     }
 
 
+    public event EventHandler PersistedSettingsChanged;
+
     public IAsyncCommand SelectProvidersCommand { get; }
 
     public IAsyncCommand SelectFilesCommand { get; }
@@ -67,7 +73,12 @@ internal class SelectionViewModel : BaseViewModel {
 
     public ObservableCollection<FileViewModel> SelectedFiles {
         get => _selectedFiles;
-        private set => RaiseAndSetIfChanged(ref _selectedFiles, value);
+        private set {
+            if(!ReferenceEquals(_selectedFiles, value)) {
+                RaiseAndSetIfChanged(ref _selectedFiles, value);
+                PersistedSettingsChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
     }
 
     public ObservableCollection<FilterProviderViewModel> AllProviders {
@@ -77,7 +88,12 @@ internal class SelectionViewModel : BaseViewModel {
 
     public ObservableCollection<FilterProviderViewModel> SelectedProviders {
         get => _selectedProviders;
-        private set => RaiseAndSetIfChanged(ref _selectedProviders, value);
+        private set {
+            if(!ReferenceEquals(_selectedProviders, value)) {
+                RaiseAndSetIfChanged(ref _selectedProviders, value);
+                PersistedSettingsChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
     }
 
     public IEnumerable<IProvider> GetProviders() {
@@ -122,6 +138,17 @@ internal class SelectionViewModel : BaseViewModel {
                 f => f.Equals(item.Name, StringComparison.CurrentCultureIgnoreCase))));
     }
 
+    private void InitializeFiles(
+        ChecksInitializationData initializationData,
+        SelectionConfig selectionConfig) {
+        AllFiles = new ObservableCollection<FileViewModel>(initializationData.Files);
+        if(selectionConfig is not null) {
+            SelectedFiles = new ObservableCollection<FileViewModel>(AllFiles
+                .Where(item => selectionConfig.Files.Any(
+                    file => file.Equals(item.Name, StringComparison.CurrentCultureIgnoreCase))));
+        }
+    }
+
     private void InitializeProviders() {
         AllProviders = new ObservableCollection<FilterProviderViewModel>(
             _filterContextsProvider.GetFilterContexts()
@@ -133,6 +160,17 @@ internal class SelectionViewModel : BaseViewModel {
         SelectedProviders = new ObservableCollection<FilterProviderViewModel>(AllProviders
             .Where(item => selectionConfig.Filters.Any(
                 f => f.Equals(item.Name, StringComparison.CurrentCultureIgnoreCase))));
+    }
+
+    private void InitializeProviders(
+        ChecksInitializationData initializationData,
+        SelectionConfig selectionConfig) {
+        AllProviders = new ObservableCollection<FilterProviderViewModel>(initializationData.Providers);
+        if(selectionConfig is not null) {
+            SelectedProviders = new ObservableCollection<FilterProviderViewModel>(AllProviders
+                .Where(item => selectionConfig.Filters.Any(
+                    filter => filter.Equals(item.Name, StringComparison.CurrentCultureIgnoreCase))));
+        }
     }
 
     private async Task SelectFilesAsync() {

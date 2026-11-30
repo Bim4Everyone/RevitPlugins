@@ -12,6 +12,16 @@
 
     <system:String
         x:Key="SettingsWindow.Title">Settings</system:String>
+    <system:String
+        x:Key="ChecksPage.Title">Checks</system:String>
+    <system:String
+        x:Key="ChecksPage.Run">Run checks</system:String>
+    <system:String
+        x:Key="ChecksPage.Error.DocumentUnavailable">The operation document is closed or is no longer active.</system:String>
+    <system:String
+        x:Key="ChecksPage.Error.OperationPending">Another Revit operation is already queued or running.</system:String>
+    <system:String
+        x:Key="PageMenu.SaveChangesPrompt">Save changes</system:String>
 
     <system:String
         x:Key="ElementVisibilitySettings.ColorLabel">Color:</system:String>

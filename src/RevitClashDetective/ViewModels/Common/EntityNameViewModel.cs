@@ -26,15 +26,19 @@ internal class EntityNameViewModel : BaseViewModel {
     public EntityNameViewModel(
         ILocalizationService localization,
         IEnumerable<string> existingNames,
-        string currentName = null) {
+        string currentName = null,
+        string title = null) {
 
         _localization = localization ?? throw new ArgumentNullException(nameof(localization));
         if(existingNames is null) { throw new ArgumentNullException(nameof(existingNames)); }
         _existingNames = existingNames.ToList();
+        Title = title ?? _localization.GetLocalizedString("EntityNameView.Title");
         Name = currentName;
 
         AcceptCommand = RelayCommand.Create(() => { }, CanAccept);
     }
+
+    public string Title { get; }
 
     public ICommand AcceptCommand { get; }
 
