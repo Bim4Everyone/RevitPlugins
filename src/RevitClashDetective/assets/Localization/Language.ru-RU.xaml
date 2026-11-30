@@ -230,6 +230,8 @@
     <system:String
         x:Key="ClashStatus.Imaginary">Нет пересечения</system:String>
     <system:String
+        x:Key="ClashDetectiveWindow.Title">Диспетчер коллизий</system:String>
+    <system:String
         x:Key="Navigator.Title">Навигатор</system:String>
     <system:String
         x:Key="Navigator.DeleteTitle">Удалить отчёт?</system:String>

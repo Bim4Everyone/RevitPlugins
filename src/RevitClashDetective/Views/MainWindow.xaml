@@ -1,0 +1,99 @@
+<core:WpfUIPlatformWindow
+    x:Class="RevitClashDetective.Views.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:core="clr-namespace:dosymep.WpfUI.Core"
+    xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:vm="clr-namespace:RevitClashDetective.ViewModels"
+    xmlns:navigatorViews="clr-namespace:RevitClashDetective.Views.Navigator"
+    xmlns:wpfbehaviors="clr-namespace:dosymep.WpfCore.Behaviors;assembly=dosymep.WpfCore"
+    mc:Ignorable="d"
+    Title="{me:LocalizationSource ClashDetectiveWindow.Title}"
+    Height="800"
+    Width="1200"
+    MinHeight="500"
+    MinWidth="900"
+    Closed="MainWindow_OnClosed"
+    d:DataContext="{d:DesignInstance vm:MainWindowViewModel, IsDesignTimeCreatable=False}"
+    x:ClassModifier="internal">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ui:ThemesDictionary />
+                <ui:ControlsDictionary />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <i:Interaction.Behaviors>
+        <wpfbehaviors:WpfAttachServiceBehavior
+            AttachableService="{Binding OpenFileDialogService}" />
+        <wpfbehaviors:WpfAttachServiceBehavior
+            AttachableService="{Binding SaveFileDialogService}" />
+        <wpfbehaviors:WpfAttachServiceBehavior
+            AttachableService="{Binding MessageBoxService}" />
+    </i:Interaction.Behaviors>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar
+            Grid.Row="0"
+            x:Name="_titleBar"
+            Title="{me:LocalizationSource ClashDetectiveWindow.Title}" />
+
+        <ui:NavigationView
+            Grid.Row="1"
+            x:Name="_rootNavigationView"
+            FrameMargin="0"
+            Margin="8 0"
+            OpenPaneLength="200"
+            IsPaneOpen="True"
+            PaneDisplayMode="Left"
+            IsBackButtonVisible="Visible"
+            IsPaneVisible="True"
+            IsPaneToggleVisible="True"
+            TitleBar="{Binding ElementName=_titleBar}"
+            BreadcrumbBar="{Binding ElementName=_breadcrumbBar}">
+            <ui:NavigationView.Header>
+                <StackPanel Margin="4 8 0 8">
+                    <ui:BreadcrumbBar x:Name="_breadcrumbBar">
+                        <ui:BreadcrumbBar.ItemTemplate>
+                            <DataTemplate>
+                                <ui:TextBlock
+                                    FontTypography="Subtitle"
+                                    Text="{Binding Content}" />
+                            </DataTemplate>
+                        </ui:BreadcrumbBar.ItemTemplate>
+                    </ui:BreadcrumbBar>
+                </StackPanel>
+            </ui:NavigationView.Header>
+            <ui:NavigationView.MenuItems>
+                <ui:NavigationViewItem
+                    Icon="{ui:SymbolIcon Symbol=DocumentTableCheckmark24}"
+                    Content="{me:LocalizationSource Navigator.Title}"
+                    TargetPageType="{x:Type navigatorViews:NavigatorPage}" />
+            </ui:NavigationView.MenuItems>
+        </ui:NavigationView>
+
+        <ContentPresenter
+            Grid.Row="0"
+            Grid.RowSpan="3"
+            x:Name="_rootContentDialog" />
+
+        <ui:Button
+            Grid.Row="2"
+            Margin="8"
+            Width="80"
+            HorizontalAlignment="Right"
+            Content="{me:LocalizationSource Close}"
+            IsCancel="True"
+            Click="ButtonCancel_Click" />
+    </Grid>
+</core:WpfUIPlatformWindow>

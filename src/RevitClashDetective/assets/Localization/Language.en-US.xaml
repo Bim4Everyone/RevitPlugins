@@ -230,6 +230,8 @@ They may contain categories or parameters that are not available in this file.</
     <system:String
         x:Key="ClashStatus.Imaginary">No intersection</system:String>
     <system:String
+        x:Key="ClashDetectiveWindow.Title">Clash Detective</system:String>
+    <system:String
         x:Key="Navigator.Title">Navigator</system:String>
     <system:String
         x:Key="Navigator.DeleteTitle">Delete report?</system:String>

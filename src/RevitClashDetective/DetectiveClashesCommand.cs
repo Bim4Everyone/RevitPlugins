@@ -27,6 +27,8 @@ using RevitClashDetective.Views.Checks;
 
 using Wpf.Ui;
 
+using MainWindow = RevitClashDetective.Views.Checks.MainWindow;
+
 namespace RevitClashDetective;
 
 [Transaction(TransactionMode.Manual)]
