@@ -331,7 +331,6 @@
     <system:String x:Key="Processing.BatchAborted">Пакет прерван при обработке сбоя Revit. Для следующих изменений откройте менеджер повторно.</system:String>
     <system:String x:Key="Processing.BatchStatus">Статус группы транзакций при завершении — {0}.</system:String>
     <system:String x:Key="Processing.Progress">Обработано {0} из {1}</system:String>
-    <system:String x:Key="Processing.ProgressUnavailable">Не удалось открыть окно обработки.</system:String>
     <system:String x:Key="Processing.TransactionAlreadyOpen">Повторная проверка требует документа без открытой транзакции.</system:String>
     <system:String x:Key="Processing.PairChanged">Изменились состав пары или тип элемента. Обновите анализ.</system:String>
     <system:String x:Key="Processing.Parameter">Параметр «{0}» недоступен для записи.</system:String>

@@ -54,7 +54,7 @@ public class RevitLintelsManagerCommand : BasePluginCommand {
             var messages = kernel.Get<WpfUIMessageBoxService>();
             var localization = kernel.Get<ILocalizationService>();
             if(uiApplication.ActiveUIDocument is null || uiApplication.ActiveUIDocument.Document.IsFamilyDocument) {
-                ShowSettingsWarning(messages, localization, new[] { "Manager.Validation.ProjectRequired" });
+                ShowSettingsWarning(messages, localization, ["Manager.Validation.ProjectRequired"]);
                 return;
             }
             var settings = kernel.Get<IPluginConfigRepository>().LoadSettings();
@@ -99,7 +99,7 @@ public class RevitLintelsManagerCommand : BasePluginCommand {
         logger.Warning(exception, "Ошибка запуска менеджера перемычек.");
         string message = IsInvalidSettingsJson(exception)
             ? "Manager.Validation.InvalidSettingsJson" : "Manager.StartFailed";
-        ShowSettingsWarning(messages, localization, new[] { message });
+        ShowSettingsWarning(messages, localization, [message]);
     }
 
     // Распознаёт ошибку десериализации и при обёртке исключения контейнером DI.
@@ -151,7 +151,7 @@ public class RevitLintelsManagerCommand : BasePluginCommand {
     }
 
     // Регистрирует единый контур окна и API-очереди для неизменяемой конфигурации запуска.
-    internal static void ConfigureSessionDependencies(IKernel kernel, ManagerSessionState state) {
+    private static void ConfigureSessionDependencies(IKernel kernel, ManagerSessionState state) {
         kernel.Bind<ManagerSessionState>().ToConstant(state);
         kernel.Bind<WindowPlatformEvents>().ToSelf().InSingletonScope();
         kernel.Bind<Dispatcher>().ToConstant(Dispatcher.CurrentDispatcher);
@@ -162,6 +162,7 @@ public class RevitLintelsManagerCommand : BasePluginCommand {
             return () => owner.Get<ManagerDetailsPopover>();
         });
         kernel.BindMainWindow<ManagerViewModel, ManagerWindow>();
+        kernel.UseWpfUIProgressDialog<ManagerSession>(stepValue: 1);
         kernel.Bind<IManagerSession>().To<ManagerSession>().InSingletonScope();
     }
 

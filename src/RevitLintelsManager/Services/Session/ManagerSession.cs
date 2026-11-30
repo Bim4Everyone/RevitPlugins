@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
@@ -25,7 +26,16 @@ namespace RevitLintelsManager.Services;
 internal sealed class ManagerSession(RevitRepository repository, IManagerScopeReader scopeReader,
     IProjectSnapshotReader snapshots, IManagerViewService views, ManagerWindow window,
     ManagerViewModel viewModel, WindowPlatformEvents platformEvents, ILoggerService logger,
-    ILocalizationService localization, IManagerRequestDispatcher requests, IManagerProcessingService processing) : IManagerSession {
+    ILocalizationService localization, IManagerRequestDispatcher requests, IManagerProcessingService processing,
+    IProgressDialogFactory progressFactory) : IManagerSession {
+    /// <summary>Передаёт число обработанных строк в окно, которое принимает индекс с нуля.</summary>
+    private sealed class BatchProgress(IProgress<int> dialogProgress) : IProgress<int> {
+        /// <inheritdoc />
+        public void Report(int completed) {
+            dialogProgress.Report(completed - 1);
+        }
+    }
+
     private IKernel _kernel;
     private ProjectReadCache _readTracking;
     private bool _subscribed;
@@ -37,7 +47,7 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
     private long? _returnRefreshGeneration;
     private long? _observedGeneration;
     private ManagerScopeStamp _observedScope;
-    private BatchWindowConnection _batchWindow;
+    private CancellationTokenSource _batchCancellation;
 
     public event Action Released;
 
@@ -90,7 +100,7 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
             return;
         }
         UpdateDocumentState();
-        if(!window.IsVisible || _batchWindow is not null) {
+        if(!window.IsVisible || _batchCancellation is not null) {
             return;
         }
         if(window.WindowState == WindowState.Minimized) {
@@ -101,11 +111,11 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
 
     /// <inheritdoc />
     public async Task<ProcessingBatchResult> ProcessAsync(ProcessingPlan plan) {
-        if(plan is null || plan.Operations.Count == 0 || !viewModel.CanEditRows || _batchWindow is not null) {
+        if(plan is null || plan.Operations.Count == 0 || !viewModel.CanEditRows || _batchCancellation is not null) {
             return null;
         }
-        using var connection = new BatchWindowConnection(logger);
-        _batchWindow = connection;
+        using var cancellation = new CancellationTokenSource();
+        _batchCancellation = cancellation;
         bool locked = false;
         try {
             viewModel.SetProcessing(true);
@@ -114,27 +124,26 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
                 return null;
             }
             var scope = viewModel.LastContext?.ScopeStamp?.Scope ?? viewModel.State.InitialScope;
-            var progress = new BatchProgressOptions {
-                Count = plan.Operations.Count,
-                Language = platformEvents.HostLanguage.Name,
-                Theme = platformEvents.HostTheme,
-                ProgressFormat = localization.GetLocalizedString("Processing.Progress"),
-                CancelText = localization.GetLocalizedString("MainWindow.ButtonCancel")
-            };
+            using var dialog = progressFactory.CreateDialog();
+            dialog.MaxValue = plan.Operations.Count;
+            dialog.DisplayTitleFormat = localization.GetLocalizedString("Processing.Progress");
+            var progress = new BatchProgress(dialog.CreateProgress());
+            using var registration = dialog.CreateCancellationToken().Register(cancellation.Cancel);
             locked = window.IsEnabled;
             if(locked) {
                 window.SetBatchInputEnabled(false);
             }
-            await connection.StartAsync(progress, localization);
-            if(connection.Token.IsCancellationRequested || viewModel.State.IsBlocked || viewModel.State.IsClosing
+            dialog.Show();
+            progress.Report(0);
+            if(cancellation.IsCancellationRequested || viewModel.State.IsBlocked || viewModel.State.IsClosing
                 || plan.Generation != viewModel.State.Generation) {
                 return new ProcessingBatchResult(ProcessingStatus.Canceled, []);
             }
-            return await requests.EnqueueBatch(approved, scope, connection.Token, connection);
-        } catch(OperationCanceledException) when(connection.Token.IsCancellationRequested) {
+            return await requests.EnqueueBatch(approved, scope, cancellation.Token, progress);
+        } catch(OperationCanceledException) when(cancellation.IsCancellationRequested) {
             return new ProcessingBatchResult(ProcessingStatus.Canceled, []);
         } finally {
-            _batchWindow = null;
+            _batchCancellation = null;
             viewModel.SetProcessing(false);
             if(locked && !viewModel.State.IsClosing) {
                 window.SetBatchInputEnabled(true);
@@ -144,7 +153,7 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
 
     /// <inheritdoc />
     public void RequestClose() {
-        _batchWindow?.Cancel();
+        _batchCancellation?.Cancel();
         if(viewModel.State.IsClosing) {
             return;
         }
@@ -180,7 +189,7 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
     // Оставляет окно живым до безопасного возврата pending/active обработчика.
     private void OnWindowClosing(object sender, CancelEventArgs e) {
         e.Cancel = true;
-        if(_batchWindow is null) {
+        if(_batchCancellation is null) {
             RequestClose();
         }
     }
@@ -276,7 +285,7 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
     private void SetDocumentBlocked(bool isBlocked) {
         if(viewModel.State.IsBlocked != isBlocked) {
             if(isBlocked) {
-                _batchWindow?.Cancel();
+                _batchCancellation?.Cancel();
             }
             viewModel.State.NavigationStamp = null;
             viewModel.State.AdvanceGeneration();
@@ -325,7 +334,7 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
             return;
         }
         RequestClose();
-        if(_batchWindow is not null) {
+        if(_batchCancellation is not null) {
             requests.PumpInApiContext();
             return;
         }

@@ -333,7 +333,6 @@
     <system:String x:Key="Processing.BatchAborted">The batch was interrupted during failure processing. Reopen the manager before processing further changes.</system:String>
     <system:String x:Key="Processing.BatchStatus">The transaction group ended with status {0}.</system:String>
     <system:String x:Key="Processing.Progress">Processed {0} of {1}</system:String>
-    <system:String x:Key="Processing.ProgressUnavailable">The processing window could not be opened.</system:String>
     <system:String x:Key="Processing.TransactionAlreadyOpen">Revalidation requires a document with no open transaction.</system:String>
     <system:String x:Key="Processing.PairChanged">The pair or element type has changed. Refresh the analysis.</system:String>
     <system:String x:Key="Processing.Parameter">Parameter '{0}' is unavailable for writing.</system:String>

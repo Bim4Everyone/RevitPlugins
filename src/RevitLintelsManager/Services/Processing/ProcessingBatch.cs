@@ -35,20 +35,24 @@ internal sealed class ProcessingBatch(Document document, ILocalizationService lo
                 if(result.Status == ProcessingStatus.Fatal) {
                     throw new InvalidOperationException(string.Join(Environment.NewLine, result.Diagnostics));
                 }
-                progress?.Report(rows.Count);
-                if(result.MustStop) {
+                if(result.MustStop || token.IsCancellationRequested) {
                     break;
                 }
+                progress?.Report(rows.Count);
             }
-            bool changed = rows.Any(row => row.Status == ProcessingStatus.Succeeded);
-            var expected = changed ? TransactionStatus.Committed : TransactionStatus.RolledBack;
-            var reported = changed ? group.Assimilate() : group.RollBack();
+            bool canceled = token.IsCancellationRequested || rows.Any(row => row.Status == ProcessingStatus.Canceled);
+            bool commit = !canceled && rows.Any(row => row.Status == ProcessingStatus.Succeeded);
+            var expected = commit ? TransactionStatus.Committed : TransactionStatus.RolledBack;
+            var reported = commit ? group.Assimilate() : group.RollBack();
             if(reported != expected || group.GetStatus() != expected) {
                 throw new InvalidOperationException(StatusMessage(reported));
             }
-            var status = rows.Count < operations.Count || rows.Any(row => row.Status == ProcessingStatus.Canceled)
-                ? ProcessingStatus.Canceled : rows.Any(row => row.Status == ProcessingStatus.Failed)
-                    ? ProcessingStatus.Failed : changed ? ProcessingStatus.Succeeded : ProcessingStatus.Skipped;
+            if(canceled) {
+                return Discard(rows, ProcessingStatus.Canceled,
+                    localization.GetLocalizedString("Processing.StaleOrCanceled"));
+            }
+            var status = rows.Any(row => row.Status == ProcessingStatus.Failed)
+                ? ProcessingStatus.Failed : commit ? ProcessingStatus.Succeeded : ProcessingStatus.Skipped;
             return new ProcessingBatchResult(status, rows);
         } catch(Exception error) {
             logger.Warning(error, localization.GetLocalizedString("Processing.Batch"));
