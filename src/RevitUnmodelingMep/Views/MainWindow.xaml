@@ -548,14 +548,7 @@
                                                             <DataTemplate>
                                                                 <Expander Margin="0 0 0 8" IsExpanded="False">
                                                                     <Expander.Header>
-                                                                        <Grid>
-                                                                            <Grid.ColumnDefinitions>
-                                                                                <ColumnDefinition Width="*" />
-                                                                                <ColumnDefinition Width="Auto" />
-                                                                            </Grid.ColumnDefinitions>
-                                                                            <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
-                                                                            <CheckBox Grid.Column="1" VerticalAlignment="Center" Content="{DynamicResource MainWindow.SelectAll}" IsChecked="{Binding IsAllSelected, Mode=TwoWay}" />
-                                                                        </Grid>
+                                                                        <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
                                                                     </Expander.Header>
                                                                     <ItemsControl ItemsSource="{Binding Configs}">
                                                                         <ItemsControl.ItemTemplate>

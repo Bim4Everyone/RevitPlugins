@@ -23,7 +23,6 @@
     <system:String x:Key="MainWindow.ResetConfirmMessage">Are you sure you want to reset to default values?</system:String>
     <system:String x:Key="MainWindow.TemplateDifferenceText">Does not match the template. Refresh or rename.</system:String>
     <system:String x:Key="MainWindow.CheckboxOnlyInstances">Only placed in project</system:String>
-    <system:String x:Key="MainWindow.SelectAll">Select all</system:String>
 
     <system:String x:Key="MainWindow.ConsName">Consumable name</system:String>
     <system:String x:Key="MainWindow.Category">Category</system:String>

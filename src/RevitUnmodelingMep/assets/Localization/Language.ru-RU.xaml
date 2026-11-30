@@ -23,7 +23,6 @@
     <system:String x:Key="MainWindow.ResetConfirmMessage">Вы уверены что хотите сбросить до значений по умолчанию?</system:String>
     <system:String x:Key="MainWindow.TemplateDifferenceText">Не соответствует шаблону. Нажмите кнопку "Обновить" или переименуйте.</system:String>
     <system:String x:Key="MainWindow.CheckboxOnlyInstances">Только размещенные в проекте</system:String>
-    <system:String x:Key="MainWindow.SelectAll">Выбрать все</system:String>
     
     <system:String x:Key="MainWindow.ConsName">Название расходника</system:String>
     <system:String x:Key="MainWindow.Category">Категория</system:String>
