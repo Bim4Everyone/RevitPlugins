@@ -86,6 +86,9 @@ public class CustomGroupEditControl : Control {
         if(BorderBrush is not null) {
             expander.SetBinding(BorderBrushProperty, new Binding(nameof(BorderBrush)) { Source = this });
         }
+        if(Background is not null) {
+            expander.SetBinding(BackgroundProperty, new Binding(nameof(Background)) { Source = this });
+        }
         if(VisualTreeHelper.GetChildrenCount(expander) > 0
             && VisualTreeHelper.GetChild(expander, 0) is Grid grid && grid.RowDefinitions.Count > 1) {
             // WPF UI 4.0 задаёт Auto для содержимого; спискам нужна ограниченная строка.

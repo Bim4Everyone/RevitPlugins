@@ -50,7 +50,6 @@
             <RadioButton
                 GroupName="ManagerResultFilter"
                 Style="{StaticResource ManagerFilterButtonStyle}"
-                BorderBrush="{DynamicResource CheckBoxCheckBackgroundFillChecked}"
                 IsChecked="{Binding IsAllResultsFilter, Mode=OneWay}"
                 Command="{Binding SelectResultFilterCommand}"
                 CommandParameter="{x:Static vm:ManagerResultFilter.All}">
@@ -67,7 +66,6 @@
             <RadioButton
                 GroupName="ManagerResultFilter"
                 Style="{StaticResource ManagerFilterButtonStyle}"
-                BorderBrush="{DynamicResource ManagerFixedBrush}"
                 Foreground="{DynamicResource ManagerFixedBrush}"
                 IsChecked="{Binding IsFixedResultsFilter, Mode=OneWay}"
                 Command="{Binding SelectResultFilterCommand}"
@@ -85,7 +83,6 @@
             <RadioButton
                 GroupName="ManagerResultFilter"
                 Style="{StaticResource ManagerFilterButtonStyle}"
-                BorderBrush="{DynamicResource ManagerWarningBrush}"
                 IsChecked="{Binding IsWarningResultsFilter, Mode=OneWay}"
                 Command="{Binding SelectResultFilterCommand}"
                 CommandParameter="{x:Static vm:ManagerResultFilter.Warning}">
@@ -102,7 +99,6 @@
             <RadioButton
                 GroupName="ManagerResultFilter"
                 Style="{StaticResource ManagerFilterButtonStyle}"
-                BorderBrush="{DynamicResource ManagerSuccessBrush}"
                 IsChecked="{Binding IsCorrectResultsFilter, Mode=OneWay}"
                 Command="{Binding SelectResultFilterCommand}"
                 CommandParameter="{x:Static vm:ManagerResultFilter.Correct}">
@@ -117,48 +113,58 @@
                 </DockPanel>
             </RadioButton>
         </UniformGrid>
-        <DockPanel
+        <Grid
             Grid.Row="2"
-            Margin="20,12,20,0"
+            Margin="20,16,20,0"
             IsEnabled="{Binding CanEditRows}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="374" />
+                <ColumnDefinition Width="0.08*" MinWidth="16" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="0.08*" MinWidth="16" />
+                <ColumnDefinition Width="*" MinWidth="374" />
+            </Grid.ColumnDefinitions>
+            <ui:AutoSuggestBox
+                Grid.Column="0"
+                Height="{StaticResource ManagerToolbarControlHeight}"
+                VerticalAlignment="Center"
+                Icon="{ui:SymbolIcon Search24}"
+                PlaceholderText="{me:LocalizationSource Manager.Search}"
+                AutomationProperties.Name="{me:LocalizationSource Manager.Search}"
+                Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <ui:Button
-                DockPanel.Dock="Right"
-                Width="33"
-                Height="33"
-                MinWidth="0"
-                Padding="0"
+                Grid.Column="2"
+                Height="{StaticResource ManagerToolbarControlHeight}"
+                MinWidth="160"
+                Padding="10,0"
                 CornerRadius="4"
                 VerticalAlignment="Center"
+                HorizontalContentAlignment="Center"
                 Appearance="Primary"
                 Background="{DynamicResource AccentFillColorDefaultBrush}"
                 Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
+                Content="{me:LocalizationSource Manager.Refresh}"
                 Command="{Binding RefreshCommand}"
-                ToolTip="{me:LocalizationSource Manager.Refresh}"
                 AutomationProperties.Name="{me:LocalizationSource Manager.Refresh}">
-                <ui:SymbolIcon
-                    Symbol="ArrowSync24"
-                    FontSize="20" />
+                <ui:Button.Icon>
+                    <ui:SymbolIcon
+                        Symbol="ArrowSync24"
+                        FontSize="16"
+                        Foreground="White" />
+                </ui:Button.Icon>
             </ui:Button>
             <edits:ModeSwitcherControl
-                DockPanel.Dock="Right"
-                Margin="0,0,8,0"
+                Grid.Column="4"
                 IsEnabled="{Binding CanChangeScope}"
                 ItemsSource="{Binding Scopes}"
                 SelectedItem="{Binding SelectedScope, Mode=TwoWay}"
                 ItemInvokedCommand="{Binding SelectScopeCommand}"
                 ToolTipService.ShowOnDisabled="True"
                 ToolTip="{Binding ContextSummary}" />
-            <ui:AutoSuggestBox
-                VerticalAlignment="Center"
-                Margin="0,0,8,0"
-                Icon="{ui:SymbolIcon Search24}"
-                PlaceholderText="{me:LocalizationSource Manager.Search}"
-                AutomationProperties.Name="{me:LocalizationSource Manager.Search}"
-                Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-        </DockPanel>
+        </Grid>
         <Border
             Grid.Row="3"
-            Margin="20"
+            Margin="20,16,20,20"
             Background="{DynamicResource TextControlBackground}"
             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
             BorderThickness="1"
@@ -180,7 +186,7 @@
             <DockPanel>
                 <Grid
                     DockPanel.Dock="Top"
-                    Margin="27,4,58,0"
+                    Margin="25,4,53,0"
                     MinHeight="38">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="30" />
@@ -188,9 +194,12 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition
-                            MinWidth="{StaticResource ManagerActionColumnMinWidth}"
-                            Width="*" />
-                        <ColumnDefinition Width="144" />
+                            MinWidth="{StaticResource ManagerActionStatusColumnMinWidth}"
+                            Width="{StaticResource ManagerActionStatusColumnWidth}" />
+                        <ColumnDefinition
+                            MinWidth="{StaticResource ManagerActionStatusColumnMinWidth}"
+                            Width="{StaticResource ManagerActionStatusColumnWidth}" />
+                        <ColumnDefinition Width="{StaticResource ManagerQuantityColumnWidth}" />
                     </Grid.ColumnDefinitions>
                     <CheckBox
                         Width="24"
@@ -217,6 +226,11 @@
                         Text="{me:LocalizationSource Manager.ActionsColumn}" />
                     <TextBlock
                         Grid.Column="5"
+                        Margin="16,0,0,0"
+                        Style="{StaticResource ManagerColumnHeaderStyle}"
+                        Text="{me:LocalizationSource Manager.StatusColumn}" />
+                    <TextBlock
+                        Grid.Column="6"
                         Margin="12,0,0,0"
                         Style="{StaticResource ManagerColumnHeaderStyle}"
                         Text="{me:LocalizationSource Manager.QuantityColumn}" />
@@ -236,6 +250,26 @@
                     VirtualizingPanel.IsVirtualizing="True"
                     VirtualizingPanel.VirtualizationMode="Recycling"
                     VirtualizingPanel.ScrollUnit="Pixel">
+                    <ListBox.Template>
+                        <ControlTemplate TargetType="{x:Type ListBox}">
+                            <!-- Сохраняет фон темы, когда список заблокирован на время обновления. -->
+                            <Border
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}">
+                                <ScrollViewer
+                                    x:Name="PART_ContentHost"
+                                    Focusable="False"
+                                    Padding="{TemplateBinding Padding}"
+                                    CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
+                                    HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                    VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+                                    <ItemsPresenter />
+                                </ScrollViewer>
+                            </Border>
+                        </ControlTemplate>
+                    </ListBox.Template>
                     <ListBox.ItemsPanel>
                         <ItemsPanelTemplate>
                             <VirtualizingStackPanel />

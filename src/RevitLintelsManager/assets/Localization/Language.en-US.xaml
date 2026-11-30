@@ -215,10 +215,12 @@
     <system:String x:Key="Manager.OpeningColumn">Opening type</system:String>
     <system:String x:Key="Manager.LintelColumn">Lintel type</system:String>
     <system:String x:Key="Manager.ActionsColumn">Available actions</system:String>
+    <system:String x:Key="Manager.StatusColumn">Status</system:String>
     <system:String x:Key="Manager.QuantityColumn">Quantity</system:String>
     <system:String x:Key="Manager.Range">Display range:</system:String>
     <system:String x:Key="Manager.Selected">Selected</system:String>
     <system:String x:Key="Manager.Status.Correct">Correct</system:String>
+    <system:String x:Key="Manager.RowStatus.Correct">Correct</system:String>
     <system:String x:Key="Manager.Status.Fixed">Fixed</system:String>
     <system:String x:Key="Manager.Status.Grouped">In model group</system:String>
     <system:String x:Key="Manager.Status.Missing">Element missing</system:String>

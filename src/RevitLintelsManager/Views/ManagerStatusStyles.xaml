@@ -14,6 +14,15 @@
     <SolidColorBrush
         x:Key="ManagerFixedBrush"
         Color="#A3653D" />
+    <SolidColorBrush
+        x:Key="ManagerSuccessBackgroundBrush"
+        Color="#26279B70" />
+    <SolidColorBrush
+        x:Key="ManagerWarningBackgroundBrush"
+        Color="#26FFA500" />
+    <SolidColorBrush
+        x:Key="ManagerFixedBackgroundBrush"
+        Color="#26A3653D" />
     <Style x:Key="ManagerElementCaptionStyle" TargetType="TextBlock">
         <Setter
             Property="Foreground"

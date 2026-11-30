@@ -213,10 +213,12 @@
     <system:String x:Key="Manager.OpeningColumn">Типоразмер проёма</system:String>
     <system:String x:Key="Manager.LintelColumn">Типоразмер перемычки</system:String>
     <system:String x:Key="Manager.ActionsColumn">Возможные действия</system:String>
+    <system:String x:Key="Manager.StatusColumn">Статус</system:String>
     <system:String x:Key="Manager.QuantityColumn">Количество</system:String>
     <system:String x:Key="Manager.Range">Диапазон отображения:</system:String>
     <system:String x:Key="Manager.Selected">Выделенные</system:String>
     <system:String x:Key="Manager.Status.Correct">Соответствует</system:String>
+    <system:String x:Key="Manager.RowStatus.Correct">Корректно</system:String>
     <system:String x:Key="Manager.Status.Fixed">Зафиксирован</system:String>
     <system:String x:Key="Manager.Status.Grouped">В группе модели</system:String>
     <system:String x:Key="Manager.Status.Missing">Элемент отсутствует</system:String>
