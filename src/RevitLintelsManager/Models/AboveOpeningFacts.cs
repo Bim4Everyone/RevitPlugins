@@ -50,7 +50,7 @@ internal sealed class AboveOpeningFacts(string openingId, GeometryPoint? origin,
 internal sealed class CentralMasonry(IReadOnlyList<MaterialInterval> intervals, double minimumMm, double roundoffFeet,
     string limitation = null) : ContinuousMaterial(intervals, minimumMm, roundoffFeet, limitation) {
     private readonly double _roundoffMm = Math.Max(SystemPluginConfig.MatchRoundoffMm,
-        roundoffFeet * SystemPluginConfig.MillimetersPerFoot);
+        RevitGeometry.ToMillimeters(roundoffFeet));
     public double? HeightMm => LengthMm;
 
     /// <summary>Проверяет, что измеренная высота кладки не превышает заданного порога установки.</summary>
@@ -86,7 +86,7 @@ internal sealed class UpperStructureResult {
         }
         Nearest = hits.Where(hit => hit.DistanceFeet <= nearest + epsilon).ToList().AsReadOnly();
         if(Nearest.Count > 0) {
-            DistanceMm = nearest * SystemPluginConfig.MillimetersPerFoot;
+            DistanceMm = RevitGeometry.ToMillimeters(nearest);
             State = Nearest.Count == 1 ? UpperStructureState.Found : UpperStructureState.Ambiguous;
         } else {
             State = UpperStructureState.Absent;

@@ -29,11 +29,11 @@ internal static class CalculationNumbers {
     public static double FloorBearing(double limitedMm, double availableFeet, double ruleMm, double roundoffFeet) {
         double maximumFeet = availableFeet + roundoffFeet;
         double upper = Math.Ceiling(limitedMm);
-        if(upper <= ruleMm && upper / SystemPluginConfig.MillimetersPerFoot <= maximumFeet) {
+        if(upper <= ruleMm && RevitGeometry.ToInternalLength(upper) <= maximumFeet) {
             return upper;
         }
         double lower = Math.Floor(limitedMm);
         // Перевод из футов может погрешностью округлить исходное значение ровно до целого миллиметра.
-        return lower > 0 && lower / SystemPluginConfig.MillimetersPerFoot > maximumFeet ? lower - 1 : lower;
+        return lower > 0 && RevitGeometry.ToInternalLength(lower) > maximumFeet ? lower - 1 : lower;
     }
 }

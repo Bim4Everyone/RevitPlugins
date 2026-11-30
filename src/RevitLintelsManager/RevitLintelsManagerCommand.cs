@@ -165,12 +165,6 @@ public class RevitLintelsManagerCommand : BasePluginCommand {
         kernel.Bind<IManagerSession>().To<ManagerSession>().InSingletonScope();
     }
 
-    // В отдельном процессе нужен только диалог прогресса в теме исходного окна.
-    internal static void ConfigureBatchWindowDependencies(IKernel kernel, IUIThemeService theme) {
-        kernel.Bind<IProgressDialogService>().To(Type.GetType(SystemPluginConfig.BatchProgressProvider, true))
-            .WithPropertyValue(SystemPluginConfig.BatchProgressThemeProperty, theme);
-    }
-
     // Регистрирует модальные настройки с единственной загрузкой исходных данных.
     internal static void ConfigureSettingsDependencies(IKernel kernel) {
         kernel.Bind<INavigationViewPageProvider>().To<NavigationViewPageProvider>().InSingletonScope();

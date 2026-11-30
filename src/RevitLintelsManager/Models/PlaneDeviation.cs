@@ -10,9 +10,9 @@ internal sealed class PlaneDeviation {
     public PlaneDeviation(AlignmentPlanes target, AlignmentPlanes actual, MatchLimits limits) {
         var delta = new GeometryPoint(actual.Center.X - target.Center.X, actual.Center.Y - target.Center.Y,
             actual.Center.Z - target.Center.Z);
-        AlongMm = Dot(delta, target.CenterNormal) * SystemPluginConfig.MillimetersPerFoot;
-        AcrossMm = Dot(delta, target.LongitudinalNormal) * SystemPluginConfig.MillimetersPerFoot;
-        HeightMm = Dot(delta, target.HeightNormal) * SystemPluginConfig.MillimetersPerFoot;
+        AlongMm = RevitGeometry.ToMillimeters(Dot(delta, target.CenterNormal));
+        AcrossMm = RevitGeometry.ToMillimeters(Dot(delta, target.LongitudinalNormal));
+        HeightMm = RevitGeometry.ToMillimeters(Dot(delta, target.HeightNormal));
         CenterAngle = PlaneAngle(target.CenterNormal, actual.CenterNormal);
         LongitudinalAngle = PlaneAngle(target.LongitudinalNormal, actual.LongitudinalNormal);
         HeightAngle = PlaneAngle(target.HeightNormal, actual.HeightNormal);

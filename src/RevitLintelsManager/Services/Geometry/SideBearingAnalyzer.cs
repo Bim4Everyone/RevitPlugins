@@ -35,8 +35,8 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
         public GeometryPoint? Start { get; } = start;
         public GeometryPoint? Direction { get; } = direction;
         public bool NeedsContact => _masonry.LengthMm.HasValue && ruleMm.HasValue
-            && _masonry.LengthMm.Value + roundoffFeet * SystemPluginConfig.MillimetersPerFoot < ruleMm.Value;
-        public double RuleFeet => ruleMm.Value / SystemPluginConfig.MillimetersPerFoot;
+            && _masonry.LengthMm.Value + ToMillimeters(roundoffFeet) < ruleMm.Value;
+        public double RuleFeet => ToInternalLength(ruleMm.Value);
         public GeometryPoint RuleEnd => AsPoint(AsXyz(Start.Value) + AsXyz(Direction.Value) * RuleFeet);
         public GeometryPoint Boundary => AsPoint(AsXyz(Start.Value)
             + AsXyz(Direction.Value) * _masonry.LengthFeet.Value);
@@ -185,8 +185,8 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
             if(bearing is not double mm || !CalculationNumbers.IsFinite(mm) || mm <= 0) {
                 continue;
             }
-            double length = mm / SystemPluginConfig.MillimetersPerFoot;
-            var start = AsPoint(center + axis * (width / (2 * SystemPluginConfig.MillimetersPerFoot)));
+            double length = ToInternalLength(mm);
+            var start = AsPoint(center + axis * ToInternalLength(width / 2));
             var direction = AsPoint(axis);
             var hostIntervals = ReadCutWallIntervals(geometry, match.Opening, host, bounds, start, direction);
             if(hostIntervals?.All(interval => interval.End + LengthEpsilon < length) == true) {

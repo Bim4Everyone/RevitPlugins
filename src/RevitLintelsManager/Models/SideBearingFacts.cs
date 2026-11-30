@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 
-using RevitLintelsManager.Models.Configs;
-
 namespace RevitLintelsManager.Models;
 
 /// <summary>Физическая сторона проёма относительно направленной оси стены.</summary>
@@ -46,7 +44,7 @@ internal sealed class SideBearingFacts {
             return;
         }
         BearingMm = Math.Min(AvailableMm.Value, ruleMm.Value);
-        double roundoffMm = roundoffFeet * SystemPluginConfig.MillimetersPerFoot;
+        double roundoffMm = RevitGeometry.ToMillimeters(roundoffFeet);
         MeetsMinimum = BearingMm.Value + roundoffMm >= MinimumMm;
         if(AvailableMm.Value + roundoffMm < ruleMm.Value) {
             if(incomplete || intersections.Any(hit => hit.Intervals is null)) {
@@ -57,7 +55,7 @@ internal sealed class SideBearingFacts {
             double end = AvailableFeet.Value;
             // Стык тел сопоставляется в пределах точности пересечения. Тело должно продолжаться за кладкой.
             var contacts = intersections.Where(hit => hit.Intervals.Any(interval =>
-                interval.Start <= end + SystemPluginConfig.GeometryLengthEpsilonFeet
+                interval.Start <= end + RevitGeometry.LengthEpsilon
                 && interval.End > end + roundoffFeet)).ToList();
             bool concrete = contacts.Any(hit => hit.Concrete);
             bool steel = contacts.Any(hit => hit.Steel);

@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-using RevitLintelsManager.Models.Configs;
-
 namespace RevitLintelsManager.Models;
 
 /// <summary>Учитывает только сохранённые изменения привязок между строками одного пакета.</summary>
@@ -23,8 +21,7 @@ internal sealed class BatchMatchChanges {
         }
         _currentPairs = null;
         foreach(var anchor in new[] { previous?.Geometry?.Anchor, current?.Geometry?.Anchor }.Where(a => a is not null)) {
-            double margin = limits.SearchMm / SystemPluginConfig.MillimetersPerFoot * Math.Sqrt(3)
-                + SystemPluginConfig.GeometryLengthEpsilonFeet;
+            double margin = RevitGeometry.ToInternalLength(limits.SearchMm) * Math.Sqrt(3) + RevitGeometry.LengthEpsilon;
             foreach(var opening in data.OpeningCenters.Within(new GeometryBounds(anchor.Center, anchor.Center), margin)) {
                 if(new PlaneDeviation(opening.Geometry.Cut.TargetPlanes, anchor, limits).InRange) {
                     _affectedOpenings.Add(opening.Element.UniqueId);
@@ -43,7 +40,7 @@ internal sealed class BatchMatchChanges {
             var lintels = data.MatchLintels.Where(lintel => !_changes.ContainsKey(lintel.Element.UniqueId))
                 .Concat(_changes.Values.Where(lintel => lintel is not null)).ToList();
             _currentPairs = OpeningLintelMatcher.Match(data.MatchOpenings, lintels, null, limits,
-                    SystemPluginConfig.GeometryLengthEpsilonFeet, false,
+                    RevitGeometry.LengthEpsilon, false,
                     id => data.MatchHostBounds.TryGetValue(id, out var bounds) ? bounds : null)
                 .Select(row => (row.Opening?.Element.UniqueId, row.Lintel?.Element.UniqueId, row.State)).ToHashSet();
         }

@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-using RevitLintelsManager.Models.Configs;
-
 namespace RevitLintelsManager.Models;
 
 /// <summary>Координаты в футах Revit. Оси хранятся единичными векторами.</summary>
@@ -178,10 +176,10 @@ internal class ContinuousMaterial {
             length = Math.Max(length, interval.End);
         }
         LengthFeet = length;
-        LengthMm = length * SystemPluginConfig.MillimetersPerFoot;
+        LengthMm = RevitGeometry.ToMillimeters(length);
         HasMaterial = length > 0;
         MeetsMinimum = HasMaterial.Value
-            && (length + roundoffFeet) * SystemPluginConfig.MillimetersPerFoot >= minimumMm;
+            && RevitGeometry.ToMillimeters(length + roundoffFeet) >= minimumMm;
     }
 
     public double MinimumMm { get; }

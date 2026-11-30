@@ -11,13 +11,20 @@ using dosymep.SimpleServices;
 using pyRevitLabs.Json;
 
 using RevitLintelsManager.Models;
-using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Views;
 
 namespace RevitLintelsManager.Services;
 
-/// <summary>Одно соединение с изолированным окном. В области обмена хранится только число обработанных строк.</summary>
+/// <summary>Обмен счётчиком, признаком завершения и сигналами с отдельным окном прогресса.</summary>
 internal sealed class BatchWindowConnection : IProgress<int>, IDisposable {
+    internal const string ReadySignal = "Ready";
+    internal const string CancelSignal = "Cancel";
+    internal const int ReleaseOffset = sizeof(int);
+    internal const int ChannelSize = ReleaseOffset + sizeof(int);
+
+    private const string _hostResourceName = nameof(RevitLintelsManager) + ".UI.exe";
+    private static readonly TimeSpan _hostTimeout = TimeSpan.FromSeconds(30);
+
     private readonly string _channel = Guid.NewGuid().ToString("N");
     private readonly CancellationTokenSource _cancellation = new();
     private readonly TaskCompletionSource<bool> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -32,7 +39,7 @@ internal sealed class BatchWindowConnection : IProgress<int>, IDisposable {
 
     public BatchWindowConnection(ILoggerService logger) {
         _logger = logger;
-        _mapping = MemoryMappedFile.CreateNew(_channel, SystemPluginConfig.BatchChannelSize);
+        _mapping = MemoryMappedFile.CreateNew(_channel, ChannelSize);
         _counter = _mapping.CreateViewAccessor();
     }
 
@@ -42,10 +49,10 @@ internal sealed class BatchWindowConnection : IProgress<int>, IDisposable {
     public async Task StartAsync(BatchProgressOptions progress, ILocalizationService localization) {
         var assembly = typeof(BatchWindowHost).Assembly;
         string unavailable = localization.GetLocalizedString("Processing.ProgressUnavailable");
-        string path = Path.Combine(Path.GetTempPath(), _channel + "." + SystemPluginConfig.BatchHostResource);
+        string path = Path.Combine(Path.GetTempPath(), _channel + "." + _hostResourceName);
         using(var executable = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
             _executable = path;
-            using var resource = assembly.GetManifestResourceStream(SystemPluginConfig.BatchHostResource)
+            using var resource = assembly.GetManifestResourceStream(_hostResourceName)
                 ?? throw new InvalidOperationException(unavailable);
             resource.CopyTo(executable);
         }
@@ -54,9 +61,9 @@ internal sealed class BatchWindowConnection : IProgress<int>, IDisposable {
             RedirectStandardOutput = true, RedirectStandardError = true
         };
         _process.OutputDataReceived += (_, e) => {
-            if(e.Data == SystemPluginConfig.BatchReady) {
+            if(e.Data == ReadySignal) {
                 _ready.TrySetResult(true);
-            } else if(e.Data == SystemPluginConfig.BatchCancel) {
+            } else if(e.Data == CancelSignal) {
                 Cancel();
             } else if(e.Data is null) {
                 _ready.TrySetException(new InvalidOperationException(unavailable));
@@ -82,7 +89,7 @@ internal sealed class BatchWindowConnection : IProgress<int>, IDisposable {
             using var parent = Process.GetCurrentProcess();
             input.Write(parent.Id);
         }
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(SystemPluginConfig.BatchStartupTimeoutSeconds));
+        using var timeout = new CancellationTokenSource(_hostTimeout);
         using var deadline = timeout.Token.Register(() => _ready.TrySetException(
             new TimeoutException(unavailable)));
         await _ready.Task;
@@ -108,7 +115,7 @@ internal sealed class BatchWindowConnection : IProgress<int>, IDisposable {
                 return;
             }
             _disposed = true;
-            _counter.Write(SystemPluginConfig.BatchReleaseOffset, true);
+            _counter.Write(ReleaseOffset, true);
             _counter.Dispose();
             _mapping.Dispose();
             _cancellation.Dispose();
@@ -117,10 +124,11 @@ internal sealed class BatchWindowConnection : IProgress<int>, IDisposable {
         _ = Task.Run(ReleaseExecutable);
     }
 
+    // Дожидается выхода хоста и удаляет извлечённый загрузчик.
     private void ReleaseExecutable() {
         try {
             if(_started) {
-                if(!_process.WaitForExit((int) TimeSpan.FromSeconds(SystemPluginConfig.BatchStartupTimeoutSeconds).TotalMilliseconds)) {
+                if(!_process.WaitForExit((int) _hostTimeout.TotalMilliseconds)) {
                     _process.Kill();
                 }
                 _process.WaitForExit();
@@ -129,7 +137,7 @@ internal sealed class BatchWindowConnection : IProgress<int>, IDisposable {
                 File.Delete(_executable);
             }
         } catch(Exception error) {
-            _logger.Warning(error, SystemPluginConfig.BatchHostResource);
+            _logger.Warning(error, _hostResourceName);
         } finally {
             _process.Dispose();
         }

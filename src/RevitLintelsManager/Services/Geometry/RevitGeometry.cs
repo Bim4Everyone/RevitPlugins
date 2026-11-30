@@ -8,9 +8,22 @@ namespace RevitLintelsManager.Models;
 
 /// <summary>Числовая точность, координаты и мировые границы Revit.</summary>
 internal static class RevitGeometry {
-    // Техническая точность в футах (0,001 мм), отдельно от ShortCurveTolerance и инженерных допусков.
-    internal const double LengthEpsilon = SystemPluginConfig.GeometryLengthEpsilonFeet;
     internal const double DirectionEpsilon = 1e-9;
+
+    // Техническая точность в футах, отдельно от ShortCurveTolerance и инженерных допусков.
+    internal static readonly double LengthEpsilon = ToInternalLength(SystemPluginConfig.GeometryLengthEpsilonMm);
+
+    // Переводит миллиметры во внутренние футы, сохраняя неконечные значения для проверок геометрии.
+    internal static double ToInternalLength(double millimeters) {
+        return IsFiniteCoordinate(millimeters)
+            ? UnitUtils.ConvertToInternalUnits(millimeters, UnitTypeId.Millimeters)
+            : millimeters;
+    }
+
+    // Переводит внутренние футы в миллиметры, сохраняя неконечные значения для проверок геометрии.
+    internal static double ToMillimeters(double feet) {
+        return IsFiniteCoordinate(feet) ? UnitUtils.ConvertFromInternalUnits(feet, UnitTypeId.Millimeters) : feet;
+    }
 
     // Проверяет локальные границы, включая случай плоской геометрии.
     internal static bool HasValidBounds(XYZ minimum, XYZ maximum) {

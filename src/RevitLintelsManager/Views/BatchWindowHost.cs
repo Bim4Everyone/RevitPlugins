@@ -15,18 +15,25 @@ using Ninject;
 using pyRevitLabs.Json;
 
 using RevitLintelsManager.Models;
-using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services;
 
 namespace RevitLintelsManager.Views;
 
 /// <summary>Показывает окно прогресса Dosymep в собственном WPF-процессе.</summary>
 internal static class BatchWindowHost {
+    private const string _cancelButtonName = "_cancelButton";
+    private const string _progressProvider =
+        "dosymep.Xpf.Core.SimpleServices.XtraProgressDialogService, dosymep.Xpf.Core";
+    private const string _progressThemeProperty = "UIThemeService";
+    private static readonly TimeSpan _refreshInterval = TimeSpan.FromMilliseconds(40);
+
     /// <summary>Сообщает исходной сессии о готовности окна и запросе отмены.</summary>
     public static void Run(string json, string channel, int parentId) {
         AppDomain.CurrentDomain.AssemblyResolve += dosymep.AppDomainExtensions.CurrentDomain_AssemblyResolve;
         using var parent = Process.GetProcessById(parentId);
         using var mapping = MemoryMappedFile.OpenExisting(channel, MemoryMappedFileRights.Read);
-        using var counter = mapping.CreateViewAccessor(0, SystemPluginConfig.BatchChannelSize, MemoryMappedFileAccess.Read);
+        using var counter = mapping.CreateViewAccessor(0, BatchWindowConnection.ChannelSize,
+            MemoryMappedFileAccess.Read);
         var options = JsonConvert.DeserializeObject<BatchProgressOptions>(json);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var language = CultureInfo.GetCultureInfo(options.Language);
@@ -35,13 +42,14 @@ internal static class BatchWindowHost {
         var dispatcher = Dispatcher.CurrentDispatcher;
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
         using var kernel = new StandardKernel();
-        RevitLintelsManagerCommand.ConfigureBatchWindowDependencies(kernel, new BatchTheme(options.Theme));
+        kernel.Bind<IProgressDialogService>().To(Type.GetType(_progressProvider, true))
+            .WithPropertyValue(_progressThemeProperty, new BatchTheme(options.Theme));
         using var service = kernel.Get<IProgressDialogService>();
         service.MaxValue = options.Count;
         service.StepValue = 1;
         service.DisplayTitleFormat = options.ProgressFormat;
         var progress = service.CreateAsyncProgress();
-        using var cancel = service.CreateCancellationToken().Register(() => Signal(SystemPluginConfig.BatchCancel));
+        using var cancel = service.CreateCancellationToken().Register(() => Signal(BatchWindowConnection.CancelSignal));
         var popup = app.Windows.Cast<Window>().Single();
         popup.Title = string.Format(language, options.ProgressFormat, 0, options.Count);
         popup.WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -50,15 +58,15 @@ internal static class BatchWindowHost {
         popup.Closing += (_, e) => {
             if(!released) {
                 e.Cancel = true;
-                Signal(SystemPluginConfig.BatchCancel);
+                Signal(BatchWindowConnection.CancelSignal);
             }
         };
-        if(popup.FindName(SystemPluginConfig.BatchCancelButton) is ContentControl button) {
+        if(popup.FindName(_cancelButtonName) is ContentControl button) {
             button.Content = options.CancelText;
         }
         service.Show();
         int shown = -1;
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(SystemPluginConfig.BatchRefreshMilliseconds) };
+        var timer = new DispatcherTimer { Interval = _refreshInterval };
         timer.Tick += (_, _) => {
             int completed = counter.ReadInt32(0);
             if(completed != shown) {
@@ -67,7 +75,7 @@ internal static class BatchWindowHost {
                 progress.Report(completed - 1);
                 shown = completed;
             }
-            if(counter.ReadBoolean(SystemPluginConfig.BatchReleaseOffset) || parent.HasExited) {
+            if(counter.ReadBoolean(BatchWindowConnection.ReleaseOffset) || parent.HasExited) {
                 timer.Stop();
                 released = true;
                 service.Close();
@@ -75,7 +83,7 @@ internal static class BatchWindowHost {
             }
         };
         timer.Start();
-        Signal(SystemPluginConfig.BatchReady);
+        Signal(BatchWindowConnection.ReadySignal);
         app.Run();
     }
 

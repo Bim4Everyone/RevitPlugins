@@ -33,33 +33,21 @@ internal class PluginConfig : ProjectConfig<RevitSettings> {
 }
 
 internal class RevitSettings : ProjectSettings {
-    
     public override string ProjectName { get; set; }
-    
     public LintelManagerSettings LintelManagerSettings { get; set; }
 }
 
 public class SystemPluginConfig {
-    internal const string BatchHostResource = nameof(RevitLintelsManager) + ".UI.exe";
-    internal const string BatchCancelButton = "_cancelButton";
-    internal const string BatchProgressProvider = "dosymep.Xpf.Core.SimpleServices.XtraProgressDialogService, dosymep.Xpf.Core";
-    internal const string BatchProgressThemeProperty = "UIThemeService";
-    internal const string BatchReady = "Ready";
-    internal const string BatchCancel = "Cancel";
-    internal const int BatchReleaseOffset = sizeof(int);
-    internal const int BatchChannelSize = BatchReleaseOffset + sizeof(int);
-    internal const int BatchRefreshMilliseconds = 40;
-    internal const int BatchStartupTimeoutSeconds = 30;
-    internal const string CustomGroupExpanderPartName = "PART_Expander";
     internal const double DefaultMatchAlignmentMm = 10;
     internal const double DefaultMatchSearchMm = 200;
     internal const double MatchAngleToleranceDegrees = 0.1;
     internal const double CalculationPositionToleranceMm = 1;
     internal const double CalculationLengthToleranceMm = 1;
-    // Несколько ULP учитывают вычитание мировых координат и обратное преобразование единиц.
-    internal const double CoordinateRoundoffFactor = 8 * 2.2204460492503131e-16;
-    internal const double MillimetersPerFoot = 304.8;
-    internal const double GeometryLengthEpsilonFeet = 0.001 / MillimetersPerFoot;
+
+    // Восемь шагов double около единицы для компенсации округления при вычитании координат и переводе единиц.
+    internal const double CoordinateRoundoffFactor = 1.7763568394002505e-15;
+    internal const double GeometryLengthEpsilonMm = 0.001;
+
     // Предельный зазор совпадающих центральных плоскостей перед NewAlignment (в футах).
     internal const double LockCoincidenceToleranceFeet = 1e-9;
 
@@ -78,18 +66,18 @@ public class SystemPluginConfig {
         BuiltInCategory.OST_Windows
     ];
 
-    public IReadOnlyList<BuiltInCategory> ReinforcedConcreteCategories { get; } = Array.AsReadOnly(new[] {
+    public IReadOnlyList<BuiltInCategory> ReinforcedConcreteCategories { get; } = Array.AsReadOnly([
         BuiltInCategory.OST_Walls,
         BuiltInCategory.OST_Floors,
         BuiltInCategory.OST_StructuralFraming,
         BuiltInCategory.OST_StructuralColumns,
         BuiltInCategory.OST_StructuralFoundation
-    });
+    ]);
 
-    public IReadOnlyList<BuiltInCategory> SteelCategories { get; } = Array.AsReadOnly(new[] {
+    public IReadOnlyList<BuiltInCategory> SteelCategories { get; } = Array.AsReadOnly([
         BuiltInCategory.OST_StructuralFraming,
         BuiltInCategory.OST_StructuralColumns
-    });
+    ]);
 
     public double DefaultMinimalBearingMm => 70;
     public string DefaultLintelFamilyName  => "ОбщМд_Перемычка";

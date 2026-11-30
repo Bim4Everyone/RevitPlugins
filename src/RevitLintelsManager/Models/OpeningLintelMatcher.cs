@@ -19,7 +19,7 @@ internal static class OpeningLintelMatcher {
         var index = new MatchColumns<ManagerLintelSnapshot>(lintels.Where(l => l.Geometry?.Anchor is not null),
             l => l.Geometry.Anchor.Center);
         // Сфера вокруг куба трёх локальных допусков охватывает его при любом повороте стены.
-        double margin = limits.SearchMm / SystemPluginConfig.MillimetersPerFoot * Math.Sqrt(3) + epsilon;
+        double margin = RevitGeometry.ToInternalLength(limits.SearchMm) * Math.Sqrt(3) + epsilon;
         bool unknownAnchor = false;
         foreach(var lintel in lintels.Where(l => l.Geometry?.Anchor is null)) {
             graph.MarkIncomplete(lintel.Element.UniqueId, lintel.Geometry?.Limitation ?? "Недоступны плоскости перемычки.");
@@ -71,7 +71,7 @@ internal static class OpeningLintelMatcher {
         var lintels = rows.Where(row => row.Opening is null && row.State == MatchState.Incomplete
             && row.Lintel?.Geometry?.Anchor is not null).Select(row => row.Lintel);
         var index = new MatchColumns<ManagerLintelSnapshot>(lintels, lintel => lintel.Geometry.Anchor.Center);
-        double margin = limits.AlignmentMm / SystemPluginConfig.MillimetersPerFoot * Math.Sqrt(3) + epsilon;
+        double margin = RevitGeometry.ToInternalLength(limits.AlignmentMm) * Math.Sqrt(3) + epsilon;
         foreach(var row in rows.Where(row => row.Lintel is null && row.State == MatchState.Incomplete)) {
             if(row.Opening.Geometry is not { Cut: null, SearchPlanes: { } target }) {
                 continue;
@@ -107,8 +107,7 @@ internal static class OpeningLintelMatcher {
         if(geometry?.LowestSillElevation is not { } sill) {
             return candidates;
         }
-        double heightTolerance = (limits.SearchMm + SystemPluginConfig.MatchRoundoffMm)
-            / SystemPluginConfig.MillimetersPerFoot;
+        double heightTolerance = RevitGeometry.ToInternalLength(limits.SearchMm + SystemPluginConfig.MatchRoundoffMm);
         return candidates.Where(lintel => lintel.Geometry?.Anchor is not { } anchor
             || anchor.Center.Z + heightTolerance >= sill);
     }
