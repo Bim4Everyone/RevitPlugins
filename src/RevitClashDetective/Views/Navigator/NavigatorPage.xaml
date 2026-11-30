@@ -165,7 +165,7 @@
                             Style="{StaticResource CountBadge}">
                             <ui:TextBlock
                                 FontSize="11"
-                                Text="{Binding SelectedReport.GuiClashes.Count}" />
+                                Text="{Binding ClashList.VisibleClashesCount}" />
                         </Border>
                         <ui:ToggleSwitch
                             HorizontalAlignment="Right"
@@ -197,12 +197,63 @@
                             x:Name="_listTools"
                             DockPanel.Dock="Right"
                             Orientation="Horizontal">
+                            <Grid Margin="6 0 0 0">
+                                <ui:Button
+                                    ToolTip="{me:LocalizationSource NavigatorPage.Filter}"
+                                    Command="{Binding ClashList.OpenFilterDialogCommand}"
+                                    Content="{ui:SymbolIcon Symbol=Filter20}" />
+                                <Border
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    IsHitTestVisible="False"
+                                    Style="{StaticResource CountBadge}"
+                                    Visibility="{Binding ClashList.HasFilter, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <TextBlock FontSize="10" Text="{Binding ClashList.ActiveRuleCount}" />
+                                </Border>
+                            </Grid>
                             <ui:Button
                                 Margin="6 0 0 0"
                                 ToolTip="{me:LocalizationSource NavigatorPage.Columns}"
                                 Command="{Binding ClashList.OpenColumnsDialogCommand}"
                                 Content="{ui:SymbolIcon Symbol=ColumnTriple20}" />
                         </StackPanel>
+                        <ui:TextBox
+                            Icon="{ui:SymbolIcon Symbol=Search20}"
+                            PlaceholderText="{me:LocalizationSource NavigatorPage.Search}"
+                            Text="{Binding ClashList.SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                    </DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0 0 0 6">
+                        <ui:Button
+                            DockPanel.Dock="Right"
+                            Content="{ui:SymbolIcon Symbol=Dismiss20}"
+                            ToolTip="{me:LocalizationSource NavigatorPage.ClearFilter}"
+                            Command="{Binding ClashList.ClearFilterCommand}"
+                            Visibility="{Binding ClashList.HasFilter, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <ui:Button
+                            Command="{Binding ClashList.OpenFilterDialogCommand}">
+                            <ui:Button.Style>
+                                <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                    <Setter Property="HorizontalAlignment" Value="Left" />
+                                    <Setter Property="Content" Value="{me:LocalizationSource NavigatorPage.AddFilter}" />
+                                    <Setter Property="Icon" Value="{ui:SymbolIcon Symbol=Add20}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ClashList.HasFilter}" Value="True">
+                                            <Setter Property="HorizontalAlignment" Value="Stretch" />
+                                            <Setter Property="Icon" Value="{ui:SymbolIcon Symbol=Filter20}" />
+                                            <Setter Property="Content" Value="{Binding ClashList.FilterSummary}" />
+                                            <Setter Property="ContentTemplate">
+                                                <Setter.Value>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                                                    </DataTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Setter Property="ToolTip" Value="{Binding ClashList.FilterSummary}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ui:Button.Style>
+                        </ui:Button>
                     </DockPanel>
 
                     <!-- выделение и показ коллизий -->
@@ -269,7 +320,7 @@
                         VirtualizingPanel.VirtualizationMode="Recycling"
                         CellStyle="{StaticResource CustomTooltipDataGridCell}"
                         Style="{StaticResource CustomResizableDataGridStyle}"
-                        ItemsSource="{Binding SelectedReport.GuiClashes}"
+                        ItemsSource="{Binding ClashList.Clashes.View}"
                         SelectedItem="{Binding SelectedReport.SelectedGuiClash}">
                         <i:Interaction.Triggers>
                             <i:EventTrigger

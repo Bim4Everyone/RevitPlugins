@@ -1,0 +1,84 @@
+<ui:ContentDialog
+    x:Class="RevitClashDetective.Views.Navigator.FilterDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    xmlns:system="clr-namespace:System;assembly=mscorlib"
+    xmlns:navigator="clr-namespace:RevitClashDetective.Views.Navigator"
+    x:ClassModifier="internal"
+    Title="{me:LocalizationSource FilterDialog.Title}"
+    DialogMaxWidth="760"
+    PrimaryButtonAppearance="Primary"
+    PrimaryButtonText="{me:LocalizationSource ColumnsDialog.Apply}"
+    SecondaryButtonText="{me:LocalizationSource FilterDialog.Reset}"
+    CloseButtonText="{me:LocalizationSource Cancel}">
+    <ui:ContentDialog.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="pack://application:,,,/Wpf.Ui;component/Controls/ContentDialog/ContentDialog.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style BasedOn="{StaticResource {x:Type ui:ContentDialog}}" TargetType="{x:Type navigator:FilterDialog}" />
+            <DataTemplate x:Key="PropertyName">
+                <TextBlock Text="{Binding DisplayName}" />
+            </DataTemplate>
+        </ResourceDictionary>
+    </ui:ContentDialog.Resources>
+    <StackPanel>
+        <TextBlock Text="{me:LocalizationSource FilterDialog.Description}" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Margin="0 12">
+            <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource FilterDialog.ShowWhen}" />
+            <ComboBox Margin="8 0 0 0" SelectedValuePath="Tag" SelectedValue="{Binding MatchAll}">
+                <ComboBoxItem Content="{me:LocalizationSource FilterDialog.MatchAll}">
+                    <ComboBoxItem.Tag><system:Boolean>True</system:Boolean></ComboBoxItem.Tag>
+                </ComboBoxItem>
+                <ComboBoxItem Content="{me:LocalizationSource FilterDialog.MatchAny}">
+                    <ComboBoxItem.Tag><system:Boolean>False</system:Boolean></ComboBoxItem.Tag>
+                </ComboBoxItem>
+            </ComboBox>
+        </StackPanel>
+        <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Rules}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0 0 0 6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="220" />
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox ItemsSource="{Binding PropertyOptions.View}"
+                                      ItemTemplate="{StaticResource PropertyName}"
+                                      SelectedItem="{Binding SelectedProperty}">
+                                <ComboBox.GroupStyle>
+                                    <GroupStyle>
+                                        <GroupStyle.HeaderTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Margin="6 4" FontWeight="SemiBold" Text="{Binding Name}" />
+                                            </DataTemplate>
+                                        </GroupStyle.HeaderTemplate>
+                                    </GroupStyle>
+                                </ComboBox.GroupStyle>
+                            </ComboBox>
+                            <ComboBox Grid.Column="1" Margin="6 0 0 0"
+                                      ItemsSource="{Binding Operators}" DisplayMemberPath="Name"
+                                      SelectedItem="{Binding SelectedOperator}" />
+                            <ui:TextBox Grid.Column="2" Margin="6 0 0 0"
+                                        PlaceholderText="{me:LocalizationSource FilterDialog.Value}"
+                                        Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+                            <ui:Button Grid.Column="3" Margin="6 0 0 0"
+                                       Content="{ui:SymbolIcon Symbol=Delete20}"
+                                       ToolTip="{me:LocalizationSource FilterDialog.RemoveRule}"
+                                       Command="{Binding DataContext.RemoveRuleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                       CommandParameter="{Binding}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <ui:Button Margin="0 6 0 0" Icon="{ui:SymbolIcon Symbol=Add20}"
+                   Content="{me:LocalizationSource FilterDialog.AddRule}" Command="{Binding AddRuleCommand}" />
+    </StackPanel>
+</ui:ContentDialog>

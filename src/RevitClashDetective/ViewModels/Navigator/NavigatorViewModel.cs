@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -106,7 +107,32 @@ internal class NavigatorViewModel : BaseViewModel {
 
     public ReportViewModel SelectedReport {
         get => _selectedFile;
-        set => RaiseAndSetIfChanged(ref _selectedFile, value);
+        set {
+            if(ReferenceEquals(_selectedFile, value)) {
+                return;
+            }
+
+            if(_selectedFile is not null) {
+                _selectedFile.PropertyChanged -= OnSelectedReportChanged;
+            }
+
+            RaiseAndSetIfChanged(ref _selectedFile, value);
+            if(_selectedFile is not null) {
+                _selectedFile.PropertyChanged += OnSelectedReportChanged;
+            }
+
+            UpdateClashSource();
+        }
+    }
+
+    private void OnSelectedReportChanged(object sender, PropertyChangedEventArgs e) {
+        if(e.PropertyName == nameof(ReportViewModel.GuiClashes)) {
+            UpdateClashSource();
+        }
+    }
+
+    private void UpdateClashSource() {
+        ClashList.SetSource(SelectedReport?.GuiClashes ?? []);
     }
 
     private string GetReportsDirectory() {
