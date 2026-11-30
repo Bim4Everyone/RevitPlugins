@@ -459,4 +459,15 @@ They may contain categories or parameters that are not available in this file.</
     <system:String x:Key="ClashFilterOperator.Equals">equals</system:String>
     <system:String x:Key="ClashFilterOperator.NotEquals">does not equal</system:String>
     <system:String x:Key="ClashFilterOperator.StartsWith">starts with</system:String>
+    <system:String x:Key="NavigatorPage.Grouping">Grouping</system:String>
+    <system:String x:Key="NavigatorPage.AddGrouping">Grouping</system:String>
+    <system:String x:Key="NavigatorPage.ClearGrouping">Clear grouping</system:String>
+    <system:String x:Key="GroupingDialog.Title">Grouping</system:String>
+    <system:String x:Key="GroupingDialog.Description">Grouping levels from outermost to innermost, as in Parameter Checker.</system:String>
+    <system:String x:Key="GroupingDialog.AddLevel">Add level</system:String>
+    <system:String x:Key="GroupingDialog.Up">Move up</system:String>
+    <system:String x:Key="GroupingDialog.Down">Move down</system:String>
+    <system:String x:Key="GroupingDialog.RemoveLevel">Remove level</system:String>
+    <system:String x:Key="GroupingDialog.Empty">Ungrouped list</system:String>
+    <system:String x:Key="GroupingDialog.Clear">Clear grouping</system:String>
 </ResourceDictionary>

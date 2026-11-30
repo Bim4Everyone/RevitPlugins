@@ -24,6 +24,8 @@ namespace RevitClashDetective.ViewModels.Navigator.ClashList;
 /// Вью модель отображения списка коллизий: столбцы, поиск, фильтр и группировка
 /// </summary>
 internal class ClashListViewModel : BaseViewModel {
+    private const int ChunkSize = 1000;
+    private readonly ClashChunk _wholeGroup = new(0, 0);
     private readonly ILocalizationService _localization;
     private readonly IContentDialogService _contentDialogService;
     private readonly ClashPropertiesProvider _propertiesProvider;
@@ -59,12 +61,20 @@ internal class ClashListViewModel : BaseViewModel {
         _searchDelay = new DelayAction(300, RefreshView);
         OpenFilterDialogCommand = RelayCommand.CreateAsync(OpenFilterDialogAsync);
         ClearFilterCommand = RelayCommand.Create(() => SetFilter(new ClashFilterViewModel(Properties, _localization)));
+        OpenGroupingDialogCommand = RelayCommand.CreateAsync(OpenGroupingDialogAsync);
+        ClearGroupingCommand = RelayCommand.Create(() => SetGrouping([]));
         SetSource(Array.Empty<IClashViewModel>());
     }
 
     public ICommand OpenColumnsDialogCommand { get; }
     public ICommand OpenFilterDialogCommand { get; }
     public ICommand ClearFilterCommand { get; }
+    public ICommand OpenGroupingDialogCommand { get; }
+    public ICommand ClearGroupingCommand { get; }
+    public IReadOnlyList<ClashPropertyViewModel> GroupingProperties { get; private set; } = [];
+    public bool HasGrouping => GroupingProperties.Count > 0;
+    public bool HasListOptions => HasFilter || HasGrouping;
+    public string GroupingSummary => string.Join(" › ", GroupingProperties.Select(property => property.DisplayName));
     public CollectionViewSource Clashes { get; } = new();
     public ClashFilterViewModel Filter { get; private set; }
     public bool HasFilter => !Filter.IsEmpty;
@@ -90,14 +100,99 @@ internal class ClashListViewModel : BaseViewModel {
 
     public void SetSource(ICollection<IClashViewModel> clashes) {
         CommitEdit();
-        Clashes.Source = clashes;
+        using(Clashes.DeferRefresh()) {
+            UpdateGroups(clashes);
+            Clashes.Source = clashes;
+        }
         UpdateVisibleCount();
     }
 
     public void RefreshView() {
         CommitEdit();
-        Clashes.View?.Refresh();
+        if(!UpdateGroups((IEnumerable<IClashViewModel>) Clashes.Source)) {
+            Clashes.View?.Refresh();
+        }
         UpdateVisibleCount();
+    }
+
+    private bool UpdateGroups(IEnumerable<IClashViewModel> clashes) {
+        bool hasChunks = false;
+        foreach(var clash in clashes) {
+            clash.Chunk = _wholeGroup;
+        }
+
+        if(HasGrouping) {
+            IEnumerable<IEnumerable<IClashViewModel>> groups = [
+                clashes.Where(clash => MatchesSearch(clash) && Filter.IsMatch(clash))
+            ];
+            foreach(var property in GroupingProperties) {
+                groups = groups.SelectMany(group => group.GroupBy(property.GetText));
+            }
+
+            foreach(var group in groups) {
+                var rows = group.ToArray();
+                if(rows.Length <= ChunkSize) {
+                    continue;
+                }
+
+                hasChunks = true;
+                for(int start = 0; start < rows.Length; start += ChunkSize) {
+                    int end = Math.Min(start + ChunkSize, rows.Length);
+                    var chunk = new ClashChunk(start + 1, end);
+                    for(int index = start; index < end; index++) {
+                        rows[index].Chunk = chunk;
+                    }
+                }
+            }
+        }
+
+        var paths = GroupingProperties.Select(property => property.PropertyPath).ToList();
+        if(hasChunks) {
+            paths.Add(nameof(IClashViewModel.Chunk));
+        }
+
+        if(paths.SequenceEqual(Clashes.GroupDescriptions.OfType<PropertyGroupDescription>().Select(group => group.PropertyName))) {
+            return false;
+        }
+
+        using(Clashes.DeferRefresh()) {
+            Clashes.GroupDescriptions.Clear();
+            foreach(string path in paths) {
+                var group = new PropertyGroupDescription(path);
+                if(path != nameof(IClashViewModel.Chunk)) {
+                    group.SortDescriptions.Add(new SortDescription(nameof(CollectionViewGroup.Name), ListSortDirection.Ascending));
+                }
+                Clashes.GroupDescriptions.Add(group);
+            }
+        }
+
+        return true;
+    }
+
+    private async Task OpenGroupingDialogAsync() {
+        var available = Properties.Where(property => property.CanGroup).ToArray();
+        var selected = HasGrouping
+            ? GroupingProperties
+            : new[] {
+                available.First(property => property.Key == nameof(IClashViewModel.FirstDocumentName)),
+                available.First(property => property.Key == nameof(IClashViewModel.FirstCategory))
+            };
+        var draft = new ClashGroupingViewModel(available, selected);
+        var result = await new GroupingDialog(draft, _contentDialogService).ShowAsync();
+        if(result == ContentDialogResult.Primary) {
+            SetGrouping(draft.GetSelected());
+        } else if(result == ContentDialogResult.Secondary) {
+            SetGrouping([]);
+        }
+    }
+
+    private void SetGrouping(IReadOnlyList<ClashPropertyViewModel> properties) {
+        GroupingProperties = properties;
+        RaisePropertyChanged(nameof(GroupingProperties));
+        RaisePropertyChanged(nameof(HasGrouping));
+        RaisePropertyChanged(nameof(GroupingSummary));
+        RaisePropertyChanged(nameof(HasListOptions));
+        RefreshView();
     }
 
     private void CommitEdit() {
@@ -136,6 +231,7 @@ internal class ClashListViewModel : BaseViewModel {
         Filter = filter;
         RaisePropertyChanged(nameof(Filter));
         RaisePropertyChanged(nameof(HasFilter));
+        RaisePropertyChanged(nameof(HasListOptions));
         RaisePropertyChanged(nameof(ActiveRuleCount));
         RaisePropertyChanged(nameof(FilterSummary));
         RefreshView();
@@ -169,6 +265,11 @@ internal class ClashListViewModel : BaseViewModel {
         }
 
         if(Filter is not null) {
+            GroupingProperties = GroupingProperties.Select(property => Properties.FirstOrDefault(other => other.Equals(property)))
+                .Where(property => property is not null).ToArray();
+            RaisePropertyChanged(nameof(GroupingProperties));
+            RaisePropertyChanged(nameof(HasGrouping));
+            RaisePropertyChanged(nameof(GroupingSummary));
             Filter.RemoveRulesWithout(Properties);
             SetFilter(Filter);
         }

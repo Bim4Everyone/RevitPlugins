@@ -16,6 +16,8 @@ using RevitClashDetective.Models;
 using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.Extensions;
 
+using RevitClashDetective.ViewModels.Navigator.ClashList;
+
 namespace RevitClashDetective.ViewModels.Navigator;
 internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<ClashViewModel> {
     private ClashStatus _clashStatus;
@@ -84,6 +86,8 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
             }
         }
     }
+
+    public ClashChunk Chunk { get; set; }
 
     public string ClashStatusName => _localizationService.GetLocalizedString($"{nameof(ClashStatus)}.{ClashStatus}");
 

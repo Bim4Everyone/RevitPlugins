@@ -1,0 +1,79 @@
+<ui:ContentDialog
+    x:Class="RevitClashDetective.Views.Navigator.GroupingDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    xmlns:navigator="clr-namespace:RevitClashDetective.Views.Navigator"
+    x:ClassModifier="internal"
+    Title="{me:LocalizationSource GroupingDialog.Title}"
+    DialogMaxWidth="760"
+    PrimaryButtonAppearance="Primary"
+    PrimaryButtonText="{me:LocalizationSource ColumnsDialog.Apply}"
+    SecondaryButtonText="{me:LocalizationSource GroupingDialog.Clear}"
+    CloseButtonText="{me:LocalizationSource Cancel}">
+    <ui:ContentDialog.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="pack://application:,,,/Wpf.Ui;component/Controls/ContentDialog/ContentDialog.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style BasedOn="{StaticResource {x:Type ui:ContentDialog}}" TargetType="{x:Type navigator:GroupingDialog}" />
+        </ResourceDictionary>
+    </ui:ContentDialog.Resources>
+    <StackPanel>
+        <TextBlock Text="{me:LocalizationSource GroupingDialog.Description}" TextWrapping="Wrap" Margin="0 0 0 12" />
+        <TextBlock Text="{me:LocalizationSource GroupingDialog.Empty}">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Levels.Count}" Value="0">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+        <ItemsControl ItemsSource="{Binding Levels}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <DockPanel Margin="0 0 0 6">
+                        <ui:Button DockPanel.Dock="Right" Margin="6 0 0 0"
+                                   Content="{ui:SymbolIcon Symbol=Delete20}"
+                                   ToolTip="{me:LocalizationSource GroupingDialog.RemoveLevel}"
+                                   Command="{Binding DataContext.RemoveLevelCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                   CommandParameter="{Binding}" />
+                        <ui:Button DockPanel.Dock="Right" Margin="6 0 0 0"
+                                   Content="{ui:SymbolIcon Symbol=ChevronDown20}"
+                                   ToolTip="{me:LocalizationSource GroupingDialog.Down}"
+                                   Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                   CommandParameter="{Binding}" />
+                        <ui:Button DockPanel.Dock="Right" Margin="6 0 0 0"
+                                   Content="{ui:SymbolIcon Symbol=ChevronUp20}"
+                                   ToolTip="{me:LocalizationSource GroupingDialog.Up}"
+                                   Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                   CommandParameter="{Binding}" />
+                        <ComboBox ItemsSource="{Binding PropertyOptions.View}"
+                                  SelectedItem="{Binding SelectedProperty}" MinWidth="220">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                            <ComboBox.GroupStyle>
+                                <GroupStyle>
+                                    <GroupStyle.HeaderTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Margin="6 4" FontWeight="SemiBold" Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </GroupStyle.HeaderTemplate>
+                                </GroupStyle>
+                            </ComboBox.GroupStyle>
+                        </ComboBox>
+                    </DockPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ui:Button Margin="0 6 0 0" Icon="{ui:SymbolIcon Symbol=Add20}"
+                   Content="{me:LocalizationSource GroupingDialog.AddLevel}" Command="{Binding AddLevelCommand}" />
+    </StackPanel>
+</ui:ContentDialog>

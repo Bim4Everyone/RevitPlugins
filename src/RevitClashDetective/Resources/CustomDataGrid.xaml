@@ -4,6 +4,7 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:controls="clr-namespace:Wpf.Ui.Controls;assembly=Wpf.Ui">
     <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="CustomExpanderStyle.xaml" />
         <ResourceDictionary
             Source="pack://application:,,,/Wpf.Ui;component/Controls/DataGrid/DataGrid.xaml" />
     </ResourceDictionary.MergedDictionaries>
@@ -258,6 +259,63 @@
         <Setter
             Property="ToolTip"
             Value="{Binding RelativeSource={RelativeSource Self}, Path=Content.Text}">
+        </Setter>
+    </Style>
+    <Style x:Key="ClashGroupCardStyle" TargetType="GroupItem">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="GroupItem">
+                    <ui:CardExpander Style="{StaticResource CustomCardExpanderNoAnimationStyle}" IsExpanded="False">
+                        <ui:CardExpander.Header>
+                            <DockPanel Margin="{TemplateBinding Tag}">
+                                <TextBlock DockPanel.Dock="Right" Margin="0 0 14 0" Text="{Binding ItemCount}" />
+                                <TextBlock Text="{Binding Name}" />
+                            </DockPanel>
+                        </ui:CardExpander.Header>
+                        <ItemsPresenter
+                            VirtualizingPanel.IsContainerVirtualizable="True"
+                            VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                            VirtualizingPanel.IsVirtualizing="True" />
+                    </ui:CardExpander>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ClashGroupPlainStyle" TargetType="GroupItem">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="GroupItem">
+                    <ItemsPresenter />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ClashGroupCardLevel0" TargetType="GroupItem" BasedOn="{StaticResource ClashGroupCardStyle}">
+        <Setter Property="Tag">
+            <Setter.Value>
+                <Thickness>10,0,0,0</Thickness>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ClashGroupCardLevel1" TargetType="GroupItem" BasedOn="{StaticResource ClashGroupCardStyle}">
+        <Setter Property="Tag">
+            <Setter.Value>
+                <Thickness>26,0,0,0</Thickness>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ClashGroupCardLevel2" TargetType="GroupItem" BasedOn="{StaticResource ClashGroupCardStyle}">
+        <Setter Property="Tag">
+            <Setter.Value>
+                <Thickness>42,0,0,0</Thickness>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ClashGroupCardLevel3" TargetType="GroupItem" BasedOn="{StaticResource ClashGroupCardStyle}">
+        <Setter Property="Tag">
+            <Setter.Value>
+                <Thickness>58,0,0,0</Thickness>
+            </Setter.Value>
         </Setter>
     </Style>
 </ResourceDictionary>

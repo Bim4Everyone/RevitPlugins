@@ -13,6 +13,8 @@ using RevitClashDetective.Models;
 using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.Extensions;
 
+using RevitClashDetective.ViewModels.Navigator.ClashList;
+
 namespace RevitClashDetective.ViewModels.Navigator;
 
 /// <summary>
@@ -71,6 +73,8 @@ internal class ImaginarySecondClashViewModel
 
 
     public ClashStatus ClashStatus { get => ClashStatus.Imaginary; set { return; } }
+
+    public ClashChunk Chunk { get; set; }
 
     public string ClashStatusName { get; }
 

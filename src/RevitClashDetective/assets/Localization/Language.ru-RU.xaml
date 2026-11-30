@@ -459,4 +459,15 @@
     <system:String x:Key="ClashFilterOperator.Equals">равно</system:String>
     <system:String x:Key="ClashFilterOperator.NotEquals">не равно</system:String>
     <system:String x:Key="ClashFilterOperator.StartsWith">начинается с</system:String>
+    <system:String x:Key="NavigatorPage.Grouping">Группировка</system:String>
+    <system:String x:Key="NavigatorPage.AddGrouping">Группировка</system:String>
+    <system:String x:Key="NavigatorPage.ClearGrouping">Убрать группировку</system:String>
+    <system:String x:Key="GroupingDialog.Title">Группировка</system:String>
+    <system:String x:Key="GroupingDialog.Description">Уровни вложенности, сверху вниз. Работает так же, как в «Проверке параметров».</system:String>
+    <system:String x:Key="GroupingDialog.AddLevel">Добавить уровень</system:String>
+    <system:String x:Key="GroupingDialog.Up">Выше</system:String>
+    <system:String x:Key="GroupingDialog.Down">Ниже</system:String>
+    <system:String x:Key="GroupingDialog.RemoveLevel">Удалить уровень</system:String>
+    <system:String x:Key="GroupingDialog.Empty">Без группировки — плоский список</system:String>
+    <system:String x:Key="GroupingDialog.Clear">Без группировки</system:String>
 </ResourceDictionary>

@@ -5,10 +5,14 @@ using Autodesk.Revit.DB;
 
 using RevitClashDetective.Models.Clashes;
 
+using RevitClashDetective.ViewModels.Navigator.ClashList;
+
 namespace RevitClashDetective.ViewModels.Navigator;
 
 internal interface IClashViewModel : INotifyPropertyChanged, ICommentable {
     ClashStatus ClashStatus { get; set; }
+
+    ClashChunk Chunk { get; set; }
 
     string ClashStatusName { get; }
 
