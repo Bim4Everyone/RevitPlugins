@@ -30,12 +30,15 @@ using RevitClashDetective.Models.Handlers;
 using RevitClashDetective.Services;
 using RevitClashDetective.ViewModels;
 using RevitClashDetective.ViewModels.ClashDetective;
+using RevitClashDetective.ViewModels.FilterCreatorViewModels;
 using RevitClashDetective.ViewModels.Navigator;
 using RevitClashDetective.ViewModels.Navigator.ClashList;
 using RevitClashDetective.Views;
 using RevitClashDetective.Views.Navigator;
 
 using ChecksPage = RevitClashDetective.Views.Checks.ChecksPage;
+using SearchSetPreviewPage = RevitClashDetective.Views.Filters.SearchSetPreviewPage;
+using SearchSetsPage = RevitClashDetective.Views.Filters.SearchSetsPage;
 
 using Wpf.Ui;
 using Wpf.Ui.Abstractions;
@@ -137,6 +140,9 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
         kernel.Bind<IChecksRevitService>()
             .To<ChecksRevitService>()
             .InSingletonScope();
+        kernel.Bind<ISearchSetsRevitService>()
+            .To<SearchSetsRevitService>()
+            .InSingletonScope();
         kernel.Bind<ClashDetectiveSession>()
             .ToSelf()
             .InSingletonScope();
@@ -204,6 +210,25 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
             .ToSelf()
             .InSingletonScope()
             .WithPropertyValue(nameof(Page.DataContext), c => c.Kernel.Get<MainViewModel>());
+        kernel.Bind<FiltersViewModel>()
+            .ToSelf()
+            .InSingletonScope()
+            .WithConstructorArgument("openFileDialogService",
+                c => c.Kernel.Get<MainWindowViewModel>().SearchSetsOpenFileDialogService)
+            .WithConstructorArgument("saveFileDialogService",
+                c => c.Kernel.Get<MainWindowViewModel>().SearchSetsSaveFileDialogService)
+            .WithConstructorArgument("messageBoxService",
+                c => c.Kernel.Get<MainWindowViewModel>().MessageBoxService)
+            .WithConstructorArgument("config", (object) null)
+            .WithConstructorArgument("dataProvider", (object) null)
+            .WithConstructorArgument("legacyFilterConverter", (object) null);
+        kernel.Bind<SearchSetsPage>()
+            .ToSelf()
+            .InSingletonScope()
+            .WithPropertyValue(nameof(Page.DataContext), c => c.Kernel.Get<FiltersViewModel>());
+        kernel.Bind<SearchSetPreviewPage>()
+            .ToSelf()
+            .InSingletonScope();
 
         kernel.Bind<Views.Common.EntityNameView>()
             .ToSelf()

@@ -71,6 +71,12 @@ public class CreateFiltersCommand : BasePluginCommand {
             .InTransientScope();
 
         kernel.BindMainWindow<FiltersViewModel, Views.Filters.FilterCreatorView>();
+        kernel.Rebind<FiltersViewModel>()
+            .ToSelf()
+            .WithConstructorArgument("contentDialogService", (object) null)
+            .WithConstructorArgument("operations", (object) null)
+            .WithConstructorArgument("session", (object) null)
+            .WithConstructorArgument("searchSetsRevitService", (object) null);
         kernel.UseWpfOpenFileDialog<FiltersViewModel>()
             .UseWpfSaveFileDialog<FiltersViewModel>()
             .UseWpfUIMessageBox<FiltersViewModel>();

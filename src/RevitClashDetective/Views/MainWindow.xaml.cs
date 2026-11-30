@@ -7,6 +7,8 @@ using dosymep.SimpleServices;
 
 using Ninject;
 
+using RevitClashDetective.Services;
+using RevitClashDetective.Views.Filters;
 using RevitClashDetective.Views.Navigator;
 
 using Wpf.Ui;
@@ -22,6 +24,7 @@ internal partial class MainWindow : IDisposable {
         IKernel kernel,
         IContentDialogService contentDialogService,
         INavigationViewPageProvider navigationViewPageProvider,
+        ClashDetectiveSession session,
         ILoggerService loggerService,
         ISerializationService serializationService,
         ILanguageService languageService,
@@ -39,6 +42,8 @@ internal partial class MainWindow : IDisposable {
         _kernel = kernel ?? throw new ArgumentNullException(nameof(kernel));
         contentDialogService.SetDialogHost(_rootContentDialog);
         _rootNavigationView.SetPageProviderService(navigationViewPageProvider);
+        session.SearchSetPreviewRequested += OnSearchSetPreviewRequested;
+        session.SearchSetsRequested += OnSearchSetsRequested;
     }
 
     public override string PluginName => nameof(RevitClashDetective);
@@ -53,6 +58,21 @@ internal partial class MainWindow : IDisposable {
                     _rootNavigationView.Navigate(typeof(NavigatorPage));
                 }
             });
+    }
+
+    private void OnSearchSetPreviewRequested(object sender, SearchSetPreviewRequestedEventArgs e) {
+        if(_disposed != 0) {
+            return;
+        }
+        var page = _kernel.Get<SearchSetPreviewPage>();
+        page.DataContext = e.Preview;
+        _rootNavigationView.Navigate(typeof(SearchSetPreviewPage));
+    }
+
+    private void OnSearchSetsRequested(object sender, EventArgs e) {
+        if(_disposed == 0) {
+            _rootNavigationView.Navigate(typeof(SearchSetsPage));
+        }
     }
 
     public void Dispose() {

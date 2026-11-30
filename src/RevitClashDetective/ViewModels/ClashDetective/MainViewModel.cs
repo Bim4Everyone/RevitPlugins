@@ -54,6 +54,7 @@ internal class MainViewModel : BaseViewModel {
     private bool _initialized;
     private int _operationPending;
     private ChecksInitializationData _initializationData;
+    private bool _filtersRefreshPending;
 
     public MainViewModel(
         RevitRepository revitRepository,
@@ -119,6 +120,9 @@ internal class MainViewModel : BaseViewModel {
         AskForSaveCommand = RelayCommand.Create(AskForSave);
 
         PropertyChanged += ChecksFilterPropertyChanged;
+        if(_session is not null) {
+            _session.FiltersSaved += OnFiltersSaved;
+        }
     }
 
     public bool CanCancel {
@@ -429,6 +433,33 @@ internal class MainViewModel : BaseViewModel {
         }
     }
 
+    private async void OnFiltersSaved(object sender, EventArgs e) {
+        await RefreshFilterProvidersAsync();
+    }
+
+    private async Task RefreshFilterProvidersAsync() {
+        if(!_initialized || _operations is null) {
+            _filtersRefreshPending = true;
+            return;
+        }
+        if(!TryBeginOperation()) {
+            _filtersRefreshPending = true;
+            return;
+        }
+        try {
+            var providers = await _operations.RunAsync(
+                () => _checksRevitService.GetFilterProviders(), CancellationToken.None);
+            foreach(var check in AllChecks) {
+                check.RefreshFilterProviders(providers);
+            }
+        } catch(OperationCanceledException) {
+        } catch(Exception ex) {
+            ErrorText = ex.Message;
+        } finally {
+            EndOperation();
+        }
+    }
+
     private void RenewConfig() {
         _checksConfig.Checks = [];
         foreach(var check in AllChecks) {
@@ -650,6 +681,10 @@ internal class MainViewModel : BaseViewModel {
     private void EndOperation() {
         Interlocked.Exchange(ref _operationPending, 0);
         CanCancel = _initialized;
+        if(_filtersRefreshPending && _initialized) {
+            _filtersRefreshPending = false;
+            _ = RefreshFilterProvidersAsync();
+        }
     }
 
     private void Wait(Action action) {

@@ -9,6 +9,7 @@ using dosymep.Bim4Everyone.ProjectConfigs;
 
 using RevitClashDetective.Models;
 using RevitClashDetective.Models.Clashes;
+using RevitClashDetective.Models.FilterModel;
 using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.ViewModels.ClashDetective;
 
@@ -51,6 +52,16 @@ internal sealed class ChecksRevitService : IChecksRevitService {
         string documentName = _revitRepository.GetDocumentName();
         string[] reportNames = GetExistingReportNames(checksConfig);
         return new ChecksInitializationData(documentName, files, providers, reportNames);
+    }
+
+    public FilterProviderViewModel[] GetFilterProviders() {
+        string path = System.IO.Path.Combine(
+            _revitRepository.GetObjectName(),
+            _revitRepository.GetDocumentName());
+        _filterContextsProvider.Reload(FiltersConfig.GetFiltersConfig(path, _revitRepository.Doc));
+        return _filterContextsProvider.GetFilterContexts()
+            .Select(item => new FilterProviderViewModel(item))
+            .ToArray();
     }
 
     public string[] GetExistingReportNames(ChecksConfig checksConfig) {

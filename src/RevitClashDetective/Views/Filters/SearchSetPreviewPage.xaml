@@ -1,0 +1,96 @@
+<core:WpfUIPlatformPage
+    x:Class="RevitClashDetective.Views.Filters.SearchSetPreviewPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:core="clr-namespace:dosymep.WpfUI.Core"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+    xmlns:vm="clr-namespace:RevitClashDetective.ViewModels.SearchSet"
+    ScrollViewer.CanContentScroll="False"
+    mc:Ignorable="d"
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    d:DataContext="{d:DesignInstance vm:SearchSetsViewModel, IsDesignTimeCreatable=False}"
+    x:ClassModifier="internal">
+    <i:Interaction.Triggers>
+        <i:EventTrigger EventName="Loaded">
+            <i:InvokeCommandAction Command="{Binding ShowSetCommand}" />
+        </i:EventTrigger>
+    </i:Interaction.Triggers>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0 0 0 8">
+            <ui:Button
+                Content="{me:LocalizationSource SearchSetPreview.Back}"
+                Command="{Binding BackCommand}" />
+            <ui:Button
+                Margin="8 0 0 0"
+                Content="{me:LocalizationSource SearchSetPreview.ShowAll}"
+                ToolTip="{me:LocalizationSource SearchSetPreview.ShowAllTooltip}"
+                Command="{Binding ShowSetCommand}" />
+            <TextBlock
+                Text="{me:LocalizationSource SearchSetPreview.GroupBy}"
+                VerticalAlignment="Center"
+                Margin="12 0 6 0" />
+            <ComboBox SelectedValuePath="Tag" SelectedValue="{Binding GroupProperty}">
+                <ComboBoxItem Content="{me:LocalizationSource SearchSetPreview.NoGrouping}" Tag="" />
+                <ComboBoxItem Content="{me:LocalizationSource SearchSetPreview.File}" Tag="File" />
+                <ComboBoxItem Content="{me:LocalizationSource SearchSetPreview.Category}" Tag="Category" />
+                <ComboBoxItem Content="Id" Tag="Id" />
+                <ComboBoxItem Content="{me:LocalizationSource SearchSetPreview.FamilyName}" Tag="FamilyName" />
+                <ComboBoxItem Content="{me:LocalizationSource SearchSetPreview.TypeName}" Tag="Name" />
+            </ComboBox>
+        </StackPanel>
+        <CheckBox
+            DockPanel.Dock="Bottom"
+            Margin="0 8 0 0"
+            Content="{me:LocalizationSource SearchSetPreview.Invert}"
+            IsChecked="{Binding Inverted, UpdateSourceTrigger=PropertyChanged}">
+            <i:Interaction.Triggers>
+                <i:EventTrigger EventName="Click">
+                    <i:InvokeCommandAction Command="{Binding InversionChangedCommand}" />
+                </i:EventTrigger>
+            </i:Interaction.Triggers>
+        </CheckBox>
+        <ui:DataGrid
+            x:Name="PreviewGrid"
+            ItemsSource="{Binding SearchSet.Grid.Rows}"
+            AutoGenerateColumns="False"
+            IsReadOnly="True"
+            CanUserAddRows="False"
+            VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+            VirtualizingPanel.VirtualizationMode="Recycling">
+            <DataGrid.GroupStyle>
+                <GroupStyle>
+                    <GroupStyle.HeaderTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Margin="6 4">
+                                <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                                <TextBlock Margin="8 0 0 0" Text="{Binding ItemCount, StringFormat=({0})}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+            </DataGrid.GroupStyle>
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Width="60" CanUserResize="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ui:Button
+                                Content="{ui:SymbolIcon Symbol=Search20}"
+                                Command="{Binding DataContext.SearchSet.Grid.SelectCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                CommandParameter="{Binding}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Width="2*" Header="{me:LocalizationSource SearchSetPreview.File}" Binding="{Binding File}" />
+                <DataGridTextColumn Width="*" Header="{me:LocalizationSource SearchSetPreview.Category}" Binding="{Binding Category}" />
+                <DataGridTextColumn Width="*" Header="Id" Binding="{Binding Id}" />
+                <DataGridTextColumn Width="3*" Header="{me:LocalizationSource SearchSetPreview.FamilyName}" Binding="{Binding FamilyName}" />
+                <DataGridTextColumn Width="3*" Header="{me:LocalizationSource SearchSetPreview.TypeName}" Binding="{Binding Name}" />
+            </DataGrid.Columns>
+        </ui:DataGrid>
+    </DockPanel>
+</core:WpfUIPlatformPage>

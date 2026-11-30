@@ -148,6 +148,26 @@
         x:Key="FilterCreation.SavePrompt">Save search sets?</system:String>
     <system:String
         x:Key="FilterCreation.CannotSavePrompt">Unable to save current configuration, close window without saving?</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Back">Back</system:String>
+    <system:String
+        x:Key="SearchSetPreview.ShowAll">Show entire set</system:String>
+    <system:String
+        x:Key="SearchSetPreview.ShowAllTooltip">Show the entire element set on the view</system:String>
+    <system:String
+        x:Key="SearchSetPreview.GroupBy">Group by</system:String>
+    <system:String
+        x:Key="SearchSetPreview.NoGrouping">No grouping</system:String>
+    <system:String
+        x:Key="SearchSetPreview.File">File</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Category">Category</system:String>
+    <system:String
+        x:Key="SearchSetPreview.FamilyName">Family name</system:String>
+    <system:String
+        x:Key="SearchSetPreview.TypeName">Type name</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Invert">Invert</system:String>
 
     <system:String
         xml:space="preserve"

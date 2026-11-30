@@ -24,6 +24,14 @@ internal class MainWindowViewModel : BaseViewModel {
             Filter = "ClashConfig |*.json",
             FilterIndex = 1
         };
+        SearchSetsOpenFileDialogService = new WpfOpenFileDialogService {
+            Filter = "ClashConfig |*.json"
+        };
+        SearchSetsSaveFileDialogService = new WpfSaveFileDialogService {
+            AddExtension = true,
+            Filter = "ClashConfig |*.json",
+            FilterIndex = 1
+        };
     }
 
     public IOpenFileDialogService OpenFileDialogService { get; }
@@ -31,4 +39,6 @@ internal class MainWindowViewModel : BaseViewModel {
     public IMessageBoxService MessageBoxService { get; }
     public IOpenFileDialogService ChecksOpenFileDialogService { get; }
     public ISaveFileDialogService ChecksSaveFileDialogService { get; }
+    public IOpenFileDialogService SearchSetsOpenFileDialogService { get; }
+    public ISaveFileDialogService SearchSetsSaveFileDialogService { get; }
 }

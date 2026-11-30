@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows.Input;
 
 using Bim4Everyone.RevitFiltration.Controls;
@@ -8,6 +9,7 @@ using dosymep.WPF.Commands;
 using dosymep.WPF.ViewModels;
 
 using RevitClashDetective.Models;
+using RevitClashDetective.Services;
 
 namespace RevitClashDetective.ViewModels.SearchSet;
 internal class SearchSetsViewModel : BaseViewModel {
@@ -15,6 +17,8 @@ internal class SearchSetsViewModel : BaseViewModel {
     private readonly ILocalizationService _localization;
     private readonly SearchSetViewModel _straightSearchSet;
     private readonly SearchSetViewModel _invertedSearchSet;
+    private readonly ClashDetectiveSession _session;
+    private readonly ISearchSetsRevitService _searchSetsRevitService;
     private SearchSetViewModel _searchSet;
     private string _groupProperty = string.Empty;
 
@@ -32,7 +36,6 @@ internal class SearchSetsViewModel : BaseViewModel {
 
         _straightSearchSet = new SearchSetViewModel(_revitRepository, filterContext, false);
         _invertedSearchSet = new SearchSetViewModel(_revitRepository, filterContext, true);
-
         SearchSet = _straightSearchSet;
         Name = name;
 
@@ -41,6 +44,40 @@ internal class SearchSetsViewModel : BaseViewModel {
         CloseCommand = RelayCommand.Create(Close);
     }
 
+    public SearchSetsViewModel(
+        RevitRepository revitRepository,
+        ILocalizationService localization,
+        string name,
+        ILogicalFilterContext filterContext,
+        IMessageBoxService messageBoxService,
+        IEnumerable<SearchSetRow> straightRows,
+        IEnumerable<SearchSetRow> invertedRows,
+        IModelessRevitOperations operations,
+        ClashDetectiveSession session,
+        ISearchSetsRevitService searchSetsRevitService) {
+        _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
+        _localization = localization ?? throw new ArgumentNullException(nameof(localization));
+        if(filterContext is null) {
+            throw new ArgumentNullException(nameof(filterContext));
+        }
+        MessageBoxService = messageBoxService ?? throw new ArgumentNullException(nameof(messageBoxService));
+        if(operations is null) {
+            throw new ArgumentNullException(nameof(operations));
+        }
+        _session = session ?? throw new ArgumentNullException(nameof(session));
+        _searchSetsRevitService = searchSetsRevitService
+                                  ?? throw new ArgumentNullException(nameof(searchSetsRevitService));
+        _straightSearchSet = new SearchSetViewModel(
+            _revitRepository, filterContext, false, straightRows, operations, _searchSetsRevitService);
+        _invertedSearchSet = new SearchSetViewModel(
+            _revitRepository, filterContext, true, invertedRows, operations, _searchSetsRevitService);
+        SearchSet = _straightSearchSet;
+        Name = name;
+
+        InversionChangedCommand = RelayCommand.Create(InversionChanged);
+        ShowSetCommand = RelayCommand.Create(ShowSet);
+        BackCommand = RelayCommand.Create(Back);
+    }
 
     public IMessageBoxService MessageBoxService { get; }
 
@@ -58,11 +95,20 @@ internal class SearchSetsViewModel : BaseViewModel {
 
     public ICommand InversionChangedCommand { get; }
     public ICommand CloseCommand { get; }
+    public ICommand BackCommand { get; }
     public ICommand ShowSetCommand { get; }
 
     public SearchSetViewModel SearchSet {
         get => _searchSet;
         set => RaiseAndSetIfChanged(ref _searchSet, value);
+    }
+
+    public static SearchSetPreviewData PrepareData(
+        RevitRepository revitRepository,
+        ILogicalFilterContext filterContext) {
+        return new SearchSetPreviewData(
+            SearchSetViewModel.PrepareRows(revitRepository, filterContext, false),
+            SearchSetViewModel.PrepareRows(revitRepository, filterContext, true));
     }
 
     private void InversionChanged() {
@@ -76,6 +122,10 @@ internal class SearchSetsViewModel : BaseViewModel {
         _revitRepository.DoAction(ExecuteCreateFiltersCommand);
     }
 
+    private void Back() {
+        _session.RequestSearchSets();
+    }
+
     private void ExecuteCreateFiltersCommand() {
         var command = new CreateFiltersCommand();
         command.ExecuteCommand(_revitRepository.UiApplication, Name);
@@ -87,7 +137,11 @@ internal class SearchSetsViewModel : BaseViewModel {
     private void ShowSet() {
         var setToHide = Inverted ? _straightSearchSet : _invertedSearchSet;
         try {
-            _revitRepository.ShowElements(setToHide.GetRevitFilter(), SearchSet.GetCategories());
+            if(_searchSetsRevitService is null) {
+                _revitRepository.ShowElements(setToHide.GetRevitFilter(), SearchSet.GetCategories());
+            } else {
+                _searchSetsRevitService.ShowElements(setToHide, SearchSet);
+            }
         } catch(InvalidOperationException ex) {
             MessageBoxService.Show(
                 ex.Message,
@@ -97,4 +151,16 @@ internal class SearchSetsViewModel : BaseViewModel {
                 System.Windows.MessageBoxResult.OK);
         }
     }
+}
+
+internal sealed class SearchSetPreviewData {
+    public SearchSetPreviewData(
+        IReadOnlyCollection<SearchSetRow> straightRows,
+        IReadOnlyCollection<SearchSetRow> invertedRows) {
+        StraightRows = straightRows ?? throw new ArgumentNullException(nameof(straightRows));
+        InvertedRows = invertedRows ?? throw new ArgumentNullException(nameof(invertedRows));
+    }
+
+    public IReadOnlyCollection<SearchSetRow> StraightRows { get; }
+    public IReadOnlyCollection<SearchSetRow> InvertedRows { get; }
 }

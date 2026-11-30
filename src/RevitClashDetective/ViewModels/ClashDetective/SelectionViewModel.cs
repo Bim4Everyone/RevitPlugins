@@ -30,6 +30,8 @@ internal class SelectionViewModel : BaseViewModel {
     private ObservableCollection<FileViewModel> _selectedFiles = [];
     private ObservableCollection<FilterProviderViewModel> _allProviders = [];
     private ObservableCollection<FilterProviderViewModel> _selectedProviders = [];
+    private List<string> _selectedProviderNames = [];
+    private bool _refreshingProviders;
 
     public SelectionViewModel(RevitRepository revitRepository,
         FilterContextsProvider filterContextsProvider,
@@ -91,8 +93,28 @@ internal class SelectionViewModel : BaseViewModel {
         private set {
             if(!ReferenceEquals(_selectedProviders, value)) {
                 RaiseAndSetIfChanged(ref _selectedProviders, value);
-                PersistedSettingsChanged?.Invoke(this, EventArgs.Empty);
+                if(!_refreshingProviders) {
+                    _selectedProviderNames = value.Select(item => item.Name).ToList();
+                    PersistedSettingsChanged?.Invoke(this, EventArgs.Empty);
+                }
             }
+        }
+    }
+
+    public bool HasMissingFilters => !string.IsNullOrEmpty(GetMissedFilters());
+
+    public void RefreshProviders(IEnumerable<FilterProviderViewModel> providers) {
+        if(providers is null) {
+            throw new ArgumentNullException(nameof(providers));
+        }
+        _refreshingProviders = true;
+        try {
+            AllProviders = new ObservableCollection<FilterProviderViewModel>(providers);
+            SelectedProviders = new ObservableCollection<FilterProviderViewModel>(AllProviders
+                .Where(provider => _selectedProviderNames.Any(
+                    name => name.Equals(provider.Name, StringComparison.CurrentCultureIgnoreCase))));
+        } finally {
+            _refreshingProviders = false;
         }
     }
 
@@ -105,7 +127,7 @@ internal class SelectionViewModel : BaseViewModel {
     public SelectionConfig GetCheckSettings() {
         return new SelectionConfig() {
             Files = [.. SelectedFiles.Select(item => item.Name)],
-            Filters = [.. SelectedProviders.Select(item => item.Name)]
+            Filters = [.. _selectedProviderNames]
         };
     }
 
@@ -117,8 +139,8 @@ internal class SelectionViewModel : BaseViewModel {
     }
 
     public string GetMissedFilters() {
-        string[] missedFilters = _selectionConfig.Filters
-           .Where(item => !AllProviders.Any(p => p.Name.Equals(item)))
+        string[] missedFilters = _selectedProviderNames
+           .Where(item => !AllProviders.Any(p => p.Name.Equals(item, StringComparison.CurrentCultureIgnoreCase)))
            .ToArray();
         return string.Join(",", missedFilters);
     }
@@ -153,6 +175,7 @@ internal class SelectionViewModel : BaseViewModel {
         AllProviders = new ObservableCollection<FilterProviderViewModel>(
             _filterContextsProvider.GetFilterContexts()
             .Select(item => new FilterProviderViewModel(item)));
+        _selectedProviderNames = [];
     }
 
     private void InitializeProviders(SelectionConfig selectionConfig) {
@@ -160,6 +183,7 @@ internal class SelectionViewModel : BaseViewModel {
         SelectedProviders = new ObservableCollection<FilterProviderViewModel>(AllProviders
             .Where(item => selectionConfig.Filters.Any(
                 f => f.Equals(item.Name, StringComparison.CurrentCultureIgnoreCase))));
+        _selectedProviderNames = selectionConfig.Filters.ToList();
     }
 
     private void InitializeProviders(
@@ -170,6 +194,9 @@ internal class SelectionViewModel : BaseViewModel {
             SelectedProviders = new ObservableCollection<FilterProviderViewModel>(AllProviders
                 .Where(item => selectionConfig.Filters.Any(
                     filter => filter.Equals(item.Name, StringComparison.CurrentCultureIgnoreCase))));
+            _selectedProviderNames = selectionConfig.Filters.ToList();
+        } else {
+            _selectedProviderNames = [];
         }
     }
 

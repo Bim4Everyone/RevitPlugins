@@ -148,6 +148,26 @@
         x:Key="FilterCreation.SavePrompt">Сохранить поисковые наборы?</system:String>
     <system:String
         x:Key="FilterCreation.CannotSavePrompt">Нельзя сохранить текущую конфигурацию, закрыть окно без сохранения?</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Back">Назад</system:String>
+    <system:String
+        x:Key="SearchSetPreview.ShowAll">Показать весь набор</system:String>
+    <system:String
+        x:Key="SearchSetPreview.ShowAllTooltip">Показать весь набор элементов на виде целиком</system:String>
+    <system:String
+        x:Key="SearchSetPreview.GroupBy">Группировать по</system:String>
+    <system:String
+        x:Key="SearchSetPreview.NoGrouping">Без группировки</system:String>
+    <system:String
+        x:Key="SearchSetPreview.File">Файл</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Category">Категория</system:String>
+    <system:String
+        x:Key="SearchSetPreview.FamilyName">Имя семейства</system:String>
+    <system:String
+        x:Key="SearchSetPreview.TypeName">Имя типоразмера</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Invert">Инвертировать</system:String>
 
     <system:String
         xml:space="preserve"

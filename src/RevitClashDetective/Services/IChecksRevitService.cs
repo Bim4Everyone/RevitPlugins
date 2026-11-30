@@ -8,6 +8,7 @@ internal interface IChecksRevitService {
     string FileDialogPath { get; }
     ChecksConfig GetChecksConfig();
     ChecksInitializationData GetInitializationData(ChecksConfig checksConfig);
+    FilterProviderViewModel[] GetFilterProviders();
     ChecksConfig Load(string fileName);
     string[] GetExistingReportNames(ChecksConfig checksConfig);
     void Export(ChecksConfig checksConfig, string fileName);

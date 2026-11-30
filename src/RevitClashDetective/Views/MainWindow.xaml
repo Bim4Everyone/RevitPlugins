@@ -11,6 +11,7 @@
     xmlns:vm="clr-namespace:RevitClashDetective.ViewModels"
     xmlns:navigatorViews="clr-namespace:RevitClashDetective.Views.Navigator"
     xmlns:checksViews="clr-namespace:RevitClashDetective.Views.Checks"
+    xmlns:filtersViews="clr-namespace:RevitClashDetective.Views.Filters"
     xmlns:wpfbehaviors="clr-namespace:dosymep.WpfCore.Behaviors;assembly=dosymep.WpfCore"
     mc:Ignorable="d"
     Title="{me:LocalizationSource ClashDetectiveWindow.Title}"
@@ -40,6 +41,10 @@
             AttachableService="{Binding ChecksOpenFileDialogService}" />
         <wpfbehaviors:WpfAttachServiceBehavior
             AttachableService="{Binding ChecksSaveFileDialogService}" />
+        <wpfbehaviors:WpfAttachServiceBehavior
+            AttachableService="{Binding SearchSetsOpenFileDialogService}" />
+        <wpfbehaviors:WpfAttachServiceBehavior
+            AttachableService="{Binding SearchSetsSaveFileDialogService}" />
     </i:Interaction.Behaviors>
     <Grid>
         <Grid.RowDefinitions>
@@ -88,6 +93,10 @@
                     Icon="{ui:SymbolIcon Symbol=CheckboxChecked24}"
                     Content="{me:LocalizationSource ChecksPage.Title}"
                     TargetPageType="{x:Type checksViews:ChecksPage}" />
+                <ui:NavigationViewItem
+                    Icon="{ui:SymbolIcon Symbol=Filter24}"
+                    Content="{me:LocalizationSource FilterCreation.Title}"
+                    TargetPageType="{x:Type filtersViews:SearchSetsPage}" />
             </ui:NavigationView.MenuItems>
         </ui:NavigationView>
 

@@ -1,0 +1,110 @@
+<core:WpfUIPlatformPage
+    x:Class="RevitClashDetective.Views.Filters.SearchSetsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:core="clr-namespace:dosymep.WpfUI.Core"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+    xmlns:vm="clr-namespace:RevitClashDetective.ViewModels.FilterCreatorViewModels"
+    xmlns:filtration="clr-namespace:Bim4Everyone.RevitFiltration.Controls.Views;assembly=Bim4Everyone.RevitFiltration.Controls"
+    xmlns:controls="clr-namespace:RevitClashDetective.Views.Controls"
+    ScrollViewer.CanContentScroll="False"
+    mc:Ignorable="d"
+    d:DesignHeight="600"
+    d:DesignWidth="1000"
+    d:DataContext="{d:DesignInstance vm:FiltersViewModel, IsDesignTimeCreatable=False}"
+    x:ClassModifier="internal">
+    <core:WpfUIPlatformPage.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../../Resources/CustomStyles.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Wpf.Ui;component/Controls/ListView/ListView.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Wpf.Ui;component/Controls/ListView/ListViewItem.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </core:WpfUIPlatformPage.Resources>
+    <core:WpfUIPlatformPage.InputBindings>
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
+    </core:WpfUIPlatformPage.InputBindings>
+    <i:Interaction.Triggers>
+        <i:EventTrigger EventName="Loaded">
+            <i:InvokeCommandAction Command="{Binding InitializeCommand}" />
+        </i:EventTrigger>
+    </i:Interaction.Triggers>
+    <Grid IsEnabled="{Binding CanCancel}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.5*" MinWidth="200" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="6*" MinWidth="200" />
+        </Grid.ColumnDefinitions>
+
+        <controls:PageMenuControl
+            Grid.Row="0"
+            Grid.ColumnSpan="3"
+            Margin="0 0 0 8"
+            AddButtonCommand="{Binding CreateCommand}"
+            CopyButtonCommand="{Binding CopyCommand}"
+            RenameButtonCommand="{Binding RenameCommand}"
+            RemoveButtonCommand="{Binding DeleteCommand}"
+            RemoveButtonCommandParameter="{Binding SelectedItems, ElementName=FiltersList}"
+            LoadButtonCommand="{Binding LoadCommand}"
+            SaveButtonCommand="{Binding SaveCommand}"
+            ExportButtonCommand="{Binding SaveAsCommand}"
+            ShowSaveChangesPrompt="{Binding HasUnsavedChanges}"
+            PageWarningMessage="{Binding ErrorText}" />
+
+        <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource CustomBorder}">
+            <DockPanel LastChildFill="True">
+                <Label
+                    DockPanel.Dock="Top"
+                    Margin="0 0 0 4"
+                    VerticalAlignment="Center"
+                    Content="{me:LocalizationSource FilterCreation.SearchSets}" />
+                <ui:ListView
+                    x:Name="FiltersList"
+                    SelectionMode="Extended"
+                    ItemsSource="{Binding Filters}"
+                    SelectedItem="{Binding SelectedFilter, UpdateSourceTrigger=PropertyChanged}">
+                    <ui:ListView.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Height="20" Margin="10 4" VerticalAlignment="Center">
+                                <ui:TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ui:ListView.ItemTemplate>
+                </ui:ListView>
+            </DockPanel>
+        </Border>
+
+        <GridSplitter Grid.Row="1" Grid.Column="1" Style="{StaticResource CustomGridSplitter}" />
+
+        <filtration:DynamicCategoriesFilterControl
+            Grid.Row="1"
+            Grid.Column="2"
+            Margin="0 0 8 0"
+            LanguageService="{Binding LanguageService}"
+            LogicalFilterProvider="{Binding SelectedFilter.FilterProvider}" />
+
+        <StackPanel
+            Grid.Row="2"
+            Grid.ColumnSpan="3"
+            Orientation="Horizontal"
+            HorizontalAlignment="Right">
+            <ui:TextBlock Margin="8" Text="{Binding ErrorText}" Style="{StaticResource CustomErrorText}" />
+            <ui:TextBlock Margin="8" Text="{Binding MessageText}" Style="{StaticResource CustomMessageText}" />
+            <ui:Button
+                Margin="8"
+                ToolTip="{me:LocalizationSource FilterCreation.CheckSetButtonTooltip}"
+                Content="{me:LocalizationSource FilterCreation.CheckSetButton}"
+                Command="{Binding CheckSearchSetCommand}" />
+        </StackPanel>
+    </Grid>
+</core:WpfUIPlatformPage>

@@ -15,7 +15,7 @@ namespace RevitClashDetective.Models.Filtration;
 /// в новый формат они попадут при первом сохранении конфига в редакторе поисковых наборов.
 /// </summary>
 internal class FilterContextsProvider {
-    private readonly FiltersConfig _config;
+    private FiltersConfig _config;
     private readonly IFilterContextParser _filterContextParser;
     private readonly LegacyFilterConverter _legacyFilterConverter;
 
@@ -27,6 +27,10 @@ internal class FilterContextsProvider {
         _filterContextParser = filterContextParser ?? throw new ArgumentNullException(nameof(filterContextParser));
         _legacyFilterConverter = legacyFilterConverter
                                  ?? throw new ArgumentNullException(nameof(legacyFilterConverter));
+    }
+
+    public void Reload(FiltersConfig config) {
+        _config = config ?? throw new ArgumentNullException(nameof(config));
     }
 
     /// <summary>

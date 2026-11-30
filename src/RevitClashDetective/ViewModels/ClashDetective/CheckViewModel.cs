@@ -71,7 +71,10 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
     public event EventHandler PersistedSettingsChanged;
 
     public ICommand ShowClashesCommand { get; }
-    public bool IsFilterSelected => FirstSelection.SelectedProviders.Any() && SecondSelection.SelectedProviders.Any();
+    public bool IsFilterSelected => FirstSelection.SelectedProviders.Any()
+                                    && SecondSelection.SelectedProviders.Any()
+                                    && !FirstSelection.HasMissingFilters
+                                    && !SecondSelection.HasMissingFilters;
     public bool IsFilesSelected => FirstSelection.SelectedFiles.Any() && SecondSelection.SelectedFiles.Any();
 
     public bool IsSelected {
@@ -140,6 +143,13 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
         return (mainProviders, otherProviders);
     }
 
+    public void RefreshFilterProviders(IEnumerable<FilterProviderViewModel> providers) {
+        FilterProviderViewModel[] providerArray = providers.ToArray();
+        FirstSelection.RefreshProviders(providerArray);
+        SecondSelection.RefreshProviders(providerArray);
+        UpdateValidationError();
+    }
+
     public List<ClashModel> GetClashes() {
         (var mainProviders, var otherProviders) = GetProviders();
 
@@ -179,6 +189,17 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
         ChecksInitializationData initializationData = null) {
         InitializeSelections(check, initializationData);
 
+        UpdateValidationError();
+
+        if(initializationData is not null) {
+            HasReport = initializationData.ExistingReportNames.Contains(ReportName);
+        } else if(ClashesConfig.GetClashesConfig(_revitRepository.GetObjectName(), ReportName).Clashes.Count > 0) {
+            HasReport = true;
+        }
+    }
+
+    private void UpdateValidationError() {
+        ErrorText = null;
         string firstFiles = FirstSelection.GetMissedFiles();
         if(!string.IsNullOrEmpty(firstFiles)) {
             ErrorText = _localizationService.GetLocalizedString("MainWindow.Validation.MissingFiles1", firstFiles)
@@ -192,19 +213,13 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
 
         string secondFiles = SecondSelection.GetMissedFiles();
         if(!string.IsNullOrEmpty(secondFiles)) {
-            ErrorText = _localizationService.GetLocalizedString("MainWindow.Validation.MissingFiles2", secondFiles)
+            ErrorText += _localizationService.GetLocalizedString("MainWindow.Validation.MissingFiles2", secondFiles)
                 + Environment.NewLine;
         }
         string secondFilters = SecondSelection.GetMissedFilters();
         if(!string.IsNullOrEmpty(secondFilters)) {
             ErrorText += _localizationService.GetLocalizedString("MainWindow.Validation.MissingFilters2", secondFilters)
                 + Environment.NewLine;
-        }
-
-        if(initializationData is not null) {
-            HasReport = initializationData.ExistingReportNames.Contains(ReportName);
-        } else if(ClashesConfig.GetClashesConfig(_revitRepository.GetObjectName(), ReportName).Clashes.Count > 0) {
-            HasReport = true;
         }
     }
 
