@@ -73,6 +73,7 @@ internal class MainViewModel : BaseViewModel {
         LoadViewCommand = RelayCommand.Create(LoadView);
         AcceptViewCommand = RelayCommand.Create(AcceptView, CanAcceptView);
         AddConsumableTypeCommand = RelayCommand.Create(AddConsumableType);
+        CopyConsumableTypeCommand = RelayCommand.Create<ConsumableTypeItem>(CopyConsumableType);
         RemoveConsumableTypeCommand = RelayCommand.Create<ConsumableTypeItem>(RemoveConsumableType, CanRemoveConsumableType);
         ImportConfigsCommand = RelayCommand.Create(ImportConfigs);
         ExportConfigsCommand = RelayCommand.Create(ExportConfigs);
@@ -92,6 +93,8 @@ internal class MainViewModel : BaseViewModel {
     public ICommand AcceptViewCommand { get; }
 
     public ICommand AddConsumableTypeCommand { get; }
+
+    public ICommand CopyConsumableTypeCommand { get; }
 
     public ICommand RemoveConsumableTypeCommand { get; }
 
@@ -195,6 +198,10 @@ internal class MainViewModel : BaseViewModel {
     /// Проверяет корректность формул и обязательных настроек перед сохранением окна.
     /// </summary>
     private bool CanAcceptView() {
+        if(!ValidateConsumableNames(ConsumableTypes)) {
+            return false;
+        }
+
         bool isValid = FormulaValidator.ValidateFormulas(
             ConsumableTypes,
             SaveProperty,
@@ -255,7 +262,7 @@ internal class MainViewModel : BaseViewModel {
 
         ConsumableTypes.Add(new ConsumableTypeItem {
             Title = $"Config {index}",
-            ConsumableTypeName = configKey,
+            ConsumableTypeName = GetUniqueConsumableName(configKey),
             ConfigKey = configKey,
             SelectedCategory = defaultCategory,
             CategoryId = defaultCategory?.Id.ToString()
@@ -269,6 +276,25 @@ internal class MainViewModel : BaseViewModel {
     /// </summary>
     private bool CanRemoveConsumableType(ConsumableTypeItem item) {
         return ConsumableTypes?.Count > 0;
+    }
+
+    /// <summary>
+    /// Копирует настройки расходника с новым ключом и суффиксом имени.
+    /// </summary>
+    private void CopyConsumableType(ConsumableTypeItem item) {
+        if(item == null || ConsumableTypes == null || !ConsumableTypes.Contains(item)) {
+            return;
+        }
+
+        ConsumableTypeItem copy = ConsumableTypeItem.FromConfig(GetNextConfigKey(), item.ToConfigItem());
+        copy.ConsumableTypeName = GetUniqueConsumableName(
+            (item.ConsumableTypeName ?? string.Empty).Trim() + "_копия");
+        copy.Title = copy.ConsumableTypeName;
+        copy.SelectedCategory = item.SelectedCategory;
+        copy.CategoryId = item.CategoryId;
+        ConsumableTypes.Insert(ConsumableTypes.IndexOf(item) + 1, copy);
+        CommandManager.InvalidateRequerySuggested();
+        UpdateTypesLists();
     }
 
     /// <summary>
@@ -314,6 +340,10 @@ internal class MainViewModel : BaseViewModel {
     /// После подтверждения приводит шаблонные расходники к значениям шаблона и опционально добавляет отсутствующие.
     /// </summary>
     private void RefreshConfigs() {
+        if(!ValidateConsumableNames(ConsumableTypes)) {
+            return;
+        }
+
         string title = _localizationService.GetLocalizedString("MainWindow.Title");
         string confirmMessage = _localizationService.GetLocalizedString("MainWindow.RefreshConfirmMessage");
         if(MessageBoxService.Show(
@@ -368,6 +398,10 @@ internal class MainViewModel : BaseViewModel {
     /// Экспортирует текущие настройки расходников и сопутствующие настройки в JSON-файл.
     /// </summary>
     private void ExportConfigs() {
+        if(!ValidateConsumableNames(ConsumableTypes)) {
+            return;
+        }
+
         _saveFileDialogService.AddExtension = true;
         _saveFileDialogService.Filter = "JSON files | *.json";
         _saveFileDialogService.FilterIndex = 1;
@@ -395,16 +429,51 @@ internal class MainViewModel : BaseViewModel {
     /// </summary>
     private void LoadConsumableTypesFromSettings(UnmodelingSettingsDocument settings) {
         settings ??= new UnmodelingSettingsDocument();
-        ApplySettings(settings);
 
         IReadOnlyList<ConsumableTypeItem> consumableTypes =
             UnmodelingConfigReader.GetConsumableItems(
                 settings.UnmodelingConfig,
                 ResolveCategoryOption,
-                out _lastConfigIndex);
+                out int lastConfigIndex);
+
+        if(!ValidateConsumableNames(consumableTypes)) {
+            return;
+        }
+
+        ApplySettings(settings);
+        _lastConfigIndex = lastConfigIndex;
 
         ConsumableTypes = CreateSortedConsumableTypes(consumableTypes);
         UpdateTypesLists();
+    }
+
+    /// <summary>
+    /// Проверяет уникальность имен расходников перед операциями с настройками.
+    /// </summary>
+    private bool ValidateConsumableNames(IEnumerable<ConsumableTypeItem> items) {
+        string duplicate = items?
+            .GroupBy(item => (item.ConsumableTypeName ?? string.Empty).Trim(), StringComparer.CurrentCultureIgnoreCase)
+            .FirstOrDefault(group => group.Count() > 1)?.Key;
+        if(duplicate == null) {
+            return true;
+        }
+
+        ErrorText = _localizationService.GetLocalizedString("MainViewModel.DuplicateConsumableName")
+                    + ": " + duplicate;
+        return false;
+    }
+
+    private string GetUniqueConsumableName(string name) {
+        var usedNames = new HashSet<string>(
+            ConsumableTypes.Select(item => (item.ConsumableTypeName ?? string.Empty).Trim()),
+            StringComparer.CurrentCultureIgnoreCase);
+        string candidate = name;
+        int index = 2;
+        while(usedNames.Contains(candidate.Trim())) {
+            candidate = name + "_" + index++;
+        }
+
+        return candidate;
     }
 
     /// <summary>

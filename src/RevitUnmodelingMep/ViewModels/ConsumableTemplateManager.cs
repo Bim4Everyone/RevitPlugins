@@ -75,8 +75,8 @@ internal sealed class ConsumableTemplateManager {
         foreach(TemplateConsumable template in _templateConfigs.Values) {
             ConsumableTypeItem existingItem = _items.FirstOrDefault(item =>
                 string.Equals(
-                    item?.ConsumableTypeName,
-                    template.Config.ConfigName,
+                    item?.ConsumableTypeName?.Trim(),
+                    template.Config.ConfigName?.Trim(),
                     StringComparison.CurrentCultureIgnoreCase));
 
             if(existingItem != null) {
@@ -105,8 +105,8 @@ internal sealed class ConsumableTemplateManager {
     private bool ContainsTemplateItem(TemplateConsumable template) {
         return _items.Any(item =>
             string.Equals(
-                item?.ConsumableTypeName,
-                template.Config.ConfigName,
+                item?.ConsumableTypeName?.Trim(),
+                template.Config.ConfigName?.Trim(),
                 StringComparison.CurrentCultureIgnoreCase));
     }
 
@@ -135,7 +135,7 @@ internal sealed class ConsumableTemplateManager {
 
         return configs?
             .Where(pair => !string.IsNullOrWhiteSpace(pair.Value?.ConfigName))
-            .GroupBy(pair => pair.Value.ConfigName, StringComparer.CurrentCultureIgnoreCase)
+            .GroupBy(pair => pair.Value.ConfigName.Trim(), StringComparer.CurrentCultureIgnoreCase)
             .ToDictionary(
                 group => group.Key,
                 group => new TemplateConsumable(group.First().Key, group.First().Value),
@@ -221,7 +221,7 @@ internal sealed class ConsumableTemplateManager {
     /// </summary>
     private bool IsDifferentFromTemplate(ConsumableTypeItem item) {
         if(string.IsNullOrWhiteSpace(item.ConsumableTypeName)
-           || !_templateConfigs.TryGetValue(item.ConsumableTypeName, out TemplateConsumable template)) {
+           || !_templateConfigs.TryGetValue(item.ConsumableTypeName.Trim(), out TemplateConsumable template)) {
             return false;
         }
 

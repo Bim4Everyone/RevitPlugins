@@ -27,6 +27,7 @@
 
     <system:String x:Key="MainWindow.ConsName">Consumable name</system:String>
     <system:String x:Key="MainWindow.Category">Category</system:String>
+    <system:String x:Key="MainWindow.CopyConsumable">Copy</system:String>
     <system:String x:Key="MainWindow.Group">Grouping</system:String>
     <system:String x:Key="MainWindow.FullName">Full name</system:String>
     <system:String x:Key="MainWindow.Mark">Mark</system:String>
@@ -78,5 +79,6 @@
     <system:String x:Key="EditorChecker.SettigsIsOutDated">You own the items, but your file is out of date. Please sync.</system:String>
     <system:String x:Key="MainWindow.CheckboxIncludeSmr">Include construction works in calculation</system:String>
     <system:String x:Key="MainWindow.CalculateCode">Calculate code using a formula</system:String>
+    <system:String x:Key="MainViewModel.DuplicateConsumableName">Consumable names must be unique. Duplicate name</system:String>
 </ResourceDictionary>
 

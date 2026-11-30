@@ -483,8 +483,17 @@
                                                     </Border>
                                                 </Expander>
 
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                                                 <ui:Button
-                                                    Grid.Column="1"
+                                                    Width="36"
+                                                    Height="44"
+                                                    Margin="8 0 0 0"
+                                                    Padding="0"
+                                                    Appearance="Transparent"
+                                                    Content="{ui:SymbolIcon Symbol=Copy24}"
+                                                    Command="{Binding DataContext.CopyConsumableTypeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}" />
+                                                <ui:Button
                                                     Width="36"
                                                     Height="44"
                                                     Margin="8 0 0 0"
@@ -495,6 +504,7 @@
                                                     Content="{ui:SymbolIcon Symbol=Delete24}"
                                                     Command="{Binding DataContext.RemoveConsumableTypeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     CommandParameter="{Binding}" />
+                                                </StackPanel>
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
