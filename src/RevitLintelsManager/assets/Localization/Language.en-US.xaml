@@ -137,7 +137,6 @@
     <system:String x:Key="Manager.ReadPartial">Some project elements could not be read ({0}).</system:String>
     <system:String x:Key="Manager.ProjectEmpty">There are no openings or lintels of the configured families in the selected phase.</system:String>
     <system:String x:Key="Manager.ScopeEmpty">There are no matching openings or lintels in this range.</system:String>
-    <system:String x:Key="Manager.ProjectSummary">Document: {0}&#10;Openings: {1}&#10;Lintels: {2}</system:String>
     <system:String x:Key="Manager.Unmatched">—</system:String>
     <system:String x:Key="Manager.ClosePending">The window is waiting for the Revit request to finish before releasing resources.</system:String>
     <system:String x:Key="Manager.Action.Correct">Adjust lintel</system:String>

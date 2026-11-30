@@ -137,7 +137,6 @@
     <system:String x:Key="Manager.ReadPartial">Не удалось прочитать часть элементов проекта ({0}).</system:String>
     <system:String x:Key="Manager.ProjectEmpty">На выбранной стадии нет проёмов и перемычек настроенных семейств.</system:String>
     <system:String x:Key="Manager.ScopeEmpty">В этом диапазоне нет подходящих проёмов и перемычек.</system:String>
-    <system:String x:Key="Manager.ProjectSummary">Документ: {0}&#10;Проёмы: {1}&#10;Перемычки: {2}</system:String>
     <system:String x:Key="Manager.Unmatched">—</system:String>
     <system:String x:Key="Manager.ClosePending">Окно ожидает завершения запроса Revit перед освобождением ресурсов.</system:String>
     <system:String x:Key="Manager.Action.Correct">Скорректировать перемычку</system:String>

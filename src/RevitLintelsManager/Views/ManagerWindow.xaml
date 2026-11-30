@@ -33,6 +33,8 @@
             <RowDefinition
                 Height="Auto" />
             <RowDefinition
+                Height="36" />
+            <RowDefinition
                 Height="Auto" />
             <RowDefinition
                 Height="*" />
@@ -41,7 +43,10 @@
         </Grid.RowDefinitions>
         <ui:TitleBar
             Grid.Row="0"
-            Title="{me:LocalizationSource Manager.Title}" />
+            Icon="{ui:SymbolIcon arrowAutofitWidth24, FontSize=24}"
+            Title="{me:LocalizationSource Manager.Title}"
+            FontSize="14"
+            FontWeight="DemiBold" />
         <UniformGrid
             Grid.Row="1"
             Columns="4"
@@ -113,9 +118,16 @@
                 </DockPanel>
             </RadioButton>
         </UniformGrid>
-        <Grid
+        <Border
             Grid.Row="2"
-            Margin="20,16,20,0"
+            Height="1"
+            Margin="20,4,20,0"
+            VerticalAlignment="Center"
+            Background="{DynamicResource DividerStrokeColorDefaultBrush}"
+            SnapsToDevicePixels="True" />
+        <Grid
+            Grid.Row="3"
+            Margin="20,0,20,0"
             IsEnabled="{Binding CanEditRows}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="374" />
@@ -158,13 +170,11 @@
                 IsEnabled="{Binding CanChangeScope}"
                 ItemsSource="{Binding Scopes}"
                 SelectedItem="{Binding SelectedScope, Mode=TwoWay}"
-                ItemInvokedCommand="{Binding SelectScopeCommand}"
-                ToolTipService.ShowOnDisabled="True"
-                ToolTip="{Binding ContextSummary}" />
+                ItemInvokedCommand="{Binding SelectScopeCommand}" />
         </Grid>
         <Border
-            Grid.Row="3"
-            Margin="20,16,20,20"
+            Grid.Row="4"
+            Margin="20,24,20,20"
             Background="{DynamicResource TextControlBackground}"
             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
             BorderThickness="1"
@@ -279,7 +289,7 @@
             </DockPanel>
         </Border>
         <Grid
-            Grid.Row="4"
+            Grid.Row="5"
             Margin="20,0,20,20">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition

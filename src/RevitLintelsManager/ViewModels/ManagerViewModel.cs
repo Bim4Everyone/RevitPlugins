@@ -64,7 +64,6 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     private bool _firstRead = true;
     private bool _modelIsDirty;
     private bool _updatingResults;
-    private string _contextSummary;
     private string _readError;
     private string _navigationError;
     private string _searchText;
@@ -93,7 +92,6 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         _selectedScope = Scopes.First(scope => scope.Scope == state.InitialScope);
         _projectionScope = state.InitialScope;
         VisibleRows = new ReadOnlyObservableCollection<ManagerRowViewModel>(_visibleRows);
-        ContextSummary = localization.GetLocalizedString("Manager.Refresh");
         RefreshCommand = commands.CreateAsync(RefreshContextAsync, () => CanEditRows);
         ProcessCommand = commands.CreateAsync(ProcessRowsAsync, () => ProcessingRequested is not null
             && ProcessingCount > 0 && HasCurrentAnalysis());
@@ -172,10 +170,6 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     public ManagerDocumentContext LastContext {
         get => _lastContext;
         private set => RaiseAndSetIfChanged(ref _lastContext, value);
-    }
-    public string ContextSummary {
-        get => _contextSummary;
-        private set => RaiseAndSetIfChanged(ref _contextSummary, value);
     }
     public bool IsRefreshing {
         get => _isRefreshing;
@@ -468,13 +462,6 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         RaisePropertyChanged(nameof(ProcessText));
         RaisePropertyChanged(nameof(GeneralMessage));
         RaisePropertyChanged(nameof(HasGeneralMessage));
-        if(_readError is not null) {
-            ContextSummary = GetReadErrorMessage();
-        } else if(LastContext is not null) {
-            ContextSummary = FormatContextSummary(LastContext);
-        } else {
-            ContextSummary = _localization.GetLocalizedString("Manager.Refresh");
-        }
     }
 
     // Синхронизирует раскрытие CardExpander и прежнюю независимую проекцию строк.
@@ -821,7 +808,6 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         }
         _readError = failure is OperationCanceledException
             ? _localization.GetLocalizedString("Manager.ReadFailed") : failure.Message;
-        ContextSummary = GetReadErrorMessage();
     }
 
     // Отбрасывает результат, устаревший между завершением API и исполнением UI continuation.
@@ -843,7 +829,6 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         _readError = null;
         _modelIsDirty = false;
         LastContext = context;
-        ContextSummary = FormatContextSummary(context);
     }
 
     // Представляет данные контекста, для которого анализ ещё не был выполнен.
@@ -934,13 +919,6 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     private string GetReadErrorMessage() {
         return _groups.Count > 0
             ? _readError + " " + _localization.GetLocalizedString("Manager.PreviousData") : _readError;
-    }
-
-    // Подписывает фактическую выборку текущего диапазона.
-    private string FormatContextSummary(ManagerDocumentContext context) {
-        var project = context.Project;
-        return string.Format(CultureInfo.CurrentCulture, _localization.GetLocalizedString("Manager.ProjectSummary"),
-            context.DocumentTitle, project?.Openings.Count ?? 0, project?.Lintels.Count ?? 0);
     }
 
     // Проверяет актуальность успешного ответа и ошибки в момент их применения на UI-потоке.
