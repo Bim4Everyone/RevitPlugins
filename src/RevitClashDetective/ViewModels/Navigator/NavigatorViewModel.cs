@@ -288,7 +288,7 @@ internal class NavigatorViewModel : BaseViewModel {
     private async Task LoadAsync() {
         string path = _revitRepository.GetFileDialogPath();
         if(!OpenFileDialogService.ShowDialog(path)) {
-            throw new OperationCanceledException();
+            return;
         }
 
         var existingReportsSet = new ReportSet(Reports);
