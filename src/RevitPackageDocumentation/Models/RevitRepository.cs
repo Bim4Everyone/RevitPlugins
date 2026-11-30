@@ -186,23 +186,15 @@ internal class RevitRepository {
     /// Возвращает список всех типов видовых экранов в проекте
     /// </summary>
     /// <remarks>
-    /// Типы видовых экранов берутся как типы, на которые можно заменить тип по умолчанию (GetSimilarTypes),
-    /// без перебора всех типоразмеров проекта
+    /// Встроенный параметр «Показать выносную линию» позволяет найти и типы,
+    /// которые пока не используются на листах.
     /// </remarks>
-    private List<ElementType> GetViewportTypes() {
-        if(Document.GetElement(Document.GetDefaultElementTypeId(ElementTypeGroup.ViewportType))
-           is not ElementType defaultElementType) {
-            return [];
-        }
-
-        return defaultElementType.GetSimilarTypes()
-            .Append(defaultElementType.Id)
-            .Distinct()
-            .Select(id => Document.GetElement(id) as ElementType)
-            .Where(type => type != null && type.FamilyName == defaultElementType.FamilyName)
-            .OrderBy(a => a.Name)
-            .ToList();
-    }
+    private List<ElementType> GetViewportTypes() => new FilteredElementCollector(Document)
+        .WhereElementIsElementType()
+        .OfType<ElementType>()
+        .Where(type => type.get_Parameter(BuiltInParameter.VIEWPORT_ATTR_SHOW_EXTENSION_LINE) != null)
+        .OrderBy(type => type.Name)
+        .ToList();
 
     /// <summary>
     /// Возвращает список всех типов текста в проекте
