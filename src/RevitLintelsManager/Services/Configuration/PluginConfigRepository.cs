@@ -52,8 +52,7 @@ internal class PluginConfigRepository : IPluginConfigRepository {
             MinimalBearingMm = _systemPluginConfig.DefaultMinimalBearingMm,
             StructureWallTypeNames = [],
             ReinforcedConcreteTypes = [],
-            SteelTypes = [],
-            PhaseName = _systemPluginConfig.DefaultPhaseName,
+            SteelTypes = []
         };
     }
 

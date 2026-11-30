@@ -20,21 +20,18 @@ internal class StructureTypeListViewModel : BaseViewModel {
     private readonly IReadOnlyList<StructureTypeViewModel> _rows;
     private string _searchText;
 
-    /// <summary>Создаёт независимые строки выбора из общего каталога и сохранённых записей.</summary>
+    /// <summary>Показывает доступные типы и восстанавливает их сохранённые отметки.</summary>
     public StructureTypeListViewModel(IEnumerable<StructureTypeSettings> savedTypes,
         IReadOnlyList<BuiltInCategory> categories,
         ILookup<(string Category, string FamilyName, string TypeName), StructureTypeSelection> catalog,
         ILocalizationService localization) {
-        var saved = LintelManagerConfigResolver.ResolveStructureTypes(savedTypes, categories, catalog);
-        var savedKeys = saved.Where(type => type.Settings is not null)
-            .Select(type => type.Settings.GetKey()).ToHashSet();
-        var candidates = catalog.Where(group => !savedKeys.Contains(group.Key))
-            .Select(group => group.First().Settings);
+        var savedKeys = savedTypes.Where(type => type is not null).Select(type => type.GetKey()).ToHashSet();
+        var candidates = catalog.Select(group => group.First().Settings);
         var available = LintelManagerConfigResolver.ResolveStructureTypes(candidates, categories, catalog)
             .Where(type => type.Resolution == StructureTypeResolution.Resolved);
 
-        _rows = saved.Select(type => CreateRow(type, true, localization))
-            .Concat(available.Select(type => CreateRow(type, false, localization))).ToArray();
+        _rows = available.Select(type => CreateRow(type, savedKeys.Contains(type.Settings.GetKey()), localization))
+            .ToArray();
         foreach(var row in _rows) {
             row.PropertyChanged += OnRowChanged;
         }
@@ -59,7 +56,7 @@ internal class StructureTypeListViewModel : BaseViewModel {
         }
     }
 
-    /// <summary>Возвращает отмеченные записи независимо от фильтра и доступности.</summary>
+    /// <summary>Возвращает отмеченные типы независимо от поискового фильтра.</summary>
     public IEnumerable<StructureTypeSelection> GetSelectedTypes() {
         return _rows.Where(row => row.IsChecked).Select(row => row.Selection);
     }
@@ -67,17 +64,14 @@ internal class StructureTypeListViewModel : BaseViewModel {
     // Формирует подпись по типу, семейству и категории для различения одноимённых строк.
     private static StructureTypeViewModel CreateRow(StructureTypeSelection type, bool isChecked,
         ILocalizationService localization) {
-        string category = type.Settings?.Category switch {
+        string category = type.Settings.Category switch {
             nameof(BuiltInCategory.OST_Walls) or nameof(BuiltInCategory.OST_Floors)
                 or nameof(BuiltInCategory.OST_StructuralFraming) or nameof(BuiltInCategory.OST_StructuralColumns)
                 or nameof(BuiltInCategory.OST_StructuralFoundation) =>
                 localization.GetLocalizedString("General.Category." + type.Settings.Category),
-            _ => type.Settings?.Category
+            _ => type.Settings.Category
         };
-        string status = type.Resolution == StructureTypeResolution.Resolved
-            ? null
-            : localization.GetLocalizedString("General.StructureTypeUnavailable");
-        string[] details = [type.Settings?.TypeName, type.Settings?.FamilyName, category, status];
+        string[] details = [type.Settings.TypeName, type.Settings.FamilyName, category];
         return new StructureTypeViewModel(type) {
             Name = string.Join(" · ", details.Where(detail => !string.IsNullOrWhiteSpace(detail))),
             IsChecked = isChecked

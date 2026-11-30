@@ -20,7 +20,6 @@
     <system:String x:Key="General.LimitingStructures">Ограничивающие конструкции</system:String>
     <system:String x:Key="General.ReinforcedConcreteTypes">Железобетонные конструкции</system:String>
     <system:String x:Key="General.SteelTypes">Металлические конструкции</system:String>
-    <system:String x:Key="General.StructureTypeUnavailable">Тип недоступен</system:String>
     <system:String x:Key="General.Category.OST_Walls">Стены</system:String>
     <system:String x:Key="General.Category.OST_Floors">Перекрытия</system:String>
     <system:String x:Key="General.Category.OST_StructuralFraming">Несущий каркас</system:String>
@@ -41,7 +40,6 @@
     <system:String x:Key="Validation.RuleDimensions">Ширина и опирание должны быть положительными целыми числами; конец диапазона не меньше начала.</system:String>
     <system:String x:Key="Validation.RuleSequence">Диапазоны должны идти без пересечений и пропусков: следующий начинается с предыдущего максимума + 1 мм.</system:String>
     <system:String x:Key="Validation.MissingLintelType">Выберите существующий типоразмер выбранного семейства перемычки.</system:String>
-    <system:String x:Key="Validation.MissingWallType">Назначенный тип стены отсутствует в проекте. Снимите его отметку.</system:String>
     <system:String x:Key="Validation.DuplicateWall">Тип стены может быть назначен только одной вкладке конфигурации.</system:String>
     <system:String x:Key="Validation.RulesFolder">Не удалось открыть папку пользовательских правил.</system:String>
     <system:String x:Key="Dialog.Name">Имя</system:String>
@@ -93,16 +91,13 @@
     <system:String x:Key="LintelConfigRuleResolver.DefaultRuleWallName">Стена</system:String>
     <system:String x:Key="RevitLintelsManagerCommand.SettingsCheckNecessaryMessageBody">Необходимо проверить настройки плагина</system:String>
     <system:String x:Key="RevitLintelsManagerCommand.SettingsCheckNecessaryMessageTitle">Ошибки настройки плагина</system:String>
-    <system:String x:Key="Validation.MissingOpeningFamily">Сохранённое семейство проёмов отсутствует в проекте. Снимите его отметку.</system:String>
     <system:String x:Key="Manager.Title">Менеджер перемычек</system:String>
     <system:String x:Key="Manager.Close">Закрыть</system:String>
     <system:String x:Key="Manager.DocumentChanged">Активный документ изменился. Вернитесь в исходный документ для продолжения работы.</system:String>
     <system:String x:Key="Manager.Validation.ProjectRequired">Откройте проект Revit перед запуском менеджера.</system:String>
     <system:String x:Key="Manager.Validation.SettingsMissing">Настройки проекта не сохранены.</system:String>
     <system:String x:Key="Manager.Validation.LintelFamily">Сохранённое семейство перемычки отсутствует в проекте.</system:String>
-    <system:String x:Key="Manager.Validation.OpeningFamilies">Не выбраны семейства проёмов или сохранённое семейство отсутствует.</system:String>
     <system:String x:Key="Manager.Validation.MinimalBearing">Минимальное опирание должно быть конечным числом не меньше 1 мм.</system:String>
-    <system:String x:Key="Manager.Validation.MissingStructureType">Сохранённый тип конструкции отсутствует в исходном проекте.</system:String>
     <system:String x:Key="Manager.Validation.AmbiguousStructureType">Сохранённому ключу конструкции соответствует несколько типов.</system:String>
     <system:String x:Key="Manager.Validation.InvalidStructureType">Сохранённый ключ конструкции содержит неполные или некорректные данные.</system:String>
     <system:String x:Key="Manager.Validation.StructureTypeCategory">Категория сохранённого типа недопустима для его перечня конструкций.</system:String>

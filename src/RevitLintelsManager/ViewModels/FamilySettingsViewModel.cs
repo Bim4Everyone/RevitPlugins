@@ -47,8 +47,9 @@ internal class FamilySettingsViewModel : BaseViewModel {
     private string _lintelSearchText;
     private string _openingSearchText;
 
+    /// <summary>Восстанавливает выбор семейств и параметров из каталога текущего проекта.</summary>
     public FamilySettingsViewModel(ISettingsCatalog catalog, SystemPluginConfig systemPluginConfig,
-        ILocalizationService localizationService, LintelManagerSettings settings, bool hasSavedSettings,
+        ILocalizationService localizationService, LintelManagerSettings settings,
         ISettingsCommandFactory commandFactory) {
         _catalog = catalog;
         _systemPluginConfig = systemPluginConfig;
@@ -59,8 +60,6 @@ internal class FamilySettingsViewModel : BaseViewModel {
         SearchOpeningFamiliesCommand = commandFactory.Create(ApplySearchOpeningFamilies);
         LintelFamilyViewModels = new ObservableCollection<FamilyViewModel>(
             _catalog.LintelFamilies.OrderBy(family => family.Family.Name).Select(CreateFamilyViewModel));
-        OpeningFamilyViewModels = new ObservableCollection<FamilyViewModel>(
-            _catalog.OpeningFamilies.Select(CreateFamilyViewModel));
         if(settings.LintelFamilySettings?.LintelFamily is not null) {
             _familySettings[settings.LintelFamilySettings.LintelFamily] = settings.LintelFamilySettings;
         }
@@ -70,13 +69,9 @@ internal class FamilySettingsViewModel : BaseViewModel {
             UpdateLintelParameters();
         }
         var selectedNames = (settings.OpeningFamilySettings?.FamilyNames ?? []).ToHashSet();
-        if(hasSavedSettings) {
-            foreach(string name in selectedNames.Except(OpeningFamilyViewModels.Select(family => family.Name))) {
-                OpeningFamilyViewModels.Add(new FamilyViewModel { Name = name });
-            }
-        }
-        OpeningFamilyViewModels = new ObservableCollection<FamilyViewModel>(OpeningFamilyViewModels
-            .OrderByDescending(family => selectedNames.Contains(family.Name)).ThenBy(family => family.Name));
+        OpeningFamilyViewModels = new ObservableCollection<FamilyViewModel>(
+            _catalog.OpeningFamilies.Select(CreateFamilyViewModel)
+                .OrderByDescending(family => selectedNames.Contains(family.Name)).ThenBy(family => family.Name));
         SelectedOpeningFamilyViewModels = [];
         foreach(var family in OpeningFamilyViewModels) {
             family.IsChecked = selectedNames.Contains(family.Name);
@@ -252,9 +247,6 @@ internal class FamilySettingsViewModel : BaseViewModel {
         }
         if(SelectedOpeningFamilyViewModels.Count == 0) {
             return _localizationService.GetLocalizedString("Validation.SelectOpeningFamilies");
-        }
-        if(SelectedOpeningFamilyViewModels.Any(family => family.Family is null)) {
-            return _localizationService.GetLocalizedString("Validation.MissingOpeningFamily");
         }
         var parameters = new[] {
             SelectedLintelWidthParam, SelectedLintelThicknessParam,

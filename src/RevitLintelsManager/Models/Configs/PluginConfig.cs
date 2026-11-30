@@ -114,7 +114,6 @@ public class SystemPluginConfig {
     public string DefaultLintelConfigRuleName  => "A101";
     public string DefaultLintelFixParamName  => "ФОП_Фиксация решения";
     public double DefaultMinimalHeightAboveLintelMm  => 100;
-    public string DefaultPhaseName  => "Основная планировка";
     public string DefaultRuleFolderName  => "Rules";
     public string DefaultSettingFolderName  => "dosymep";
     public string DefaultSettingPath => @"W:\Проектный институт\Отд.стандарт.BIM и RD\BIM-Ресурсы\5-Надстройки\Bim4Everyone\A101\";

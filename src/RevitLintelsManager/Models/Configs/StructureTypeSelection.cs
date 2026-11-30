@@ -5,8 +5,7 @@ namespace RevitLintelsManager.Models.Configs;
 /// <summary>Результат разрешения сохранённого выбора в исходном документе.</summary>
 public enum StructureTypeResolution {
     Resolved,
-    Missing,
-    Ambiguous,
+    Ambiguous = 2,
     Invalid,
     UnsupportedCategory
 }

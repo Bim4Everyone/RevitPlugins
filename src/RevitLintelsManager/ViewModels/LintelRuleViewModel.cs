@@ -37,7 +37,12 @@ internal class LintelRuleViewModel : BaseViewModel {
 
     public string LintelType {
         get => _lintelType;
-        set => RaiseAndSetIfChanged(ref _lintelType, value);
+        set {
+            // WPF сбрасывает выбор при смене списка типов. Назначение меняется при выборе типоразмера.
+            if(value is not null) {
+                RaiseAndSetIfChanged(ref _lintelType, value);
+            }
+        }
     }
 
     public string ErrorText {

@@ -74,14 +74,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         foreach(var config in resolver.LintelConfigRules) {
             Configs.Add(CreateConfigViewModel(config));
         }
-        if(!string.IsNullOrWhiteSpace(settings.LintelConfigRuleName)
-            && !Configs.Any(config => SameName(config.Name, settings.LintelConfigRuleName))) {
-            Configs.Add(CreateConfigViewModel(new LintelConfigRule {
-                RuleConfigName = settings.LintelConfigRuleName, LintelPlaceRules = []
-            }));
-        }
-        SelectedConfig = Configs.FirstOrDefault(config => SameName(config.Name, settings.LintelConfigRuleName))
-                         ?? Configs.FirstOrDefault();
+        SelectedConfig = Configs.FirstOrDefault(config => SameName(config.Name, settings.LintelConfigRuleName));
         RefreshLintelTypes();
         RefreshWalls();
         _familySettings.SelectionChanged += RefreshLintelTypes;
@@ -165,6 +158,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         }
     }
 
+    // Восстанавливает группы правил и отмечает только типы стен текущего проекта.
     private LintelConfigRuleViewModel CreateConfigViewModel(LintelConfigRule source) {
         var config = new LintelConfigRuleViewModel {
             Name = source.RuleConfigName,
@@ -173,13 +167,9 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         foreach(var sourceRule in source.LintelPlaceRules ?? []) {
             var rule = CreatePlaceRule(config, sourceRule?.LintelPlaceRuleName ?? string.Empty,
                 sourceRule?.LintelRules ?? []);
-            var names = (_settings.LintelWallSettings ?? []).Where(setting =>
-                    SameName(setting.RuleConfigName, config.Name) && setting.LintelPlaceRuleName == rule.Name)
+            var names = (_settings.LintelWallSettings ?? []).Where(setting => setting is not null
+                    && SameName(setting.RuleConfigName, config.Name) && setting.LintelPlaceRuleName == rule.Name)
                 .SelectMany(setting => setting.WallTypeNames ?? []).ToHashSet();
-            foreach(string name in names.Except(rule.Walls.Select(wall => wall.Name))) {
-                var missingWall = new WallTypeViewModel { Name = name, IsChecked = true };
-                rule.Walls.Add(missingWall);
-            }
             foreach(var wall in rule.Walls) {
                 wall.IsChecked = names.Contains(wall.Name);
             }
@@ -193,9 +183,8 @@ internal class PlacementSettingsViewModel : BaseViewModel {
     private LintelPlaceRuleViewModel CreatePlaceRule(LintelConfigRuleViewModel config, string name,
         IEnumerable<LintelRule> rules) {
         var rule = new LintelPlaceRuleViewModel(name, rules, _repository.RevitWalls
-            .OrderBy(wall => wall.WallType.Name).Select(wall => new WallTypeViewModel {
-                Name = wall.WallType.Name, WallType = wall.WallType
-            }), _commandFactory);
+            .OrderBy(wall => wall.WallType.Name).Select(wall => new WallTypeViewModel { Name = wall.WallType.Name }),
+            _commandFactory);
         rule.Changed += () => {
             if(_updating) {
                 return;
@@ -244,6 +233,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         }
     }
 
+    // Проверяет диапазоны и конфликты назначений выбранной конфигурации.
     private string ValidateConfig(LintelConfigRuleViewModel config) {
         if(!LintelConfigRuleStorage.IsValidRuleName(config.Name) || config.PlaceRules.Count == 0) {
             return Text("Validation.ConfigRules");
@@ -276,9 +266,6 @@ internal class PlacementSettingsViewModel : BaseViewModel {
                 error ??= rowError;
             }
             foreach(var wall in rule.Walls.Where(wall => wall.IsChecked)) {
-                if(wall.WallType is null) {
-                    error ??= Text("Validation.MissingWallType");
-                }
                 if(structureNames.Contains(wall.Name)) {
                     error ??= Text("Manager.Validation.StructureRuleConflict");
                 }
@@ -399,6 +386,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         SelectedConfig = config;
     }
 
+    // Копирует введённые диапазоны и назначения стен из исходной конфигурации.
     private LintelConfigRuleViewModel CloneConfig(LintelConfigRuleViewModel original, LintelConfigRule source) {
         var config = CreateConfigViewModel(source);
         for(int index = 0; index < config.PlaceRules.Count; index++) {
@@ -412,9 +400,6 @@ internal class PlacementSettingsViewModel : BaseViewModel {
             }
             var names = original.PlaceRules[index].Walls.Where(wall => wall.IsChecked)
                 .Select(wall => wall.Name).ToHashSet();
-            foreach(string name in names.Except(config.PlaceRules[index].Walls.Select(wall => wall.Name))) {
-                config.PlaceRules[index].Walls.Add(new WallTypeViewModel { Name = name, IsChecked = true });
-            }
             foreach(var wall in config.PlaceRules[index].Walls) {
                 wall.IsChecked = names.Contains(wall.Name);
             }

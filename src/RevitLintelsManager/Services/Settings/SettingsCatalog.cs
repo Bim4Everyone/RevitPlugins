@@ -31,15 +31,10 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
     public IEnumerable<RevitFamily> OpeningFamilies => _openingFamilies ??= GetOpeningFamilies();
     public IEnumerable<RevitWall> RevitWalls => _revitWalls ??= GetRevitWalls().ToArray();
 
-    /// <summary>
-    /// Метод получения стадии по имени
-    /// </summary>
-    public ElementId GetPhaseIdByName(string name) {
-        var phaseIds = GetPhaseIds();
-        return phaseIds
-            .FirstOrDefault(phaseId =>
-                phaseId != ElementId.InvalidElementId
-                && Document.GetElement(phaseId)?.Name == name);
+    /// <inheritdoc />
+    public ElementId ResolvePhaseId(string name) {
+        var phases = Document.Phases.Cast<Phase>().ToArray();
+        return (phases.FirstOrDefault(phase => phase.Name == name) ?? phases.LastOrDefault())?.Id;
     }
 
     /// <summary>Читает ключи типов согласованных категорий в исходном документе.</summary>
@@ -158,13 +153,5 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
             WallType = wallType,
             Walls = wallsByTypeId[wallType.Id].ToList()
         });
-    }
-
-    // Метод получения стадий проекта
-    private IEnumerable<ElementId> GetPhaseIds() {
-        var phases = Document.Phases;
-        return phases
-            .Cast<Phase>()
-            .Select(phase => phase.Id);
     }
 }

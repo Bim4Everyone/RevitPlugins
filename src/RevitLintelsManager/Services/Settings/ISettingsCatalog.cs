@@ -14,10 +14,10 @@ internal interface ISettingsCatalog {
     IEnumerable<RevitWall> RevitWalls { get; }
     IEnumerable<string> PhaseNames { get; }
 
-    /// <summary>Находит стадию исходного проекта по имени.</summary>
+    /// <summary>Находит стадию по имени или выбирает последнюю по порядку стадий проекта.</summary>
     /// <param name="name">Сохранённое имя стадии.</param>
-    /// <returns>Идентификатор найденной стадии или null.</returns>
-    ElementId GetPhaseIdByName(string name);
+    /// <returns>Идентификатор стадии или null, если в документе нет стадий.</returns>
+    ElementId ResolvePhaseId(string name);
 
     /// <summary>Читает текущие идентификатор и имя назначенной стадии.</summary>
     /// <param name="id">Проверенный идентификатор стадии в исходном документе.</param>

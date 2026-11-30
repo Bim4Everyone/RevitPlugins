@@ -307,14 +307,15 @@
                                         <DataTemplate>
                                             <ComboBox
                                                 Margin="3"
-                                                IsEditable="True"
-                                                IsReadOnly="True"
+                                                IsSynchronizedWithCurrentItem="False"
                                                 IsEnabled="{Binding DataContext.CanEditRules, 
                                                 RelativeSource={RelativeSource AncestorType={x:Type Page}}}"
                                                 ItemsSource="{Binding DataContext.LintelTypes, 
-                                                RelativeSource={RelativeSource AncestorType={x:Type Page}}}"
-                                                ToolTip="{Binding LintelType}"
-                                                Text="{Binding LintelType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                RelativeSource={RelativeSource AncestorType={x:Type Page}},
+                                                NotifyOnTargetUpdated=True}"
+                                                ToolTip="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"
+                                                SelectedValue="{Binding LintelType, Mode=TwoWay}"
+                                                TargetUpdated="OnLintelTypesUpdated" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>

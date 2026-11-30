@@ -175,15 +175,11 @@ public class RevitLintelsManagerCommand : BasePluginCommand {
     internal static void ConfigureSettingsDependencies(IKernel kernel) {
         kernel.Bind<INavigationViewPageProvider>().To<NavigationViewPageProvider>().InSingletonScope();
         kernel.Bind<ISettingsDialogService>().To<SettingsDialogService>().InSingletonScope();
-        kernel.Bind<SettingsLaunchContext>().ToMethod(context => {
+        kernel.Bind<LintelManagerSettings>().ToMethod(context => {
             var repository = context.Kernel.Get<IPluginConfigRepository>();
-            var saved = repository.LoadSettings();
-            return new SettingsLaunchContext(saved ?? repository.GetDefaultLintelManagerSettings(), saved is not null);
+            return repository.LoadSettings() ?? repository.GetDefaultLintelManagerSettings();
         }).InSingletonScope();
-        kernel.Bind<LintelManagerSettings>().ToMethod(context => context.Kernel.Get<SettingsLaunchContext>().Settings);
-        kernel.Bind<FamilySettingsViewModel>().ToSelf().InSingletonScope()
-            .WithConstructorArgument("hasSavedSettings",
-                context => context.Kernel.Get<SettingsLaunchContext>().HasSavedSettings);
+        kernel.Bind<FamilySettingsViewModel>().ToSelf().InSingletonScope();
         kernel.Bind<GeneralSettingsViewModel>().ToSelf().InSingletonScope();
         kernel.Bind<PlacementSettingsViewModel>().ToSelf().InSingletonScope();
         kernel.BindOtherWindow<NameInputViewModel, NameInputWindow>();

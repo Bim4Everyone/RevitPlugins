@@ -39,7 +39,7 @@ internal class GeneralSettingsViewModel : BaseViewModel {
         _fixParameterName = settings.LintelFixParamName;
         Phases = new ObservableCollection<ItemViewModel>(repository.PhaseNames.Select(name =>
             new ItemViewModel { Name = name }));
-        SelectedPhase = Phases.FirstOrDefault(phase => phase.Name == settings.PhaseName);
+        SelectedPhase = Phases.FirstOrDefault(phase => phase.Name == settings.PhaseName) ?? Phases.LastOrDefault();
         MinimalHeightText = settings.MinimalHeightAboveOpeningMm.ToString(CultureInfo.CurrentCulture);
         double minimalBearing = settings.MinimalBearingMm ?? systemConfig.DefaultMinimalBearingMm;
         _minimalBearingText = minimalBearing.ToString("R", CultureInfo.CurrentCulture);
@@ -119,8 +119,7 @@ internal class GeneralSettingsViewModel : BaseViewModel {
 
     /// <summary>Возвращает имена разрешённых ЖБ стен для редактора назначений.</summary>
     public IEnumerable<string> GetStructureWallNames() {
-        return ReinforcedConcreteTypes.GetSelectedTypes().Where(type =>
-                type.Resolution == StructureTypeResolution.Resolved && type.Settings.IsWallType())
+        return ReinforcedConcreteTypes.GetSelectedTypes().Where(type => type.Settings.IsWallType())
             .Select(type => type.Settings.TypeName);
     }
 
@@ -178,7 +177,7 @@ internal class GeneralSettingsViewModel : BaseViewModel {
 
     // Синхронизирует назначения правил при явной отметке разрешённой стены.
     private void OnConcreteTypeChanged(StructureTypeViewModel type) {
-        if(type.IsAvailable && type.Selection.Settings.IsWallType()) {
+        if(type.Selection.Settings.IsWallType()) {
             StructureWallSelectionChanged?.Invoke(type.IsChecked ? type.Selection.Settings.TypeName : null);
             CommandManager.InvalidateRequerySuggested();
         }

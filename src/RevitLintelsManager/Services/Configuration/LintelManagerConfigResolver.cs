@@ -28,6 +28,7 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
         var lintelFamily = BuildLintelFamilyConfig(settings.LintelFamilySettings);
         var openingFamilies = BuildOpeningFamilyConfig(settings.OpeningFamilySettings);
         var source = ruleResolver.GetLintelConfigRule(settings.LintelConfigRuleName);
+        var wallNames = source is null ? [] : repository.RevitWalls.Select(wall => wall.WallType.Name).ToHashSet();
         var config = source is null ? null : new LintelConfigRule {
             RuleConfigName = source.RuleConfigName,
             LintelPlaceRules = source.LintelPlaceRules?.Select(rule => new LintelPlaceRule {
@@ -40,7 +41,7 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
                     wallSettings is not null && string.Equals(wallSettings.RuleConfigName, source.RuleConfigName,
                         StringComparison.OrdinalIgnoreCase)
                     && wallSettings.LintelPlaceRuleName == rule?.LintelPlaceRuleName)
-                    .SelectMany(wallSettings => wallSettings.WallTypeNames ?? []).ToArray()
+                    .SelectMany(wallSettings => wallSettings.WallTypeNames ?? []).Where(wallNames.Contains).ToArray()
             }).ToArray()
         };
         return new LintelManagerConfig {
@@ -55,7 +56,7 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
             SteelTypes = steel,
             StructureWalls = structuralWallIds.Count == 0 ? []
                 : repository.RevitWalls.Where(wall => structuralWallIds.Contains(wall.WallType.UniqueId)).ToArray(),
-            PhaseId = repository.GetPhaseIdByName(settings.PhaseName)
+            PhaseId = repository.ResolvePhaseId(settings.PhaseName)
         };
     }
 
@@ -111,11 +112,11 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
         };
     }
 
-    // Разрешает все выбранные семейства проёмов.
+    // Разрешает сохранённые семейства проёмов, доступные в текущем проекте.
     private OpeningFamilyConfig BuildOpeningFamilyConfig(OpeningFamilySettings settings) {
         var names = (settings?.FamilyNames ?? []).ToHashSet();
         var families = repository.OpeningFamilies.Where(family => names.Contains(family.Family.Name)).ToArray();
-        if(names.Count == 0 || families.Length != names.Count) {
+        if(families.Length == 0) {
             return null;
         }
         return new OpeningFamilyConfig {
@@ -126,7 +127,7 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
         };
     }
 
-    /// <summary>Разрешает составные ключи в допустимых категориях, сохраняя каждую исходную запись.</summary>
+    /// <summary>Разрешает составные ключи в допустимых категориях и пропускает отсутствующие типы.</summary>
     internal static IReadOnlyList<StructureTypeSelection> ResolveStructureTypes(
         IEnumerable<StructureTypeSettings> settings, IEnumerable<BuiltInCategory> categories,
         ILookup<(string Category, string FamilyName, string TypeName), StructureTypeSelection> catalog) {
@@ -143,11 +144,11 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
                 continue;
             }
             var matches = catalog[type.GetKey()].Take(2).ToArray();
-            selections.Add(matches.Length switch {
-                0 => new StructureTypeSelection(type, StructureTypeResolution.Missing),
-                1 => new StructureTypeSelection(type, StructureTypeResolution.Resolved, matches[0].UniqueId),
-                _ => new StructureTypeSelection(type, StructureTypeResolution.Ambiguous)
-            });
+            if(matches.Length == 1) {
+                selections.Add(matches[0]);
+            } else if(matches.Length > 1) {
+                selections.Add(new StructureTypeSelection(type, StructureTypeResolution.Ambiguous));
+            }
         }
         return selections.AsReadOnly();
     }

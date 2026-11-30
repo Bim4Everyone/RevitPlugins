@@ -20,7 +20,7 @@ internal class LintelManagerConfigValidator(ISettingsCatalog repository) : ILint
             errors.Add("Manager.Validation.LintelFamily");
         }
         if(config.OpeningFamilyConfig?.RevitOpeningFamily?.Any() != true) {
-            errors.Add("Manager.Validation.OpeningFamilies");
+            errors.Add("Validation.SelectOpeningFamilies");
         }
         if(config.PhaseId is null) {
             errors.Add("Validation.SelectPhase");
@@ -79,9 +79,7 @@ internal class LintelManagerConfigValidator(ISettingsCatalog repository) : ILint
             }
             foreach(string name in rule.WallTypeNames ?? []) {
                 int matches = wallNames[name].Count();
-                if(matches == 0) {
-                    errors.Add("Validation.MissingWallType");
-                } else if(matches > 1) {
+                if(matches > 1) {
                     errors.Add("Manager.Validation.AmbiguousWallType");
                 } else if(structureNames.Contains(name)) {
                     errors.Add("Manager.Validation.StructureRuleConflict");
@@ -108,7 +106,6 @@ internal class LintelManagerConfigValidator(ISettingsCatalog repository) : ILint
             }
             string error = selection.Resolution switch {
                 StructureTypeResolution.Resolved => null,
-                StructureTypeResolution.Missing => "Manager.Validation.MissingStructureType",
                 StructureTypeResolution.Ambiguous => "Manager.Validation.AmbiguousStructureType",
                 StructureTypeResolution.UnsupportedCategory => "Manager.Validation.StructureTypeCategory",
                 _ => "Manager.Validation.InvalidStructureType"

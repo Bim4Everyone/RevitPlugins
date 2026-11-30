@@ -20,7 +20,6 @@
     <system:String x:Key="General.LimitingStructures">Bounding structures</system:String>
     <system:String x:Key="General.ReinforcedConcreteTypes">Concrete structures</system:String>
     <system:String x:Key="General.SteelTypes">Steel structures</system:String>
-    <system:String x:Key="General.StructureTypeUnavailable">Type unavailable</system:String>
     <system:String x:Key="General.Category.OST_Walls">Walls</system:String>
     <system:String x:Key="General.Category.OST_Floors">Floors</system:String>
     <system:String x:Key="General.Category.OST_StructuralFraming">Structural framing</system:String>
@@ -41,7 +40,6 @@
     <system:String x:Key="Validation.RuleDimensions">Widths and bearing must be positive integers. The upper bound must not be below the lower bound.</system:String>
     <system:String x:Key="Validation.RuleSequence">Ranges must have no overlaps or gaps: the next starts at the previous maximum + 1 mm.</system:String>
     <system:String x:Key="Validation.MissingLintelType">Select an existing type of the selected lintel family.</system:String>
-    <system:String x:Key="Validation.MissingWallType">An assigned wall type is missing from the project. Clear its selection.</system:String>
     <system:String x:Key="Validation.DuplicateWall">A wall type can be assigned to only one tab in a configuration.</system:String>
     <system:String x:Key="Validation.RulesFolder">The user rules folder could not be opened.</system:String>
     <system:String x:Key="Dialog.Name">Name</system:String>
@@ -93,16 +91,13 @@
     <system:String x:Key="LintelConfigRuleResolver.DefaultRuleWallName">Wall</system:String>
     <system:String x:Key="RevitLintelsManagerCommand.SettingsCheckNecessaryMessageBody">Review the plugin settings.</system:String>
     <system:String x:Key="RevitLintelsManagerCommand.SettingsCheckNecessaryMessageTitle">Plugin settings errors</system:String>
-    <system:String x:Key="Validation.MissingOpeningFamily">A saved opening family is missing from the project. Clear its selection.</system:String>
     <system:String x:Key="Manager.Title">Lintel manager</system:String>
     <system:String x:Key="Manager.Close">Close</system:String>
     <system:String x:Key="Manager.DocumentChanged">The active document has changed. Return to the original document to continue.</system:String>
     <system:String x:Key="Manager.Validation.ProjectRequired">Open a Revit project before starting the manager.</system:String>
     <system:String x:Key="Manager.Validation.SettingsMissing">Project settings have not been saved.</system:String>
     <system:String x:Key="Manager.Validation.LintelFamily">The saved lintel family is missing from the project.</system:String>
-    <system:String x:Key="Manager.Validation.OpeningFamilies">Opening families are not selected, or a saved family is missing.</system:String>
     <system:String x:Key="Manager.Validation.MinimalBearing">Minimum bearing must be a finite number of at least 1 mm.</system:String>
-    <system:String x:Key="Manager.Validation.MissingStructureType">A saved structural type is missing from the source project.</system:String>
     <system:String x:Key="Manager.Validation.AmbiguousStructureType">A saved structural type key matches more than one type.</system:String>
     <system:String x:Key="Manager.Validation.InvalidStructureType">A saved structural type key is incomplete or invalid.</system:String>
     <system:String x:Key="Manager.Validation.StructureTypeCategory">A saved type category is invalid for its structural type list.</system:String>
