@@ -64,6 +64,8 @@ internal sealed class ModelessRevitOperations : IModelessRevitOperations, IDispo
         _operationPendingMessage = "Another Revit operation is already queued or running.";
     }
 
+    public bool IsBusy => Volatile.Read(ref _pending) is not null;
+
     public async Task<TResult> RunAsync<TResult>(
         Func<TResult> operation,
         CancellationToken cancellationToken) {

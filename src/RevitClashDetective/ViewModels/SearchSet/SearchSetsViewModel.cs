@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Input;
 
 using Bim4Everyone.RevitFiltration.Controls;
@@ -19,6 +21,7 @@ internal class SearchSetsViewModel : BaseViewModel {
     private readonly SearchSetViewModel _invertedSearchSet;
     private readonly ClashDetectiveSession _session;
     private readonly ISearchSetsRevitService _searchSetsRevitService;
+    private readonly IModelessRevitOperations _operations;
     private SearchSetViewModel _searchSet;
     private string _groupProperty = string.Empty;
 
@@ -61,9 +64,7 @@ internal class SearchSetsViewModel : BaseViewModel {
             throw new ArgumentNullException(nameof(filterContext));
         }
         MessageBoxService = messageBoxService ?? throw new ArgumentNullException(nameof(messageBoxService));
-        if(operations is null) {
-            throw new ArgumentNullException(nameof(operations));
-        }
+        _operations = operations ?? throw new ArgumentNullException(nameof(operations));
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _searchSetsRevitService = searchSetsRevitService
                                   ?? throw new ArgumentNullException(nameof(searchSetsRevitService));
@@ -74,8 +75,8 @@ internal class SearchSetsViewModel : BaseViewModel {
         SearchSet = _straightSearchSet;
         Name = name;
 
-        InversionChangedCommand = RelayCommand.Create(InversionChanged);
-        ShowSetCommand = RelayCommand.Create(ShowSet);
+        InversionChangedCommand = RelayCommand.CreateAsync(InversionChangedAsync);
+        ShowSetCommand = RelayCommand.CreateAsync(ShowSetAsync);
         BackCommand = RelayCommand.Create(Back);
     }
 
@@ -112,10 +113,19 @@ internal class SearchSetsViewModel : BaseViewModel {
     }
 
     private void InversionChanged() {
+        SwitchSearchSet();
+        ShowSet();
+    }
+
+    private async Task InversionChangedAsync() {
+        SwitchSearchSet();
+        await ShowSetAsync();
+    }
+
+    private void SwitchSearchSet() {
         var searchSet = Inverted ? _invertedSearchSet : _straightSearchSet;
         searchSet.Grid.GroupBy(GroupProperty);
         SearchSet = searchSet;
-        ShowSet();
     }
 
     private void Close() {
@@ -137,19 +147,40 @@ internal class SearchSetsViewModel : BaseViewModel {
     private void ShowSet() {
         var setToHide = Inverted ? _straightSearchSet : _invertedSearchSet;
         try {
-            if(_searchSetsRevitService is null) {
-                _revitRepository.ShowElements(setToHide.GetRevitFilter(), SearchSet.GetCategories());
-            } else {
-                _searchSetsRevitService.ShowElements(setToHide, SearchSet);
-            }
+            _revitRepository.ShowElements(setToHide.GetRevitFilter(), SearchSet.GetCategories());
         } catch(InvalidOperationException ex) {
-            MessageBoxService.Show(
-                ex.Message,
-                _localization.GetLocalizedString("BIM"),
-                System.Windows.MessageBoxButton.OK,
-                System.Windows.MessageBoxImage.Error,
-                System.Windows.MessageBoxResult.OK);
+            ShowError(ex);
         }
+    }
+
+    private async Task ShowSetAsync() {
+        var setToHide = Inverted ? _straightSearchSet : _invertedSearchSet;
+        var visibleSet = SearchSet;
+        try {
+            while(true) {
+                try {
+                    await _operations.RunAsync(() => {
+                        _searchSetsRevitService.ShowElements(setToHide, visibleSet);
+                        return true;
+                    }, CancellationToken.None);
+                    break;
+                } catch(InvalidOperationException) when(_operations.IsBusy) {
+                    await Task.Delay(50);
+                }
+            }
+        } catch(OperationCanceledException) {
+        } catch(InvalidOperationException ex) {
+            ShowError(ex);
+        }
+    }
+
+    private void ShowError(InvalidOperationException exception) {
+        MessageBoxService.Show(
+            exception.Message,
+            _localization.GetLocalizedString("BIM"),
+            System.Windows.MessageBoxButton.OK,
+            System.Windows.MessageBoxImage.Error,
+            System.Windows.MessageBoxResult.OK);
     }
 }
 
