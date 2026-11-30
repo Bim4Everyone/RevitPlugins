@@ -58,7 +58,8 @@
                     <ui:SymbolIcon
                         Symbol="Info24"
                         FontSize="24"
-                        Margin="0,0,10,0" />
+                        Margin="0,0,10,0"
+                        Foreground="{DynamicResource ManagerInformationBrush}" />
                     <TextBlock
                         Style="{StaticResource ManagerFilterLabelStyle}"
                         Text="{Binding AllResultsText}" />
@@ -225,6 +226,7 @@
                 </Grid>
                 <ListBox
                     x:Name="RowsList"
+                    PreviewMouseWheel="OnRowsPreviewMouseWheel"
                     ScrollViewer.ScrollChanged="OnRowsScrollChanged"
                     IsEnabled="{Binding CanEditRows}"
                     BorderThickness="0"

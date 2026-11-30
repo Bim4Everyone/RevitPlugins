@@ -3,6 +3,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <SolidColorBrush
+        x:Key="ManagerInformationBrush"
+        Color="#3F8BD8" />
+    <SolidColorBrush
         x:Key="ManagerWarningBrush"
         Color="Orange" />
     <SolidColorBrush
@@ -12,6 +15,9 @@
         x:Key="ManagerFixedBrush"
         Color="#A3653D" />
     <Style x:Key="ManagerElementCaptionStyle" TargetType="TextBlock">
+        <Setter
+            Property="Foreground"
+            Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsStatusPlaceholder}" Value="True">
                 <Setter Property="Foreground" Value="{DynamicResource ManagerWarningBrush}" />

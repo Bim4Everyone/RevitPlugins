@@ -6,6 +6,8 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -25,11 +27,12 @@ public partial class ManagerWindow {
         public double Offset { get; } = offset;
     }
 
-    private readonly Func<ManagerDetailsWindow> _detailsFactory;
+    private readonly Func<ManagerDetailsPopover> _detailsFactory;
     private readonly WindowPlatformEvents _platformEvents;
     private readonly Dictionary<ManagerScope, ScrollAnchor> _scrollAnchors = new();
     private ManagerViewModel _viewModel;
-    private ManagerDetailsWindow _detailsWindow;
+    private ManagerDetailsPopover _detailsPopover;
+    private ButtonBase _requestedDetailsButton;
     private DispatcherOperation _restoreScroll;
     private ManagerScope _previousScope;
     private ManagerItemKey? _selectedItemKey;
@@ -38,13 +41,19 @@ public partial class ManagerWindow {
     /// <summary>Создаёт немодальное окно с отсоединяемыми платформенными событиями.</summary>
     public ManagerWindow(ILoggerService loggerService, ISerializationService serializationService,
         WindowPlatformEvents platformEvents, ILocalizationService localizationService,
-        IUIThemeUpdaterService themeUpdaterService, Func<ManagerDetailsWindow> detailsFactory)
+        IUIThemeUpdaterService themeUpdaterService, Func<ManagerDetailsPopover> detailsFactory)
         : base(loggerService, serializationService, platformEvents, localizationService,
             platformEvents, themeUpdaterService) {
         InitializeComponent();
         _detailsFactory = detailsFactory;
         _platformEvents = platformEvents;
         DataContextChanged += OnDataContextChanged;
+        RowsList.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnDetailsButtonClick));
+        PreviewMouseDown += OnDetailsPreviewMouseDown;
+        PreviewKeyDown += OnDetailsPreviewKeyDown;
+        Deactivated += OnDetailsOwnerChanged;
+        LocationChanged += OnDetailsOwnerChanged;
+        SizeChanged += OnDetailsOwnerChanged;
         Closing += OnManagerClosing;
         Closed += OnManagerClosed;
         platformEvents.LanguageChanged += OnLanguageChanged;
@@ -80,31 +89,80 @@ public partial class ManagerWindow {
         }
     }
 
-    // Создаёт только одно временное окно; все данные подготовлены ViewModel.
+    // Запоминает кнопку перед синхронным вызовом уже привязанной команды.
+    private void OnDetailsButtonClick(object sender, RoutedEventArgs e) {
+        if(e.OriginalSource is ButtonBase button && _viewModel is not null
+            && (ReferenceEquals(button.Command, _viewModel.ShowInformationCommand)
+                || ReferenceEquals(button.Command, _viewModel.ShowWarningsCommand))) {
+            _requestedDetailsButton = button;
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => {
+                if(ReferenceEquals(_requestedDetailsButton, button)) {
+                    _requestedDetailsButton = null;
+                }
+            }));
+        }
+    }
+
+    // Открывает карточку у кнопки или закрывает её при повторном нажатии.
     private void ShowDetails(ManagerDetailsViewModel details) {
+        var button = _requestedDetailsButton;
+        _requestedDetailsButton = null;
+        if(button is null || !button.IsLoaded) {
+            return;
+        }
+
+        bool sameButton = ReferenceEquals(_detailsPopover?.PlacementTarget, button);
         CloseDetails();
-        _detailsWindow = _detailsFactory();
-        _detailsWindow.Owner = this;
-        _detailsWindow.Resources.MergedDictionaries.Add(Resources);
-        _detailsWindow.DataContext = details;
-        _detailsWindow.Closed += OnDetailsClosed;
+        if(sameButton) {
+            return;
+        }
+
+        var popover = _detailsFactory();
+        _detailsPopover = popover;
+        popover.PlacementTarget = button;
+        popover.Resources.MergedDictionaries.Add(Resources);
+        popover.DataContext = details;
+        popover.PreviewKeyDown += OnDetailsPreviewKeyDown;
+        button.Unloaded += OnDetailsAnchorUnloaded;
+        button.DataContextChanged += OnDetailsAnchorChanged;
+        ManagerDetailsPopover.SetIsAnchor(button, true);
         try {
-            _detailsWindow.Show();
+            popover.IsOpen = true;
         } catch {
             CloseDetails();
             throw;
         }
     }
 
-    // Освобождает ссылки временного представления, не затрагивая API/контейнер менеджера.
-    private void OnDetailsClosed(object sender, EventArgs e) {
-        var window = (ManagerDetailsWindow) sender;
-        window.Closed -= OnDetailsClosed;
-        window.DataContext = null;
-        window.Resources.MergedDictionaries.Clear();
-        if(ReferenceEquals(_detailsWindow, window)) {
-            _detailsWindow = null;
+    // Гасит карточку при клике вне кнопки и содержимого, сохраняя само действие клика.
+    private void OnDetailsPreviewMouseDown(object sender, MouseButtonEventArgs e) {
+        if(_detailsPopover is { PlacementTarget.IsMouseOver: false, IsPointerOverContent: false }) {
+            CloseDetails();
         }
+    }
+
+    // Закрывает карточку по Escape и возвращает клавиатурный фокус на кнопку.
+    private void OnDetailsPreviewKeyDown(object sender, KeyEventArgs e) {
+        if(e.Key == Key.Escape && _detailsPopover?.PlacementTarget is UIElement anchor) {
+            CloseDetails();
+            anchor.Focus();
+            e.Handled = true;
+        }
+    }
+
+    // Скрывает карточку при смене активного окна или границ менеджера.
+    private void OnDetailsOwnerChanged(object sender, EventArgs e) {
+        CloseDetails();
+    }
+
+    // Не оставляет карточку на месте убранной из списка кнопки.
+    private void OnDetailsAnchorUnloaded(object sender, RoutedEventArgs e) {
+        CloseDetails();
+    }
+
+    // Закрывает карточку, когда виртуализированный контейнер получил другой элемент.
+    private void OnDetailsAnchorChanged(object sender, DependencyPropertyChangedEventArgs e) {
+        CloseDetails();
     }
 
     // Закрывает мини-окно также при отменённом штатной сессией Closing главного окна.
@@ -118,6 +176,13 @@ public partial class ManagerWindow {
         _platformEvents.LanguageChanged -= OnLanguageChanged;
         _platformEvents.UIThemeChanged -= OnThemeChanged;
         DataContextChanged -= OnDataContextChanged;
+        RowsList.RemoveHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnDetailsButtonClick));
+        PreviewMouseDown -= OnDetailsPreviewMouseDown;
+        PreviewKeyDown -= OnDetailsPreviewKeyDown;
+        Deactivated -= OnDetailsOwnerChanged;
+        LocationChanged -= OnDetailsOwnerChanged;
+        SizeChanged -= OnDetailsOwnerChanged;
+        _requestedDetailsButton = null;
         DetachViewModel();
     }
 
@@ -175,12 +240,12 @@ public partial class ManagerWindow {
         } else if(scope != _previousScope) {
             RowsList.SelectedItem = null;
         }
-        if(_detailsWindow?.DataContext is ManagerDetailsViewModel details) {
+        if(_detailsPopover?.DataContext is ManagerDetailsViewModel details) {
             var current = _viewModel.UpdateDetails(details);
             if(current is null) {
                 CloseDetails();
             } else {
-                _detailsWindow.DataContext = current;
+                _detailsPopover.DataContext = current;
             }
         }
         if(IsLoaded) {
@@ -247,10 +312,14 @@ public partial class ManagerWindow {
 
     // Не удерживает сведения строки после recycling или смены положения списка.
     private void OnRowsScrollChanged(object sender, ScrollChangedEventArgs e) {
-        if(_restoreScroll is null && _viewModel?.IsRefreshing != true
-            && (e.VerticalChange != 0 || e.HorizontalChange != 0)) {
+        if(e.VerticalChange != 0 || e.HorizontalChange != 0) {
             CloseDetails();
         }
+    }
+
+    // Скрывает карточку при прокрутке списка колёсиком, сохраняя маршрутизацию события.
+    private void OnRowsPreviewMouseWheel(object sender, MouseWheelEventArgs e) {
+        CloseDetails();
     }
 
     // Переиспользует существующее событие языка платформы, не создавая второй системы локализации.
@@ -262,7 +331,7 @@ public partial class ManagerWindow {
         }));
     }
 
-    // После обновления темы владельца инвалидирует общий словарь в уже открытом мини-окне.
+    // При смене темы закрывает карточку, чтобы при открытии она получила актуальные ресурсы.
     private void OnThemeChanged(UIThemes theme) {
         Dispatcher.BeginInvoke(new Action(() => {
             if(_viewModel is null || _viewModel.State.IsClosing) {
@@ -270,16 +339,27 @@ public partial class ManagerWindow {
             }
             SetResourceReference(BackgroundProperty, "ApplicationBackgroundBrush");
             SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");
-            if(_detailsWindow is not null) {
-                _detailsWindow.Resources.MergedDictionaries.Clear();
-                _detailsWindow.Resources.MergedDictionaries.Add(Resources);
-                _detailsWindow.SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");
-            }
+            CloseDetails();
         }));
     }
 
-    // Разрешает повторные запросы закрытия без хранения окна для каждой строки.
+    // Закрывает карточку и освобождает кнопку и ссылки на ресурсы окна.
     private void CloseDetails() {
-        _detailsWindow?.Close();
+        var popover = _detailsPopover;
+        if(popover is null) {
+            return;
+        }
+
+        _detailsPopover = null;
+        if(popover.PlacementTarget is FrameworkElement anchor) {
+            anchor.Unloaded -= OnDetailsAnchorUnloaded;
+            anchor.DataContextChanged -= OnDetailsAnchorChanged;
+            anchor.ClearValue(ManagerDetailsPopover.IsAnchorProperty);
+        }
+        popover.PreviewKeyDown -= OnDetailsPreviewKeyDown;
+        popover.IsOpen = false;
+        popover.PlacementTarget = null;
+        popover.DataContext = null;
+        popover.Resources.MergedDictionaries.Remove(Resources);
     }
 }

@@ -19,18 +19,23 @@ internal sealed class ManagerDetailsViewModel {
         IsOpening = element.IsOpening;
         IsStatusPlaceholder = element.IsStatusPlaceholder;
         IsLintelNotRequired = element.IsLintelNotRequired;
-        string family = element.Element?.Information?.FamilyName;
         Subject = element.IsLintelNotRequired ? localization.GetLocalizedString("Manager.Status.LintelNotRequired")
-            : string.IsNullOrWhiteSpace(family) ? element.TypeName : $"{family}: {element.TypeName}";
+            : element.TypeName;
+        string family = element.Element?.Information?.FamilyName;
+        FamilyCaption = !warnings || !string.IsNullOrWhiteSpace(family)
+            ? string.Format(CultureInfo.CurrentCulture,
+                localization.GetLocalizedString("Manager.Info.FamilyCaption"), Display(family, localization))
+            : null;
         IsWarnings = warnings;
         IsAnalysisPending = warnings && element.IsAnalysisPending;
         HasWarnings = element.HasWarnings;
         IsFixed = element.IsFixed;
         Title = IsAnalysisPending ? element.StatusText : localization.GetLocalizedString(!warnings
-            ? "Manager.Information" : IsFixed ? "Manager.Status.Fixed"
+            ? IsOpening ? "Manager.InformationOpening" : "Manager.InformationLintel"
+            : IsFixed ? "Manager.Status.Fixed"
                 : HasWarnings ? "Manager.HasWarnings" : "Manager.NoWarnings");
         Status = warnings ? element.StatusText : null;
-        Fields = warnings ? Array.Empty<ManagerDetailField>() : GetInformationFields(element, localization);
+        Fields = warnings ? Array.Empty<ManagerDetailField>() : GetModelFields(element, localization);
         ElementWarnings = warnings ? Format(element.Element?.Diagnostics, localization) : Array.Empty<string>();
         RowWarnings = warnings ? Format(element.RowDiagnostics.Where(item => !item.IsInformational), localization) : [];
         var descriptions = ElementWarnings.Concat(RowWarnings)
@@ -49,13 +54,17 @@ internal sealed class ManagerDetailsViewModel {
     public bool IsStatusPlaceholder { get; }
     public bool IsLintelNotRequired { get; }
     public string Subject { get; }
+    public string FamilyCaption { get; }
+    public bool HasFamilyCaption => !string.IsNullOrEmpty(FamilyCaption);
     public bool IsWarnings { get; }
     public bool IsFixed { get; }
     public bool IsAnalysisPending { get; }
     public bool HasWarnings { get; }
     public bool IsStatusOk => IsWarnings && !HasWarnings && !IsAnalysisPending;
+    public bool IsWarningStatus => IsWarnings && HasWarnings && !IsFixed;
     public string Status { get; }
     public IReadOnlyList<ManagerDetailField> Fields { get; }
+    public bool HasFields => Fields.Count > 0;
     public IReadOnlyList<string> ElementWarnings { get; }
     public IReadOnlyList<string> RowWarnings { get; }
     public IReadOnlyList<string> Descriptions { get; }
@@ -67,7 +76,11 @@ internal sealed class ManagerDetailsViewModel {
     public static IEnumerable<string> GetSearchValues(ManagerElementViewModel element,
         ILocalizationService localization) {
         if(element.ShowInformation) {
-            foreach(var field in GetInformationFields(element, localization)) {
+            var info = element.Element?.Information;
+            yield return localization.GetLocalizedString("Manager.Info.Family") + " "
+                + Display(info?.FamilyName, localization);
+            yield return localization.GetLocalizedString("Manager.Info.Type") + " " + element.TypeName;
+            foreach(var field in GetModelFields(element, localization)) {
                 yield return field.Label + " " + field.Value;
             }
         }
@@ -95,51 +108,28 @@ internal sealed class ManagerDetailsViewModel {
     }
 
     // Собирает те же поля для мини-окна и поиска по данным экземпляра.
-    private static IReadOnlyList<ManagerDetailField> GetInformationFields(ManagerElementViewModel element,
+    private static IReadOnlyList<ManagerDetailField> GetModelFields(ManagerElementViewModel element,
         ILocalizationService localization) {
         var info = element.Element?.Information;
         var fields = new List<ManagerDetailField> {
-            new(localization.GetLocalizedString("Manager.Info.Family"), Display(info?.FamilyName, localization)),
-            new(localization.GetLocalizedString("Manager.Info.Type"), element.TypeName),
             new(localization.GetLocalizedString("Manager.Info.Workset"), Display(info?.WorksetName, localization)),
             new(localization.GetLocalizedString("Manager.Info.Level"), Display(info?.LevelName, localization)),
             new(localization.GetLocalizedString("Manager.Info.Group"), GroupName(info, localization)),
             new(localization.GetLocalizedString(element.IsOpening ? "Manager.Info.FixedOpening"
                 : "Manager.Info.FixedLintel"), info?.IsFixed is bool isFixed
                     ? localization.GetLocalizedString(isFixed ? "Manager.Yes" : "Manager.No")
-                    : localization.GetLocalizedString("Manager.Unavailable")),
-            new(localization.GetLocalizedString("Manager.Info.Id"),
-                info?.DisplayId ?? info?.ElementId?.ToString(CultureInfo.InvariantCulture)
-                    ?? localization.GetLocalizedString("Manager.Unavailable"))
+                    : localization.GetLocalizedString("Manager.Unavailable"))
         };
-        if(element.Element is { } presentation && (info?.Phases is not null || presentation.WidthMm.HasValue
-            || presentation.HeightMm.HasValue || presentation.ThicknessMm.HasValue)) {
-            AddProjectFields(fields, element, localization);
+        if(info?.Phases is { } phases) {
+            fields.Add(new ManagerDetailField(localization.GetLocalizedString("Manager.Info.CreatedPhase"),
+                DisplayPhase(phases.CreatedName, localization)));
+            fields.Add(new ManagerDetailField(localization.GetLocalizedString("Manager.Info.DemolishedPhase"),
+                DisplayPhase(phases.DemolishedName, localization)));
         }
+        fields.Add(new ManagerDetailField(localization.GetLocalizedString("Manager.Info.Id"),
+            info?.DisplayId ?? info?.ElementId?.ToString(CultureInfo.InvariantCulture)
+                ?? localization.GetLocalizedString("Manager.Unavailable")));
         return fields.AsReadOnly();
-    }
-
-    // Показывает измеренные значения параметров и стадии в существующем списке сведений.
-    private static void AddProjectFields(ICollection<ManagerDetailField> fields, ManagerElementViewModel element,
-        ILocalizationService localization) {
-        var presentation = element.Element;
-        var phases = presentation.Information?.Phases;
-        fields.Add(new ManagerDetailField(localization.GetLocalizedString("Manager.Info.OpeningWidth"),
-            Length(presentation.WidthMm, localization)));
-        fields.Add(new ManagerDetailField(localization.GetLocalizedString(element.IsOpening
-                ? "Manager.Info.OpeningHeight" : "Manager.Info.WallThickness"),
-            Length(element.IsOpening ? presentation.HeightMm : presentation.ThicknessMm, localization)));
-        fields.Add(new ManagerDetailField(localization.GetLocalizedString("Manager.Info.CreatedPhase"),
-            DisplayPhase(phases?.CreatedName, localization)));
-        fields.Add(new ManagerDetailField(localization.GetLocalizedString("Manager.Info.DemolishedPhase"),
-            DisplayPhase(phases?.DemolishedName, localization)));
-    }
-
-    // Сохраняет нулевое значение длины и показывает миллиметры в текущей культуре.
-    private static string Length(double? value, ILocalizationService localization) {
-        return value.HasValue ? string.Format(CultureInfo.CurrentCulture,
-            localization.GetLocalizedString("Manager.Info.Millimeters"), value.Value)
-            : localization.GetLocalizedString("Manager.Unavailable");
     }
 
     // Отличает явно неназначенную стадию от недоступной.

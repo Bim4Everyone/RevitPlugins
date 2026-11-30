@@ -156,10 +156,10 @@ public class RevitLintelsManagerCommand : BasePluginCommand {
         kernel.Bind<WindowPlatformEvents>().ToSelf().InSingletonScope();
         kernel.Bind<Dispatcher>().ToConstant(Dispatcher.CurrentDispatcher);
         kernel.Bind<IManagerRequestDispatcher>().To<ManagerExternalEventHandler>().InSingletonScope();
-        kernel.Bind<ManagerDetailsWindow>().ToSelf();
-        kernel.Bind<Func<ManagerDetailsWindow>>().ToMethod(context => {
+        kernel.Bind<ManagerDetailsPopover>().ToSelf();
+        kernel.Bind<Func<ManagerDetailsPopover>>().ToMethod(context => {
             var owner = context.Kernel;
-            return () => owner.Get<ManagerDetailsWindow>();
+            return () => owner.Get<ManagerDetailsPopover>();
         });
         kernel.BindMainWindow<ManagerViewModel, ManagerWindow>();
         kernel.Bind<IManagerSession>().To<ManagerSession>().InSingletonScope();

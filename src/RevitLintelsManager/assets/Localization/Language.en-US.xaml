@@ -165,6 +165,8 @@
     <system:String x:Key="Manager.Count">Count: {0}</system:String>
     <system:String x:Key="Manager.Expand">Expand / collapse group</system:String>
     <system:String x:Key="Manager.Information">Information</system:String>
+    <system:String x:Key="Manager.InformationOpening">Opening information</system:String>
+    <system:String x:Key="Manager.InformationLintel">Lintel information</system:String>
     <system:String x:Key="Manager.Navigate">Show elements</system:String>
     <system:String x:Key="Manager.Navigating">Showing elements in Revit…</system:String>
     <system:String x:Key="Manager.NavigationFailed">
@@ -230,6 +232,7 @@
     <system:String x:Key="Manager.Closing">Finishing request and closing manager…</system:String>
     <system:String x:Key="Manager.DiagnosticUnavailable">Warning text is not available</system:String>
     <system:String x:Key="Manager.Info.Family">Family</system:String>
+    <system:String x:Key="Manager.Info.FamilyCaption">Family · {0}</system:String>
     <system:String x:Key="Manager.Info.FixedLintel">Fixed</system:String>
     <system:String x:Key="Manager.Info.FixedOpening">Fixed</system:String>
     <system:String x:Key="Manager.Info.Group">Model group</system:String>
@@ -237,12 +240,8 @@
     <system:String x:Key="Manager.Info.Level">Level</system:String>
     <system:String x:Key="Manager.Info.Type">Type</system:String>
     <system:String x:Key="Manager.Info.Workset">Workset</system:String>
-    <system:String x:Key="Manager.Info.OpeningWidth">Opening width</system:String>
-    <system:String x:Key="Manager.Info.OpeningHeight">Height parameter</system:String>
-    <system:String x:Key="Manager.Info.WallThickness">Wall thickness</system:String>
     <system:String x:Key="Manager.Info.CreatedPhase">Phase created</system:String>
     <system:String x:Key="Manager.Info.DemolishedPhase">Phase demolished</system:String>
-    <system:String x:Key="Manager.Info.Millimeters">{0:0.###} mm</system:String>
     <system:String x:Key="Manager.No">no</system:String>
     <system:String x:Key="Manager.NotImplemented">This function will be available in a later stage</system:String>
     <system:String x:Key="Manager.NoWarnings">No warnings</system:String>

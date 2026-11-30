@@ -4,6 +4,7 @@
     xmlns:system="clr-namespace:System;assembly=mscorlib"
     xmlns:vm="clr-namespace:RevitLintelsManager.ViewModels"
     xmlns:models="clr-namespace:RevitLintelsManager.Models"
+    xmlns:views="clr-namespace:RevitLintelsManager.Views"
     xmlns:edits="clr-namespace:RevitLintelsManager.Views.Edits"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore">
@@ -173,10 +174,21 @@
             <Setter.Value>
                 <ControlTemplate
                     TargetType="ui:Button">
-                    <ContentPresenter
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center" />
+                    <Border
+                        x:Name="IconButtonFrame"
+                        CornerRadius="4"
+                        BorderThickness="1"
+                        BorderBrush="Transparent"
+                        Background="Transparent">
+                        <ContentPresenter
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+                    </Border>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="views:ManagerDetailsPopover.IsAnchor" Value="True">
+                            <Setter TargetName="IconButtonFrame" Property="BorderBrush" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <Setter TargetName="IconButtonFrame" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                        </Trigger>
                         <Trigger
                             Property="IsMouseOver"
                             Value="True">
@@ -274,6 +286,7 @@
                         x:Name="InformationIcon"
                         Symbol="Info24"
                         FontSize="20"
+                        Foreground="{DynamicResource ManagerInformationBrush}"
                         ToolTip="{Binding InformationToolTip}" />
                 </ui:Button>
                 <ui:Button
@@ -309,9 +322,6 @@
                     TargetName="InformationButton"
                     Property="Visibility"
                     Value="Collapsed" />
-            </DataTrigger>
-            <DataTrigger Binding="{Binding IsFixed}" Value="True">
-                <Setter TargetName="InformationIcon" Property="Foreground" Value="{DynamicResource ManagerFixedBrush}" />
             </DataTrigger>
             <MultiDataTrigger>
                 <MultiDataTrigger.Conditions>
