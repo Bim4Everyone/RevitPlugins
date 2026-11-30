@@ -8,6 +8,8 @@ using System.Windows.Threading;
 
 using Microsoft.Xaml.Behaviors;
 
+using RevitClashDetective.ViewModels.Navigator;
+
 namespace RevitClashDetective.Resources;
 
 /// <summary>
@@ -42,20 +44,26 @@ internal class EditCellOnClickBehavior : Behavior<DataGrid> {
 
         var cell = FindAncestor<DataGridCell>(source);
         if(cell is null
+            || cell.DataContext is not ClashViewModel item
             || cell.IsEditing
+            || cell.IsReadOnly
             || ClashColumn.GetKey(cell.Column) != EditableColumnKey) {
             return;
         }
 
         var grid = AssociatedObject;
-        object item = cell.DataContext;
         if(!grid.SelectedItems.Contains(item)) {
             grid.SelectedItem = item;
         }
         grid.CurrentCell = new DataGridCellInfo(cell);
-        grid.BeginEdit();
-        e.Handled = true;
-        grid.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => OpenComboBox(cell));
+        if(grid.BeginEdit()) {
+            e.Handled = true;
+            grid.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => {
+                if(cell.IsEditing && ReferenceEquals(cell.DataContext, item)) {
+                    OpenComboBox(cell);
+                }
+            });
+        }
     }
 
     private void OpenComboBox(DependencyObject root) {

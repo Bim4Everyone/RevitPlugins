@@ -11,6 +11,7 @@
     xmlns:converters="clr-namespace:dosymep.WpfCore.Converters;assembly=dosymep.WpfCore"
     xmlns:vm="clr-namespace:RevitClashDetective.ViewModels.Navigator"
     xmlns:res="clr-namespace:RevitClashDetective.Resources"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     ScrollViewer.CanContentScroll="False"
     mc:Ignorable="d"
     d:DesignHeight="700"
@@ -376,7 +377,7 @@
                         CellStyle="{StaticResource CustomTooltipDataGridCell}"
                         Style="{StaticResource CustomResizableDataGridStyle}"
                         ItemsSource="{Binding ClashList.Clashes.View}"
-                        SelectedItem="{Binding SelectedReport.SelectedGuiClash}">
+                        SelectedItem="{Binding SelectedReport.SelectedGuiClash, UpdateSourceTrigger=PropertyChanged}">
                         <i:Interaction.Triggers>
                             <i:EventTrigger
                                 EventName="SelectionChanged">

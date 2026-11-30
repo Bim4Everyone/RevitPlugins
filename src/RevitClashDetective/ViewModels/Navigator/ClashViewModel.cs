@@ -219,7 +219,6 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
 
     public override int GetHashCode() {
         int hashCode = 635569250;
-        hashCode = hashCode * -1521134295 + ClashStatus.GetHashCode();
         hashCode = hashCode * -1521134295 + EqualityComparer<ElementId>.Default.GetHashCode(Clash.MainElement.Id);
         hashCode = hashCode * -1521134295 + EqualityComparer<ElementId>.Default.GetHashCode(Clash.OtherElement.Id);
         hashCode = hashCode * -1521134295 + EqualityComparer<string>.Default.GetHashCode(FirstTypeName);
