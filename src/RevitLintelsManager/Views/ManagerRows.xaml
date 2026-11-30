@@ -30,14 +30,63 @@
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
+        <Style.Triggers>
+            <DataTrigger
+                Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                Value="True">
+                <Setter
+                    Property="Foreground"
+                    Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style
+        x:Key="ManagerFilterIconStyle"
+        TargetType="ui:SymbolIcon">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource ManagerInformationBrush}" />
+        <Style.Triggers>
+            <Trigger Property="Symbol" Value="LockClosed24">
+                <Setter Property="Foreground" Value="{DynamicResource ManagerFixedBrush}" />
+            </Trigger>
+            <Trigger Property="Symbol" Value="ErrorCircle24">
+                <Setter Property="Foreground" Value="{DynamicResource ManagerWarningBrush}" />
+            </Trigger>
+            <Trigger Property="Symbol" Value="CheckmarkCircle24">
+                <Setter Property="Foreground" Value="{DynamicResource ManagerSuccessBrush}" />
+            </Trigger>
+            <DataTrigger
+                Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                Value="True">
+                <Setter
+                    Property="Foreground"
+                    Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+            </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition
+                        Binding="{Binding Symbol, RelativeSource={RelativeSource Self}}"
+                        Value="{x:Static ui:SymbolRegular.Info24}" />
+                    <Condition
+                        Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                        Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter
+                    Property="Foreground"
+                    Value="#081B31" />
+            </MultiDataTrigger>
+        </Style.Triggers>
     </Style>
     <Style
         x:Key="ManagerFilterButtonStyle"
         TargetType="RadioButton">
-        <Setter Property="MinHeight" Value="56" />
+        <Setter Property="MinHeight" Value="67" />
         <Setter Property="Margin" Value="0,0,12,0" />
-        <Setter Property="Padding" Value="12,6" />
-        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="Padding" Value="20,6,4,6" />
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
@@ -59,11 +108,21 @@
                                 Property="Background"
                                 Value="{DynamicResource ControlFillColorSecondaryBrush}" />
                         </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter
+                                TargetName="Frame"
+                                Property="Opacity"
+                                Value="0.85" />
+                        </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter
                                 TargetName="Frame"
                                 Property="Background"
-                                Value="{DynamicResource ControlFillColorTertiaryBrush}" />
+                                Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            <Setter
+                                TargetName="Frame"
+                                Property="BorderBrush"
+                                Value="{DynamicResource ControlStrokeColorSecondaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Frame" Property="Opacity" Value="0.5" />
@@ -74,9 +133,11 @@
         </Setter>
     </Style>
     <Style
-        x:Key="ManagerGroupFrameStyle"
+        x:Key="ManagerGroupRowStyle"
         TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1,0,1,0" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding GroupStatus}" Value="{x:Static models:ManagerElementStatus.Fixed}">
                 <Setter Property="BorderBrush" Value="{DynamicResource ManagerFixedBrush}" />
@@ -86,6 +147,10 @@
             </DataTrigger>
             <DataTrigger Binding="{Binding GroupStatus}" Value="{x:Static models:ManagerElementStatus.Correct}">
                 <Setter Property="BorderBrush" Value="{DynamicResource ManagerSuccessBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsLastInGroup}" Value="True">
+                <Setter Property="BorderThickness" Value="1,0,1,1" />
+                <Setter Property="CornerRadius" Value="0,0,4,4" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
@@ -116,19 +181,23 @@
         <Setter Property="Padding" Value="0" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ui:Button">
                     <Border
                         Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="1"
                         CornerRadius="4">
                         <ContentPresenter
                             x:Name="Glyph"
                             HorizontalAlignment="Center"
-                            VerticalAlignment="Center" />
+                            VerticalAlignment="Center"
+                            TextElement.Foreground="{TemplateBinding Foreground}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsEnabled" Value="False">
@@ -422,28 +491,7 @@
         <Border
             Margin="10,0,10,0"
             Padding="0,0,12,0"
-            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
-            <Border.Style>
-                <Style
-                    TargetType="Border"
-                    BasedOn="{StaticResource ManagerGroupFrameStyle}">
-                    <Setter
-                        Property="BorderThickness"
-                        Value="1,0,1,0" />
-                    <Style.Triggers>
-                        <DataTrigger
-                            Binding="{Binding IsLastInGroup}"
-                            Value="True">
-                            <Setter
-                                Property="BorderThickness"
-                                Value="1,0,1,1" />
-                            <Setter
-                                Property="CornerRadius"
-                                Value="0,0,4,4" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </Border.Style>
+            Style="{StaticResource ManagerGroupRowStyle}">
             <Grid
                 Margin="16,6,48,6"
                 MinHeight="40"

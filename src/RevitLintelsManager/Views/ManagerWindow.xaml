@@ -58,8 +58,7 @@
                     <ui:SymbolIcon
                         Symbol="Info24"
                         FontSize="24"
-                        Margin="0,0,10,0"
-                        Foreground="{DynamicResource ManagerInformationBrush}" />
+                        Style="{StaticResource ManagerFilterIconStyle}" />
                     <TextBlock
                         Style="{StaticResource ManagerFilterLabelStyle}"
                         Text="{Binding AllResultsText}" />
@@ -77,8 +76,7 @@
                     <ui:SymbolIcon
                         Symbol="LockClosed24"
                         FontSize="24"
-                        Margin="0,0,10,0"
-                        Foreground="{DynamicResource ManagerFixedBrush}" />
+                        Style="{StaticResource ManagerFilterIconStyle}" />
                     <TextBlock
                         Style="{StaticResource ManagerFilterLabelStyle}"
                         Text="{Binding FixedResultsText}" />
@@ -95,8 +93,7 @@
                     <ui:SymbolIcon
                         Symbol="ErrorCircle24"
                         FontSize="24"
-                        Margin="0,0,10,0"
-                        Foreground="{DynamicResource ManagerWarningBrush}" />
+                        Style="{StaticResource ManagerFilterIconStyle}" />
                     <TextBlock
                         Style="{StaticResource ManagerFilterLabelStyle}"
                         Text="{Binding WarningResultsText}" />
@@ -113,8 +110,7 @@
                     <ui:SymbolIcon
                         Symbol="CheckmarkCircle24"
                         FontSize="24"
-                        Margin="0,0,10,0"
-                        Foreground="{DynamicResource ManagerSuccessBrush}" />
+                        Style="{StaticResource ManagerFilterIconStyle}" />
                     <TextBlock
                         Style="{StaticResource ManagerFilterLabelStyle}"
                         Text="{Binding CorrectResultsText}" />
@@ -163,6 +159,7 @@
         <Border
             Grid.Row="3"
             Margin="20"
+            Background="{DynamicResource TextControlBackground}"
             BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
             BorderThickness="1"
             CornerRadius="8">
