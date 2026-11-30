@@ -1,8 +1,6 @@
 using System.Globalization;
 using System.IO;
 using System.Reflection;
-using System.Windows;
-using System.Windows.Controls;
 
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.UI;
@@ -13,6 +11,7 @@ using Bim4Everyone.RevitFiltration.Ninject;
 using dosymep.Bim4Everyone;
 using dosymep.Bim4Everyone.ProjectConfigs;
 using dosymep.Bim4Everyone.SimpleServices;
+using dosymep.SimpleServices;
 using dosymep.WpfCore.Ninject;
 using dosymep.WpfUI.Core.Ninject;
 
@@ -101,19 +100,22 @@ public class GetClashesCommand : BasePluginCommand {
 
         kernel.Bind<NavigatorPage>()
             .ToSelf()
-            .InSingletonScope()
-            .WithPropertyValue(nameof(Page.DataContext), c => c.Kernel.Get<NavigatorViewModel>());
-        kernel.Bind<NavigatorWindow>()
-            .ToSelf()
-            .InSingletonScope()
-            .WithPropertyValue(nameof(Window.DataContext), c => c.Kernel.Get<NavigatorViewModel>());
+            .InSingletonScope();
+        kernel.Bind<IHasTheme, IHasLocalization, NavigatorWindow>()
+            .To<NavigatorWindow>()
+            .InSingletonScope();
 
         string assemblyName = Assembly.GetExecutingAssembly().GetName().Name;
         kernel.UseWpfLocalization(
             $"/{assemblyName};component/assets/Localization/Language.xaml",
             CultureInfo.GetCultureInfo("ru-RU"));
 
-        kernel.Get<NavigatorViewModel>().OpenFromClashDetector = reportName is not null;
-        kernel.Get<NavigatorWindow>().Show();
+        // the view model's message box service needs the initialized window as its host
+        var window = kernel.Get<NavigatorWindow>();
+        var viewModel = kernel.Get<NavigatorViewModel>();
+        viewModel.OpenFromClashDetector = reportName is not null;
+        window.DataContext = viewModel;
+        kernel.Get<NavigatorPage>().DataContext = viewModel;
+        window.Show();
     }
 }
