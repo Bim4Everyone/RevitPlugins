@@ -79,5 +79,6 @@
     <system:String x:Key="MainWindow.CheckboxIncludeSmr">Include construction works in calculation</system:String>
     <system:String x:Key="MainWindow.CalculateCode">Calculate code using a formula</system:String>
     <system:String x:Key="MainViewModel.DuplicateConsumableName">Consumable names must be unique. Duplicate name</system:String>
+    <system:String x:Key="MainViewModel.CategoryRequired">Select a consumable category before saving settings</system:String>
 </ResourceDictionary>
 

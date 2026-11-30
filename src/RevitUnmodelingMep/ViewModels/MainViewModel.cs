@@ -137,7 +137,10 @@ internal class MainViewModel : BaseViewModel {
             RaiseAndSetIfChanged(ref _consumableTypes, value);
             _consumableTemplateManager?.Attach(_consumableTypes);
             var view = new ListCollectionView(_consumableTypes);
-            view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ConsumableTypeItem.SelectedCategory)));
+            var categoryGroups = new PropertyGroupDescription(nameof(ConsumableTypeItem.SelectedCategory));
+            categoryGroups.CustomSort = Comparer<CollectionViewGroup>.Create((left, right) =>
+                left.Name == null ? (right.Name == null ? 0 : -1) : (right.Name == null ? 1 : 0));
+            view.GroupDescriptions.Add(categoryGroups);
             view.LiveGroupingProperties.Add(nameof(ConsumableTypeItem.SelectedCategory));
             view.IsLiveGrouping = true;
             GroupedConsumableTypes = view;
@@ -198,6 +201,10 @@ internal class MainViewModel : BaseViewModel {
     /// Проверяет корректность формул и обязательных настроек перед сохранением окна.
     /// </summary>
     private bool CanAcceptView() {
+        if(!ValidateConsumableCategories()) {
+            return false;
+        }
+
         if(!ValidateConsumableNames(ConsumableTypes)) {
             return false;
         }
@@ -252,20 +259,16 @@ internal class MainViewModel : BaseViewModel {
     }
 
     /// <summary>
-    /// Создает новый пользовательский расходник с новым ключом конфигурации и категорией по умолчанию.
+    /// Создает новый пользовательский расходник с новым ключом конфигурации без категории.
     /// </summary>
     private void AddConsumableType() {
         int index = ConsumableTypes.Count + 1;
         string configKey = GetNextConfigKey();
 
-        CategoryOption defaultCategory = CategoryOptions.FirstOrDefault();
-
         ConsumableTypes.Add(new ConsumableTypeItem {
             Title = $"Config {index}",
             ConsumableTypeName = GetUniqueConsumableName(configKey),
-            ConfigKey = configKey,
-            SelectedCategory = defaultCategory,
-            CategoryId = defaultCategory?.Id.ToString()
+            ConfigKey = configKey
         });
         CommandManager.InvalidateRequerySuggested();
         UpdateTypesLists();
@@ -276,6 +279,18 @@ internal class MainViewModel : BaseViewModel {
     /// </summary>
     private bool CanRemoveConsumableType(ConsumableTypeItem item) {
         return ConsumableTypes?.Count > 0;
+    }
+
+    public bool ValidateConsumableCategories() {
+        ConsumableTypeItem invalidItem = ConsumableTypes?.FirstOrDefault(item =>
+            item.SelectedCategory == null || !CategoryOptions.Contains(item.SelectedCategory));
+        if(invalidItem == null) {
+            return true;
+        }
+
+        ErrorText = _localizationService.GetLocalizedString("MainViewModel.CategoryRequired")
+                    + ": " + invalidItem.ConsumableTypeName;
+        return false;
     }
 
     /// <summary>

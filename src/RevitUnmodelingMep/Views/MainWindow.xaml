@@ -283,7 +283,7 @@
                                                             <ControlTemplate TargetType="GroupItem">
                                                                 <Expander Margin="0 0 0 8" IsExpanded="False" HorizontalContentAlignment="Stretch">
                                                                     <Expander.Header>
-                                                                        <TextBlock FontWeight="SemiBold" Text="{Binding Name.Name}" />
+                                                                        <TextBlock FontWeight="SemiBold" Text="{Binding Name.Name, TargetNullValue='!Вне категории', FallbackValue='!Вне категории'}" />
                                                                     </Expander.Header>
                                                                     <ItemsPresenter Margin="16 8 0 0" />
                                                                 </Expander>

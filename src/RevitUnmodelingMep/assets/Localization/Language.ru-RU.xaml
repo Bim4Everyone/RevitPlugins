@@ -82,4 +82,5 @@
 
     <system:String x:Key="MainWindow.CheckboxIncludeSmr">Учитывать СМР в расчете</system:String>
     <system:String x:Key="MainWindow.CalculateCode">Вычислять артикул по формуле</system:String>
+    <system:String x:Key="MainViewModel.CategoryRequired">Выберите категорию расходника перед сохранением настроек</system:String>
 </ResourceDictionary>
