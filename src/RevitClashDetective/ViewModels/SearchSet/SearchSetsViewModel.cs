@@ -105,6 +105,10 @@ internal class SearchSetsViewModel : BaseViewModel {
     }
 
     private async Task ShowSetAsync() {
+        if(_operations.IsDisposed || _session.IsDisposed) {
+            return;
+        }
+
         var setToHide = Inverted ? _straightSearchSet : _invertedSearchSet;
         var visibleSet = SearchSet;
         try {
@@ -120,6 +124,7 @@ internal class SearchSetsViewModel : BaseViewModel {
                 }
             }
         } catch(OperationCanceledException) {
+        } catch(ObjectDisposedException) {
         } catch(InvalidOperationException ex) {
             if(_session.IsDisposed) {
                 return;

@@ -444,9 +444,17 @@ internal class NavigatorViewModel : BaseViewModel, IDisposable {
     private void OnReportRequested(object sender, ReportRequestedEventArgs e) {
         var dispatcher = Application.Current?.Dispatcher;
         if(dispatcher is null) {
+            if(_session.IsDisposed) {
+                return;
+            }
             SelectReport(e.ReportName);
         } else {
-            dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => SelectReport(e.ReportName));
+            dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => {
+                if(_session.IsDisposed) {
+                    return;
+                }
+                SelectReport(e.ReportName);
+            });
         }
     }
 

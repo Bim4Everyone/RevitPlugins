@@ -89,12 +89,17 @@ internal class GridControlViewModel {
     }
 
     private async Task SelectElementAsync(SearchSetRow row) {
+        if(_operations.IsDisposed) {
+            return;
+        }
+
         try {
             await _operations.RunAsync(() => {
                 _searchSetsRevitService.SelectAndShowElement([row.Element]);
                 return true;
             }, CancellationToken.None);
         } catch(OperationCanceledException) {
+        } catch(ObjectDisposedException) {
         }
     }
 }
