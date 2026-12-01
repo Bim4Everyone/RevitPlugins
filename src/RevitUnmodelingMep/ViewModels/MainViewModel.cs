@@ -39,10 +39,6 @@ internal class MainViewModel : BaseViewModel {
     private bool _onlyPlacedInProject = true;
     private bool _includeSmr = true;
 
-    public bool IncludeSmr {
-        get => _includeSmr;
-        set => RaiseAndSetIfChanged(ref _includeSmr, value);
-    }
     private int _lastConfigIndex;
     private readonly IReadOnlyList<CategoryOption> _categoryOptions;
     private bool _isViewLoaded;
@@ -147,6 +143,9 @@ internal class MainViewModel : BaseViewModel {
         }
     }
 
+    /// <summary>
+    /// Предоставляет список расходников, сгруппированный по выбранной категории.
+    /// </summary>
     public ListCollectionView GroupedConsumableTypes {
         get => _groupedConsumableTypes;
         private set => RaiseAndSetIfChanged(ref _groupedConsumableTypes, value);
@@ -162,6 +161,14 @@ internal class MainViewModel : BaseViewModel {
 
     public IReadOnlyList<CategoryOption> CategoryOptions => _categoryOptions;
     public bool IsViewLoaded => _isViewLoaded;
+
+    /// <summary>
+    /// Управляет учетом параметров СМР при расчете расходников.
+    /// </summary>
+    public bool IncludeSmr {
+        get => _includeSmr;
+        set => RaiseAndSetIfChanged(ref _includeSmr, value);
+    }
 
     /// <summary>
     /// Управляет режимом отображения только размещенных в проекте типов и пересобирает списки после изменения.
@@ -281,6 +288,9 @@ internal class MainViewModel : BaseViewModel {
         return ConsumableTypes?.Count > 0;
     }
 
+    /// <summary>
+    /// Проверяет, что каждому расходнику назначена доступная категория.
+    /// </summary>
     public bool ValidateConsumableCategories() {
         ConsumableTypeItem invalidItem = ConsumableTypes?.FirstOrDefault(item =>
             item.SelectedCategory == null || !CategoryOptions.Contains(item.SelectedCategory));
@@ -303,7 +313,8 @@ internal class MainViewModel : BaseViewModel {
 
         ConsumableTypeItem copy = ConsumableTypeItem.FromConfig(GetNextConfigKey(), item.ToConfigItem());
         copy.ConsumableTypeName = GetUniqueConsumableName(
-            (item.ConsumableTypeName ?? string.Empty).Trim() + "_копия");
+            (item.ConsumableTypeName ?? string.Empty).Trim()
+            + _localizationService.GetLocalizedString("MainViewModel.CopySuffix"));
         copy.Title = copy.ConsumableTypeName;
         copy.SelectedCategory = item.SelectedCategory;
         copy.CategoryId = item.CategoryId;
@@ -478,6 +489,9 @@ internal class MainViewModel : BaseViewModel {
         return false;
     }
 
+    /// <summary>
+    /// Возвращает свободное имя, добавляя числовой суффикс при совпадении.
+    /// </summary>
     private string GetUniqueConsumableName(string name) {
         var usedNames = new HashSet<string>(
             ConsumableTypes.Select(item => (item.ConsumableTypeName ?? string.Empty).Trim()),

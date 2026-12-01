@@ -27,17 +27,19 @@ internal class UnmodelingCalculator {
         _settingsStorage = settingsStorage;
         var projectStockProvider = new ProjectStockProvider(doc);
         _calculationElementFactory = new CalculationElementFactory(doc, projectStockProvider);
-        _draftRowsBuilder = new DraftRowsBuilder(doc, 
-            _calculationElementFactory, 
-            new PlaceholderReplacer(), 
+        _draftRowsBuilder = new DraftRowsBuilder(
+            doc,
+            _calculationElementFactory,
+            new PlaceholderReplacer(),
             new FormulaEvaluator(localizationService, messageBoxService));
         _formulaEvaluator = new FormulaEvaluator(localizationService, messageBoxService);
         _noteGenerator = new NoteGenerator();
     }
 
     public List<NewRowElement> GetElementsToGenerate(ConsumableTypeItem config) {
-        Dictionary<string, List<NewRowElement>> rowsByKey = 
-            _draftRowsBuilder.Build(config, null, 
+        Dictionary<string, List<NewRowElement>> rowsByKey = _draftRowsBuilder.Build(
+            config,
+            null,
             _settingsStorage.GetUnmodelingSettings()?.UnmodelingSettings?.IncludeSmr ?? true);
         return rowsByKey.Values
             .Select(rows => CreateFinalRow(rows, config))
@@ -45,9 +47,10 @@ internal class UnmodelingCalculator {
     }
 
     public List<NewRowElement> GetElementsToGenerate(ConsumableTypeItem config, UnmodelingCalcCache cache) {
-        Dictionary<string, List<NewRowElement>> rowsByKey = 
-            _draftRowsBuilder.Build(config, cache, 
-                _settingsStorage.GetUnmodelingSettings()?.UnmodelingSettings?.IncludeSmr ?? true);
+        Dictionary<string, List<NewRowElement>> rowsByKey = _draftRowsBuilder.Build(
+            config,
+            cache,
+            _settingsStorage.GetUnmodelingSettings()?.UnmodelingSettings?.IncludeSmr ?? true);
         return rowsByKey.Values
             .Select(rows => CreateFinalRow(rows, config))
             .ToList();

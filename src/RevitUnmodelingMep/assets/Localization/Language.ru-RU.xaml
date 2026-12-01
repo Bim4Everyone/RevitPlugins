@@ -26,6 +26,7 @@
     
     <system:String x:Key="MainWindow.ConsName">Название расходника</system:String>
     <system:String x:Key="MainWindow.Category">Категория</system:String>
+    <system:String x:Key="MainWindow.Uncategorized">!Вне категории</system:String>
     <system:String x:Key="MainWindow.CopyConsumable">Копировать</system:String>
     <system:String x:Key="MainWindow.Group">Группирование</system:String>
     <system:String x:Key="MainWindow.FullName">Полное наименование</system:String>
@@ -48,6 +49,7 @@
 
     <system:String x:Key="MainViewModel.ImportError">Не удалось импортировать настройки из выбранного файла.</system:String>
     <system:String x:Key="MainViewModel.DuplicateConsumableName">Имена расходников должны быть уникальными. Повторяющееся имя</system:String>
+    <system:String x:Key="MainViewModel.CopySuffix">_копия</system:String>
     <system:String x:Key="MainViewModel.DuctsName">Воздуховоды</system:String>
     <system:String x:Key="MainViewModel.PipesName">Трубы</system:String>
     <system:String x:Key="MainViewModel.PipeInsName">Материалы изоляции трубопроводов</system:String>

@@ -283,7 +283,9 @@
                                                             <ControlTemplate TargetType="GroupItem">
                                                                 <Expander Margin="0 0 0 8" IsExpanded="False" HorizontalContentAlignment="Stretch">
                                                                     <Expander.Header>
-                                                                        <TextBlock FontWeight="SemiBold" Text="{Binding Name.Name, TargetNullValue='!Вне категории', FallbackValue='!Вне категории'}" />
+                                                                        <TextBlock
+                                                                            FontWeight="SemiBold"
+                                                                            Text="{Binding Name.Name, TargetNullValue={StaticResource MainWindow.Uncategorized}, FallbackValue={StaticResource MainWindow.Uncategorized}}" />
                                                                     </Expander.Header>
                                                                     <ItemsPresenter Margin="16 8 0 0" />
                                                                 </Expander>
@@ -484,26 +486,26 @@
                                                 </Expander>
 
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                                                <ui:Button
-                                                    Width="36"
-                                                    Height="44"
-                                                    Margin="8 0 0 0"
-                                                    Padding="0"
-                                                    Appearance="Transparent"
-                                                    Content="{ui:SymbolIcon Symbol=Copy24}"
-                                                    Command="{Binding DataContext.CopyConsumableTypeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    CommandParameter="{Binding}" />
-                                                <ui:Button
-                                                    Width="36"
-                                                    Height="44"
-                                                    Margin="8 0 0 0"
-                                                    Padding="0"
-                                                    VerticalAlignment="Top"
-                                                    HorizontalAlignment="Center"
-                                                    Appearance="Transparent"
-                                                    Content="{ui:SymbolIcon Symbol=Delete24}"
-                                                    Command="{Binding DataContext.RemoveConsumableTypeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                    CommandParameter="{Binding}" />
+                                                    <ui:Button
+                                                        Width="36"
+                                                        Height="44"
+                                                        Margin="8 0 0 0"
+                                                        Padding="0"
+                                                        Appearance="Transparent"
+                                                        Content="{ui:SymbolIcon Symbol=Copy24}"
+                                                        Command="{Binding DataContext.CopyConsumableTypeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" />
+                                                    <ui:Button
+                                                        Width="36"
+                                                        Height="44"
+                                                        Margin="8 0 0 0"
+                                                        Padding="0"
+                                                        VerticalAlignment="Top"
+                                                        HorizontalAlignment="Center"
+                                                        Appearance="Transparent"
+                                                        Content="{ui:SymbolIcon Symbol=Delete24}"
+                                                        Command="{Binding DataContext.RemoveConsumableTypeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" />
                                                 </StackPanel>
                                             </Grid>
                                         </DataTemplate>
@@ -520,13 +522,18 @@
                             </Grid.RowDefinitions>
 
                             <StackPanel Grid.Row="0">
-                            <CheckBox
-                                Margin="0 0 0 12"
-                                Padding="0"
-                                HorizontalAlignment="Left"
-                                Content="{DynamicResource MainWindow.CheckboxOnlyInstances}"
-                                IsChecked="{Binding OnlyPlacedInProject, Mode=TwoWay}" />
-                            <CheckBox Margin="0 0 0 12" Padding="0" HorizontalAlignment="Left" Content="{DynamicResource MainWindow.CheckboxIncludeSmr}" IsChecked="{Binding IncludeSmr, Mode=TwoWay}" />
+                                <CheckBox
+                                    Margin="0 0 0 12"
+                                    Padding="0"
+                                    HorizontalAlignment="Left"
+                                    Content="{DynamicResource MainWindow.CheckboxOnlyInstances}"
+                                    IsChecked="{Binding OnlyPlacedInProject, Mode=TwoWay}" />
+                                <CheckBox
+                                    Margin="0 0 0 12"
+                                    Padding="0"
+                                    HorizontalAlignment="Left"
+                                    Content="{DynamicResource MainWindow.CheckboxIncludeSmr}"
+                                    IsChecked="{Binding IncludeSmr, Mode=TwoWay}" />
                             </StackPanel>
 
                             <ScrollViewer

@@ -21,7 +21,11 @@ internal sealed class DraftRowsBuilder {
     private readonly CalculationElementFactory _calculationElementFactory;
     private readonly PlaceholderReplacer _placeholderReplacer;
 
-    public DraftRowsBuilder(Document doc, CalculationElementFactory calculationElementFactory, PlaceholderReplacer placeholderReplacer, FormulaEvaluator formulaEvaluator) {
+    public DraftRowsBuilder(
+        Document doc,
+        CalculationElementFactory calculationElementFactory,
+        PlaceholderReplacer placeholderReplacer,
+        FormulaEvaluator formulaEvaluator) {
         _formulaEvaluator = formulaEvaluator;
         _doc = doc;
         _calculationElementFactory = calculationElementFactory;
@@ -34,7 +38,8 @@ internal sealed class DraftRowsBuilder {
 
     public Dictionary<string, List<NewRowElement>> Build(
         ConsumableTypeItem config,
-        UnmodelingCalcCache cache, bool includeSmr = true) {
+        UnmodelingCalcCache cache,
+        bool includeSmr = true) {
         if(config == null) {
             throw new ArgumentNullException(nameof(config));
         }
@@ -78,7 +83,9 @@ internal sealed class DraftRowsBuilder {
 
                 string name = _placeholderReplacer.Replace(config.Name, calcElement);
                 string mark = config.Mark;
-                string code = config.CalculateCode ? _formulaEvaluator.EvaluateText(config.Code, calcElement) : config.Code;
+                string code = config.CalculateCode
+                    ? _formulaEvaluator.EvaluateText(config.Code, calcElement)
+                    : config.Code;
                 string maker = config.Maker;
                 string unit = config.Unit;
 
@@ -123,7 +130,8 @@ internal sealed class DraftRowsBuilder {
 
     private (string System, string EconomicFunction) ResolveSystemAndFunction(
         Element element,
-        UnmodelingCalcCache cache, bool includeSmr = true) {
+        UnmodelingCalcCache cache,
+        bool includeSmr = true) {
         if(cache != null && cache.SystemInfoById.TryGetValue(element.Id, out var cached)) {
             return cached;
         }
