@@ -284,6 +284,10 @@ They may contain categories or parameters that are not available in this file.</
     <system:String
         x:Key="NavigatorPage.UnsavedChanges">There are unsaved changes</system:String>
     <system:String
+        x:Key="NavigatorPage.ReportNotFound">Report "{0}" not found.</system:String>
+    <system:String
+        x:Key="NavigatorPage.ReportConflict">Report "{0}" changed on disk. Unsaved changes are preserved.</system:String>
+    <system:String
         x:Key="NavigatorPage.NameHeader">Name</system:String>
     <system:String
         x:Key="NavigatorPage.StatusHeader">Status</system:String>

@@ -284,6 +284,10 @@
     <system:String
         x:Key="NavigatorPage.UnsavedChanges">Есть несохранённые изменения</system:String>
     <system:String
+        x:Key="NavigatorPage.ReportNotFound">Отчёт «{0}» не найден.</system:String>
+    <system:String
+        x:Key="NavigatorPage.ReportConflict">Отчёт «{0}» изменился на диске. Несохранённые изменения сохранены.</system:String>
+    <system:String
         x:Key="NavigatorPage.NameHeader">Название</system:String>
     <system:String
         x:Key="NavigatorPage.StatusHeader">Статус</system:String>

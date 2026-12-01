@@ -8,6 +8,7 @@ using dosymep.SimpleServices;
 using Ninject;
 
 using RevitClashDetective.Services;
+using RevitClashDetective.ViewModels.Navigator;
 using RevitClashDetective.Views.Filters;
 using RevitClashDetective.Views.Navigator;
 
@@ -18,6 +19,7 @@ namespace RevitClashDetective.Views;
 
 internal partial class MainWindow : IDisposable {
     private IKernel _kernel;
+    private readonly ClashDetectiveSession _session;
     private int _disposed;
 
     public MainWindow(
@@ -40,24 +42,34 @@ internal partial class MainWindow : IDisposable {
             themeUpdaterService) {
         InitializeComponent();
         _kernel = kernel ?? throw new ArgumentNullException(nameof(kernel));
+        _session = session ?? throw new ArgumentNullException(nameof(session));
         contentDialogService.SetDialogHost(_rootContentDialog);
         _rootNavigationView.SetPageProviderService(navigationViewPageProvider);
-        session.SearchSetPreviewRequested += OnSearchSetPreviewRequested;
-        session.SearchSetsRequested += OnSearchSetsRequested;
+        _session.SearchSetPreviewRequested += OnSearchSetPreviewRequested;
+        _session.SearchSetsRequested += OnSearchSetsRequested;
+        _session.ReportRequested += OnReportRequested;
     }
 
     public override string PluginName => nameof(RevitClashDetective);
 
     public override string ProjectConfigName => nameof(MainWindow);
 
-    internal void NavigateToNavigator() {
+    internal void NavigateToNavigator(Action onNavigated = null) {
         Dispatcher.BeginInvoke(
             DispatcherPriority.Loaded,
             () => {
                 if(_disposed == 0) {
                     _rootNavigationView.Navigate(typeof(NavigatorPage));
+                    onNavigated?.Invoke();
                 }
             });
+    }
+
+    private void OnReportRequested(object sender, ReportRequestedEventArgs e) {
+        if(_disposed != 0) {
+            return;
+        }
+        NavigateToNavigator(() => _kernel.Get<NavigatorViewModel>().SelectReport(e.ReportName));
     }
 
     private void OnSearchSetPreviewRequested(object sender, SearchSetPreviewRequestedEventArgs e) {
@@ -77,6 +89,9 @@ internal partial class MainWindow : IDisposable {
 
     public void Dispose() {
         if(Interlocked.Exchange(ref _disposed, 1) == 0) {
+            _session.SearchSetPreviewRequested -= OnSearchSetPreviewRequested;
+            _session.SearchSetsRequested -= OnSearchSetsRequested;
+            _session.ReportRequested -= OnReportRequested;
             Interlocked.Exchange(ref _kernel, null)?.Dispose();
         }
     }

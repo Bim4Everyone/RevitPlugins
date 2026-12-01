@@ -18,6 +18,7 @@ using RevitClashDetective.Models;
 using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.RevitClashReport;
+using RevitClashDetective.Services;
 using RevitClashDetective.Services.ReportsMerging;
 using RevitClashDetective.Services.RevitViewSettings;
 using RevitClashDetective.ViewModels.Common;
@@ -31,12 +32,13 @@ using Wpf.Ui.Extensions;
 
 namespace RevitClashDetective.ViewModels.Navigator;
 
-internal class NavigatorViewModel : BaseViewModel {
+internal class NavigatorViewModel : BaseViewModel, IDisposable {
     private readonly RevitRepository _revitRepository;
     private readonly ILocalizationService _localizationService;
     private readonly IContentDialogService _contentDialogService;
     private readonly SettingsConfig _settingsConfig;
     private readonly FilterContextsProvider _filterContextsProvider;
+    private readonly ClashDetectiveSession _session;
     private readonly string _reportsDirectory;
     private bool _openFromClashDetector;
     private ReportViewModel _selectedFile;
@@ -57,6 +59,7 @@ internal class NavigatorViewModel : BaseViewModel {
         SettingsConfig settingsConfig,
         FilterContextsProvider filterContextsProvider,
         ClashListViewModel clashList,
+        ClashDetectiveSession session = null,
         string reportName = null) {
 
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
@@ -72,6 +75,7 @@ internal class NavigatorViewModel : BaseViewModel {
         _filterContextsProvider = filterContextsProvider
             ?? throw new ArgumentNullException(nameof(filterContextsProvider));
         ClashList = clashList ?? throw new ArgumentNullException(nameof(clashList));
+        _session = session;
         _reportsDirectory = GetReportsDirectory();
         Reports = [];
         EditableClashStatuses = [
@@ -81,6 +85,10 @@ internal class NavigatorViewModel : BaseViewModel {
         ];
 
         InitializeReports(reportName);
+
+        if(_session is not null) {
+            _session.ReportsSaved += OnReportsSaved;
+        }
 
         OpenClashDetectorCommand = RelayCommand.Create(OpenClashDetector, CanOpenClashDetector);
         LoadCommand = RelayCommand.CreateAsync(LoadAsync);
@@ -347,6 +355,102 @@ internal class NavigatorViewModel : BaseViewModel {
         Reports = new ObservableCollection<ReportViewModel>(reports.OrderBy(r => r.Name));
         SelectedReport = null;
         SelectedReport = Reports.FirstOrDefault();
+    }
+
+    public bool SelectReport(string reportName) {
+        if(string.IsNullOrEmpty(reportName)) {
+            return false;
+        }
+
+        var report = Reports.FirstOrDefault(r => r.Name == reportName);
+        if(report is null) {
+            MessageBoxService.Show(
+                _localizationService.GetLocalizedString("NavigatorPage.ReportNotFound", reportName),
+                _localizationService.GetLocalizedString("Navigator.Title"),
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Information,
+                System.Windows.MessageBoxResult.OK);
+            return false;
+        }
+
+        SelectedReport = report;
+        return true;
+    }
+
+    public void RefreshSavedReports(IReadOnlyList<string> reportNames) {
+        if(reportNames is null || reportNames.Count == 0) {
+            return;
+        }
+
+        var loadedReports = new List<ReportViewModel>();
+        foreach(string reportName in reportNames) {
+            string path = Path.Combine(_reportsDirectory, reportName + ".json");
+            if(!File.Exists(path)) {
+                continue;
+            }
+
+            try {
+                loadedReports.AddRange(GetReports(path));
+            } catch {
+                // skip reports that cannot be loaded
+            }
+        }
+
+        ApplyRefreshedReports(loadedReports);
+    }
+
+    private void ApplyRefreshedReports(IEnumerable<ReportViewModel> loadedReports) {
+        var loadedByName = loadedReports.ToDictionary(r => r.Name);
+        var existingByName = Reports.ToDictionary(r => r.Name);
+        var newReportsList = new List<ReportViewModel>();
+        var conflictNames = new List<string>();
+        ReportViewModel newSelectedReport = SelectedReport;
+
+        foreach(var existing in Reports) {
+            if(loadedByName.TryGetValue(existing.Name, out var loaded)) {
+                if(existing.HasUnsavedChanges) {
+                    newReportsList.Add(existing);
+                    conflictNames.Add(existing.Name);
+                } else {
+                    newReportsList.Add(loaded);
+                    if(ReferenceEquals(SelectedReport, existing)) {
+                        newSelectedReport = loaded;
+                    }
+                }
+            } else {
+                newReportsList.Add(existing);
+            }
+        }
+
+        foreach(var loaded in loadedReports) {
+            if(!existingByName.ContainsKey(loaded.Name)) {
+                newReportsList.Add(loaded);
+            }
+        }
+
+        Reports = new ObservableCollection<ReportViewModel>(newReportsList.OrderBy(r => r.Name));
+        SelectedReport = null;
+        SelectedReport = newSelectedReport;
+
+        if(conflictNames.Count > 0) {
+            string names = string.Join(", ", conflictNames);
+            MessageBoxService.Show(
+                _localizationService.GetLocalizedString("NavigatorPage.ReportConflict", names),
+                _localizationService.GetLocalizedString("Navigator.Title"),
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Information,
+                System.Windows.MessageBoxResult.OK);
+        }
+    }
+
+    private void OnReportsSaved(object sender, ReportsSavedEventArgs e) {
+        RefreshSavedReports(e.ReportNames);
+    }
+
+    public void Dispose() {
+        if(_session is not null) {
+            _session.ReportsSaved -= OnReportsSaved;
+        }
     }
 
     private async Task DeleteAsync() {
