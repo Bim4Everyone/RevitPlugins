@@ -284,11 +284,20 @@
                                                                 <Expander Margin="0 0 0 8" IsExpanded="False" HorizontalContentAlignment="Stretch">
                                                                     <Expander.Header>
                                                                         <TextBlock
+                                                                            x:Name="CategoryHeader"
                                                                             FontWeight="SemiBold"
-                                                                            Text="{Binding Name.Name, TargetNullValue={StaticResource MainWindow.Uncategorized}, FallbackValue={StaticResource MainWindow.Uncategorized}}" />
+                                                                            Text="{Binding Name.Name}" />
                                                                     </Expander.Header>
                                                                     <ItemsPresenter Margin="16 8 0 0" />
                                                                 </Expander>
+                                                                <ControlTemplate.Triggers>
+                                                                    <DataTrigger Binding="{Binding Name}" Value="{x:Null}">
+                                                                        <Setter
+                                                                            TargetName="CategoryHeader"
+                                                                            Property="Text"
+                                                                            Value="{DynamicResource MainWindow.Uncategorized}" />
+                                                                    </DataTrigger>
+                                                                </ControlTemplate.Triggers>
                                                             </ControlTemplate>
                                                         </Setter.Value>
                                                     </Setter>
