@@ -88,6 +88,8 @@ internal class UnmodelingCalculator {
 
         return new NewRowElement {
             Element = baseRow.Element,
+            CreatedPhaseId = baseRow.CreatedPhaseId,
+            DemolishedPhaseId = baseRow.DemolishedPhaseId,
             Group = baseRow.Group,
             SmrBlock = baseRow.SmrBlock,
             SmrSection = baseRow.SmrSection,

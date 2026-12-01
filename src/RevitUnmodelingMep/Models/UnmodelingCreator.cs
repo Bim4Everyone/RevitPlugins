@@ -190,6 +190,11 @@ internal class UnmodelingCreator {
             _famylySymbol,
             StructuralType.NonStructural);
 
+        if(newRowElement.CreatedPhaseId != ElementId.InvalidElementId) {
+            familyInstance.CreatedPhaseId = newRowElement.CreatedPhaseId;
+        }
+        familyInstance.DemolishedPhaseId = newRowElement.DemolishedPhaseId;
+
         Parameter instWorkset = familyInstance.GetParam(BuiltInParameter.ELEM_PARTITION_PARAM);
 
         if(_ws_id is null)

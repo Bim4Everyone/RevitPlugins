@@ -83,11 +83,15 @@ internal sealed class DraftRowsBuilder {
                 string unit = config.Unit;
 
                 string group = $"{config.Grouping}_{name}_{mark}_{code}_{maker}";
+                ElementId createdPhaseId = element.HasPhases() ? element.CreatedPhaseId : ElementId.InvalidElementId;
+                ElementId demolishedPhaseId = element.HasPhases() ? element.DemolishedPhaseId : ElementId.InvalidElementId;
 
                 NewRowElement newRow = new NewRowElement {
                     System = system,
                     Function = economicFunction,
                     Element = element,
+                    CreatedPhaseId = createdPhaseId,
+                    DemolishedPhaseId = demolishedPhaseId,
                     CalculationElement = calcElement,
                     Group = group,
                     SmrBlock = smrParams.Block,
@@ -102,7 +106,8 @@ internal sealed class DraftRowsBuilder {
                 };
 
                 string key = 
-                    $"{smrParams.Block}_{smrParams.Section}_{smrParams.Floor}_{config.Grouping}_{system}"
+                    $"{createdPhaseId.GetIdValue()}_{demolishedPhaseId.GetIdValue()}_"
+                    + $"{smrParams.Block}_{smrParams.Section}_{smrParams.Floor}_{config.Grouping}_{system}"
                     + $"_{economicFunction}_{name}_{mark}_{code}_{maker}";
                 if(!elementsByGrouping.TryGetValue(key, out List<NewRowElement> groupingElements)) {
                     groupingElements = new List<NewRowElement>();

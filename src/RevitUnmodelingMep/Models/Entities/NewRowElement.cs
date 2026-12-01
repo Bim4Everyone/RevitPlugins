@@ -10,6 +10,8 @@ namespace RevitUnmodelingMep.Models.Entities;
 
 internal class NewRowElement {
     private Element _element;
+    private ElementId _createdPhaseId = ElementId.InvalidElementId;
+    private ElementId _demolishedPhaseId = ElementId.InvalidElementId;
     private CalculationElementBase _calculationElement;
     private string _system;
     private string _function;
@@ -28,6 +30,16 @@ internal class NewRowElement {
     private string _smrSection;
     private string _smrFloor;
     private double _smrFloorDE;
+
+    public ElementId CreatedPhaseId {
+        get => _createdPhaseId;
+        set => _createdPhaseId = value;
+    }
+
+    public ElementId DemolishedPhaseId {
+        get => _demolishedPhaseId;
+        set => _demolishedPhaseId = value;
+    }
 
     public string System {
         get => _system;
