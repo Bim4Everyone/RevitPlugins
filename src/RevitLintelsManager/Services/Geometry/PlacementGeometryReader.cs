@@ -98,7 +98,12 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
         var primary = walls[0];
         if(walls.Count == 1) {
             var cut = ReadOptional(() => ReadCut(geometry, instance, primary, frame, widthMm, headHeightMm));
-            return cut is null ? (host, hostFacts) : (primary, new GeometryFacts(hostFacts.Placement, frame, cut, null, null));
+            if(cut is not null) {
+                return (primary, new GeometryFacts(hostFacts.Placement, frame, cut, null, null));
+            }
+            var top = ReadOptional(() => ReadOpenTop(geometry, instance, primary, frame, widthMm, headHeightMm));
+            return top.HasValue ? (primary, new GeometryFacts(hostFacts.Placement, frame, "Открытый верх выреза.", top))
+                : (host, hostFacts);
         }
         var combined = ReadOptional(() => ReadCombinedOpening(geometry, instance, walls, frame, hostFacts.Placement,
             widthMm, headHeightMm));
@@ -140,8 +145,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
             }
         }
         var reveals = parts.GroupBy(r => r.Side).Select(MergeReveals).ToList();
-        if(reveals.Any(r => r is null) || !reveals.Any(r => r.Side == RevealSide.Left)
-            || !reveals.Any(r => r.Side == RevealSide.Right)) {
+        if(reveals.Any(r => r is null)) {
             return null;
         }
         var cut = ReadCut(geometry, instance, walls[0], frame, widthMm, headHeightMm, reveals, walls);
@@ -365,7 +369,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
             return null;
         }
         bool missingJamb = left is null || right is null;
-        bool needsLocalEnd = missingJamb && !ReachesWallEnd(wall, head, left is null);
+        bool needsLocalEnd = missingJamb && !ReachesWallEnd(cutWalls ?? [wall], frame, head, left is null);
         double bottom = (left ?? right).ZMin;
         if(!MatchesJamb(left, head.XMin, bottom, head.ZMax)
             || !MatchesJamb(right, head.XMax, bottom, head.ZMax)
@@ -389,7 +393,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
             || MatchesLength(headHeightMm, top.Z - level.ProjectElevation) != true)) {
             return null;
         }
-        if(needsLocalEnd && !ReachesEndAboveHead(geometry, wall, frame, head, left is null)) {
+        if(needsLocalEnd && !ReachesEndAboveHead(geometry, cutWalls ?? [wall], frame, head, left is null)) {
             return null;
         }
         var target = new AlignmentPlanes(top, frame.Along, frame.Normal, AsPoint(XYZ.BasisZ));
@@ -415,8 +419,8 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
         double bottom = sill?.ZMin ?? jamb.ZMin;
         double top = jamb.ZMax;
         if(!MatchesJamb(left, xMin, bottom, top) || !MatchesJamb(right, xMax, bottom, top)
-            || (left is null && !ReachesWallEnd(wall, sill, true))
-            || (right is null && !ReachesWallEnd(wall, sill, false))) {
+            || (left is null && !ReachesWallEnd(cutWalls ?? [wall], frame, sill, true))
+            || (right is null && !ReachesWallEnd(cutWalls ?? [wall], frame, sill, false))) {
             return null;
         }
         double width = xMax - xMin;
@@ -435,27 +439,43 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
         return empty ? (center, width, top - bottom) : null;
     }
 
-    // Проверяет, что грань выреза доходит до торца стены без бокового откоса.
-    private static bool ReachesWallEnd(Wall wall, Reveal span, bool missingLeft) {
-        return wall.Location is LocationCurve { Curve: Line axis }
-            && (missingLeft ? Near(span.XMin, 0) : Near(span.XMax, axis.Length));
+    // Проверяет внешний торец всех разрезанных участков в общей системе координат.
+    private static bool ReachesWallEnd(List<Wall> walls, WallFrame frame, Reveal span, bool missingLeft) {
+        double end = missingLeft ? double.PositiveInfinity : double.NegativeInfinity;
+        foreach(var wall in walls) {
+            if(wall.Location is not LocationCurve { Curve: Line axis }) {
+                return false;
+            }
+            double first = frame.ToLocal(AsPoint(axis.GetEndPoint(0))).X;
+            double last = frame.ToLocal(AsPoint(axis.GetEndPoint(1))).X;
+            end = missingLeft ? Math.Min(end, Math.Min(first, last)) : Math.Max(end, Math.Max(first, last));
+        }
+        return Near(missingLeft ? span.XMin : span.XMax, end);
     }
 
     // Подтверждает укороченный торец профиля, измеряя тело стены над верхней гранью выреза.
-    private static bool ReachesEndAboveHead(IGeometryReadContext geometry, Wall wall, WallFrame frame,
+    private static bool ReachesEndAboveHead(IGeometryReadContext geometry, List<Wall> walls, WallFrame frame,
         Reveal head, bool missingLeft) {
-        var bounds = geometry.GetBounds(wall);
-        if(bounds is null) {
-            return false;
-        }
         double center = (head.XMin + head.XMax) / 2;
         double z = head.ZMax + geometry.Document.Application.ShortCurveTolerance;
         var start = AsXyz(frame.ToWorld(center, 0, z));
         var direction = AsXyz(frame.Along) * (missingLeft ? -1 : 1);
-        double reach = AsXyz(bounds.Min).DistanceTo(AsXyz(bounds.Max)) + _lengthEpsilon;
-        var spans = geometry.Intersect(wall, start, start + direction * reach);
-        return spans?.Count == 1 && Near(spans[0].Start, 0)
-            && Near(spans[0].End, (head.XMax - head.XMin) / 2);
+        var intervals = new List<MaterialInterval>();
+        foreach(var wall in walls) {
+            var bounds = geometry.GetBounds(wall);
+            if(bounds is null) {
+                return false;
+            }
+            double reach = start.DistanceTo(AsXyz(bounds.Min)) + AsXyz(bounds.Min).DistanceTo(AsXyz(bounds.Max));
+            var spans = geometry.Intersect(wall, start, start + direction * (reach + _lengthEpsilon));
+            if(spans is null) {
+                return false;
+            }
+            intervals.AddRange(spans);
+        }
+        var material = new ContinuousMaterial(MaterialInterval.Union(intervals), 0, _lengthEpsilon);
+        return material.LengthFeet is double length && Near(length, (head.XMax - head.XMin) / 2)
+            && intervals.All(interval => interval.End <= length + _lengthEpsilon);
     }
 
     // Проверяет плоскость и отметки бокового откоса, если он присутствует.

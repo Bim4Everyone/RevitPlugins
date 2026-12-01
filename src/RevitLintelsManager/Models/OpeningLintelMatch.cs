@@ -45,4 +45,39 @@ internal sealed class OpeningLintelMatch(ManagerOpeningSnapshot opening, Manager
     public OpeningConflict Conflict { get; } = conflict;
     public LintelLockFacts LockFacts { get; }
     public RetainedLintelEnds RetainedEnds { get; }
+
+    /// <summary>Сохраняет существующий конец в соседней стене, пока в зоне опирания нет ограничивающей конструкции.</summary>
+    public RetainedLintelEnds GetRetainedEnds(LintelCalculation calculation) {
+        var ends = RetainedEnds;
+        if(ends == RetainedLintelEnds.None
+            || calculation?.Target?.GetPhysicalLeft(Lintel?.Geometry?.Placement) is not { } physicalLeft) {
+            return ends;
+        }
+        var left = physicalLeft == BearingSide.Left ? RetainedLintelEnds.Left : RetainedLintelEnds.Right;
+        var right = physicalLeft == BearingSide.Left ? RetainedLintelEnds.Right : RetainedLintelEnds.Left;
+        if(calculation.Left?.Contact is BearingContact.Concrete or BearingContact.Steel or BearingContact.Ambiguous) {
+            ends &= ~left;
+        }
+        if(calculation.Right?.Contact is BearingContact.Concrete or BearingContact.Steel or BearingContact.Ambiguous) {
+            ends &= ~right;
+        }
+        return ends;
+    }
+
+    /// <summary>Учитывает экземпляры, конкурентов и отклонения, определяющие результат проверки пары.</summary>
+    internal bool HasSameMatch(OpeningLintelMatch other) {
+        if(Opening != other.Opening || Lintel != other.Lintel || State != other.State || Conflict != other.Conflict
+            || Limitation != other.Limitation || Contacts.Count != other.Contacts.Count) {
+            return false;
+        }
+        for(int i = 0; i < Contacts.Count; i++) {
+            var contact = Contacts[i];
+            var saved = other.Contacts[i];
+            if(contact != saved && (contact.OpeningId != saved.OpeningId || contact.LintelId != saved.LintelId
+                || !contact.Deviation.HasSameValues(saved.Deviation))) {
+                return false;
+            }
+        }
+        return true;
+    }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
@@ -7,6 +8,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 
+using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI.Events;
 
@@ -43,6 +45,7 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
     private bool _releaseScheduled;
     private bool _started;
     private bool _refreshAfterReturn;
+    private bool _checkViewMembership;
     private long? _returnRefreshGeneration;
     private long? _observedGeneration;
     private ManagerScopeStamp _observedScope;
@@ -59,12 +62,12 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
         AppDomain.CurrentDomain.AssemblyResolve += ResolveSessionAssembly;
         try {
             _subscribed = true;
-            _readTracking = snapshots.TrackDocumentChanges();
+            _readTracking = snapshots.TrackDocumentChanges(viewModel.State.Config);
             repository.UIApplication.Idling += OnIdling;
             repository.UIApplication.ViewActivated += OnViewActivated;
             repository.Application.DocumentClosing += OnDocumentClosing;
             repository.Application.DocumentClosed += OnDocumentClosed;
-            repository.Application.DocumentChanged += OnDocumentChanged;
+            _readTracking.Changed += OnDocumentChanged;
             repository.UIApplication.ApplicationClosing += OnApplicationClosing;
             window.Closed += OnWindowClosed;
             window.Closing += OnWindowClosing;
@@ -238,16 +241,24 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
     }
 
     // Инвалидирует снимок исходного документа без автоматического чтения после правки или Undo.
-    private void OnDocumentChanged(object sender, DocumentChangedEventArgs e) {
-        if(viewModel.State.IsClosing || !repository.Document.IsValidObject
-            || !repository.Document.Equals(e.GetDocument()) || _readTracking?.IsPlaneMeasurementRollback(e) == true) {
+    private void OnDocumentChanged(DocumentChangedEventArgs e, bool affectsAnalysis) {
+        if(viewModel.State.IsClosing) {
             return;
         }
-        if(requests.IsPreparingManagerView) {
+        if(e is not null && requests.IsPreparingManagerView) {
             var transactions = e.GetTransactionNames();
             if(transactions.Count == 1 && views.IsViewTransaction(transactions.Single())) {
                 return;
             }
+        }
+        if(!affectsAnalysis) {
+            if(viewModel.SelectedScope?.Scope == ManagerScope.View
+                && repository.IsSourceDocumentActive(repository.UIApplication)) {
+                var activeView = repository.ActiveUIDocument.ActiveView;
+                _checkViewMembership |= e.GetModifiedElementIds().Concat(e.GetAddedElementIds()).Any(id => id == activeView.Id
+                    || repository.Document.GetElement(id)?.Category?.GetBuiltInCategory() == BuiltInCategory.OST_SectionBox);
+            }
+            return;
         }
         if(viewModel.IsRefreshing && viewModel.LastContext?.ScopeStamp is { } acceptedScope
             && _observedScope?.Scope == acceptedScope.Scope) {
@@ -260,7 +271,8 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
         }
         viewModel.State.AdvanceGeneration();
         requests.InvalidateRequests();
-        viewModel.InvalidateModel(e.GetDeletedElementIds().Select(id => (long) id.GetIdValue()));
+        IEnumerable<ElementId> deleted = e?.GetDeletedElementIds() ?? [];
+        viewModel.InvalidateModel(deleted.Select(id => (long) id.GetIdValue()));
     }
 
     // Завершает сессию при выходе из приложения.
@@ -306,6 +318,9 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
             _observedScope = context.ScopeStamp;
         }
         var scope = viewModel.SelectedScope?.Scope ?? viewModel.State.InitialScope;
+        bool visibilityChanged = _checkViewMembership && scope == ManagerScope.View
+            && scopeReader.HasViewMembershipChanged(context, viewModel.State.Config);
+        _checkViewMembership = false;
         var navigation = viewModel.State.NavigationStamp;
         viewModel.State.NavigationStamp = null;
         if(!_refreshAfterReturn && (_observedScope is null || scope == ManagerScope.Project)) {
@@ -316,7 +331,7 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
         bool sourceChanged = _observedScope?.Scope == scope && !_observedScope.Matches(currentScope);
         bool ownNavigation = navigation?.Matches(viewModel.State, currentScope) == true;
         _observedScope = currentScope;
-        if(_refreshAfterReturn || (sourceChanged && !ownNavigation)) {
+        if(_refreshAfterReturn || visibilityChanged || (sourceChanged && !ownNavigation)) {
             bool isReturnRefresh = _refreshAfterReturn;
             _refreshAfterReturn = false;
             viewModel.RefreshCommand.Execute(null);
@@ -358,13 +373,15 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
             return;
         }
         _subscribed = false;
-        _readTracking?.Dispose();
+        if(_readTracking is not null) {
+            _readTracking.Changed -= OnDocumentChanged;
+            _readTracking.Dispose();
+        }
         _readTracking = null;
         repository.UIApplication.Idling -= OnIdling;
         repository.UIApplication.ViewActivated -= OnViewActivated;
         repository.Application.DocumentClosing -= OnDocumentClosing;
         repository.Application.DocumentClosed -= OnDocumentClosed;
-        repository.Application.DocumentChanged -= OnDocumentChanged;
         repository.UIApplication.ApplicationClosing -= OnApplicationClosing;
         window.Closed -= OnWindowClosed;
         window.Closing -= OnWindowClosing;

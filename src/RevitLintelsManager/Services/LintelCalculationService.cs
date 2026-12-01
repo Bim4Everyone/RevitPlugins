@@ -48,13 +48,15 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
         BearingResult right = null;
         if(!omitLintel) {
             CheckCentralMasonry(above?.Masonry, config.MinimalHeightAboveOpeningMm, issues);
-            double minimum = config.MinimalBearingMm;
-            if(!LintelManagerConfigValidator.IsValidMinimalBearing(minimum)) {
+            if(!LintelManagerConfigValidator.IsValidMinimalBearing(config.MinimalBearingMm)) {
                 issues.Add(new CalculationIssue(CalculationIssueCode.InvalidConfiguration,
                     detail: nameof(config.MinimalBearingMm)));
+            } else if(!LintelManagerConfigValidator.IsValidMinimalBearing(config.MaximumCornerDistanceMm)) {
+                issues.Add(new CalculationIssue(CalculationIssueCode.InvalidConfiguration,
+                    detail: nameof(config.MaximumCornerDistanceMm)));
             } else if(rule is not null) {
-                left = CalculateBearing(BearingSide.Left, sides?.Left, rule.WallSupport, minimum, issues);
-                right = CalculateBearing(BearingSide.Right, sides?.Right, rule.WallSupport, minimum, issues);
+                left = CalculateBearing(BearingSide.Left, sides?.Left, rule.WallSupport, config, issues);
+                right = CalculateBearing(BearingSide.Right, sides?.Right, rule.WallSupport, config, issues);
             }
         }
 
@@ -84,7 +86,7 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
         CompareIdentity(calculation?.Type?.UniqueId, lintel.Element.TypeUniqueId, LintelDifferenceCode.Type);
         CompareMetadata(opening, lintel, calculation, config, differences);
         ComparePosition(pair, differences);
-        CompareParameters(lintel, pair.RetainedEnds, calculation, config, differences);
+        CompareParameters(lintel, pair.GetRetainedEnds(calculation), calculation, config, differences);
         switch(pair.LockFacts?.IsLocked) {
             case false:
                 differences.Add(new LintelDifference(LintelDifferenceCode.LockMissing));
@@ -221,35 +223,35 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
 
     // Ограничивает фактическую длину правилом и независимо определяет крепление одной стороны.
     private static BearingResult CalculateBearing(BearingSide side, SideBearingFacts facts, double ruleMm,
-        double minimum, ICollection<CalculationIssue> issues) {
-        if(facts?.AvailableMm is not double available || facts.AvailableFeet is not double availableFeet
-            || facts.Side != side || !CalculationNumbers.IsFinite(available) || available < 0) {
+        ManagerConfigSnapshot config, ICollection<CalculationIssue> issues) {
+        if(facts?.AvailableFeet is not double availableFeet || facts.Side != side
+            || !CalculationNumbers.IsFinite(availableFeet) || availableFeet < 0) {
             issues.Add(new CalculationIssue(CalculationIssueCode.GeometryUnavailable, side, facts?.Limitation));
             return null;
         }
+        double available = RevitGeometry.ToMillimeters(availableFeet);
         double limited = Math.Min(available, ruleMm);
         double rounded = CalculationNumbers.FloorBearing(limited, availableFeet, ruleMm, facts.RoundoffFeet);
         var contact = facts.RuleMm == ruleMm ? facts.Contact : BearingContact.Unavailable;
+        // Расстояние до грани сравнивается до округления размера семейства. Равенство входит в диапазон уголка.
+        bool withinCornerDistance = availableFeet
+            <= RevitGeometry.ToInternalLength(config.MaximumCornerDistanceMm) + facts.RoundoffFeet;
         bool? corner = null;
         bool? welding = null;
-        if(rounded == ruleMm) {
-            corner = welding = false;
-        } else if(contact is BearingContact.Concrete or BearingContact.Steel) {
-            corner = true;
-            welding = contact == BearingContact.Steel;
-        } else if(contact is BearingContact.Ambiguous or BearingContact.Unavailable) {
+        if(contact == BearingContact.Unavailable || (contact == BearingContact.Ambiguous && withinCornerDistance)) {
             issues.Add(new CalculationIssue(contact == BearingContact.Ambiguous
                 ? CalculationIssueCode.GeometryAmbiguous : CalculationIssueCode.GeometryUnavailable,
                 side, facts.Limitation));
+        } else if(withinCornerDistance && contact is (BearingContact.Concrete or BearingContact.Steel)) {
+            corner = true;
+            welding = contact == BearingContact.Steel;
+        } else if(rounded < config.MinimalBearingMm) {
+            issues.Add(new CalculationIssue(CalculationIssueCode.InsufficientSideMasonry, side));
+            issues.Add(new CalculationIssue(CalculationIssueCode.NoEligibleAttachment, side));
         } else {
             corner = welding = false;
         }
-        if(corner == false && rounded < minimum) {
-            issues.Add(new CalculationIssue(CalculationIssueCode.InsufficientSideMasonry, side));
-            issues.Add(new CalculationIssue(CalculationIssueCode.NoEligibleAttachment, side));
-            corner = welding = null;
-        }
-        return new BearingResult(side, available, rounded, minimum, contact, corner, welding);
+        return new BearingResult(side, available, rounded, config.MinimalBearingMm, contact, corner, welding);
     }
 
     // Разрешает имя типа только в настроенном семействе и проверяет его доступность в текущей модели.

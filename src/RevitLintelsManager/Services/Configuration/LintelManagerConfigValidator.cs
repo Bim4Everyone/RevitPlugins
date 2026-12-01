@@ -40,6 +40,9 @@ internal class LintelManagerConfigValidator(ISettingsCatalog repository) : ILint
         if(!IsValidMinimalBearing(config.MinimalBearingMm)) {
             errors.Add("Manager.Validation.MinimalBearing");
         }
+        if(!IsValidMinimalBearing(config.MaximumCornerDistanceMm)) {
+            errors.Add("Manager.Validation.MaximumCornerDistance");
+        }
         var concreteKeys = ValidateStructureTypes(config.ReinforcedConcreteTypes, errors);
         var steelKeys = ValidateStructureTypes(config.SteelTypes, errors);
         if(concreteKeys.Overlaps(steelKeys)) {

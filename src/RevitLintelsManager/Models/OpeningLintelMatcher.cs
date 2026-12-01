@@ -8,6 +8,88 @@ namespace RevitLintelsManager.Models;
 
 /// <summary>Сопоставляет числовые плоскости одного поколения анализа в координатах исходного документа.</summary>
 internal static class OpeningLintelMatcher {
+    /// <summary>Пересопоставляет только связанных кандидатов в старой и новой окрестностях правки.</summary>
+    internal static IReadOnlyList<OpeningLintelMatch> Update(ProcessingReadData previous,
+        IReadOnlyList<OpeningLintelMatch> rows, IReadOnlyList<ManagerOpeningSnapshot> openings,
+        IReadOnlyList<ManagerLintelSnapshot> lintels, ISet<long> changed, MatchLimits limits, double epsilon,
+        Func<string, GeometryBounds> hostBounds) {
+        if(changed.Count == 0) {
+            return rows;
+        }
+        var oldOpenings = previous._matchOpenings.Where(o => changed.Contains(o.Element.Information.ElementId.Value));
+        var newOpenings = openings.Where(o => changed.Contains(o.Element.Information.ElementId.Value));
+        var oldLintels = previous._matchLintels.Where(l => changed.Contains(l.Element.Information.ElementId.Value))
+            .ToDictionary(l => l.Element.UniqueId);
+        var newLintels = lintels.Where(l => changed.Contains(l.Element.Information.ElementId.Value))
+            .ToDictionary(l => l.Element.UniqueId);
+        if(!oldOpenings.Any() && !newOpenings.Any() && oldLintels.Count == newLintels.Count
+            && oldLintels.All(pair => newLintels.TryGetValue(pair.Key, out var current)
+                && SameAnchor(pair.Value.Geometry, current.Geometry))) {
+            return rows.Select(row => row.Lintel is { } lintel && newLintels.TryGetValue(lintel.Element.UniqueId, out var current)
+                ? new OpeningLintelMatch(row.Opening, current, row.State, row.Contacts, row.Limitation, row.Conflict)
+                : row).ToList();
+        }
+
+        var centers = openings.Select(o => (o.Element.UniqueId, Center: o.Geometry?._searchPlanes?.Center, Opening: true))
+            .Concat(lintels.Select(l => (l.Element.UniqueId, Center: l.Geometry?.Anchor?.Center, Opening: false))).ToList();
+        var starts = oldOpenings.Concat(newOpenings)
+            .Select(o => (o.Element.UniqueId, Center: o.Geometry?._searchPlanes?.Center, Opening: true))
+            .Concat(oldLintels.Values.Concat(newLintels.Values)
+                .Select(l => (l.Element.UniqueId, Center: l.Geometry?.Anchor?.Center, Opening: false))).ToList();
+        // Без ограниченной позиции изменение может влиять на любую пару. Геометрию экземпляров повторно не читаем.
+        if(starts.Concat(centers).Any(item => !item.Center.HasValue)) {
+            return Match(openings, lintels, limits, epsilon, false, hostBounds);
+        }
+        var openingIndex = new MatchColumns<(string UniqueId, GeometryPoint? Center, bool Opening)>(
+            centers.Where(c => c.Opening), c => c.Center.Value);
+        var lintelIndex = new MatchColumns<(string UniqueId, GeometryPoint? Center, bool Opening)>(
+            centers.Where(c => !c.Opening), c => c.Center.Value);
+        var queue = new Queue<(string UniqueId, GeometryPoint? Center, bool Opening)>(starts);
+        var affected = starts.Select(item => item.UniqueId).ToHashSet();
+        double margin = RevitGeometry.ToInternalLength(limits.SearchMm) * Math.Sqrt(3) + epsilon;
+        while(queue.Count > 0) {
+            var item = queue.Dequeue();
+            var point = item.Center.Value;
+            var index = item.Opening ? lintelIndex : openingIndex;
+            foreach(var next in index.Within(new GeometryBounds(point, point), margin)) {
+                if(Math.Abs(point.Z - next.Center.Value.Z) <= margin && affected.Add(next.UniqueId)) {
+                    queue.Enqueue(next);
+                }
+            }
+        }
+        var updated = Match(openings.Where(o => affected.Contains(o.Element.UniqueId)).ToList(),
+            lintels.Where(l => affected.Contains(l.Element.UniqueId)).ToList(), limits, epsilon, false, hostBounds);
+        var replacements = updated.SelectMany(row => new[] { row.Opening?.Element.UniqueId, row.Lintel?.Element.UniqueId }
+            .Where(id => id is not null).Select(id => (Id: id, Row: row))).ToDictionary(item => item.Id, item => item.Row);
+        var result = new List<OpeningLintelMatch>();
+        var emitted = new HashSet<OpeningLintelMatch>();
+        foreach(var row in rows) {
+            string opening = row.Opening?.Element.UniqueId;
+            string lintel = row.Lintel?.Element.UniqueId;
+            if(!affected.Contains(opening) && !affected.Contains(lintel)) {
+                result.Add(row);
+                continue;
+            }
+            if(opening is not null && replacements.TryGetValue(opening, out var left) && emitted.Add(left)) {
+                result.Add(left);
+            }
+            if(lintel is not null && replacements.TryGetValue(lintel, out var right) && emitted.Add(right)) {
+                result.Add(right);
+            }
+        }
+        result.AddRange(updated.Where(emitted.Add));
+        return result;
+    }
+
+    // Изменение параметров экземпляра при прежней привязке сохраняет все контакты графа.
+    private static bool SameAnchor(GeometryFacts previous, GeometryFacts current) {
+        var a = previous?.Anchor;
+        var b = current?.Anchor;
+        return a is null || b is null ? a == b && previous?.Limitation == current?.Limitation
+            : a.Center.Equals(b.Center) && a.CenterNormal.Equals(b.CenterNormal)
+                && a.LongitudinalNormal.Equals(b.LongitudinalNormal) && a.HeightNormal.Equals(b.HeightNormal);
+    }
+
     /// <summary>Ищет пары в пределах трёх локальных отклонений.</summary>
     public static IReadOnlyList<OpeningLintelMatch> Match(IReadOnlyList<ManagerOpeningSnapshot> openings,
         IReadOnlyList<ManagerLintelSnapshot> lintels, MatchLimits limits, double epsilon,

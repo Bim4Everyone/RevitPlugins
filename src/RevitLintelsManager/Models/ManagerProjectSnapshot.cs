@@ -10,6 +10,7 @@ internal sealed class ManagerProjectSnapshot(IReadOnlyList<OpeningLintelMatch> m
     public int UnreadableCount { get; } = unreadableCount;
     public IReadOnlyDictionary<string, LintelCalculation> Calculations { get; } = calculations;
     public ProcessingReadData ProcessingData { get; } = processingData;
+    internal ISet<long> _scopeIds { get; set; }
 }
 
 /// <summary>Общие факты экземпляра семейства; числовой ID хранится в Information.</summary>

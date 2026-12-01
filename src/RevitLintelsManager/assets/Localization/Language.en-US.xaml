@@ -16,7 +16,9 @@
     <system:String x:Key="General.MatchAlignment">Plane alignment tolerance, mm</system:String>
     <system:String x:Key="General.MatchSearch">Maximum offset for pair search, mm</system:String>
     <system:String x:Key="Validation.MatchLimits">Enter finite numbers. Alignment tolerance must be at least zero and search distance must be at least the tolerance.</system:String>
-    <system:String x:Key="General.MinimalBearing">Minimum bearing, mm</system:String>
+    <system:String x:Key="General.MinimalBearing">Minimum permissible masonry bearing, mm</system:String>
+    <system:String x:Key="General.MaximumCornerDistance">Maximum distance to reinforced concrete or steel for fitting an angle, mm</system:String>
+    <system:String x:Key="General.MaximumCornerDistanceHint">Measure from the opening edge to the nearest structural face across the full lintel thickness. An angle is also fitted at the exact limit.</system:String>
     <system:String x:Key="General.LimitingStructures">Bounding structures</system:String>
     <system:String x:Key="General.ReinforcedConcreteTypes">Concrete structures</system:String>
     <system:String x:Key="General.SteelTypes">Steel structures</system:String>
@@ -92,6 +94,7 @@
     <system:String x:Key="Manager.Validation.SettingsMissing">Project settings have not been saved.</system:String>
     <system:String x:Key="Manager.Validation.LintelFamily">The saved lintel family is missing from the project.</system:String>
     <system:String x:Key="Manager.Validation.MinimalBearing">Minimum bearing must be a finite number of at least 1 mm.</system:String>
+    <system:String x:Key="Manager.Validation.MaximumCornerDistance">Maximum distance for fitting an angle must be a finite number of at least 1 mm.</system:String>
     <system:String x:Key="Manager.Validation.AmbiguousStructureType">A saved structural type key matches more than one type.</system:String>
     <system:String x:Key="Manager.Validation.InvalidStructureType">A saved structural type key is incomplete or invalid.</system:String>
     <system:String x:Key="Manager.Validation.StructureTypeCategory">A saved type category is invalid for its structural type list.</system:String>

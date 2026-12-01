@@ -16,16 +16,19 @@ namespace RevitLintelsManager.Models;
 internal sealed class ProjectReadCache : IDisposable {
     private readonly Document _document;
     private readonly Application _application;
+    private readonly Func<Document, IGeometryReadContext> _openGeometry;
     private readonly Dictionary<long, FamilyEntry> _families = [];
     private readonly Dictionary<long, OpeningPlaneEntry> _openingPlanes = [];
     private readonly HashSet<long> _changedIds = [];
-    private readonly HashSet<long> _transactionIds = [];
+    private readonly HashSet<ElementId> _transactionIds = [];
     private AnnotationCatalog _annotations;
 
     /// <summary>Подписывается на изменения исходного документа и перезагрузку семейств.</summary>
-    internal ProjectReadCache(Document document) {
+    internal ProjectReadCache(Document document, ManagerConfigSnapshot config, Func<Document, IGeometryReadContext> openGeometry) {
         _document = document;
         _application = document.Application;
+        _openGeometry = openGeometry;
+        Inputs = new ProjectSnapshotInputs(document, config);
         _application.DocumentChanged += OnDocumentChanged;
         try {
             _application.FamilyLoadedIntoDocument += OnFamilyLoaded;
@@ -37,6 +40,14 @@ internal sealed class ProjectReadCache : IDisposable {
     }
 
     internal bool _isTracking { get; private set; }
+    internal ProjectSnapshotInputs Inputs { get; }
+    internal event Action<DocumentChangedEventArgs, bool> Changed;
+
+    /// <summary>Завершает учёт транзакций после принятия их результата в новом снимке.</summary>
+    internal void AcceptSnapshot(IReadOnlyList<ManagerLintelSnapshot> lintels) {
+        Inputs.Accept(_document, lintels);
+        _transactionIds.Clear();
+    }
 
     private bool _rollingBackPlaneMeasurement;
 
@@ -139,29 +150,59 @@ internal sealed class ProjectReadCache : IDisposable {
         if(!_document.Equals(args.GetDocument()) || IsPlaneMeasurementRollback(args)) {
             return;
         }
-        var changed = args.GetModifiedElementIds().Concat(args.GetDeletedElementIds()).Concat(args.GetAddedElementIds())
-            .Select(id => (long) id.GetIdValue()).ToHashSet();
+        bool relevant;
+        try {
+            relevant = RecordChanges(args);
+        } catch(Exception exception) when(RevitElementRead.IsElementReadException(exception)) {
+            _families.Clear();
+            _openingPlanes.Clear();
+            _annotations = null;
+            _changedIds.Clear();
+            Inputs.InvalidateAll();
+            relevant = true;
+        }
+        Changed?.Invoke(args, relevant);
+    }
+
+    // Собирает локальные изменения, пока исходные элементы доступны в контексте события.
+    private bool RecordChanges(DocumentChangedEventArgs args) {
+        var ids = args.GetModifiedElementIds().Concat(args.GetDeletedElementIds()).Concat(args.GetAddedElementIds())
+            .ToHashSet();
         // Revit может сообщить об откате группы без ID вложенных транзакций.
         if(args.Operation == UndoOperation.TransactionGroupRolledBack) {
-            changed.UnionWith(_transactionIds);
+            ids.UnionWith(_transactionIds);
         }
-        _transactionIds.UnionWith(changed);
-        if(_annotations is not null) {
-            _changedIds.UnionWith(changed);
+        var changed = ids.Select(id => (long) id.GetIdValue()).ToHashSet();
+        bool relevant = false;
+        foreach(var id in ids) {
+            var element = _document.GetElement(id);
+            bool affectsRows = Inputs.Record(element, id);
+            affectsRows |= RecordAnnotationOwners(element, id);
+            if(affectsRows) {
+                _transactionIds.Add(id);
+                if(_annotations is not null) {
+                    _changedIds.Add(id.GetIdValue());
+                }
+                relevant = true;
+            }
         }
-        if(_families.Count == 0 && _openingPlanes.Count == 0) {
-            return;
+        if(Inputs.ResolveStructures(_document, _openGeometry)) {
+            _transactionIds.UnionWith(ids);
+            relevant = true;
         }
         using var symbols = new ElementClassFilter(typeof(FamilySymbol));
         foreach(var added in args.GetAddedElementIds(symbols)) {
             if(_document.GetElement(added) is FamilySymbol symbol) {
                 changed.Add(symbol.Family.Id.GetIdValue());
-                _transactionIds.Add(symbol.Family.Id.GetIdValue());
             }
         }
         foreach(long id in _families.Where(pair => changed.Contains(pair.Key) || pair.Value._types.Overlaps(changed))
             .Select(pair => pair.Key).ToArray()) {
             _families.Remove(id);
+            relevant = true;
+        }
+        if(!relevant) {
+            return false;
         }
         foreach(long id in _openingPlanes.Where(pair => changed.Contains(pair.Key)
                 || changed.Contains(pair.Value._familyId) || changed.Contains(pair.Value._typeId)
@@ -170,11 +211,45 @@ internal sealed class ProjectReadCache : IDisposable {
             .Select(pair => pair.Key).ToArray()) {
             _openingPlanes.Remove(id);
         }
+        return true;
+    }
+
+    // Учитывает прежних и новых владельцев переназначенного размера, марки или замка.
+    private bool RecordAnnotationOwners(Element element, ElementId id) {
+        var previous = _annotations?.GetLinks(id.GetIdValue());
+        var current = element is Dimension or IndependentTag || (element is not null and not ElementType
+            && element.Category?.GetBuiltInCategory() == BuiltInCategory.OST_Constraints)
+            ? new AnnotationLinks(element) : null;
+        if(previous is null && current is null) {
+            return false;
+        }
+        if(_annotations is not null) {
+            _changedIds.Add(id.GetIdValue());
+        }
+        if(previous?._unknownLock == true || current?._unknownLock == true) {
+            Inputs.InvalidateLocks();
+            return true;
+        }
+        bool relevant = false;
+        foreach(long owner in (previous?._owners ?? []).Concat(current?._owners ?? [])) {
+            relevant |= Inputs.MarkAnnotationOwner(ToElementId(owner));
+        }
+        return relevant;
+    }
+
+    // Восстанавливает ID владельца с учётом разрядности идентификаторов текущей версии Revit.
+    private static ElementId ToElementId(long id) {
+#if REVIT_2024_OR_GREATER
+        return new ElementId(id);
+#else
+        return new ElementId(checked((int) id));
+#endif
     }
 
     // При перезагрузке идентификатор семейства может сохраниться или смениться.
     private void OnFamilyLoaded(object sender, FamilyLoadedIntoDocumentEventArgs args) {
         if(args.Status == RevitAPIEventStatus.Succeeded && _document.Equals(args.Document)) {
+            bool relevant = false;
             foreach(var id in new[] { args.OriginalFamilyId, args.NewFamilyId }) {
                 if(id is not null && id != ElementId.InvalidElementId) {
                     _families.Remove(id.GetIdValue());
@@ -182,8 +257,15 @@ internal sealed class ProjectReadCache : IDisposable {
                         .Select(pair => pair.Key).ToArray()) {
                         _openingPlanes.Remove(key);
                     }
-                    _transactionIds.Add(id.GetIdValue());
+                    if(Inputs.Record(_document.GetElement(id), id)) {
+                        _transactionIds.Add(id);
+                        relevant = true;
+                    }
                 }
+            }
+            relevant |= Inputs.ResolveStructures(_document, _openGeometry);
+            if(relevant) {
+                Changed?.Invoke(null, true);
             }
         }
     }
@@ -193,12 +275,7 @@ internal sealed class ProjectReadCache : IDisposable {
         var affected = _annotations.GetRelatedIds(_changedIds);
         affected.UnionWith(_changedIds);
         foreach(long id in affected) {
-#if REVIT_2024_OR_GREATER
-            var elementId = new ElementId(id);
-#else
-            var elementId = new ElementId(checked((int) id));
-#endif
-            var element = _document.GetElement(elementId);
+            var element = _document.GetElement(ToElementId(id));
             if(element is Dimension or IndependentTag || (element is not null and not ElementType
                 && element.Category?.GetBuiltInCategory() == BuiltInCategory.OST_Constraints)) {
                 _annotations.Replace(id, new AnnotationLinks(element));
@@ -224,6 +301,9 @@ internal sealed class ProjectReadCache : IDisposable {
         /// <summary>Собирает зависимости выбранных владельцев и ограничения с неизвестными ссылками.</summary>
         internal LintelAnnotationIndex ForOwners(ISet<long> owners) =>
             LintelAnnotationIndex.ForOwners(GetRelatedIds(owners).OrderBy(id => id).Select(id => _byId[id]), owners);
+
+        /// <summary>Возвращает владельцев связи до изменения или удаления аннотации.</summary>
+        internal AnnotationLinks GetLinks(long id) => _byId.TryGetValue(id, out var links) ? links : null;
 
         /// <summary>Находит кандидатов на повторное чтение при изменении владельцев.</summary>
         internal HashSet<long> GetRelatedIds(IEnumerable<long> owners) {

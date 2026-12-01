@@ -34,6 +34,15 @@ internal interface IGeometryReadContext : IDisposable {
     /// <returns>Интервалы в футах, пустой список при промахе или null при недоступной геометрии.</returns>
     IReadOnlyList<MaterialInterval> Intersect(Element candidate, XYZ start, XYZ end);
 
+    /// <summary>Измеряет расстояния до тел конструкции по всей толщине перемычки на отметке опирания.</summary>
+    /// <param name="candidate">Настроенная ЖБ или металлическая конструкция.</param>
+    /// <param name="start">Середина торца проёма на отметке опирания.</param>
+    /// <param name="direction">Единичный вектор от кромки проёма наружу.</param>
+    /// <param name="thickness">Толщина перемычки в футах.</param>
+    /// <param name="reach">Длина зоны опирания по правилу в футах.</param>
+    /// <returns>Дистанции в футах, пустой список при промахе или null при недоступной геометрии.</returns>
+    IReadOnlyList<double> ReadBearingDistances(Element candidate, XYZ start, XYZ direction, double thickness, double reach);
+
     /// <summary>Определяет физическую систему координат прямой вертикальной стены.</summary>
     /// <param name="wall">Стена-хост проёма.</param>
     /// <returns>Локальная система или null для неподдерживаемой стены.</returns>

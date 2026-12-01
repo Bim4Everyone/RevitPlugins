@@ -65,6 +65,7 @@ internal class PluginConfigRepository : IPluginConfigRepository {
             LintelFixParamName = _systemPluginConfig.DefaultLintelFixParamName,
             MinimalHeightAboveOpeningMm = _systemPluginConfig.DefaultMinimalHeightAboveLintelMm,
             MinimalBearingMm = _systemPluginConfig.DefaultMinimalBearingMm,
+            MaximumCornerDistanceMm = _systemPluginConfig.DefaultMaximumCornerDistanceMm,
             StructureWallTypeNames = [],
             ReinforcedConcreteTypes = concrete,
             SteelTypes = steel

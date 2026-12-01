@@ -25,6 +25,7 @@ internal class GeneralSettingsViewModel : BaseViewModel {
     private ItemViewModel _selectedPhase;
     private string _minimalHeightText;
     private string _minimalBearingText;
+    private string _maximumCornerDistanceText;
     private string _matchAlignmentText;
     private string _matchSearchText;
     private string _fixParameterName;
@@ -43,6 +44,9 @@ internal class GeneralSettingsViewModel : BaseViewModel {
         MinimalHeightText = settings.MinimalHeightAboveOpeningMm.ToString(CultureInfo.CurrentCulture);
         double minimalBearing = settings.MinimalBearingMm ?? systemConfig.DefaultMinimalBearingMm;
         _minimalBearingText = minimalBearing.ToString("R", CultureInfo.CurrentCulture);
+        double cornerDistance = settings.MaximumCornerDistanceMm
+            ?? systemConfig.DefaultMaximumCornerDistanceMm;
+        _maximumCornerDistanceText = cornerDistance.ToString("R", CultureInfo.CurrentCulture);
         _matchAlignmentText = settings.MatchAlignmentMm.ToString("R", CultureInfo.CurrentCulture);
         _matchSearchText = settings.MatchSearchMm.ToString("R", CultureInfo.CurrentCulture);
         var catalog = repository.GetStructureTypes().ToLookup(type => type.Settings.GetKey());
@@ -59,11 +63,7 @@ internal class GeneralSettingsViewModel : BaseViewModel {
     public ObservableCollection<ItemViewModel> Phases { get; }
     public StructureTypeListViewModel ReinforcedConcreteTypes { get; }
     public StructureTypeListViewModel SteelTypes { get; }
-    public string MinimalBearingError =>
-        double.TryParse(MinimalBearingText, NumberStyles.Float, CultureInfo.CurrentCulture, out double bearing)
-        && LintelManagerConfigValidator.IsValidMinimalBearing(bearing)
-            ? null
-            : _localizationService.GetLocalizedString("Validation.MinimalBearing");
+    public string MinimalBearingError => GetBearingError(MinimalBearingText, "Validation.MinimalBearing");
 
     public ObservableCollection<ParamViewModel> FixParameters {
         get => _fixParameters;
@@ -118,6 +118,14 @@ internal class GeneralSettingsViewModel : BaseViewModel {
         }
     }
 
+    public string MaximumCornerDistanceText {
+        get => _maximumCornerDistanceText;
+        set {
+            RaiseAndSetIfChanged(ref _maximumCornerDistanceText, value);
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
     /// <summary>Возвращает имена разрешённых ЖБ стен для редактора назначений.</summary>
     public IEnumerable<string> GetStructureWallNames() {
         return ReinforcedConcreteTypes.GetSelectedTypes().Where(type => type.Settings.IsWallType())
@@ -132,7 +140,9 @@ internal class GeneralSettingsViewModel : BaseViewModel {
     /// <summary>Подготавливает копию общих настроек с обоими перечнями для сохранения.</summary>
     public LintelManagerSettings BuildSettings(LintelManagerSettings source) {
         double bearing = double.Parse(MinimalBearingText, NumberStyles.Float, CultureInfo.CurrentCulture);
-        var updated = source.WithGeneralSettings(bearing,
+        double cornerDistance = double.Parse(MaximumCornerDistanceText, NumberStyles.Float,
+            CultureInfo.CurrentCulture);
+        var updated = source.WithGeneralSettings(bearing, cornerDistance,
             ReinforcedConcreteTypes.GetSelectedTypes().Select(type => type.Settings),
             SteelTypes.GetSelectedTypes().Select(type => type.Settings));
         var limits = ReadMatchLimits();
@@ -153,8 +163,17 @@ internal class GeneralSettingsViewModel : BaseViewModel {
             || double.IsNaN(height) || double.IsInfinity(height) || height < 0) {
             return _localizationService.GetLocalizedString("Validation.MinimalHeight");
         }
-        return MinimalBearingError ?? (ReadMatchLimits()?.IsValid == true
-            ? null : _localizationService.GetLocalizedString("Validation.MatchLimits"));
+        return MinimalBearingError
+            ?? GetBearingError(MaximumCornerDistanceText, "Manager.Validation.MaximumCornerDistance")
+            ?? (ReadMatchLimits()?.IsValid == true
+                ? null : _localizationService.GetLocalizedString("Validation.MatchLimits"));
+    }
+
+    // Проверяет введённую длину опирания в культуре редактора.
+    private string GetBearingError(string text, string errorKey) {
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out double value)
+            && LintelManagerConfigValidator.IsValidMinimalBearing(value)
+                ? null : _localizationService.GetLocalizedString(errorKey);
     }
 
     // Читает миллиметры в культуре редактора; неполный ввод блокирует сохранение.

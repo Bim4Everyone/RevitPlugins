@@ -10,8 +10,9 @@ internal sealed class ManagerConfigSnapshot(
     IEnumerable<ConfigElementKey> openingFamilies,
     ConfigElementKey phase, IEnumerable<KeyValuePair<string, string>> parameters,
     IEnumerable<PlacementRuleSnapshot> rules, double minimalHeightAboveOpeningMm,
-    double minimalBearingMm, IEnumerable<StructureTypeSelection> reinforcedConcreteTypes,
-    IEnumerable<StructureTypeSelection> steelTypes, MatchLimits matchLimits) {
+    double minimalBearingMm, double maximumCornerDistanceMm,
+    IEnumerable<StructureTypeSelection> reinforcedConcreteTypes, IEnumerable<StructureTypeSelection> steelTypes,
+    MatchLimits matchLimits) {
     public ConfigElementKey LintelFamily { get; } = lintelFamily;
     public IReadOnlyList<ConfigElementKey> LintelTypes { get; } = lintelTypes.ToList().AsReadOnly();
     public IReadOnlyList<ConfigElementKey> OpeningFamilies { get; } = openingFamilies.ToList().AsReadOnly();
@@ -22,6 +23,7 @@ internal sealed class ManagerConfigSnapshot(
     public double MinimalHeightAboveOpeningMm { get; } = minimalHeightAboveOpeningMm;
     public MatchLimits MatchLimits { get; } = matchLimits;
     public double MinimalBearingMm { get; } = minimalBearingMm;
+    public double MaximumCornerDistanceMm { get; } = maximumCornerDistanceMm;
     public IReadOnlyList<StructureTypeSelection> ReinforcedConcreteTypes { get; } =
         reinforcedConcreteTypes.ToList().AsReadOnly();
     public IReadOnlyList<StructureTypeSelection> SteelTypes { get; } = steelTypes.ToList().AsReadOnly();

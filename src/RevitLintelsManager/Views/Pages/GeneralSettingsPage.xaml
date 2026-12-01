@@ -92,6 +92,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <ui:TextBlock
                     Margin="0,8,20,8"
@@ -142,27 +143,42 @@
                     AutomationProperties.LabeledBy="{Binding ElementName=_minimalBearingLabel}"
                     Text="{Binding MinimalBearingText, UpdateSourceTrigger=PropertyChanged}" />
                 <ui:TextBlock
-                    x:Name="_matchAlignmentLabel"
+                    x:Name="_maximumCornerDistanceLabel"
                     Grid.Row="4"
+                    Margin="0,8,20,8"
+                    VerticalAlignment="Center"
+                    TextWrapping="Wrap"
+                    ToolTip="{me:LocalizationSource General.MaximumCornerDistanceHint}"
+                    Text="{me:LocalizationSource General.MaximumCornerDistance}" />
+                <ui:TextBox
+                    Grid.Row="4"
+                    Grid.Column="1"
+                    Margin="0,5"
+                    AutomationProperties.LabeledBy="{Binding ElementName=_maximumCornerDistanceLabel}"
+                    ToolTip="{me:LocalizationSource General.MaximumCornerDistanceHint}"
+                    Text="{Binding MaximumCornerDistanceText, UpdateSourceTrigger=PropertyChanged}" />
+                <ui:TextBlock
+                    x:Name="_matchAlignmentLabel"
+                    Grid.Row="5"
                     Margin="0,8,20,8"
                     VerticalAlignment="Center"
                     TextWrapping="Wrap"
                     Text="{me:LocalizationSource General.MatchAlignment}" />
                 <ui:TextBox
-                    Grid.Row="4"
+                    Grid.Row="5"
                     Grid.Column="1"
                     Margin="0,5"
                     AutomationProperties.LabeledBy="{Binding ElementName=_matchAlignmentLabel}"
                     Text="{Binding MatchAlignmentText, UpdateSourceTrigger=PropertyChanged}" />
                 <ui:TextBlock
                     x:Name="_matchSearchLabel"
-                    Grid.Row="5"
+                    Grid.Row="6"
                     Margin="0,8,20,8"
                     VerticalAlignment="Center"
                     TextWrapping="Wrap"
                     Text="{me:LocalizationSource General.MatchSearch}" />
                 <ui:TextBox
-                    Grid.Row="5"
+                    Grid.Row="6"
                     Grid.Column="1"
                     Margin="0,5"
                     AutomationProperties.LabeledBy="{Binding ElementName=_matchSearchLabel}"

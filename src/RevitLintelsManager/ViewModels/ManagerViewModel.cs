@@ -827,13 +827,16 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
                     snapshot.AllowedActions, snapshot.DefaultAction, snapshot.Corrections);
             }
         }
-        if(_items.TryGetValue(snapshot.Key, out var previous) && previous.Snapshot.GroupKey.Equals(snapshot.GroupKey)
+        if(!_items.TryGetValue(snapshot.Key, out var previous)) {
+            return new ManagerItemViewModel(snapshot, row.Opening, row.Lintel, _localization);
+        }
+        if(previous.Snapshot == snapshot || (previous.Snapshot.GroupKey.Equals(snapshot.GroupKey)
             && previous.Snapshot.DefaultAction == snapshot.DefaultAction
             && previous.Snapshot.Corrections == snapshot.Corrections
             && previous.Snapshot.AllowedActions.SequenceEqual(snapshot.AllowedActions)
             && SameDiagnostics(previous.Snapshot.Diagnostics, snapshot.Diagnostics)
             && SamePresentation(previous.Opening.Element, row.Opening)
-            && SamePresentation(previous.Lintel.Element, row.Lintel)) {
+            && SamePresentation(previous.Lintel.Element, row.Lintel))) {
             return previous;
         }
         return new ManagerItemViewModel(snapshot, row.Opening, row.Lintel, _localization);

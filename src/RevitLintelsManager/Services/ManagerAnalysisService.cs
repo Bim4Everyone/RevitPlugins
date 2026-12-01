@@ -97,11 +97,12 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         if(calculation is null) {
             return [];
         }
-        if(match.RetainedEnds == RetainedLintelEnds.None
+        var retained = match.GetRetainedEnds(calculation);
+        if(retained == RetainedLintelEnds.None
             || calculation.Target?.GetPhysicalLeft(match.Lintel?.Geometry?.Placement) is not { } physicalLeft) {
             return calculation.Issues;
         }
-        return calculation.Issues.Where(issue => !issue.Side.HasValue || !match.RetainedEnds.HasFlag(
+        return calculation.Issues.Where(issue => !issue.Side.HasValue || !retained.HasFlag(
             issue.Side == physicalLeft ? RetainedLintelEnds.Left : RetainedLintelEnds.Right)).ToList();
     }
 

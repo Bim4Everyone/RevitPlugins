@@ -52,6 +52,8 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
             MinimalHeightAboveOpeningMm = settings.MinimalHeightAboveOpeningMm,
             _matchLimits = new MatchLimits(settings.MatchAlignmentMm, settings.MatchSearchMm),
             MinimalBearingMm = settings.MinimalBearingMm ?? systemConfig.DefaultMinimalBearingMm,
+            MaximumCornerDistanceMm = settings.MaximumCornerDistanceMm
+                ?? systemConfig.DefaultMaximumCornerDistanceMm,
             ReinforcedConcreteTypes = concrete,
             SteelTypes = steel,
             StructureWalls = structuralWallIds.Count == 0 ? []
@@ -88,7 +90,8 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
                 (rule.WallTypeNames ?? []).Select(name => wallTypes[name].Single()),
                 rule.LintelRules.Select(range => new LintelRuleSnapshot(range.MinWidth, range.MaxWidth,
                     range.WallSupport, range.LintelType)))), config.MinimalHeightAboveOpeningMm.Value,
-            config.MinimalBearingMm, config.ReinforcedConcreteTypes, config.SteelTypes, config._matchLimits);
+            config.MinimalBearingMm, config.MaximumCornerDistanceMm,
+            config.ReinforcedConcreteTypes, config.SteelTypes, config._matchLimits);
     }
 
     // Разрешает семейство перемычки и сопоставленные параметры.

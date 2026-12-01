@@ -34,6 +34,12 @@ internal sealed class PlaneDeviation {
     public bool InRange { get; }
     public bool IsShifted { get; }
 
+    /// <summary>Сверяет числовые результаты двух поисков с одними допусками.</summary>
+    internal bool HasSameValues(PlaneDeviation other) =>
+        AlongMm == other.AlongMm && AcrossMm == other.AcrossMm && HeightMm == other.HeightMm
+        && CenterAngle == other.CenterAngle && LongitudinalAngle == other.LongitudinalAngle
+        && HeightAngle == other.HeightAngle && Distance == other.Distance;
+
     // Противоположные нормали описывают параллельные плоскости, в том числе после отражения семейства.
     private static double PlaneAngle(GeometryPoint a, GeometryPoint b) {
         double x = a.Y * b.Z - a.Z * b.Y;

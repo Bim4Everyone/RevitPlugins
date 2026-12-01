@@ -40,6 +40,25 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
         return CreateScopeStamp(scope, viewUniqueId, selection);
     }
 
+    /// <inheritdoc />
+    public bool HasViewMembershipChanged(ManagerDocumentContext context, ManagerConfigSnapshot config) {
+        if(context?.ScopeStamp.Scope != ManagerScope.View || context.Project._scopeIds is null) {
+            return false;
+        }
+        using var collector = CreateScopeCollector(ManagerScope.View, source.ActiveUIDocument.ActiveView, []);
+        var current = snapshots.GetScopeIds(collector);
+        var previous = context.Project._scopeIds;
+        var data = context.Project.ProcessingData;
+        if(previous.SetEquals(current)) {
+            return false;
+        }
+        if(data is null) {
+            return collector is not null && snapshots.HasMatchingFamilies(collector, config, source.GetReadPhaseId(config));
+        }
+        return data._matchOpenings.Select(o => o.Element).Concat(data._matchLintels.Select(l => l.Element))
+            .Select(element => element.Information.ElementId.Value).Any(id => current.Contains(id) != previous.Contains(id));
+    }
+
     /// <summary>Читает снимки выбранного диапазона только из Execute обработчика ExternalEvent.</summary>
     /// <param name="app">Приложение текущего API-вызова.</param>
     /// <param name="request">Неизменяемая идентичность запроса.</param>
@@ -61,10 +80,17 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
         var selection = GetScopeSelection(activeDocument, request, state);
         using var collector = CreateScopeCollector(request.Scope, view, selection);
         var project = snapshots.ReadScopeSnapshot(state.Config, phaseId, request.Scope, collector);
+        var previous = state._analysisContext;
         var rows = project.Matches.Select(row => {
             LintelCalculation calculation = null;
             if(row.Opening is not null) {
                 project.Calculations.TryGetValue(row.Opening.Element.UniqueId, out calculation);
+            }
+            var key = new ManagerItemKey(request.DocumentToken, row.Opening?.Element.UniqueId, row.Lintel?.Element.UniqueId);
+            if(previous is not null && previous._rowsByKey.TryGetValue(key, out var saved) && saved._match == row
+                && (row.Opening is null || (previous.Project.Calculations.TryGetValue(key.OpeningUniqueId, out var prior)
+                    && calculation == prior))) {
+                return saved;
             }
             return analysis.Analyze(request.DocumentToken, row, calculation, state.Config);
         });

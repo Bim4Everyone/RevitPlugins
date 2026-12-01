@@ -14,6 +14,7 @@ public class LintelManagerConfig {
     public double? MinimalHeightAboveOpeningMm { get; set; }
     internal MatchLimits _matchLimits { get; set; } = MatchLimits.Default;
     public double MinimalBearingMm { get; set; }
+    public double MaximumCornerDistanceMm { get; set; }
     public IReadOnlyList<StructureTypeSelection> ReinforcedConcreteTypes { get; set; } = [];
     public IReadOnlyList<StructureTypeSelection> SteelTypes { get; set; } = [];
     public IEnumerable<WallType> StructureWalls { get; set; }

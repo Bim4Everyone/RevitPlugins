@@ -17,7 +17,6 @@ namespace RevitLintelsManager.Models;
 internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> openGeometry) : IAboveOpeningAnalyzer {
     private sealed class Candidate(Element element, string uniqueId, BuiltInCategory category,
         IGeometryReadContext geometry, Transform fromProject = null) {
-        public Element Element { get; } = element;
         public string UniqueId { get; } = uniqueId;
         public BuiltInCategory Category { get; } = category;
         public IGeometryReadContext Geometry { get; } = geometry;
@@ -25,7 +24,8 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
 
         /// <summary>Измеряет интервалы вдоль отрезка в координатах проекта, включая размещение связи.</summary>
         public IReadOnlyList<MaterialInterval> Intersect(XYZ start, XYZ end) =>
-            Geometry.Intersect(Element, FromProject?.OfPoint(start) ?? start, FromProject?.OfPoint(end) ?? end);
+            Geometry.Intersect(element ?? Geometry.Document.GetElement(UniqueId),
+                FromProject?.OfPoint(start) ?? start, FromProject?.OfPoint(end) ?? end);
     }
 
     private sealed class Column(ManagerOpeningSnapshot opening, GeometryPoint origin) {
@@ -55,9 +55,8 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
         var index = new MatchColumns<Column>(columns, c => c.Origin);
         var unlocated = new HashSet<string>();
         foreach(var candidate in candidates) {
-            var source = new Candidate(candidate.Element, candidate.UniqueId, candidate.Category,
-                geometry);
-            AddCandidate(index, unlocated, source, ReadOptional(() => geometry.GetOwnerEnvelope(candidate.Element)));
+            var source = new Candidate(null, candidate.UniqueId, candidate.Category, geometry);
+            AddCandidate(index, unlocated, source, candidate.Bounds);
         }
 
         var linkResources = new List<IDisposable>();

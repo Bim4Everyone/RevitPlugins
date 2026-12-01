@@ -16,7 +16,9 @@
     <system:String x:Key="General.MatchAlignment">Допуск совпадения плоскостей, мм</system:String>
     <system:String x:Key="General.MatchSearch">Максимальное смещение для поиска пары, мм</system:String>
     <system:String x:Key="Validation.MatchLimits">Введите конечные числа. Допуск совпадения должен быть не меньше нуля, предел поиска — не меньше допуска.</system:String>
-    <system:String x:Key="General.MinimalBearing">Минимальное опирание, мм</system:String>
+    <system:String x:Key="General.MinimalBearing">Минимально допустимое опирание на кладку, мм</system:String>
+    <system:String x:Key="General.MaximumCornerDistance">Максимальное расстояние до ЖБ или металла для установки уголка, мм</system:String>
+    <system:String x:Key="General.MaximumCornerDistanceHint">Расстояние измеряется от кромки проёма до ближайшей грани конструкции по всей толщине перемычки. При расстоянии, равном указанному, уголок тоже ставится.</system:String>
     <system:String x:Key="General.LimitingStructures">Ограничивающие конструкции</system:String>
     <system:String x:Key="General.ReinforcedConcreteTypes">Железобетонные конструкции</system:String>
     <system:String x:Key="General.SteelTypes">Металлические конструкции</system:String>
@@ -92,6 +94,7 @@
     <system:String x:Key="Manager.Validation.SettingsMissing">Настройки проекта не сохранены.</system:String>
     <system:String x:Key="Manager.Validation.LintelFamily">Сохранённое семейство перемычки отсутствует в проекте.</system:String>
     <system:String x:Key="Manager.Validation.MinimalBearing">Минимальное опирание должно быть конечным числом не меньше 1 мм.</system:String>
+    <system:String x:Key="Manager.Validation.MaximumCornerDistance">Максимальное расстояние для установки уголка должно быть конечным числом не меньше 1 мм.</system:String>
     <system:String x:Key="Manager.Validation.AmbiguousStructureType">Сохранённому ключу конструкции соответствует несколько типов.</system:String>
     <system:String x:Key="Manager.Validation.InvalidStructureType">Сохранённый ключ конструкции содержит неполные или некорректные данные.</system:String>
     <system:String x:Key="Manager.Validation.StructureTypeCategory">Категория сохранённого типа недопустима для его перечня конструкций.</system:String>

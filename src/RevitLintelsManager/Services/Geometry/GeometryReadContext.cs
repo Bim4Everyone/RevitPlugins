@@ -51,6 +51,83 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
         return ReadOptional(() => IntersectCandidate(candidate, start, end));
     }
 
+    /// <inheritdoc />
+    public IReadOnlyList<double> ReadBearingDistances(Element candidate, XYZ start, XYZ direction,
+        double thickness, double reach) {
+        return ReadOptional<IReadOnlyList<double>>(() => {
+            var owners = GetGeometryOwners(candidate).ToList();
+            var solids = owners.Contains(null) ? null : GetSolids(candidate, owners);
+            if(solids is null) {
+                return null;
+            }
+            // Выходим за дальнюю границу, чтобы получить сечение и для конструкции ровно на конце зоны.
+            double height = 2 * document.Application.ShortCurveTolerance;
+            var across = XYZ.BasisZ.CrossProduct(direction);
+            var half = across * (thickness / 2);
+            var far = start + direction * (reach + height);
+            XYZ[] corners = [start - half, far - half, far + half, start + half];
+            using var loop = new CurveLoop();
+            for(int i = 0; i < corners.Length; i++) {
+                using var edge = Line.CreateBound(corners[i], corners[(i + 1) % corners.Length]);
+                loop.Append(edge);
+            }
+            using var zone = GeometryCreationUtilities.CreateExtrusionGeometry([loop], XYZ.BasisZ, height);
+            using var baseline = Line.CreateUnbound(start - direction * height, across);
+            var distances = new List<double>();
+            foreach(var solid in solids) {
+                using var clipped = BooleanOperationsUtils.ExecuteBooleanOperation(solid, zone,
+                    BooleanOperationsType.Intersect);
+                if(clipped.Volume <= 0) {
+                    continue;
+                }
+                // Убираем подошвы самих конструкций: касание снизу на этой отметке не даёт бокового крепления.
+                foreach(var bottom in solid.Faces.OfType<PlanarFace>().Where(face => IsBearingSection(face, start.Z))) {
+                    using var mask = GeometryCreationUtilities.CreateExtrusionGeometry(bottom.GetEdgesAsCurveLoops(),
+                        XYZ.BasisZ, height * 2);
+                    BooleanOperationsUtils.ExecuteBooleanOperationModifyingOriginalSolid(clipped, mask,
+                        BooleanOperationsType.Difference);
+                    if(clipped.Faces.Size == 0) {
+                        break;
+                    }
+                }
+                foreach(var face in clipped.Faces.OfType<PlanarFace>()) {
+                    if(IsBearingSection(face, start.Z) && face.Area > 0) {
+                        distances.Add(GetSectionDistance(face, start, direction, baseline));
+                    }
+                }
+            }
+            return distances;
+        });
+    }
+
+    // У бокового пересечения с зоной нижняя грань лежит в плоскости опирания и имеет ненулевую площадь.
+    private static bool IsBearingSection(PlanarFace face, double elevation) {
+        return face.FaceNormal.Z < 0
+            && face.FaceNormal.CrossProduct(XYZ.BasisZ).GetLength() <= SystemPluginConfig._directionEpsilon
+            && Math.Abs(face.Origin.Z - elevation) <= _lengthEpsilon;
+    }
+
+    // Ближайшая точка прямой кромки находится на её конце, а у криволинейной может лежать внутри дуги.
+    private static double GetSectionDistance(Face section, XYZ start, XYZ direction, Line baseline) {
+        double nearest = double.PositiveInfinity;
+        foreach(EdgeArray loop in section.EdgeLoops) {
+            foreach(Edge edge in loop) {
+                using var curve = edge.AsCurve();
+                nearest = Math.Min(nearest, (curve.GetEndPoint(0) - start).DotProduct(direction));
+                nearest = Math.Min(nearest, (curve.GetEndPoint(1) - start).DotProduct(direction));
+                if(curve is not Line) {
+                    curve.ComputeClosestPoints(baseline, true, false, false, out var points);
+                    foreach(var point in points) {
+                        using(point) {
+                            nearest = Math.Min(nearest, (point.XYZPointOnFirstCurve - start).DotProduct(direction));
+                        }
+                    }
+                }
+            }
+        }
+        return nearest;
+    }
+
     // Отсеивает кандидата до чтения тел; отсутствие надёжного bbox оставляет кандидата в проверке.
     private IReadOnlyList<MaterialInterval> IntersectCandidate(Element candidate, XYZ start, XYZ end) {
         var owners = GetGeometryOwners(candidate).ToList();

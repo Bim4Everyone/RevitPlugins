@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 using Autodesk.Revit.DB;
 
 using RevitLintelsManager.Models.Configs;
@@ -7,8 +9,9 @@ namespace RevitLintelsManager.Models;
 /// <summary>Применяет фильтры семейств и стадии, собирает снимок для анализа менеджером.</summary>
 internal interface IProjectSnapshotReader {
     /// <summary>Начинает следить за изменениями определений семейств и аннотаций в исходном документе.</summary>
+    /// <param name="config">Настроенные семейства, типы и общие параметры текущей сессии.</param>
     /// <returns>Подписки сессии, освобождаемые в контексте Revit при закрытии менеджера.</returns>
-    ProjectReadCache TrackDocumentChanges();
+    ProjectReadCache TrackDocumentChanges(ManagerConfigSnapshot config);
 
     /// <summary>Читает экземпляр после размещения и регенерации в текущей транзакции.</summary>
     /// <param name="instance">Созданная перемычка.</param>
@@ -24,6 +27,11 @@ internal interface IProjectSnapshotReader {
     /// <param name="phaseId">Выбранная стадия исходного документа.</param>
     /// <returns>Наличие хотя бы одного экземпляра.</returns>
     bool HasMatchingFamilies(FilteredElementCollector collector, ManagerConfigSnapshot config, ElementId phaseId);
+
+    /// <summary>Читает числовые идентификаторы экземпляров диапазона без чтения геометрии.</summary>
+    /// <param name="collector">Коллектор текущего вида или выделения.</param>
+    /// <returns>Набор идентификаторов для проекции снимка.</returns>
+    HashSet<long> GetScopeIds(FilteredElementCollector collector);
 
     /// <summary>Собирает элементы заданного диапазона и факты их геометрического анализа.</summary>
     /// <param name="config">Неизменяемые настройки сессии.</param>
