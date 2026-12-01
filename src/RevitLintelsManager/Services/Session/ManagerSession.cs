@@ -8,7 +8,6 @@ using System.Windows;
 using System.Windows.Threading;
 
 using Autodesk.Revit.DB.Events;
-using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
 
 using dosymep.Revit;
@@ -276,7 +275,7 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
         }
         if(!repository.IsSourceDocumentActive(repository.UIApplication)) {
             SetDocumentBlocked(true);
-        } else if(resume && !viewModel.IsBusy) {
+        } else if(resume && !viewModel._isBusy) {
             SetDocumentBlocked(false);
         }
     }

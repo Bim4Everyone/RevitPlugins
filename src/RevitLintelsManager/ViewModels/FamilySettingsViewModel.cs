@@ -194,6 +194,7 @@ internal class FamilySettingsViewModel : BaseViewModel {
     public string OpeningFamiliesHint => _localizationService.GetLocalizedString("FamilySettingsPage.OpeningFamiliesHint",
         _systemPluginConfig.OpeningWidthParamName);
     
+    /// <summary>Возвращает семейства для поиска общего параметра фиксации.</summary>
     public IEnumerable<RevitFamily> GetSelectedFamilies() {
         var lintelFamily = _catalog.LintelFamilies.FirstOrDefault(
             family => family.Family == SelectedLintelFamilyViewModel?.Family);
@@ -205,6 +206,7 @@ internal class FamilySettingsViewModel : BaseViewModel {
             .Where(family => names.Contains(family.Family.Name)));
     }
 
+    /// <summary>Собирает выбранное семейство и восемь сопоставленных ролей параметров.</summary>
     public LintelFamilySettings GetLintelSettings() {
         return new LintelFamilySettings {
             LintelFamily = SelectedLintelFamilyViewModel?.Name,
@@ -219,12 +221,14 @@ internal class FamilySettingsViewModel : BaseViewModel {
         };
     }
 
+    /// <summary>Собирает имена отмеченных семейств проёмов для сохранения.</summary>
     public OpeningFamilySettings GetOpeningSettings() {
         return new OpeningFamilySettings {
             FamilyNames = SelectedOpeningFamilyViewModels.Select(family => family.Name).ToArray()
         };
     }
 
+    /// <summary>Возвращает первую ошибку выбора семейств или сопоставления параметров.</summary>
     public string GetErrorText() {
         if(SelectedLintelFamilyViewModel?.Family is null) {
             return _localizationService.GetLocalizedString("Validation.SelectLintelFamily");
@@ -251,6 +255,7 @@ internal class FamilySettingsViewModel : BaseViewModel {
         };
     }
 
+    // Фильтрует доступные семейства перемычек по тексту поиска.
     private void ApplySearchLintelFamilies() {
         FilteredLintelFamilies = new ObservableCollection<FamilyViewModel>(string.IsNullOrEmpty(LintelSearchText)
             ? LintelFamilyViewModels
@@ -258,6 +263,7 @@ internal class FamilySettingsViewModel : BaseViewModel {
                 family.Name.IndexOf(LintelSearchText, StringComparison.OrdinalIgnoreCase) >= 0));
     }
 
+    // Фильтрует список проёмов с сохранением отметок скрытых семейств.
     private void ApplySearchOpeningFamilies() {
         FilteredOpeningFamilies = new ObservableCollection<FamilyViewModel>(string.IsNullOrEmpty(OpeningSearchText)
             ? OpeningFamilyViewModels
@@ -265,6 +271,7 @@ internal class FamilySettingsViewModel : BaseViewModel {
                 family.Name.IndexOf(OpeningSearchText, StringComparison.OrdinalIgnoreCase) >= 0));
     }
 
+    // Создаёт варианты выбора параметра вместе с пустой позицией списка.
     private ObservableCollection<ParamViewModel> CreateParameters(IEnumerable<RevitParam> parameters) {
         return new ObservableCollection<ParamViewModel>(new[] {
             new ParamViewModel {
@@ -276,11 +283,13 @@ internal class FamilySettingsViewModel : BaseViewModel {
         })));
     }
 
+    // Восстанавливает выбор по имени либо возвращает пустую позицию.
     private static ParamViewModel SelectParameter(IEnumerable<ParamViewModel> parameters, string name) {
         return parameters.FirstOrDefault(parameter => parameter.RevitParam?.Name == name)
                ?? parameters.First();
     }
 
+    // Обновляет допустимые варианты всех восьми ролей для выбранного семейства.
     private void UpdateLintelParameters() {
         var parameters = SelectedLintelFamilyViewModel?.OrderedParams?.ToArray() ?? [];
         LintelParametersDouble = CreateParameters(parameters.Where(param => param.StorageType == StorageType.Double));
@@ -306,6 +315,7 @@ internal class FamilySettingsViewModel : BaseViewModel {
         SelectedLintelLeftWeldingParam = SelectParameter(LintelParametersInteger, settings.LintelLeftWelding);
     }
 
+    // Синхронизирует отмеченные семейства и пересчитывает зависимый выбор.
     private void OnOpeningFamilyChanged(object sender, PropertyChangedEventArgs e) {
         if(e.PropertyName != nameof(FamilyViewModel.IsChecked) || sender is not FamilyViewModel family) {
             return;

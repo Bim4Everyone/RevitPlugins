@@ -19,7 +19,7 @@ namespace RevitLintelsManager.Services;
 /// <summary>Разрешает цели навигации, выделяет их и приближает в собственном виде менеджера.</summary>
 internal sealed class ManagerNavigationService(RevitRepository source, IManagerViewService views,
     SystemPluginConfig systemPluginConfig, ILocalizationService localization) : IManagerNavigationService {
-    private Document Document => source.Document;
+    private Document _document => source.Document;
 
     /// <inheritdoc />
     public string EnsureView(UIApplication app, ManagerConfigSnapshot config) {
@@ -62,7 +62,7 @@ internal sealed class ManagerNavigationService(RevitRepository source, IManagerV
             .SelectMany(key => new[] { key.OpeningUniqueId, key.LintelUniqueId })
             .Where(key => !string.IsNullOrEmpty(key))
             .Distinct(StringComparer.Ordinal)
-            .Select(key => ReadOptional(() => Document.GetElement(key)))
+            .Select(key => ReadOptional(() => _document.GetElement(key)))
             .Where(element => element?.IsValidObject == true)
             .ToList().AsReadOnly();
     }
@@ -161,10 +161,10 @@ internal sealed class ManagerNavigationService(RevitRepository source, IManagerV
     private UIDocument GetNavigationDocument(UIApplication app) {
         var uiDocument = app.ActiveUIDocument;
         var activeDocument = uiDocument?.Document;
-        if(!Document.IsValidObject || activeDocument?.IsValidObject != true || !Document.Equals(activeDocument)) {
+        if(!_document.IsValidObject || activeDocument?.IsValidObject != true || !_document.Equals(activeDocument)) {
             return null;
         }
-        if(Document.IsReadOnly || Document.IsReadOnlyFile || Document.IsModifiable || Document.IsFamilyDocument) {
+        if(_document.IsReadOnly || _document.IsReadOnlyFile || _document.IsModifiable || _document.IsFamilyDocument) {
             throw new InvalidOperationException(
                 localization.GetLocalizedString("Manager.NavigationSourceUnavailable"));
         }

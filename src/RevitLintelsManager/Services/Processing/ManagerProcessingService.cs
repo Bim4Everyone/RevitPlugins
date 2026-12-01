@@ -25,19 +25,10 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
     private volatile ApprovedProcessingPlan _approved;
     private volatile bool _faulted;
     private ProcessingTransaction _pending;
-    private bool _pendingBatch;
     private readonly ConditionalWeakTable<ProcessingPlan, ApprovedProcessingPlan> _receipts = new();
     private int _busy;
 
-    /// <inheritdoc />
-    public ProcessingResult ExecuteAssigned(ApprovedProcessingPlan approved, int index, CancellationToken token) {
-        if(approved is null || index < 0 || index >= approved.Plan.Operations.Count) {
-            throw new System.ArgumentOutOfRangeException(nameof(index));
-        }
-        return Execute(approved, index, GetAction(approved.Plan.Operations[index].Action), token);
-    }
-
-    // И пакет, и отдельная операция используют одни и те же изменения и проверки постусловий.
+    // Выбирает изменение строки и проверку результата по подтверждённому назначению.
     private ProcessingAction GetAction(ManagerAction assigned) =>
         assigned switch {
             ManagerAction.Lock => new ProcessingAction(ManagerAction.Lock, ApplyLock, VerifyLock),
@@ -104,25 +95,24 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
     /// <inheritdoc />
     public ProcessingBatchResult ExecuteBatch(ApprovedProcessingPlan approved, CancellationToken token, IProgress<int> progress) {
         if(approved is null || Interlocked.CompareExchange(ref _busy, 1, 0) != 0) {
-            return new ProcessingBatchResult(ProcessingStatus.Skipped, [], Text("RequestUnavailable"));
+            return new ProcessingBatchResult(ProcessingStatus.Skipped, []);
         }
         bool ownsPlan = ReferenceEquals(_approved, approved);
         try {
-            if(_faulted || approved.HasStarted || approved.IsStopped || !ownsPlan) {
-                return new ProcessingBatchResult(ProcessingStatus.Skipped, [], Text("RequestUnavailable"));
+            if(_faulted || approved.IsStopped || !ownsPlan) {
+                return new ProcessingBatchResult(ProcessingStatus.Skipped, []);
             }
             if(token.IsCancellationRequested || !CanExecute(approved)) {
-                return new ProcessingBatchResult(ProcessingStatus.Canceled, [], Text("StaleOrCanceled"));
+                return new ProcessingBatchResult(ProcessingStatus.Canceled, []);
             }
             if(approved.Plan.Operations.Count == 0) {
                 return new ProcessingBatchResult(ProcessingStatus.Skipped, []);
             }
             var batch = new ProcessingBatch(source.Document, localization, logger);
-            var result = batch.Run(approved.Plan.Operations, (index, op) =>
-                ExecuteOperation(approved, index, op, GetAction(op.Action), token), token, progress,
+            var result = batch.Run(approved.Plan.Operations, op =>
+                ExecuteOperation(approved, op, token), token, progress,
                 rollback => _pending.AfterFinalization(rollback));
             _faulted |= result.Status is ProcessingStatus.Fatal or ProcessingStatus.Pending;
-            _pendingBatch = result.Status == ProcessingStatus.Pending;
             foreach(var row in result.Operations) {
                 Report(row);
             }
@@ -130,7 +120,7 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
         } catch(Exception error) {
             _faulted = true;
             logger.Warning(error, Text("Batch"));
-            return new ProcessingBatchResult(ProcessingStatus.Fatal, [], error.Message);
+            return new ProcessingBatchResult(ProcessingStatus.Fatal, []);
         } finally {
             if(ownsPlan) {
                 approved.IsStopped = true;
@@ -161,7 +151,7 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
         var original = target.Match;
         bool openingPreserved = original.Opening is not { } opening || (target.Opening is { IsValidObject: true }
             && target.Opening.UniqueId == opening.Element.UniqueId && target.Opening.Host?.UniqueId == opening.HostWallUniqueId
-            && opening.CutWallIds.All(id => target.Document.GetElement(id) is Wall));
+            && opening._cutWallIds.All(id => target.Document.GetElement(id) is Wall));
         if(target.Lintel.IsValidObject || target.Document.GetElement(original.Lintel.Element.UniqueId) is not null || !openingPreserved) {
             throw new System.InvalidOperationException(Text("DeletePair"));
         }
@@ -219,49 +209,32 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
         }
     }
 
-    /// <inheritdoc />
-    public ProcessingResult Execute(ApprovedProcessingPlan approved, int index, ProcessingAction action,
-        CancellationToken token) {
-        if(approved is null || index < 0 || index >= approved.Plan.Operations.Count) {
-            throw new System.ArgumentOutOfRangeException(nameof(index));
-        }
-        var operation = approved.Plan.Operations[index];
-        if(Interlocked.CompareExchange(ref _busy, 1, 0) != 0) {
-            return Report(new ProcessingResult(operation, ProcessingStatus.Skipped, [Text("RequestUnavailable")]));
-        }
-        try {
-            return Report(ExecuteOperation(approved, index, operation, action, token));
-        } finally {
-            Volatile.Write(ref _busy, 0);
-        }
-    }
-
     // Пока выполняется операция, интерфейс не может выдать разрешение на другой план.
-    private ProcessingResult ExecuteOperation(ApprovedProcessingPlan approved, int index, ProcessingOperation operation,
-        ProcessingAction action, CancellationToken token) {
-        if(_faulted || _pending is not null || !ReferenceEquals(_approved, approved) || !approved.TryStart(index)) {
-            return new ProcessingResult(operation, ProcessingStatus.Skipped, [Text("RequestUnavailable")]);
-        }
+    private ProcessingResult ExecuteOperation(ApprovedProcessingPlan approved, ProcessingOperation operation,
+        CancellationToken token) {
         ProcessingResult result;
+        bool committed = false;
         try {
+            var action = GetAction(operation.Action);
             if(!CanExecute(approved) || token.IsCancellationRequested) {
                 result = new ProcessingResult(operation, ProcessingStatus.Canceled, [Text("StaleOrCanceled")]);
-            } else if(operation.Action == ManagerAction.Skip || action?.Action != operation.Action) {
+            } else if(action is null) {
                 result = new ProcessingResult(operation, ProcessingStatus.Skipped, [Text("ActionUnavailable")]);
             } else {
                 var target = Revalidate(approved, operation);
                 using var geometry = action.ChangesFixation ? null : openGeometry(source.Document);
                 target.LockGeometry = geometry;
                 if(geometry is not null) {
-                    geometry.ProcessingData = state.AnalysisContext.Project.ProcessingData;
+                    geometry.ProcessingData = state._analysisContext.Project.ProcessingData;
                 }
                 token.ThrowIfCancellationRequested();
                 var tx = new ProcessingTransaction(operation, new Transaction(source.Document, Text("Transaction")), localization);
                 result = tx.Run(target, action, token, () => CanExecute(approved));
-                if(result.Status == ProcessingStatus.Succeeded
+                committed = result.Status == ProcessingStatus.Succeeded;
+                if(committed
                     && operation.Action is ManagerAction.Install or ManagerAction.Replace or ManagerAction.Delete or ManagerAction.Correct) {
-                    approved.MatchChanges.Record(geometry.ProcessingData, target.Match.Lintel,
-                        target.InstalledPair?.Lintel ?? target.CorrectedLintel, state.Config.MatchLimits);
+                    approved._matchChanges.Record(geometry.ProcessingData, target.Match.Lintel,
+                        target.InstalledPair?.Lintel ?? target._correctedLintel, state.Config.MatchLimits);
                 }
                 if(result.Status == ProcessingStatus.Pending) {
                     _pending = tx;
@@ -272,7 +245,7 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
                 }
             }
         } catch(Exception error) {
-            var status = error switch {
+            var status = committed ? ProcessingStatus.Fatal : error switch {
                 RegenerationFailedException or InternalException or ModificationForbiddenException => ProcessingStatus.Fatal,
                 System.OperationCanceledException or Autodesk.Revit.Exceptions.OperationCanceledException => ProcessingStatus.Canceled,
                 _ => ProcessingStatus.Failed
@@ -280,7 +253,6 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
             result = new ProcessingResult(operation, status, [error.Message]);
             logger.Warning(error, Text("ValidationFailed"));
         }
-        approved.IsStopped |= result.MustStop;
         _faulted |= result.Status is ProcessingStatus.Fatal or ProcessingStatus.Pending;
         return result;
     }
@@ -293,12 +265,8 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
         var result = _pending.FinishPending();
         if(result.Status != ProcessingStatus.Pending) {
             _pending = null;
-            _faulted = _pendingBatch || result.Status == ProcessingStatus.Fatal;
-            if(_pendingBatch) {
-                result = new ProcessingResult(result.Operation, ProcessingStatus.Fatal,
-                    result.Diagnostics.Concat([Text("BatchAborted")]));
-                _pendingBatch = false;
-            }
+            result = new ProcessingResult(result.Operation, ProcessingStatus.Fatal,
+                result.Diagnostics.Concat([Text("BatchAborted")]));
         }
         return Report(result);
     }
@@ -319,17 +287,17 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
         if(document.IsModifiable) {
             throw new System.InvalidOperationException(Text("TransactionAlreadyOpen"));
         }
-        var context = state.AnalysisContext;
+        var context = state._analysisContext;
         if(context is null || context.Generation != approved.Plan.Generation
-            || !context.RowsByKey.TryGetValue(operation.Key, out var current)) {
+            || !context._rowsByKey.TryGetValue(operation.Key, out var current)) {
             throw new System.InvalidOperationException(Text("PairChanged"));
         }
-        var match = current.Match;
+        var match = current._match;
         var opening = Resolve(match.Opening?.Element, match.Opening?.Geometry);
         var lintel = Resolve(match.Lintel?.Element, match.Lintel?.Geometry);
         if(opening?.Symbol.UniqueId != operation.OpeningTypeId || lintel?.Symbol.UniqueId != operation.LintelTypeId
             || (opening is not null && !OpeningIsCurrent(opening, match.Opening))
-            || !approved.MatchChanges.PreservesPair(context.Project.ProcessingData, match, state.Config.MatchLimits)) {
+            || !approved._matchChanges.PreservesPair(context.Project.ProcessingData, match, state.Config.MatchLimits)) {
             throw new System.InvalidOperationException(Text("PairChanged"));
         }
         LintelCalculation calculation = null;
@@ -352,7 +320,7 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
             throw new System.InvalidOperationException(string.Join(" ", new[] { Text("ActionUnavailable") }.Concat(issues)));
         }
         var target = new ProcessingTarget(document, opening, lintel, match, calculation) {
-            Comparison = current.Comparison
+            Comparison = current._comparison
         };
         foreach(var instance in GetActionInstances(target, operation.Action)) {
             EnsureWritable(instance);
@@ -365,11 +333,11 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
         var document = source.Document;
         var names = state.Config.Parameters;
         return opening.Host?.UniqueId == snapshot.HostWallUniqueId
-            && snapshot.CutWallIds.All(id => document.GetElement(id) is Wall)
+            && snapshot._cutWallIds.All(id => document.GetElement(id) is Wall)
             && document.GetElement(opening.LevelId)?.UniqueId == snapshot.LevelUniqueId
             && parameters.ReadLengthMm(opening, opening.Symbol, names[nameof(OpeningFamilyConfig.LintelOpeningWidth)])
                 == snapshot.WidthMm
-            && parameters.ReadOpeningHeadHeightMm(opening) == snapshot.HeadHeightMm;
+            && parameters.ReadOpeningHeadHeightMm(opening) == snapshot._headHeightMm;
     }
 
     // Разрешает идентификатор только в исходном документе.

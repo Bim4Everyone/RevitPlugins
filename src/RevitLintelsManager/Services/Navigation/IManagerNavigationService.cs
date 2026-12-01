@@ -1,5 +1,3 @@
-using System;
-
 using Autodesk.Revit.UI;
 
 using RevitLintelsManager.Models;

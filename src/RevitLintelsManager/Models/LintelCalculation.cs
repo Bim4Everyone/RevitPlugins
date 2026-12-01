@@ -14,21 +14,17 @@ internal enum CalculationIssueCode {
     ParameterUnavailable, InvalidPlacementContext
 }
 
-internal sealed class CalculationIssue(CalculationIssueCode code, BearingSide? side = null, string detail = null,
-    LintelParameterState? parameterState = null) {
+internal sealed class CalculationIssue(CalculationIssueCode code, BearingSide? side = null, string detail = null) {
     public CalculationIssueCode Code { get; } = code;
     public BearingSide? Side { get; } = side;
     public string Detail { get; } = detail;
-    public LintelParameterState? ParameterState { get; } = parameterState;
 }
 
 /// <summary>Исходные и итоговые длины в мм, контакты и крепления одной физической стороны.</summary>
-internal sealed class BearingResult(BearingSide side, double availableMm, double ruleMm, double limitedMm,
+internal sealed class BearingResult(BearingSide side, double availableMm,
     double bearingMm, double minimumMm, BearingContact contact, bool? corner, bool? welding) {
     public BearingSide Side { get; } = side;
     public double AvailableMm { get; } = availableMm;
-    public double RuleMm { get; } = ruleMm;
-    public double LimitedMm { get; } = limitedMm;
     public double BearingMm { get; } = bearingMm;
     public double MinimumMm { get; } = minimumMm;
     public BearingContact Contact { get; } = contact;
@@ -43,14 +39,14 @@ internal sealed class LintelTarget(AlignmentPlanes planes, int familyLeftSign) {
     public BearingSide FamilyLeftAtTarget => FamilyLeftSign < 0 ? BearingSide.Left : BearingSide.Right;
 
     /// <summary>Разрешает физическую сторону для левого параметра при известном преобразовании экземпляра.</summary>
-    public BearingSide? GetPhysicalLeft(InstancePlacement placement) {
-        if(placement?.TransformAxes is not { } axes) {
+    public BearingSide? GetPhysicalLeft(AlignmentPlanes placement) {
+        if(placement is null) {
             return null;
         }
-        double x = Dot(axes.CenterNormal, Planes.CenterNormal);
-        double z = Dot(axes.HeightNormal, Planes.HeightNormal);
-        double limit = Math.Cos(SystemPluginConfig.MatchAngleToleranceDegrees * Math.PI / 180)
-            - SystemPluginConfig.CoordinateRoundoffFactor;
+        double x = Dot(placement.CenterNormal, Planes.CenterNormal);
+        double z = Dot(placement.HeightNormal, Planes.HeightNormal);
+        double limit = Math.Cos(SystemPluginConfig._matchAngleToleranceDegrees * Math.PI / 180)
+            - SystemPluginConfig._coordinateRoundoffFactor;
         if(!IsParallel(Math.Abs(x), limit) || !IsParallel(z, limit)) {
             return null;
         }
@@ -60,7 +56,7 @@ internal sealed class LintelTarget(AlignmentPlanes planes, int familyLeftSign) {
 
     // Проверяет сопоставимость направлений с учётом машинной погрешности скалярного произведения.
     private static bool IsParallel(double dot, double limit) {
-        return dot >= limit && dot <= 1 + SystemPluginConfig.CoordinateRoundoffFactor;
+        return dot >= limit && dot <= 1 + SystemPluginConfig._coordinateRoundoffFactor;
     }
 
     // Возвращает косинус угла между единичными направлениями.
@@ -89,34 +85,25 @@ internal sealed class LintelPlacementContext(string levelId, string createdPhase
     public LintelParameterValue Fixation { get; } = fixation;
 }
 
-/// <summary>Единый эталон параметров и положения для будущих Install, Replace и Compare.</summary>
-internal sealed class LintelCalculation(ManagerOpeningSnapshot opening, ManagerWallSnapshot wall,
-    string matchedLintelId, string ruleConfigName, PlacementRuleSnapshot group, LintelRuleSnapshot rule,
+/// <summary>Расчётное положение и параметры для установки, замены и сравнения.</summary>
+internal sealed class LintelCalculation(
     ConfigElementKey family, ConfigElementKey type, double? widthMm, double? thicknessMm,
-    AboveOpeningFacts above, OpeningBearingFacts sideFacts, BearingResult left, BearingResult right,
+    AboveOpeningFacts above, BearingResult left, BearingResult right,
     LintelTarget target, IReadOnlyDictionary<string, string> parameterNames, LintelPlacementContext context,
     IEnumerable<CalculationIssue> issues) {
     /// <summary>Сохраняет причину отсутствия перемычки, когда подбор для пустого проёма не нужен.</summary>
     public LintelCalculation(ManagerOpeningSnapshot opening, AboveOpeningFacts above)
-        : this(opening, wall: null, matchedLintelId: null, ruleConfigName: null, group: null, rule: null,
-            family: null, type: null, widthMm: opening.WidthMm, thicknessMm: null, above: above, sideFacts: null,
-            left: null, right: null, target: null, parameterNames: new Dictionary<string, string>(), context: null,
+        : this(family: null, type: null, widthMm: opening.WidthMm, thicknessMm: null, above: above,
+            left: null, right: null, target: null, parameterNames: null, context: null,
             issues: []) {
         LintelNotRequired = true;
     }
 
-    public ManagerOpeningSnapshot Opening { get; } = opening;
-    public ManagerWallSnapshot Wall { get; } = wall;
-    public string MatchedLintelId { get; } = matchedLintelId;
-    public string RuleConfigName { get; } = ruleConfigName;
-    public PlacementRuleSnapshot Group { get; } = group;
-    public LintelRuleSnapshot Rule { get; } = rule;
     public ConfigElementKey Family { get; } = family;
     public ConfigElementKey Type { get; } = type;
     public double? WidthMm { get; } = widthMm;
     public double? ThicknessMm { get; } = thicknessMm;
     public AboveOpeningFacts Above { get; } = above;
-    public OpeningBearingFacts SideFacts { get; } = sideFacts;
     public BearingResult Left { get; } = left;
     public BearingResult Right { get; } = right;
     public LintelTarget Target { get; } = target;
@@ -130,13 +117,13 @@ internal sealed class LintelCalculation(ManagerOpeningSnapshot opening, ManagerW
     /// <summary>Проецирует тот же расчёт на стороны подтверждённого положения этого семейства.</summary>
     /// <param name="placement">Положение экземпляра выбранного семейства.</param>
     /// <returns>Доступные значения в системе экземпляра либо пустой список при неопределённых осях.</returns>
-    public IReadOnlyList<LintelParameterValue> GetParametersFor(InstancePlacement placement) {
+    public IReadOnlyList<LintelParameterValue> GetParametersFor(AlignmentPlanes placement) {
         var physical = Target?.GetPhysicalLeft(placement);
         return IsApplicable && physical.HasValue ? GetParametersForSide(physical) : [];
     }
 
     /// <summary>Возвращает подтверждённые эталонные значения для ориентации существующей перемычки.</summary>
-    public IReadOnlyList<LintelParameterValue> GetComparableParameters(InstancePlacement placement) {
+    public IReadOnlyList<LintelParameterValue> GetComparableParameters(AlignmentPlanes placement) {
         return GetParametersForSide(Target?.GetPhysicalLeft(placement));
     }
 
@@ -153,7 +140,7 @@ internal sealed class LintelCalculation(ManagerOpeningSnapshot opening, ManagerW
         var familyRight = physicalLeft == BearingSide.Left ? right : physicalLeft == BearingSide.Right ? left : null;
         var result = new List<LintelParameterValue>();
         foreach(var spec in LintelParameterSpec.All) {
-            if(!names.TryGetValue(spec.Key, out string name)) {
+            if(names is null || !names.TryGetValue(spec.Key, out string name)) {
                 continue;
             }
             var side = spec.FamilySide == BearingSide.Left ? familyLeft : familyRight;

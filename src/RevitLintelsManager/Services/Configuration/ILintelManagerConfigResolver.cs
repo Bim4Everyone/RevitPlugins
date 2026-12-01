@@ -2,7 +2,7 @@ using RevitLintelsManager.Models.Settings;
 
 namespace RevitLintelsManager.Models.Configs;
 
-/// <summary>Контракт LintelManagerConfigResolver.</summary>
+/// <summary>Разрешает сохранённые имена и создаёт независимый снимок запуска.</summary>
 internal interface ILintelManagerConfigResolver {
 
     /// <summary>Разрешает сохранённые имена в исходном API-контексте.</summary>

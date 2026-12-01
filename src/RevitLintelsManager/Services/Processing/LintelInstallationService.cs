@@ -67,7 +67,7 @@ internal sealed class LintelInstallationService(RevitRepository source, IParamSe
         foreach(var value in GetValues(target)) {
             bool matches = value.Kind == LintelParameterKind.LengthMm
                 ? parameters.ReadLengthMm(instance, null, value.Name) is double actual
-                    && Math.Abs(actual - value.LengthMm.Value) <= SystemPluginConfig.MatchRoundoffMm
+                    && Math.Abs(actual - value.LengthMm.Value) <= SystemPluginConfig._matchRoundoffMm
                 : parameters.ReadYesNo(instance, value.Name) == value.YesNo;
             if(!matches) {
                 throw new InvalidOperationException(localization.GetLocalizedString("Processing.InstallValue", value.Name));
@@ -82,7 +82,7 @@ internal sealed class LintelInstallationService(RevitRepository source, IParamSe
     private IEnumerable<LintelParameterValue> GetValues(ProcessingTarget target) {
         var geometry = placements.ReadLintelGeometry(target.LockGeometry, target.InstalledLintel);
         var expected = target.Calculation.Target.Planes;
-        if(geometry.Anchor is not { } anchor || AsXyz(anchor.Center).DistanceTo(AsXyz(expected.Center)) > LengthEpsilon
+        if(geometry.Anchor is not { } anchor || AsXyz(anchor.Center).DistanceTo(AsXyz(expected.Center)) > _lengthEpsilon
             || !AsXyz(anchor.CenterNormal).IsAlmostEqualTo(AsXyz(expected.CenterNormal))
             || !AsXyz(anchor.HeightNormal).IsAlmostEqualTo(AsXyz(expected.HeightNormal))) {
             throw new InvalidOperationException(localization.GetLocalizedString("Processing.InstallPosition"));

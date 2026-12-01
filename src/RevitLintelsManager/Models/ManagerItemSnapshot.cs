@@ -57,7 +57,7 @@ internal readonly struct ManagerGroupKey(string openingTypeUniqueId, string lint
     public ManagerElementStatus LintelStatus { get; } = lintelStatus;
     public bool IsFixed => OpeningStatus == ManagerElementStatus.Fixed || LintelStatus == ManagerElementStatus.Fixed;
     // У зафиксированных пар ключ одинаков независимо от того, где задан признак.
-    private bool? IsLintelFixed { get; } = lintelStatus == ManagerElementStatus.Fixed ? null : isLintelFixed;
+    private readonly bool? _isLintelFixed = lintelStatus == ManagerElementStatus.Fixed ? null : isLintelFixed;
 }
 
 /// <summary>Локализуемая диагностическая причина без объектов API.</summary>

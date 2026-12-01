@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
 
-using dosymep.Bim4Everyone;
 
 namespace RevitLintelsManager.Models.Configs;
 

@@ -28,7 +28,7 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
         var lintelFamily = BuildLintelFamilyConfig(settings.LintelFamilySettings);
         var openingFamilies = BuildOpeningFamilyConfig(settings.OpeningFamilySettings);
         var source = ruleResolver.GetLintelConfigRule(settings.LintelConfigRuleName);
-        var wallNames = source is null ? [] : repository.RevitWalls.Select(wall => wall.WallType.Name).ToHashSet();
+        var wallNames = source is null ? [] : repository.WallTypes.Select(wall => wall.Name).ToHashSet();
         var config = source is null ? null : new LintelConfigRule {
             RuleConfigName = source.RuleConfigName,
             LintelPlaceRules = source.LintelPlaceRules?.Select(rule => new LintelPlaceRule {
@@ -50,12 +50,12 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
             LintelConfigRule = config,
             LintelFixParam = paramService.GetFixParam(lintelFamily, openingFamilies, settings.LintelFixParamName),
             MinimalHeightAboveOpeningMm = settings.MinimalHeightAboveOpeningMm,
-            MatchLimits = new MatchLimits(settings.MatchAlignmentMm, settings.MatchSearchMm),
+            _matchLimits = new MatchLimits(settings.MatchAlignmentMm, settings.MatchSearchMm),
             MinimalBearingMm = settings.MinimalBearingMm ?? systemConfig.DefaultMinimalBearingMm,
             ReinforcedConcreteTypes = concrete,
             SteelTypes = steel,
             StructureWalls = structuralWallIds.Count == 0 ? []
-                : repository.RevitWalls.Where(wall => structuralWallIds.Contains(wall.WallType.UniqueId)).ToArray(),
+                : repository.WallTypes.Where(wall => structuralWallIds.Contains(wall.UniqueId)).ToArray(),
             PhaseId = repository.ResolvePhaseId(settings.PhaseName)
         };
     }
@@ -64,7 +64,7 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
     public ManagerConfigSnapshot CreateSnapshot(LintelManagerConfig config) {
         var family = config.LintelFamilyConfig;
         var opening = config.OpeningFamilyConfig;
-        var wallTypes = repository.RevitWalls.Select(wall => wall.WallType)
+        var wallTypes = repository.WallTypes
             .ToLookup(wall => wall.Name, wall => new ConfigElementKey(wall.UniqueId, wall.Name));
         var parameters = new Dictionary<string, string> {
             [nameof(family.LintelWidth)] = family.LintelWidth.Name,
@@ -83,13 +83,12 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
             new ConfigElementKey(family.RevitLintelFamily.Family.UniqueId, family.RevitLintelFamily.Family.Name),
             family.RevitLintelFamily.FamilySymbols.Select(type => new ConfigElementKey(type.UniqueId, type.Name)),
             opening.RevitOpeningFamily.Select(item => new ConfigElementKey(item.Family.UniqueId, item.Family.Name)),
-            config.StructureWalls.Select(wall => new ConfigElementKey(wall.WallType.UniqueId, wall.WallType.Name)),
-            phase, parameters, config.LintelConfigRule.RuleConfigName,
+            phase, parameters,
             config.LintelConfigRule.LintelPlaceRules.Select(rule => new PlacementRuleSnapshot(
-                rule.LintelPlaceRuleName, (rule.WallTypeNames ?? []).Select(name => wallTypes[name].Single()),
+                (rule.WallTypeNames ?? []).Select(name => wallTypes[name].Single()),
                 rule.LintelRules.Select(range => new LintelRuleSnapshot(range.MinWidth, range.MaxWidth,
                     range.WallSupport, range.LintelType)))), config.MinimalHeightAboveOpeningMm.Value,
-            config.MinimalBearingMm, config.ReinforcedConcreteTypes, config.SteelTypes, config.MatchLimits);
+            config.MinimalBearingMm, config.ReinforcedConcreteTypes, config.SteelTypes, config._matchLimits);
     }
 
     // Разрешает семейство перемычки и сопоставленные параметры.

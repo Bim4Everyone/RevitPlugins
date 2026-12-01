@@ -2,7 +2,7 @@ using RevitLintelsManager.Models.Settings;
 
 namespace RevitLintelsManager.Models.Configs;
 
-/// <summary>Контракт PluginConfigRepository.</summary>
+/// <summary>Загружает и сохраняет настройки исходного документа.</summary>
 internal interface IPluginConfigRepository {
     string ConfigPath { get; }
 

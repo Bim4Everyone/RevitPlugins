@@ -13,6 +13,7 @@ internal class LintelRuleViewModel : BaseViewModel {
     private string _lintelType;
     private string _errorText;
 
+    /// <summary>Подготавливает текстовые поля существующего диапазона к редактированию.</summary>
     public LintelRuleViewModel(LintelRule rule) {
         MinWidthText = rule.MinWidth.ToString(CultureInfo.InvariantCulture);
         MaxWidthText = rule.MaxWidth.ToString(CultureInfo.InvariantCulture);
@@ -55,6 +56,7 @@ internal class LintelRuleViewModel : BaseViewModel {
 
     public bool HasErrors => !string.IsNullOrEmpty(ErrorText);
 
+    /// <summary>Проверяет ввод и собирает числовые границы, опирание и целевой тип.</summary>
     public bool TryGetRule(out LintelRule rule) {
         rule = null;
         if(!int.TryParse(MinWidthText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int minWidth)

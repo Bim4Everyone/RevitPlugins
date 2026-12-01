@@ -28,14 +28,14 @@ internal sealed class LintelFamilyFactsReader(RevitRepository source, IParamServ
         }
         var typeIds = config.LintelTypes.Select(type => type.UniqueId).Where(id => ReadOptional(() =>
             document.GetElement(id) is FamilySymbol symbol && symbol.Family.Id == family.Id)).ToArray();
-        var cache = SessionCache is { IsTracking: true } ? SessionCache : null;
+        var cache = SessionCache is { _isTracking: true } ? SessionCache : null;
         var facts = ReadOptional(() => cache is null ? ReadDefinition(document, family, config)
             : cache.ReadDefinition(family, config, () => ReadDefinition(document, family, config)));
         var sample = sampleId is null ? null : ReadOptional(() => document.GetElement(sampleId) as FamilyInstance);
-        var parameterFacts = facts?.Parameters is null ? null : ReadOptional(() =>
-            parameters.ReadLintelParameterFacts(document, facts.Parameters, family, sample, config.Parameters));
-        return new LintelFamilyFacts(familyId, typeIds, facts?.Left, parameterFacts, workset) {
-            Origin = facts?.Origin ?? default
+        var parameterFacts = facts?._parameters is null ? null : ReadOptional(() =>
+            parameters.ReadLintelParameterFacts(document, facts._parameters, family, sample, config.Parameters));
+        return new LintelFamilyFacts(familyId, typeIds, facts?._left, parameterFacts, workset) {
+            _origin = facts?._origin ?? default
         };
     }
 

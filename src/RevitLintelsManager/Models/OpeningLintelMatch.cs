@@ -23,14 +23,7 @@ internal sealed class MatchContact(string openingId, string lintelId, PlaneDevia
 
 /// <summary>Одна строка диапазона. Два снимка вместе публикуются при взаимно однозначной связи.</summary>
 internal sealed class OpeningLintelMatch(ManagerOpeningSnapshot opening, ManagerLintelSnapshot lintel,
-    MatchState state, IEnumerable<MatchContact> contacts, string limitation = null) {
-    /// <summary>Добавляет конкретную причину конфликта без изменения результата поиска.</summary>
-    public OpeningLintelMatch(ManagerOpeningSnapshot opening, ManagerLintelSnapshot lintel, MatchState state,
-        IEnumerable<MatchContact> contacts, string limitation, OpeningConflict conflict)
-        : this(opening, lintel, state, contacts, limitation) {
-        Conflict = conflict;
-    }
-
+    MatchState state, IEnumerable<MatchContact> contacts, string limitation = null, OpeningConflict conflict = OpeningConflict.None) {
     /// <summary>Добавляет независимый результат чтения замка уже сопоставленной пары.</summary>
     public OpeningLintelMatch(OpeningLintelMatch pair, LintelLockFacts lockFacts)
         : this(pair.Opening, pair.Lintel, pair.State, pair.Contacts, pair.Limitation, pair.Conflict) {
@@ -49,7 +42,7 @@ internal sealed class OpeningLintelMatch(ManagerOpeningSnapshot opening, Manager
     public MatchState State { get; } = state;
     public IReadOnlyList<MatchContact> Contacts { get; } = contacts.ToList().AsReadOnly();
     public string Limitation { get; } = limitation;
-    public OpeningConflict Conflict { get; }
+    public OpeningConflict Conflict { get; } = conflict;
     public LintelLockFacts LockFacts { get; }
     public RetainedLintelEnds RetainedEnds { get; }
 }

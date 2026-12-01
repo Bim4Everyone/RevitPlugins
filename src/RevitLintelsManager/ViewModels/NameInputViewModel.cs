@@ -18,6 +18,7 @@ internal class NameInputViewModel : BaseViewModel {
     private string _errorText;
     private bool _isValid;
 
+    /// <summary>Связывает подтверждение ввода с проверкой имени.</summary>
     public NameInputViewModel(ILocalizationService localization, ISettingsCommandFactory commandFactory) {
         _localization = localization;
         AcceptCommand = commandFactory.Create(() => AcceptRequested?.Invoke(), () => _isValid);
@@ -45,6 +46,7 @@ internal class NameInputViewModel : BaseViewModel {
         private set => RaiseAndSetIfChanged(ref _errorText, value);
     }
 
+    /// <summary>Устанавливает заголовок, исходное имя и правило проверки диалога.</summary>
     public void Initialize(string title, string initialName, Func<string, bool> validate) {
         _validate = validate ?? throw new ArgumentNullException(nameof(validate));
         Title = title;

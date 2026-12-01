@@ -43,7 +43,7 @@ internal sealed class OpeningLintelGraph {
     }
 
     /// <summary>Строит строки диапазона с обоими участниками подтверждённых и смещённых пар.</summary>
-    public IReadOnlyList<OpeningLintelMatch> Resolve(ISet<string> scope, bool catalogIncomplete) {
+    public IReadOnlyList<OpeningLintelMatch> Resolve(bool catalogIncomplete) {
         foreach(var vertex in _vertices.Values) {
             vertex.Best = null;
             vertex.NearestCount = 0;
@@ -56,7 +56,7 @@ internal sealed class OpeningLintelGraph {
         var rows = new List<OpeningLintelMatch>();
         var emitted = new HashSet<string>();
         foreach(var vertex in _vertices.Values) {
-            if((scope is not null && !scope.Contains(vertex.Id)) || !emitted.Add(vertex.Id)) {
+            if(!emitted.Add(vertex.Id)) {
                 continue;
             }
             var state = Classify(vertex, catalogIncomplete, out string reason, out var conflict);

@@ -15,6 +15,8 @@ using dosymep.WPF.ViewModels;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Services;
 
+using RevitLintelsManager.Models.Configs;
+
 namespace RevitLintelsManager.ViewModels;
 
 internal enum ManagerResultFilter { All, Fixed, Warning, Correct }
@@ -43,7 +45,6 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     public event Action DetailsDismissRequested;
     public event Action<ManagerScope> ProjectionChanging;
     public event Action<ManagerScope> ProjectionChanged;
-    private const int _maximumIncrementalChanges = 128;
     private readonly IManagerRequestDispatcher _requests;
     private readonly Dispatcher _dispatcher;
     private readonly ILocalizationService _localization;
@@ -101,9 +102,6 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         SelectScopeCommand = commands.Create<ManagerScopeViewModel>(SelectScope, _ => CanChangeScope);
         SelectResultFilterCommand = commands.Create<ManagerResultFilter>(SelectResultFilter, _ => CanEditRows);
         ToggleAllRowsCommand = commands.Create(ToggleAllRows, () => CanEditRows && _filteredCount > 0);
-        ToggleGroupCommand = commands.Create<ManagerGroupViewModel>(
-            group => SetExpanded(group, !group.IsExpanded),
-            group => CanEditRows && _groups.Contains(group));
         ShowInformationCommand = commands.Create<ManagerElementViewModel>(
             element => ShowDetails(element, false),
             element => CanEditRows && element.ShowInformation && ContainsElement(element));
@@ -114,7 +112,6 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
 
     public ManagerSessionState State { get; }
     public ReadOnlyObservableCollection<ManagerRowViewModel> VisibleRows { get; }
-    public IReadOnlyList<ManagerGroupViewModel> Groups => _groups;
     public IReadOnlyList<ManagerScopeViewModel> Scopes { get; }
     public ManagerScopeViewModel SelectedScope {
         get => _selectedScope;
@@ -127,7 +124,6 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     public ICommand RefreshCommand { get; }
     public ICommand ProcessCommand { get; }
     public ICommand NavigateCommand { get; }
-    public ICommand ToggleGroupCommand { get; }
     public ICommand ShowInformationCommand { get; }
     public ICommand ShowWarningsCommand { get; }
     public bool CanChangeScope => CanEditRows;
@@ -153,8 +149,8 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     public int ProcessingCount => _processingCount;
     public string ProcessText => string.Format(CultureInfo.CurrentCulture,
         _localization.GetLocalizedString("Manager.ProcessCount"), ProcessingCount);
-    public bool CanEditRows => !_disposed && !IsBlocked && !State.IsClosing && !IsBusy;
-    internal bool IsBusy => IsRefreshing || _isNavigating || _isProcessing;
+    public bool CanEditRows => !_disposed && !IsBlocked && !State.IsClosing && !_isBusy;
+    internal bool _isBusy => IsRefreshing || _isNavigating || _isProcessing;
     public string GeneralMessage => State.IsClosing ? _localization.GetLocalizedString("Manager.Closing")
         : IsBlocked ? _localization.GetLocalizedString("Manager.DocumentChanged")
         : _isProcessing ? _localization.GetLocalizedString("Processing.Batch")
@@ -219,6 +215,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         return ProcessingPlan.Create(context.DocumentToken, context.Generation, operations);
     }
 
+    // Допускает обработку только актуальных результатов исходного документа.
     private bool HasCurrentAnalysis() => CanEditRows && !_processingStopped && !_modelIsDirty
         && LastContext?.AnalyzedRows is not null && IsCurrentResponse(LastContext.DocumentToken, LastContext.Generation);
 
@@ -269,6 +266,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         }
     }
 
+    // Сбрасывает сохранённое назначение и ошибку строки после успешной записи.
     private void ForgetCompleted(ManagerItemKey key) {
         _items.Remove(key);
         _hiddenState.Remove(key);
@@ -334,7 +332,6 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         _elements = new HashSet<ManagerElementViewModel>(_groups.SelectMany(group =>
             new[] { group.Opening, group.Lintel }.Concat(
                 group.Items.SelectMany(item => new[] { item.Opening, item.Lintel }))));
-        RaisePropertyChanged(nameof(Groups));
         UpdateResultCounts();
         ApplyResultFilters();
         ProjectionChanged?.Invoke(scope);
@@ -386,16 +383,6 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     private static bool IsDeletionCandidate(ManagerItemState state, HashSet<long> deleted) {
         return (state.OpeningId is long openingId && deleted.Contains(openingId))
             || (state.LintelId is long lintelId && deleted.Contains(lintelId));
-    }
-
-    /// <summary>Обновляет только видимые строки выбранной группы, сохраняя дочерние VM.</summary>
-    /// <param name="group">Группа текущей проекции.</param>
-    /// <param name="isExpanded">Требуемая видимость дочерних строк.</param>
-    public void SetExpanded(ManagerGroupViewModel group, bool isExpanded) {
-        if(!_groups.Contains(group) || group.IsExpanded == isExpanded) {
-            return;
-        }
-        group.IsExpanded = isExpanded;
     }
 
     /// <summary>Применяет проверенное в API-контексте состояние исходного документа.</summary>
@@ -464,7 +451,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         RaisePropertyChanged(nameof(HasGeneralMessage));
     }
 
-    // Синхронизирует раскрытие CardExpander и прежнюю независимую проекцию строк.
+    // Синхронизирует раскрытие CardExpander и список видимых строк.
     private void OnGroupExpansionChanged(ManagerGroupViewModel group) {
         DetailsDismissRequested?.Invoke();
         if(group.IsExpanded) {
@@ -476,7 +463,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         if(groupIndex < 0) {
             return;
         }
-        if(group.Count > _maximumIncrementalChanges) {
+        if(group.Count > SystemPluginConfig._maximumIncrementalChanges) {
             ProjectionChanging?.Invoke(_projectionScope);
             _visibleRows.ReplaceRows(CreateVisibleRows());
             ProjectionChanged?.Invoke(_projectionScope);
@@ -695,7 +682,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         var targetRows = new HashSet<ManagerRowViewModel>(rows);
         int removed = _visibleRows.Count(row => !targetRows.Contains(row));
         int added = rows.Count(row => !existingRows.Contains(row));
-        if(removed + added > _maximumIncrementalChanges) {
+        if(removed + added > SystemPluginConfig._maximumIncrementalChanges) {
             _visibleRows.ReplaceRows(rows);
             return;
         }
@@ -815,37 +802,17 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         if(!IsCurrentResponse(context.DocumentToken, context.Generation)) {
             return;
         }
-        if(context.Project is not null) {
-            foreach(var key in context.RemovedKeys) {
-                _items.Remove(key);
-                _hiddenState.Remove(key);
-            }
-            _deletionCandidates.Clear();
-            var items = context.AnalyzedRows?.Select(CreateAnalyzedRow)
-                ?? context.Project.GetRows().Select(row => CreatePendingRow(context.DocumentToken, row));
-            bool retainUnseen = scope != ManagerScope.Project || context.Project.UnreadableCount > 0;
-            SetItems(items.ToList(), scope, retainUnseen);
+        foreach(var key in context.RemovedKeys) {
+            _items.Remove(key);
+            _hiddenState.Remove(key);
         }
+        _deletionCandidates.Clear();
+        var items = context.AnalyzedRows.Select(CreateAnalyzedRow);
+        bool retainUnseen = scope != ManagerScope.Project || context.Project.UnreadableCount > 0;
+        SetItems(items.ToList(), scope, retainUnseen);
         _readError = null;
         _modelIsDirty = false;
         LastContext = context;
-    }
-
-    // Представляет данные контекста, для которого анализ ещё не был выполнен.
-    private ManagerItemViewModel CreatePendingRow(Guid documentToken, OpeningLintelMatch row) {
-        const ManagerElementStatus status = ManagerElementStatus.NotAnalyzed;
-        var opening = row.Opening;
-        var lintel = row.Lintel;
-        var key = new ManagerItemKey(documentToken, opening?.Element.UniqueId, lintel?.Element.UniqueId);
-        var group = new ManagerGroupKey(opening?.Element.TypeUniqueId, lintel?.Element.TypeUniqueId,
-            status, status, lintel?.Element.Information.IsFixed);
-        var left = opening is null ? null : new ManagerElementPresentation(opening.Element.TypeName, status,
-            opening.Element.Information, widthMm: opening.WidthMm, heightMm: opening.HeightMm);
-        var right = lintel is null ? null : new ManagerElementPresentation(lintel.Element.TypeName, status,
-            lintel.Element.Information, widthMm: lintel.OpeningWidthMm, thicknessMm: lintel.WallThicknessMm);
-        var snapshot = new ManagerItemSnapshot(key, group, Array.Empty<ManagerDiagnostic>(),
-            new[] { ManagerAction.Skip }, ManagerAction.Skip);
-        return CreateAnalyzedRow(new ManagerAnalyzedRow(snapshot, left, right));
     }
 
     // Повторно использует представление, если диагностика, действия и сведения остались теми же.
@@ -908,7 +875,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
             return string.Format(CultureInfo.CurrentCulture, _localization.GetLocalizedString("Manager.ReadPartial"),
                 project.UnreadableCount);
         }
-        if(project.Openings.Count > 0 || project.Lintels.Count > 0) {
+        if(project.Matches.Count > 0) {
             return null;
         }
         bool isScoped = LastContext.ScopeStamp?.Scope is ManagerScope.View or ManagerScope.Selected;

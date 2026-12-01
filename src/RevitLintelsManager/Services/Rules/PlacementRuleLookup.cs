@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 
@@ -25,31 +24,31 @@ internal sealed class PlacementRuleLookup(ManagerConfigSnapshot config) {
     }
 
     /// <summary>Ищет одну назначенную группу и один включённый диапазон.</summary>
-    public (PlacementRuleSnapshot Group, LintelRuleSnapshot Rule, double? WidthMm, CalculationIssueCode? Issue)
+    public (LintelRuleSnapshot Rule, double? WidthMm, CalculationIssueCode? Issue)
         Resolve(string wallTypeId, double? widthMm) {
         double? rounded = CalculationNumbers.RoundDimension(widthMm);
         if(string.IsNullOrEmpty(wallTypeId)) {
-            return (null, null, rounded, CalculationIssueCode.WallTypeUnresolved);
+            return (null, rounded, CalculationIssueCode.WallTypeUnresolved);
         }
         var groups = _groups[wallTypeId].Take(2).ToArray();
         if(groups.Length != 1) {
-            return (null, null, rounded, groups.Length == 0 ? CalculationIssueCode.NoPlacementGroup
+            return (null, rounded, groups.Length == 0 ? CalculationIssueCode.NoPlacementGroup
                 : CalculationIssueCode.ConflictingPlacementGroups);
         }
         var group = groups[0];
         if(!rounded.HasValue) {
-            return (group, null, null, CalculationIssueCode.InvalidDimensions);
+            return (null, null, CalculationIssueCode.InvalidDimensions);
         }
         var ranges = group.Rules.Where(rule => rule is not null && rule.MinWidth <= rounded && rounded <= rule.MaxWidth)
             .Take(2).ToArray();
         if(ranges.Length > 1) {
-            return (group, null, rounded, CalculationIssueCode.ConflictingRules);
+            return (null, rounded, CalculationIssueCode.ConflictingRules);
         }
         if(group.Rules.Count == 0 || group.Rules.Any(rule =>
             rule is null || rule.MinWidth <= 0 || rule.MaxWidth < rule.MinWidth || rule.WallSupport <= 0)) {
-            return (group, null, rounded, CalculationIssueCode.InvalidConfiguration);
+            return (null, rounded, CalculationIssueCode.InvalidConfiguration);
         }
-        return ranges.Length == 1 ? (group, ranges[0], rounded, null)
-            : (group, null, rounded, CalculationIssueCode.NoWidthRule);
+        return ranges.Length == 1 ? (ranges[0], rounded, null)
+            : (null, rounded, CalculationIssueCode.NoWidthRule);
     }
 }

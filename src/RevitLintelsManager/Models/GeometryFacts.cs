@@ -45,28 +45,8 @@ internal sealed class WallFrame(GeometryPoint origin, double xCos, double xSin, 
     }
 }
 
-/// <summary>Положение начала семейства и фактические направления с уже применёнными отражениями.</summary>
-internal sealed class InstancePlacement(GeometryPoint origin, GeometryPoint hand, GeometryPoint facing,
-    bool mirrored, bool handFlipped, bool facingFlipped) {
-    /// <summary>Добавляет фактические оси Transform отдельно от направлений Hand и Facing.</summary>
-    public InstancePlacement(GeometryPoint origin, GeometryPoint hand, GeometryPoint facing,
-        bool mirrored, bool handFlipped, bool facingFlipped, AlignmentPlanes transformAxes)
-        : this(origin, hand, facing, mirrored, handFlipped, facingFlipped) {
-        TransformAxes = transformAxes;
-    }
-
-    public GeometryPoint Origin { get; } = origin;
-    public GeometryPoint Hand { get; } = hand;
-    public GeometryPoint Facing { get; } = facing;
-    public bool Mirrored { get; } = mirrored;
-    public bool HandFlipped { get; } = handFlipped;
-    public bool FacingFlipped { get; } = facingFlipped;
-    public AlignmentPlanes TransformAxes { get; }
-}
-
 /// <summary>Границы прямоугольного выреза в футах и плоскости установки перемычки.</summary>
-internal sealed class OpeningCut(GeometryPoint center, AlignmentPlanes targetPlanes, double width, double height) {
-    public GeometryPoint Center { get; } = center;
+internal sealed class OpeningCut(AlignmentPlanes targetPlanes, double width, double height) {
     public AlignmentPlanes TargetPlanes { get; } = targetPlanes;
     public GeometryPoint TopCenter => TargetPlanes.Center;
     public double Width { get; } = width;
@@ -89,30 +69,24 @@ internal sealed class AlignmentPlanes(GeometryPoint center, GeometryPoint center
 }
 
 /// <summary>Факты экземпляра и техническая причина недоступности привязки для последующего анализа.</summary>
-internal sealed class GeometryFacts(InstancePlacement placement, WallFrame wall, OpeningCut cut,
+internal sealed class GeometryFacts(AlignmentPlanes placement, WallFrame wall, OpeningCut cut,
     AlignmentPlanes anchor, string limitation) {
     private readonly GeometryPoint? _searchTopCenter;
 
     /// <summary>Добавляет координаты открытого выреза или отдельную привязку верха для поиска.</summary>
-    public GeometryFacts(InstancePlacement placement, WallFrame wall, string limitation,
-        (GeometryPoint Center, double Width, double JambHeight)? openTop, GeometryPoint? searchTopCenter = null)
+    public GeometryFacts(AlignmentPlanes placement, WallFrame wall, string limitation,
+        (GeometryPoint Center, double Width, double JambHeight)? openTop, GeometryPoint? searchTopCenter = null,
+        bool hasConflictingCut = false)
         : this(placement, wall, null, null, limitation) {
         OpenTop = openTop;
         _searchTopCenter = searchTopCenter;
-    }
-
-    /// <summary>Добавляет подтверждённый конфликт геометрии вырезов к неполному контуру.</summary>
-    public GeometryFacts(InstancePlacement placement, WallFrame wall, string limitation,
-        (GeometryPoint Center, double Width, double JambHeight)? openTop, GeometryPoint? searchTopCenter,
-        bool hasConflictingCut)
-        : this(placement, wall, limitation, openTop, searchTopCenter) {
         HasConflictingCut = hasConflictingCut;
     }
 
-    public InstancePlacement Placement { get; } = placement;
+    public AlignmentPlanes Placement { get; } = placement;
     public WallFrame Wall { get; } = wall;
     public OpeningCut Cut { get; } = cut;
-    internal IReadOnlyList<string> AdditionalCutWallIds { get; set; } = [];
+    internal IReadOnlyList<string> _additionalCutWallIds { get; set; } = [];
     public (GeometryPoint Center, double Width, double JambHeight)? OpenTop { get; }
     public GeometryPoint? TopCenter => Cut?.TopCenter ?? OpenTop?.Center;
 
@@ -120,11 +94,11 @@ internal sealed class GeometryFacts(InstancePlacement placement, WallFrame wall,
     public GeometryPoint? SearchTopCenter => TopCenter ?? _searchTopCenter;
 
     /// <summary>Плоскости для проверки существующей связи по локализованному верху выреза.</summary>
-    internal AlignmentPlanes SearchPlanes => Cut?.TargetPlanes ?? (SearchTopCenter is { } center && Wall is not null
+    internal AlignmentPlanes _searchPlanes => Cut?.TargetPlanes ?? (SearchTopCenter is { } center && Wall is not null
         ? new AlignmentPlanes(center, Wall.Along, Wall.Normal, new GeometryPoint(0, 0, 1)) : null);
 
     /// <summary>Нижняя граница отметки верха по фактической нижней грани незамкнутого выреза, в футах модели.</summary>
-    internal double? LowestSillElevation { get; set; }
+    internal double? _lowestSillElevation { get; set; }
 
     public AlignmentPlanes Anchor { get; } = anchor;
     public string Limitation { get; } = limitation;

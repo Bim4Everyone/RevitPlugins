@@ -48,6 +48,7 @@ internal class ParamService(IRevitParamFactory revitParamFactory, ILoggerService
         return HasDataType(parameter, StorageType.Integer, SpecTypeId.Boolean.YesNo);
     }
 
+    // Сверяет способ хранения и тип данных определения параметра.
     private static bool HasDataType(RevitParam parameter, StorageType storageType, ForgeTypeId dataType) {
         if(parameter is null || parameter.StorageType != storageType) {
             return false;
@@ -107,6 +108,7 @@ internal class ParamService(IRevitParamFactory revitParamFactory, ILoggerService
         return ReadLengthMm(instance.get_Parameter(BuiltInParameter.INSTANCE_HEAD_HEIGHT_PARAM));
     }
 
+    // Переводит доступную конечную длину из внутренних единиц в миллиметры.
     private static double? ReadLengthMm(Parameter parameter) {
         if(parameter?.HasValue != true || parameter.StorageType != StorageType.Double
             || parameter.Definition.GetDataType() != SpecTypeId.Length) {
@@ -115,13 +117,6 @@ internal class ParamService(IRevitParamFactory revitParamFactory, ILoggerService
         double value = parameter.AsDouble();
         return double.IsNaN(value) || double.IsInfinity(value) ? null
             : UnitUtils.ConvertFromInternalUnits(value, UnitTypeId.Millimeters);
-    }
-
-    /// <inheritdoc />
-    public int? ReadInteger(Element instance, Element type, string name) {
-        var parameter = FindMappedParameter(instance, type, name);
-        return parameter?.HasValue == true && parameter.StorageType == StorageType.Integer
-            ? parameter.AsInteger() : null;
     }
 
     /// <inheritdoc />
@@ -185,20 +180,20 @@ internal class ParamService(IRevitParamFactory revitParamFactory, ILoggerService
     private static LintelParameterState InspectParameter(Document project, FamilyInstance sample,
         LintelParameterSpec spec, string name, LintelDefinitionParameter parameter,
         (InternalDefinition Definition, bool Instance)[] projectParameters) {
-        if(parameter.State == LintelParameterState.Ambiguous || projectParameters.Length > 1) {
+        if(parameter._state == LintelParameterState.Ambiguous || projectParameters.Length > 1) {
             return LintelParameterState.Ambiguous;
         }
         if(projectParameters.Length == 1) {
             var (definition, instance) = projectParameters[0];
-            if(parameter.State == LintelParameterState.Missing) {
+            if(parameter._state == LintelParameterState.Missing) {
                 return instance ? InspectProjectInstance(sample, spec, name) : LintelParameterState.Type;
             }
-            if(!parameter.SharedId.HasValue || project.GetElement(definition.Id) is not SharedParameterElement shared
-                || shared.GuidValue != parameter.SharedId || instance != parameter.Instance) {
+            if(!parameter._sharedId.HasValue || project.GetElement(definition.Id) is not SharedParameterElement shared
+                || shared.GuidValue != parameter._sharedId || instance != parameter._instance) {
                 return LintelParameterState.Ambiguous;
             }
         }
-        return parameter.State;
+        return parameter._state;
     }
 
     // У параметров типа, управляемых формулой и отчётных параметров разные причины недоступности.

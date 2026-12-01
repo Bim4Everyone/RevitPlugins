@@ -34,7 +34,7 @@ internal class LintelManagerConfigValidator(ISettingsCatalog repository) : ILint
             || config.MinimalHeightAboveOpeningMm.Value < 0) {
             errors.Add("Validation.MinimalHeight");
         }
-        if(!config.MatchLimits.IsValid) {
+        if(!config._matchLimits.IsValid) {
             errors.Add("Validation.MatchLimits");
         }
         if(!IsValidMinimalBearing(config.MinimalBearingMm)) {
@@ -58,8 +58,8 @@ internal class LintelManagerConfigValidator(ISettingsCatalog repository) : ILint
             return errors.Distinct().ToList().AsReadOnly();
         }
         var types = (family?.RevitLintelFamily?.FamilySymbols ?? []).Select(symbol => symbol.Name).ToHashSet();
-        var wallNames = repository.RevitWalls.ToLookup(wall => wall.WallType.Name);
-        var structureNames = (config.StructureWalls ?? []).Select(wall => wall.WallType.Name).ToHashSet();
+        var wallNames = repository.WallTypes.ToLookup(wall => wall.Name);
+        var structureNames = (config.StructureWalls ?? []).Select(wall => wall.Name).ToHashSet();
         var usedWalls = new HashSet<string>();
         var ruleNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach(var rule in rules) {

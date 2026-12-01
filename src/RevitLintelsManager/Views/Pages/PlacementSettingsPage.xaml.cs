@@ -8,6 +8,7 @@ using RevitLintelsManager.ViewModels;
 namespace RevitLintelsManager.Views.Pages;
 
 internal partial class PlacementSettingsPage {
+    /// <summary>Привязывает страницу к редактору правил расстановки.</summary>
     public PlacementSettingsPage(SettingsViewModel viewModel, ILoggerService loggerService,
         ILanguageService languageService, ILocalizationService localizationService,
         IUIThemeService uiThemeService, IUIThemeUpdaterService themeUpdaterService)

@@ -16,7 +16,7 @@ internal sealed class ProcessingTarget(Document document, FamilyInstance opening
     public FamilyInstance Lintel { get; } = lintel;
     public OpeningLintelMatch Match { get; } = match;
     public OpeningLintelMatch InstalledPair { get; internal set; }
-    internal ManagerLintelSnapshot CorrectedLintel { get; set; }
+    internal ManagerLintelSnapshot _correctedLintel { get; set; }
     public FamilyInstance InstalledLintel { get; internal set; }
     public LintelCalculation Calculation { get; } = calculation;
     public LintelComparison Comparison { get; internal set; }
@@ -37,27 +37,16 @@ internal sealed class ProcessingAction(ManagerAction action, Action<ProcessingTa
 
 internal interface IManagerProcessingService {
     /// <summary>В одном Execute обрабатывает подтверждённые назначения и объединяет сохранённые изменения.</summary>
+    /// <param name="approved">Подтверждённый план исходной сессии.</param>
+    /// <param name="token">Запрос отмены всей группы транзакций.</param>
+    /// <param name="progress">Получатель количества обработанных строк.</param>
+    /// <returns>Состояние пакета и результаты начатых операций после завершения группы.</returns>
     ProcessingBatchResult ExecuteBatch(ApprovedProcessingPlan approved, CancellationToken token, IProgress<int> progress);
-
-    /// <summary>Исполняет зарегистрированное действие строки подтверждённого плана.</summary>
-    /// <param name="approved">Разрешение текущей сессии.</param>
-    /// <param name="index">Индекс строки плана.</param>
-    /// <param name="token">Отмена текущей операции.</param>
-    /// <returns>Фактический исход операции.</returns>
-    ProcessingResult ExecuteAssigned(ApprovedProcessingPlan approved, int index, CancellationToken token);
 
     /// <summary>Подтверждает неизменяемый план до входа в изменяющий API-вызов.</summary>
     /// <param name="plan">Назначения текущего поколения менеджера.</param>
     /// <returns>Разрешение на этот план либо null при отказе, смене поколения или занятом сервисе.</returns>
     ApprovedProcessingPlan Confirm(ProcessingPlan plan);
-
-    /// <summary>Перепроверяет и выполняет одно назначение в синхронном API-контексте исходного документа.</summary>
-    /// <param name="approved">Разрешение этой сессии.</param>
-    /// <param name="index">Индекс строки в подтверждённом плане.</param>
-    /// <param name="action">Обработчик назначенного действия с проверкой результата.</param>
-    /// <param name="token">Запрос отмены текущего запуска.</param>
-    /// <returns>Исход и диагностика проверенной строки.</returns>
-    ProcessingResult Execute(ApprovedProcessingPlan approved, int index, ProcessingAction action, CancellationToken token);
 
     /// <summary>В разрешённом API-контексте освобождает транзакцию после её нативного finalizer.</summary>
     /// <returns>Текущий исход ожидающей операции либо null, если такой операции нет.</returns>

@@ -6,6 +6,8 @@ using Autodesk.Revit.DB;
 
 using dosymep.Revit;
 
+using RevitLintelsManager.Models.Configs;
+
 using static RevitLintelsManager.Models.RevitElementRead;
 using static RevitLintelsManager.Models.RevitGeometry;
 
@@ -49,39 +51,6 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
         return ReadOptional(() => IntersectCandidate(candidate, start, end));
     }
 
-    /// <summary>Конец вертикального отрезка по границам переданных кандидатов в той же XY-колонке.</summary>
-    public GeometryPoint? GetVerticalEnd(IReadOnlyList<Element> candidates, XYZ start, bool upwards) {
-        if(candidates is null || !IsFinitePoint(start) || !XYZ.IsWithinLengthLimits(start)) {
-            return null;
-        }
-        return ReadOptional<GeometryPoint?>(() => ReadVerticalEnd(candidates, start, upwards));
-    }
-
-    // Неизвестные границы не позволяют доказать конечный предел; при пустой колонке отрезок не нужен.
-    private GeometryPoint? ReadVerticalEnd(IReadOnlyList<Element> candidates, XYZ start, bool upwards) {
-        double end = start.Z;
-        foreach(var candidate in candidates) {
-            if(candidate is null || !candidate.IsValidObject || !document.Equals(candidate.Document)) {
-                return null;
-            }
-            foreach(var owner in GetGeometryOwners(candidate)) {
-                var box = GetBounds(owner);
-                if(box is null) {
-                    return null;
-                }
-                var atMin = new GeometryPoint(start.X, start.Y, box.Min.Z);
-                var atMax = new GeometryPoint(start.X, start.Y, box.Max.Z);
-                if(box.Overlaps(atMin, atMax, LengthEpsilon)) {
-                    end = upwards ? Math.Max(end, box.Max.Z) : Math.Min(end, box.Min.Z);
-                }
-            }
-        }
-        end += upwards ? LengthEpsilon : -LengthEpsilon;
-        var target = new XYZ(start.X, start.Y, end);
-        bool valid = Math.Abs(end - start.Z) > document.Application.ShortCurveTolerance;
-        return valid && XYZ.IsWithinLengthLimits(target) ? AsPoint(target) : null;
-    }
-
     // Отсеивает кандидата до чтения тел; отсутствие надёжного bbox оставляет кандидата в проверке.
     private IReadOnlyList<MaterialInterval> IntersectCandidate(Element candidate, XYZ start, XYZ end) {
         var owners = GetGeometryOwners(candidate).ToList();
@@ -90,7 +59,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
         if(owners.Contains(null)) {
             return null;
         }
-        if(owners.All(owner => GetBounds(owner)?.Overlaps(a, b, LengthEpsilon) == false)) {
+        if(owners.All(owner => GetBounds(owner)?.Overlaps(a, b, _lengthEpsilon) == false)) {
             return Array.Empty<MaterialInterval>();
         }
         var solids = GetSolids(candidate, owners);
@@ -191,7 +160,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
                     double offset = (point.XYZPoint - start).DotProduct(direction);
                     breaks.Add(offset);
                     double sign = face.ComputeNormal(point.UVPoint).DotProduct(direction);
-                    if(Math.Abs(sign) > DirectionEpsilon
+                    if(Math.Abs(sign) > SystemPluginConfig._directionEpsilon
                         && ContainsFacePoint(face, point.XYZPoint, includeEdge: false)) {
                         (sign < 0 ? entries : exits).Add(offset);
                     }
@@ -208,7 +177,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
             if(curve is Line) {
                 for(int i = 0; i < 2; i++) {
                     var offset = curve.GetEndPoint(i) - start;
-                    if(offset.CrossProduct(direction).GetLength() <= LengthEpsilon) {
+                    if(offset.CrossProduct(direction).GetLength() <= _lengthEpsilon) {
                         breaks.Add(offset.DotProduct(direction));
                     }
                 }
@@ -226,7 +195,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
 
         double left = 0;
         foreach(double right in breaks.GetViewBetween(0, line.Length)) {
-            if(right - left > LengthEpsilon) {
+            if(right - left > _lengthEpsilon) {
                 double mid = (left + right) / 2;
                 bool outside = HasCrossing(exits, left) || HasCrossing(entries, right);
                 bool fromInside = inside.Any(interval => interval.Start <= mid && mid <= interval.End);
@@ -243,7 +212,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
 
     // Сопоставляет практически совпавшие параметры, вычисленные кривой и гранью раздельно.
     private static bool HasCrossing(SortedSet<double> points, double offset) {
-        return points.GetViewBetween(offset - LengthEpsilon, offset + LengthEpsilon).Count > 0;
+        return points.GetViewBetween(offset - _lengthEpsilon, offset + _lengthEpsilon).Count > 0;
     }
 
     // Ядро допускает проекцию за кромкой. У плоского многоугольника проверяем все контуры, включая отверстия.
@@ -255,7 +224,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
             foreach(Edge edge in loop) {
                 using var curve = edge.AsCurve();
                 double? distance = ReadOptional<double?>(() => curve.Distance(point));
-                if(!distance.HasValue || distance.Value <= LengthEpsilon) {
+                if(!distance.HasValue || distance.Value <= _lengthEpsilon) {
                     return includeEdge;
                 }
                 polygon &= curve is Line;
@@ -299,7 +268,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
     private static bool IsInterior(Solid solid, XYZ point) {
         foreach(Face face in solid.Faces) {
             using var projection = face.Project(point);
-            if(projection is not null && projection.Distance <= LengthEpsilon
+            if(projection is not null && projection.Distance <= _lengthEpsilon
                 && ContainsFacePoint(face, projection.XYZPoint, includeEdge: true)) {
                 return false;
             }
@@ -353,23 +322,23 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
 
     /// <inheritdoc />
     public (string X, string Y, string Z)? GetOriginPlanes(Family family) {
-        var lintel = ProcessingData.LintelFamily;
-        return lintel?.FamilyId == family.UniqueId ? lintel.Origin.Full : null;
+        var lintel = ProcessingData._lintelFamily;
+        return lintel?.FamilyId == family.UniqueId ? lintel._origin.Full : null;
     }
 
     /// <inheritdoc />
     public (string Name, double Offset)? GetWidthPlane(FamilyInstance instance) {
-        if(ProcessingData.OpeningPlanes.TryGetValue(instance.UniqueId, out var width)) {
+        if(ProcessingData._openingPlanes.TryGetValue(instance.UniqueId, out var width)) {
             return width;
         }
-        var lintel = ProcessingData.LintelFamily;
-        return lintel?.FamilyId == instance.Symbol.Family.UniqueId ? lintel.Origin.Width : null;
+        var lintel = ProcessingData._lintelFamily;
+        return lintel?.FamilyId == instance.Symbol.Family.UniqueId ? lintel._origin.Width : null;
     }
 
     /// <inheritdoc />
     public double? GetWidthOriginOffset(Family family) {
-        var lintel = ProcessingData.LintelFamily;
-        return lintel?.FamilyId == family.UniqueId ? lintel.Origin.Width?.Offset : null;
+        var lintel = ProcessingData._lintelFamily;
+        return lintel?.FamilyId == family.UniqueId ? lintel._origin.Width?.Offset : null;
     }
 
     /// <inheritdoc />
@@ -377,7 +346,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
         var missing = new List<FamilyInstance>();
         foreach(var instance in openings) {
             if(SessionCache?.GetOpeningPlane(instance) is { } cached) {
-                ProcessingData.OpeningPlanes[instance.UniqueId] = cached;
+                ProcessingData._openingPlanes[instance.UniqueId] = cached;
             } else {
                 missing.Add(instance);
             }
@@ -392,7 +361,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
         try {
             foreach(var instance in missing) {
                 if(ReadOptional(() => MeasureWidthPlane(instance)) is { } width) {
-                    ProcessingData.OpeningPlanes[instance.UniqueId] = width;
+                    ProcessingData._openingPlanes[instance.UniqueId] = width;
                 }
             }
         } finally {
@@ -402,7 +371,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
             }
         }
         foreach(var instance in missing) {
-            if(ProcessingData.OpeningPlanes.TryGetValue(instance.UniqueId, out var width)) {
+            if(ProcessingData._openingPlanes.TryGetValue(instance.UniqueId, out var width)) {
                 SessionCache?.StoreOpeningPlane(instance, width);
             }
         }
@@ -424,7 +393,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
         using var plane = sketch.GetPlane();
         using var pose = instance.GetTransform();
         var normal = plane.Normal.Normalize();
-        if(!pose.IsConformal || normal.CrossProduct(pose.BasisX.Normalize()).GetLength() > DirectionEpsilon) {
+        if(!pose.IsConformal || normal.CrossProduct(pose.BasisX.Normalize()).GetLength() > SystemPluginConfig._directionEpsilon) {
             return null;
         }
         double offset = (plane.Origin - pose.Origin).DotProduct(normal) / pose.BasisX.DotProduct(normal);
@@ -444,7 +413,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
                 continue;
             }
             using var plane = datum.GetPlane();
-            int axis = Array.FindIndex(axes, v => plane.Normal.CrossProduct(v).GetLength() <= DirectionEpsilon);
+            int axis = Array.FindIndex(axes, v => plane.Normal.CrossProduct(v).GetLength() <= SystemPluginConfig._directionEpsilon);
             if(axis < 0 || origins.ContainsKey(axis) || string.IsNullOrEmpty(datum.Name)
                 || !IsFinitePoint(plane.Origin)) {
                 complete = false;
@@ -453,7 +422,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
             }
             double offset = plane.Origin.DotProduct(axes[axis]);
             origins.Add(axis, (datum.Name, offset));
-            complete &= Math.Abs(offset) <= LengthEpsilon;
+            complete &= Math.Abs(offset) <= _lengthEpsilon;
         }
         (string Name, double Offset)? width = widthValid && origins.TryGetValue(0, out var x)
             && planes.Count(plane => plane.Name == x.Name) == 1 ? x : null;
@@ -477,7 +446,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
     private static WallFrame CreateWallFrame(Wall wall) {
         if(wall.WallType.Kind != WallKind.Basic || wall.CrossSection != WallCrossSection.Vertical
             || wall.IsStackedWallMember || wall.Location is not LocationCurve location
-            || location.Curve is not Line line || Math.Abs(line.Direction.Z) > DirectionEpsilon) {
+            || location.Curve is not Line line || Math.Abs(line.Direction.Z) > SystemPluginConfig._directionEpsilon) {
             return null;
         }
         var origin = line.GetEndPoint(0);
@@ -489,7 +458,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
             return null;
         }
         double thickness = Math.Abs(exterior.Value - interior.Value);
-        if(thickness <= LengthEpsilon || Math.Abs(thickness - wall.Width) > LengthEpsilon) {
+        if(thickness <= _lengthEpsilon || Math.Abs(thickness - wall.Width) > _lengthEpsilon) {
             return null;
         }
         return new WallFrame(AsPoint(origin + y * ((exterior.Value + interior.Value) / 2)), x.X, x.Y, thickness);
@@ -500,11 +469,11 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
         double? offset = null;
         foreach(var reference in HostObjectUtils.GetSideFaces(wall, side)) {
             if(wall.GetGeometryObjectFromReference(reference) is not PlanarFace face
-                || face.FaceNormal.CrossProduct(normal).GetLength() > DirectionEpsilon) {
+                || face.FaceNormal.CrossProduct(normal).GetLength() > SystemPluginConfig._directionEpsilon) {
                 return null;
             }
             double distance = (face.Origin - origin).DotProduct(normal);
-            if(offset.HasValue && Math.Abs(distance - offset.Value) > LengthEpsilon) {
+            if(offset.HasValue && Math.Abs(distance - offset.Value) > _lengthEpsilon) {
                 return null;
             }
             offset = distance;

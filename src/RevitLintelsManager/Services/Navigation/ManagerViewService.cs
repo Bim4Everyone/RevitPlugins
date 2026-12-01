@@ -27,23 +27,19 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
         }
     }
 
-    private const string ManagerViewTransactionName = "Подготовка 3D-вида менеджера перемычек";
-    private const string _managerViewOwnerField = "RevitUsername";
-    private const string _managerViewIdField = "ViewUniqueId";
-    private static readonly Guid _managerViewSchemaId = new("2ad1c331-0d63-452b-9f38-df4082f11b49");
 
-    private Document Document => source.Document;
-    private string ManagerSectionBoxTransactionName =>
+    private Document _document => source.Document;
+    private string _managerSectionBoxTransactionName =>
         localization.GetLocalizedString("Manager.NavigationSectionBoxTransaction");
 
     /// <inheritdoc />
     public bool IsViewTransaction(string name) =>
-        name == ManagerViewTransactionName || name == ManagerSectionBoxTransactionName;
+        name == SystemPluginConfig._managerViewTransactionName || name == _managerSectionBoxTransactionName;
 
     /// <inheritdoc />
     public View3D GetOwnedView(string uniqueId, string username) {
-        var schema = Schema.Lookup(_managerViewSchemaId);
-        return schema is not null && Document.GetElement(uniqueId) is View3D view
+        var schema = Schema.Lookup(SystemPluginConfig._managerViewSchemaId);
+        return schema is not null && _document.GetElement(uniqueId) is View3D view
             && IsManagerView(view, schema, username)
             ? view : null;
     }
@@ -51,7 +47,7 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
     /// <summary>Подготавливает собственный изометрический вид и возвращает его UniqueId в исходном проекте.</summary>
     public string EnsureManagerView(UIApplication app, ManagerConfigSnapshot config) {
         var activeDocument = app.ActiveUIDocument?.Document;
-        if(!Document.IsValidObject || activeDocument?.IsValidObject != true || !Document.Equals(activeDocument)) {
+        if(!_document.IsValidObject || activeDocument?.IsValidObject != true || !_document.Equals(activeDocument)) {
             return null;
         }
 
@@ -61,7 +57,7 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
         }
 
         var phaseId = source.GetReadPhaseId(config);
-        var schema = Schema.Lookup(_managerViewSchemaId);
+        var schema = Schema.Lookup(SystemPluginConfig._managerViewSchemaId);
         var existingView = schema is null ? null : FindManagerView(schema, owner);
         if(existingView is not null
             && existingView.GetParamValueOrDefault<ElementId>(BuiltInParameter.VIEW_PHASE) == phaseId
@@ -69,7 +65,7 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
             return existingView.UniqueId;
         }
 
-        if(Document.IsReadOnly || Document.IsReadOnlyFile || Document.IsModifiable || Document.IsFamilyDocument) {
+        if(_document.IsReadOnly || _document.IsReadOnlyFile || _document.IsModifiable || _document.IsFamilyDocument) {
             throw new InvalidOperationException("Исходный документ недоступен для подготовки 3D-вида.");
         }
 
@@ -86,7 +82,7 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
     // Проверяет сохранённого владельца и исходный UniqueId, чтобы отличить пользовательскую копию вида.
     private View3D FindManagerView(Schema schema, string owner) {
         using var filter = new ExtensibleStorageFilter(schema.GUID);
-        using var collector = new FilteredElementCollector(Document);
+        using var collector = new FilteredElementCollector(_document);
         return collector.OfClass(typeof(View3D)).WherePasses(filter).Cast<View3D>()
             .FirstOrDefault(view => IsManagerView(view, schema, owner));
     }
@@ -98,19 +94,19 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
         }
         using var entity = view.GetEntity(schema);
         return entity.IsValid()
-            && string.Equals(entity.Get<string>(_managerViewOwnerField), owner, StringComparison.Ordinal)
-            && string.Equals(entity.Get<string>(_managerViewIdField), view.UniqueId, StringComparison.Ordinal);
+            && string.Equals(entity.Get<string>(SystemPluginConfig._managerViewOwnerField), owner, StringComparison.Ordinal)
+            && string.Equals(entity.Get<string>(SystemPluginConfig._managerViewIdField), view.UniqueId, StringComparison.Ordinal);
     }
 
     // Использует тип 3D-вида по умолчанию проекта или доступный тип того же семейства.
     private ElementId GetThreeDimensionalViewTypeId() {
-        var defaultId = Document.GetDefaultElementTypeId(ElementTypeGroup.ViewType3D);
+        var defaultId = _document.GetDefaultElementTypeId(ElementTypeGroup.ViewType3D);
         if(defaultId != ElementId.InvalidElementId
-            && Document.GetElement(defaultId) is ViewFamilyType { ViewFamily: ViewFamily.ThreeDimensional }) {
+            && _document.GetElement(defaultId) is ViewFamilyType { ViewFamily: ViewFamily.ThreeDimensional }) {
             return defaultId;
         }
 
-        using var collector = new FilteredElementCollector(Document);
+        using var collector = new FilteredElementCollector(_document);
         var type = collector.OfClass(typeof(ViewFamilyType)).Cast<ViewFamilyType>()
             .FirstOrDefault(item => item.ViewFamily == ViewFamily.ThreeDimensional);
         return type?.Id ?? throw new InvalidOperationException("В исходном документе нет типа 3D-вида.");
@@ -118,7 +114,7 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
 
     // Подбирает имя среди всех видов исходного документа, включая шаблоны.
     private string GetAvailableManagerViewName(string owner) {
-        using var collector = new FilteredElementCollector(Document);
+        using var collector = new FilteredElementCollector(_document);
         var names = new HashSet<string>(collector.OfClass(typeof(View)).Cast<View>().Select(view => view.Name),
             StringComparer.OrdinalIgnoreCase);
         string displayOwner = string.Concat(owner.Trim().Select(character =>
@@ -133,20 +129,20 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
 
     // Создаёт схему с неизменным GUID для поиска вида после повторного открытия RVT.
     private static Schema CreateManagerViewSchema() {
-        using var builder = new SchemaBuilder(_managerViewSchemaId);
-        builder.SetSchemaName("RevitLintelsManagerView");
-        builder.AddSimpleField(_managerViewOwnerField, typeof(string));
-        builder.AddSimpleField(_managerViewIdField, typeof(string));
+        using var builder = new SchemaBuilder(SystemPluginConfig._managerViewSchemaId);
+        builder.SetSchemaName(SystemPluginConfig._managerViewSchemaName);
+        builder.AddSimpleField(SystemPluginConfig._managerViewOwnerField, typeof(string));
+        builder.AddSimpleField(SystemPluginConfig._managerViewIdField, typeof(string));
         return builder.Finish();
     }
 
     // Метит только новый изометрический вид внутри транзакции.
     private View3D CreateManagerView(ElementId typeId, string name, Schema schema, string owner) {
-        var view = View3D.CreateIsometric(Document, typeId);
+        var view = View3D.CreateIsometric(_document, typeId);
         view.Name = name;
         using var entity = new Entity(schema);
-        entity.Set(_managerViewOwnerField, owner);
-        entity.Set(_managerViewIdField, view.UniqueId);
+        entity.Set(SystemPluginConfig._managerViewOwnerField, owner);
+        entity.Set(SystemPluginConfig._managerViewIdField, view.UniqueId);
         view.SetEntity(entity);
         return view;
     }
@@ -154,7 +150,7 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
     // Сохраняет создание, стадию и графику собственного вида одной короткой транзакцией.
     private string SaveManagerView(Func<View3D> getView, ElementId phaseId) {
         string viewUniqueId = null;
-        SaveManagerViewChanges(ManagerViewTransactionName, () => {
+        SaveManagerViewChanges(SystemPluginConfig._managerViewTransactionName, () => {
             var view = getView();
             SetManagerViewPhase(view, phaseId);
             SetManagerViewAppearance(view);
@@ -211,7 +207,7 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
         if(view.GetCategoryHidden(sectionBoxId)) {
             yield return (sectionBoxId, false);
         }
-        foreach(Category category in Document.Settings.Categories) {
+        foreach(Category category in _document.Settings.Categories) {
             if(category.CategoryType == CategoryType.Annotation && category.Id != sectionBoxId
                 && view.CanCategoryBeHidden(category.Id) && !view.GetCategoryHidden(category.Id)) {
                 yield return (category.Id, true);
@@ -225,7 +221,7 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
             return [];
         }
         using var filter = new ElementCategoryFilter(systemPluginConfig.ManagerViewSectionBoxCategory);
-        return view.GetDependentElements(filter).Where(id => Document.GetElement(id).IsHidden(view)).ToList();
+        return view.GetDependentElements(filter).Where(id => _document.GetElement(id).IsHidden(view)).ToList();
     }
 
     // Восстанавливает видимость рамки, если она скрыта как отдельный элемент вида.
@@ -238,7 +234,7 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
 
     // Обеспечивает синхронное завершение записи любых настроек служебного вида.
     private void SaveManagerViewChanges(string transactionName, Action changes) {
-        using var transaction = new Transaction(Document, transactionName);
+        using var transaction = new Transaction(_document, transactionName);
         if(transaction.Start() != TransactionStatus.Started) {
             throw new InvalidOperationException(localization.GetLocalizedString("Manager.ViewTransactionStartFailed"));
         }
@@ -264,22 +260,21 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
 
     // Учитывает заданную типом стадию и проверяет фактическое значение после записи.
     private static void SetManagerViewPhase(View3D view, ElementId phaseId) {
-        const BuiltInParameter phaseParameter = BuiltInParameter.VIEW_PHASE;
-        if(view.GetParamValueOrDefault<ElementId>(phaseParameter) == phaseId) {
+        if(view.GetParamValueOrDefault<ElementId>(BuiltInParameter.VIEW_PHASE) == phaseId) {
             return;
         }
-        if(!view.IsExistsParam(phaseParameter) || view.IsReadOnlyParam(phaseParameter)) {
+        if(!view.IsExistsParam(BuiltInParameter.VIEW_PHASE) || view.IsReadOnlyParam(BuiltInParameter.VIEW_PHASE)) {
             throw new InvalidOperationException("Стадия служебного 3D-вида недоступна для изменения.");
         }
-        view.SetParamValue(phaseParameter, phaseId);
-        if(view.GetParamValueOrDefault<ElementId>(phaseParameter) != phaseId) {
+        view.SetParamValue(BuiltInParameter.VIEW_PHASE, phaseId);
+        if(view.GetParamValueOrDefault<ElementId>(BuiltInParameter.VIEW_PHASE) != phaseId) {
             throw new InvalidOperationException("Revit не назначил выбранную стадию на служебном 3D-виде.");
         }
     }
 
     // Записывает только рамку служебного вида в отдельной короткой транзакции.
     public void SaveManagerSectionBox(View3D view, BoundingBoxXYZ sectionBox) {
-        SaveManagerViewChanges(ManagerSectionBoxTransactionName, () => {
+        SaveManagerViewChanges(_managerSectionBoxTransactionName, () => {
             view.SetSectionBox(sectionBox);
             view.IsSectionBoxActive = true;
             ShowHiddenSectionBox(view);

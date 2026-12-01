@@ -6,6 +6,8 @@ using Autodesk.Revit.DB;
 
 using dosymep.Revit;
 
+using RevitLintelsManager.Models.Configs;
+
 using static RevitLintelsManager.Models.RevitElementRead;
 using static RevitLintelsManager.Models.RevitGeometry;
 
@@ -32,8 +34,8 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
             anchor is null ? "Не подтверждена привязка к трём центральным плоскостям семейства." : null);
     }
 
-    /// <summary>Читает контур фактического выреза и при необходимости сверяет неполные границы с параметрами.</summary>
-    public GeometryFacts ReadOpeningGeometry(IGeometryReadContext geometry, FamilyInstance instance,
+    // Читает контур выреза и сверяет неполные границы с параметрами.
+    private GeometryFacts ReadOpeningGeometry(IGeometryReadContext geometry, FamilyInstance instance,
         double? widthMm, double? headHeightMm) {
         var placement = ReadOptional(() => GetPlacement(instance));
         var wall = ReadOptional(() => instance.Host as Wall);
@@ -52,7 +54,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
             && ReadOptional(() => HasConflictingCut(geometry, instance, wall, frame));
         return new GeometryFacts(placement, frame, "Не подтверждён замкнутый сверху вырез стены-хоста.",
             openTop, searchTop, hasConflictingCut) {
-            LowestSillElevation = openTop.HasValue || searchTop.HasValue ? null
+            _lowestSillElevation = openTop.HasValue || searchTop.HasValue ? null
                 : ReadOptional(() => ReadLowestSillElevation(geometry, instance, [wall]))
         };
     }
@@ -102,7 +104,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
             widthMm, headHeightMm));
         return (primary, combined ?? new GeometryFacts(hostFacts.Placement, frame, null, null,
             "Грани проёма в нескольких стенах не образуют непрерывный прямоугольный вырез.") {
-            LowestSillElevation = ReadOptional(() => ReadLowestSillElevation(geometry, instance, walls))
+            _lowestSillElevation = ReadOptional(() => ReadLowestSillElevation(geometry, instance, walls))
         });
     }
 
@@ -112,18 +114,18 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
         return walls.SelectMany(wall => geometry.GetRevealFaces(wall)?[opening.Id] ?? [])
             .OfType<PlanarFace>()
             .Where(face => face.FaceNormal.Z > 0
-                && face.FaceNormal.CrossProduct(XYZ.BasisZ).GetLength() <= DirectionEpsilon)
+                && face.FaceNormal.CrossProduct(XYZ.BasisZ).GetLength() <= SystemPluginConfig._directionEpsilon)
             .Min(face => (double?)face.Origin.Z);
     }
 
     // Отделяет соседний слой стены от продолжения кладки вдоль её оси.
     private static bool SharesCutAxis(WallFrame frame, WallFrame other) =>
-        AsXyz(frame.Along).CrossProduct(AsXyz(other.Along)).GetLength() <= DirectionEpsilon
-        && Math.Abs(frame.ToLocal(other.Origin).Y) < Math.Min(frame.Thickness, other.Thickness) / 2 - LengthEpsilon;
+        AsXyz(frame.Along).CrossProduct(AsXyz(other.Along)).GetLength() <= SystemPluginConfig._directionEpsilon
+        && Math.Abs(frame.ToLocal(other.Origin).Y) < Math.Min(frame.Thickness, other.Thickness) / 2 - _lengthEpsilon;
 
     // Проецирует фрагменты в одну систему координат, включая стены с обратным направлением оси.
     private GeometryFacts ReadCombinedOpening(IGeometryReadContext geometry, FamilyInstance instance,
-        List<Wall> walls, WallFrame frame, InstancePlacement placement, double? widthMm, double? headHeightMm) {
+        List<Wall> walls, WallFrame frame, AlignmentPlanes placement, double? widthMm, double? headHeightMm) {
         var parts = new List<Reveal>();
         foreach(var wall in walls) {
             var other = geometry.GetWallFrame(wall);
@@ -149,7 +151,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
         }
         var facts = cut is null ? new GeometryFacts(placement, frame, "Открытый верх выреза в нескольких стенах.", openTop)
             : new GeometryFacts(placement, frame, cut, null, null);
-        facts.AdditionalCutWallIds = walls.Skip(1).Select(w => w.UniqueId).ToArray();
+        facts._additionalCutWallIds = walls.Skip(1).Select(w => w.UniqueId).ToArray();
         return facts;
     }
 
@@ -160,7 +162,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
         double end = horizontal ? parts.Min(r => r.XMin) : parts.Min(r => r.ZMin);
         foreach(var part in parts.OrderBy(r => horizontal ? r.XMin : r.ZMin)) {
             if(!Near(horizontal ? part.ZMin : part.XMin, horizontal ? first.ZMin : first.XMin)
-                || (horizontal ? part.XMin : part.ZMin) > end + LengthEpsilon) {
+                || (horizontal ? part.XMin : part.ZMin) > end + _lengthEpsilon) {
                 return null;
             }
             end = Math.Max(end, horizontal ? part.XMax : part.ZMax);
@@ -193,14 +195,14 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
                 var own = extent.Value;
                 double overlapX = Math.Min(own.Right, otherExtent.Right) - Math.Max(own.Left, otherExtent.Left);
                 double overlapZ = Math.Min(own.Top, otherExtent.Top) - Math.Max(own.Bottom, otherExtent.Bottom);
-                if(overlapX >= -LengthEpsilon && overlapZ >= -LengthEpsilon
-                    && Math.Max(overlapX, overlapZ) > LengthEpsilon) {
+                if(overlapX >= -_lengthEpsilon && overlapZ >= -_lengthEpsilon
+                    && Math.Max(overlapX, overlapZ) > _lengthEpsilon) {
                     return true;
                 }
             }
             var jambs = entry.Select(face => ReadReveal(face, frame, along)).OfType<Reveal>().ToList();
             if(jambs.Where(jamb => jamb.Side == RevealSide.Left).Any(left =>
-                jambs.Where(jamb => jamb.Side == RevealSide.Right && jamb.XMax > left.XMin + LengthEpsilon)
+                jambs.Where(jamb => jamb.Side == RevealSide.Right && jamb.XMax > left.XMin + _lengthEpsilon)
                     .Any(right => BreaksReveal(sections, left, right, RevealSide.Head)
                         || BreaksReveal(sections, left, right, RevealSide.Sill)
                         || TrimsReveal(sections, left, right)))) {
@@ -210,7 +212,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
         return false;
 
         List<Reveal> HorizontalSections(IEnumerable<Face> source) => source.OfType<PlanarFace>()
-            .Where(face => face.FaceNormal.CrossProduct(XYZ.BasisZ).GetLength() <= DirectionEpsilon)
+            .Where(face => face.FaceNormal.CrossProduct(XYZ.BasisZ).GetLength() <= SystemPluginConfig._directionEpsilon)
             .SelectMany(face => face.EdgeLoops.Cast<EdgeArray>().Select(edges => ReadReveal(face, edges, frame, along)))
             .OfType<Reveal>().ToList();
     }
@@ -255,7 +257,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
             bool touchesRight = Near(section.XMin, right.XMax) && Near(rightContact, height)
                 && CoversHeight(left, height);
             if((touchesLeft || touchesRight) && sections.Any(other => other.Side != section.Side
-                && (isHead ? other.ZMax < height - LengthEpsilon : other.ZMax > height + LengthEpsilon)
+                && (isHead ? other.ZMax < height - _lengthEpsilon : other.ZMax > height + _lengthEpsilon)
                 && ((touchesLeft && Near(other.XMin, section.XMin) && Near(other.XMax, right.XMax))
                     || (touchesRight && Near(other.XMin, left.XMin) && Near(other.XMax, section.XMax))))) {
                 return true;
@@ -266,7 +268,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
 
     // Проверяет, что откос соседнего выреза существует на отметке укороченной грани.
     private static bool CoversHeight(Reveal jamb, double height) {
-        return jamb.ZMin <= height + LengthEpsilon && jamb.ZMax >= height - LengthEpsilon;
+        return jamb.ZMin <= height + _lengthEpsilon && jamb.ZMax >= height - _lengthEpsilon;
     }
 
     // Локализует верх для исключения далёких кандидатов при неполном контуре выреза.
@@ -294,7 +296,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
             return null;
         }
         var sill = sills[0];
-        if(top <= sill.ZMax + LengthEpsilon || MatchesLength(widthMm, sill.XMax - sill.XMin) != true
+        if(top <= sill.ZMax + _lengthEpsilon || MatchesLength(widthMm, sill.XMax - sill.XMin) != true
             || !faces.Any(face => HasJambTop(face, frame, along, sill, top))) {
             return null;
         }
@@ -308,7 +310,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
 
     // Сверяет отметку с верхней кромкой одного из откосов, в том числе с разорванным контуром.
     private static bool HasJambTop(Face face, WallFrame frame, XYZ along, Reveal sill, double top) {
-        if(face is not PlanarFace plane || plane.FaceNormal.CrossProduct(along).GetLength() > DirectionEpsilon) {
+        if(face is not PlanarFace plane || plane.FaceNormal.CrossProduct(along).GetLength() > SystemPluginConfig._directionEpsilon) {
             return false;
         }
         double x = frame.ToLocal(AsPoint(plane.Origin)).X;
@@ -325,12 +327,11 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
 
     // Положительная ось семейства отражается самим Transform; положение тела с выпусками не влияет на центр.
     private AlignmentPlanes ReadAnchor(IGeometryReadContext geometry, FamilyInstance instance,
-        InstancePlacement placement) {
-        var axes = placement.TransformAxes;
+        AlignmentPlanes axes) {
         if(instance.Location is not LocationPoint || axes is null
-            || Math.Abs(axes.HeightNormal.Z - 1) > DirectionEpsilon
-            || Math.Abs(axes.CenterNormal.Z) > DirectionEpsilon
-            || Math.Abs(axes.LongitudinalNormal.Z) > DirectionEpsilon) {
+            || Math.Abs(axes.HeightNormal.Z - 1) > SystemPluginConfig._directionEpsilon
+            || Math.Abs(axes.CenterNormal.Z) > SystemPluginConfig._directionEpsilon
+            || Math.Abs(axes.LongitudinalNormal.Z) > SystemPluginConfig._directionEpsilon) {
             return null;
         }
         var family = instance.Symbol.Family;
@@ -392,7 +393,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
             return null;
         }
         var target = new AlignmentPlanes(top, frame.Along, frame.Normal, AsPoint(XYZ.BasisZ));
-        return new OpeningCut(frame.ToWorld(x, 0, z), target, width, height);
+        return new OpeningCut(target, width, height);
     }
 
     // У открытого сверху выреза пролёт задаёт нижняя грань или два боковых откоса.
@@ -451,7 +452,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
         double z = head.ZMax + geometry.Document.Application.ShortCurveTolerance;
         var start = AsXyz(frame.ToWorld(center, 0, z));
         var direction = AsXyz(frame.Along) * (missingLeft ? -1 : 1);
-        double reach = AsXyz(bounds.Min).DistanceTo(AsXyz(bounds.Max)) + LengthEpsilon;
+        double reach = AsXyz(bounds.Min).DistanceTo(AsXyz(bounds.Max)) + _lengthEpsilon;
         var spans = geometry.Intersect(wall, start, start + direction * reach);
         return spans?.Count == 1 && Near(spans[0].Start, 0)
             && Near(spans[0].End, (head.XMax - head.XMin) / 2);
@@ -478,9 +479,9 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
     private static Reveal ReadReveal(PlanarFace plane, EdgeArray edges, WallFrame frame, XYZ xAxis) {
         var normal = plane.FaceNormal;
         RevealSide side;
-        if(normal.CrossProduct(XYZ.BasisZ).GetLength() <= DirectionEpsilon) {
+        if(normal.CrossProduct(XYZ.BasisZ).GetLength() <= SystemPluginConfig._directionEpsilon) {
             side = normal.Z < 0 ? RevealSide.Head : RevealSide.Sill;
-        } else if(normal.CrossProduct(xAxis).GetLength() <= DirectionEpsilon) {
+        } else if(normal.CrossProduct(xAxis).GetLength() <= SystemPluginConfig._directionEpsilon) {
             side = normal.DotProduct(xAxis) > 0 ? RevealSide.Left : RevealSide.Right;
         } else {
             return null;
@@ -521,12 +522,12 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
                 return null;
             }
         }
-        return max - min > LengthEpsilon ? reveal : null;
+        return max - min > _lengthEpsilon ? reveal : null;
     }
 
     // Допуск используется только при проверке совпадения координат физических граней.
     private static bool Near(double a, double b) {
-        return Math.Abs(a - b) <= LengthEpsilon;
+        return Math.Abs(a - b) <= _lengthEpsilon;
     }
 
     // Переводит единственное значение параметра в те же единицы, что измеренная геометрия.
@@ -535,7 +536,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
     }
 
     // Направления Revit уже учитывают поворот и flips; флаги отражения повторно к ним не применяются.
-    private static InstancePlacement GetPlacement(FamilyInstance instance) {
+    private static AlignmentPlanes GetPlacement(FamilyInstance instance) {
         using var transform = instance.GetTransform();
         var hand = instance.HandOrientation;
         var facing = instance.FacingOrientation;
@@ -544,9 +545,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
             return null;
         }
         var origin = AsPoint(transform.Origin);
-        var axes = transform.IsConformal ? new AlignmentPlanes(origin, AsPoint(transform.BasisX.Normalize()),
+        return transform.IsConformal ? new AlignmentPlanes(origin, AsPoint(transform.BasisX.Normalize()),
             AsPoint(transform.BasisY.Normalize()), AsPoint(transform.BasisZ.Normalize())) : null;
-        return new InstancePlacement(origin, AsPoint(hand.Normalize()), AsPoint(facing.Normalize()),
-            instance.Mirrored, instance.HandFlipped, instance.FacingFlipped, axes);
     }
 }

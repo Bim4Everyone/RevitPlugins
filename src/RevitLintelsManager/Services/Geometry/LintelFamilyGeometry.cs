@@ -72,7 +72,7 @@ internal static class LintelFamilyGeometry {
                 return null;
             }
             using var plane = datum.GetPlane();
-            if(plane.Normal.CrossProduct(axis).GetLength() > DirectionEpsilon) {
+            if(plane.Normal.CrossProduct(axis).GetLength() > SystemPluginConfig._directionEpsilon) {
                 return null;
             }
             values.Add((datum.Id, plane.Origin.DotProduct(axis)));
@@ -85,7 +85,7 @@ internal static class LintelFamilyGeometry {
     // Проверяет, что размеры сохраняют симметрию при изменении ширины или толщины.
     private static bool HasCenterConstraint(Document definition, IEnumerable<Dimension> dimensions,
         (ElementId Start, ElementId End, double Min, double Max) span, string originName) {
-        return span.Max > LengthEpsilon && Math.Abs(span.Min + span.Max) <= LengthEpsilon
+        return span.Max > _lengthEpsilon && Math.Abs(span.Min + span.Max) <= _lengthEpsilon
             && dimensions.Any(dimension => ReadOptional(() => IsEqualDimension(definition, dimension,
                 span.Start, span.End, originName)));
     }
@@ -111,10 +111,10 @@ internal static class LintelFamilyGeometry {
         if(ReadPlaneOffsets(definition, dimensions, XYZ.BasisX) is not { } span) {
             return 0;
         }
-        if(span.End == width.Start && span.Min < width.Min - LengthEpsilon) {
+        if(span.End == width.Start && span.Min < width.Min - _lengthEpsilon) {
             return -1;
         }
-        return span.Start == width.End && span.Max > width.Max + LengthEpsilon ? 1 : 0;
+        return span.Start == width.End && span.Max > width.Max + _lengthEpsilon ? 1 : 0;
     }
 
     // Проверяет управляющие связи видимости уголка и анкеров на той же физической стороне семейства.
@@ -124,8 +124,8 @@ internal static class LintelFamilyGeometry {
             return false;
         }
         var corners = items.Where(item => item.Control.Definition.Name == corner).ToArray();
-        if(corners.Length == 0 || corners.Any(item => item.Origin.X * sign <= LengthEpsilon)
-            || !corners.Any(item => Math.Abs(item.Origin.Z) <= LengthEpsilon)) {
+        if(corners.Length == 0 || corners.Any(item => item.Origin.X * sign <= _lengthEpsilon)
+            || !corners.Any(item => Math.Abs(item.Origin.Z) <= _lengthEpsilon)) {
             return false;
         }
         // У дополнительных анкеров допускается ещё один флаг включения в начале and().
@@ -133,6 +133,6 @@ internal static class LintelFamilyGeometry {
             + @"\s*,\s*not\s*\(\s*" + Regex.Escape(welding) + @"\s*\)\s*\)\s*$";
         var anchors = items.Where(item => item.Control.Formula is string formula
             && Regex.IsMatch(formula, pattern, RegexOptions.CultureInvariant)).ToArray();
-        return anchors.Length > 0 && anchors.All(item => item.Origin.X * sign > LengthEpsilon);
+        return anchors.Length > 0 && anchors.All(item => item.Origin.X * sign > _lengthEpsilon);
     }
 }

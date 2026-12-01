@@ -23,11 +23,11 @@ public sealed class StructureTypeSelection {
         Settings = settings;
         Resolution = resolution;
         UniqueId = uniqueId;
-        DisplayFamilyName = displayFamilyName;
+        _displayFamilyName = displayFamilyName;
     }
 
     public StructureTypeSettings Settings { get; }
     public StructureTypeResolution Resolution { get; }
     public string UniqueId { get; }
-    internal string DisplayFamilyName { get; }
+    internal string _displayFamilyName { get; }
 }

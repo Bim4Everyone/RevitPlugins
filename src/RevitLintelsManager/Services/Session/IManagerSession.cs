@@ -20,6 +20,8 @@ internal interface IManagerSession {
     void Activate();
 
     /// <summary>Подтверждает план из интерфейса и ждёт завершения всего API-пакета.</summary>
+    /// <param name="plan">Назначения отмеченных строк текущей проекции.</param>
+    /// <returns>Результат пакета либо null при отказе от подтверждения.</returns>
     Task<ProcessingBatchResult> ProcessAsync(ProcessingPlan plan);
 
     /// <summary>Запрашивает закрытие после безопасного завершения pending/active обработчика Revit.</summary>

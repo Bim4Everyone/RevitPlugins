@@ -81,7 +81,7 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
         using var pose = instance.GetTransform();
         RotateLintel(instance, pose, direction);
         var displacement = center - pose.Origin;
-        if(displacement.GetLength() > LengthEpsilon) {
+        if(displacement.GetLength() > _lengthEpsilon) {
             ElementTransformUtils.MoveElement(Document, instance.Id, displacement);
         }
         return instance;
@@ -100,13 +100,13 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
         var openingPlane = pose.OfPoint(new XYZ(openingPlaneFacts.Offset, 0, 0));
         var lintelPlane = center + lintelDirection * lintelOffset;
         double gap = (openingPlane - lintelPlane).DotProduct(normal);
-        return Math.Abs(gap) <= LengthEpsilon ? center + normal * gap : center;
+        return Math.Abs(gap) <= _lengthEpsilon ? center + normal * gap : center;
     }
 
     // Поворачивает вокруг точки вставки и возвращает фактически заданный угол для проверки базиса.
     internal static double RotateLintel(FamilyInstance instance, Transform pose, XYZ direction) {
         double angle = Math.Atan2(pose.BasisX.CrossProduct(direction).Z, pose.BasisX.DotProduct(direction));
-        if(Math.Abs(angle) <= DirectionEpsilon) {
+        if(Math.Abs(angle) <= SystemPluginConfig._directionEpsilon) {
             return 0;
         }
         using var axis = Line.CreateUnbound(pose.Origin, XYZ.BasisZ);
@@ -134,7 +134,7 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
             owners.Remove(opening.Id);
             owners.Remove(opening.Host?.Id);
         }
-        var annotations = FindLintelAnnotations(owners, geometry.ProcessingData.Annotations);
+        var annotations = FindLintelAnnotations(owners, geometry.ProcessingData._annotations);
         if(annotations.Count > 0) {
             var deleted = Document.Delete(annotations);
             CheckCascade(deleted, annotations, lintel.Id, localization);
@@ -187,18 +187,21 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
         Document.Regenerate();
         var first = ResolveCenter(opening, pair.Opening.Geometry.Cut?.TargetPlanes);
         var second = ResolveCenter(lintel, pair.Lintel.Geometry.Anchor);
-        if(first.Normal.CrossProduct(second.Normal).GetLength() > DirectionEpsilon
+        if(first.Normal.CrossProduct(second.Normal).GetLength() > SystemPluginConfig._directionEpsilon
             || Math.Abs((first.Origin - second.Origin).DotProduct(first.Normal))
-                > SystemPluginConfig.LockCoincidenceToleranceFeet) {
+                > SystemPluginConfig._lockCoincidenceToleranceFeet) {
             throw new InvalidOperationException(localization.GetLocalizedString("Processing.LockPlanes"));
         }
-        var plans = geometry.ProcessingData.FloorPlans ?? ReadFloorPlans();
-        var plan = plans[opening.LevelId.GetIdValue()].Select(id => Document.GetElement(id)).OfType<ViewPlan>()
-            .FirstOrDefault(view => !view.IsTemplate && view.ViewType == ViewType.FloorPlan
-                && view.GenLevel?.Id == opening.LevelId && Math.Abs(view.ViewDirection.DotProduct(first.Normal)) <= DirectionEpsilon)
-            ?? throw new InvalidOperationException(localization.GetLocalizedString("Processing.LockView"));
-        var dimension = Document.Create.NewAlignment(plan, first.Reference, second.Reference);
-        return dimension?.UniqueId ?? throw new InvalidOperationException(localization.GetLocalizedString("Processing.LockFailed"));
+        var view = FindAlignmentView(geometry.ProcessingData);
+        bool temporary = view is null;
+        view ??= ViewSheet.Create(Document, ElementId.InvalidElementId);
+        var dimension = Document.Create.NewAlignment(view, first.Reference, second.Reference);
+        if(temporary) {
+            // Модельная зависимость остаётся после удаления листа без основной надписи.
+            Document.Delete(view.Id);
+        }
+        return dimension is { IsValidObject: true } ? dimension.UniqueId
+            : throw new InvalidOperationException(localization.GetLocalizedString("Processing.LockFailed"));
 
         // Получает ссылки заново после регенерации и берёт локальное смещение из снимка.
         (Reference Reference, XYZ Origin, XYZ Normal) ResolveCenter(FamilyInstance instance, AlignmentPlanes expected) {
@@ -212,11 +215,23 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
         }
     }
 
-    /// <summary>Запоминает планы этажей по уровню для создания замков всего диапазона.</summary>
-    internal ILookup<long, string> ReadFloorPlans() {
+    // Для двух совмещённых центральных плоскостей нужен вид с подходящей ориентацией.
+    private View FindAlignmentView(ProcessingReadData data) {
+        var active = Document.ActiveView;
+        if(IsAlignmentView(active)) {
+            return active;
+        }
+        if(data._alignmentViewId is not null && Document.GetElement(data._alignmentViewId) is View cached
+            && IsAlignmentView(cached)) {
+            return cached;
+        }
         using var views = new FilteredElementCollector(Document);
-        return views.OfClass(typeof(ViewPlan)).Cast<ViewPlan>()
-            .Where(view => !view.IsTemplate && view.ViewType == ViewType.FloorPlan && view.GenLevel is not null)
-            .ToLookup(view => (long) view.GenLevel.Id.GetIdValue(), view => view.UniqueId);
+        var view = views.OfClass(typeof(View)).Cast<View>().FirstOrDefault(IsAlignmentView);
+        data._alignmentViewId = view?.UniqueId;
+        return view;
+
+        static bool IsAlignmentView(View candidate) =>
+            candidate is { IsTemplate: false } and (ViewPlan { ViewType: ViewType.FloorPlan }
+                or ViewSheet { IsPlaceholder: false } or ViewDrafting);
     }
 }

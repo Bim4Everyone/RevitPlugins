@@ -15,8 +15,8 @@ public class LintelManagerSettings {
     public string LintelFixParamName { get; set; }
     public double MinimalHeightAboveOpeningMm { get; set; }
     public IEnumerable<string> StructureWallTypeNames { get; set; }
-    public double MatchAlignmentMm { get; set; } = SystemPluginConfig.DefaultMatchAlignmentMm;
-    public double MatchSearchMm { get; set; } = SystemPluginConfig.DefaultMatchSearchMm;
+    public double MatchAlignmentMm { get; set; } = SystemPluginConfig._defaultMatchAlignmentMm;
+    public double MatchSearchMm { get; set; } = SystemPluginConfig._defaultMatchSearchMm;
     public string PhaseName { get; set; }
     public IEnumerable<LintelWallSettings> LintelWallSettings { get; set; } = [];
     public IEnumerable<StructureTypeSettings> ReinforcedConcreteTypes { get; set; }

@@ -1,40 +1,15 @@
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 
 namespace RevitLintelsManager.Models;
 
 /// <summary>Факты исходного документа; ключ документа и поколение хранятся в ответе на запрос.</summary>
-internal sealed partial class ManagerProjectSnapshot(IEnumerable<ManagerOpeningSnapshot> openings,
-    IEnumerable<ManagerLintelSnapshot> lintels, IEnumerable<ManagerWallSnapshot> walls,
-    IEnumerable<ManagerStructureSnapshot> structures, int unreadableCount,
-    IEnumerable<OpeningLintelMatch> matches = null) {
-    public IReadOnlyList<ManagerOpeningSnapshot> Openings { get; } = openings.ToList().AsReadOnly();
-    public IReadOnlyList<ManagerLintelSnapshot> Lintels { get; } = lintels.ToList().AsReadOnly();
-    public IReadOnlyList<ManagerWallSnapshot> Walls { get; } = walls.ToList().AsReadOnly();
-    public IReadOnlyList<ManagerStructureSnapshot> Structures { get; } = structures.ToList().AsReadOnly();
+internal sealed class ManagerProjectSnapshot(IReadOnlyList<OpeningLintelMatch> matches, int unreadableCount,
+    IReadOnlyDictionary<string, LintelCalculation> calculations, ProcessingReadData processingData) {
+    public IReadOnlyList<OpeningLintelMatch> Matches { get; } = matches;
     public int UnreadableCount { get; } = unreadableCount;
-    internal ProcessingReadData ProcessingData { get; set; }
-    public IReadOnlyList<OpeningLintelMatch> Matches { get; } = matches?.ToList().AsReadOnly();
-    public IReadOnlyDictionary<string, LintelCalculation> Calculations { get; } =
-        new ReadOnlyDictionary<string, LintelCalculation>(new Dictionary<string, LintelCalculation>());
-
-    /// <summary>Добавляет расчёты проёмов в то же поколение снимка, что и факты геометрии.</summary>
-    public ManagerProjectSnapshot(IEnumerable<ManagerOpeningSnapshot> openings,
-        IEnumerable<ManagerLintelSnapshot> lintels, IEnumerable<ManagerWallSnapshot> walls,
-        IEnumerable<ManagerStructureSnapshot> structures, int unreadableCount,
-        IEnumerable<OpeningLintelMatch> matches, IEnumerable<AboveOpeningFacts> above,
-        IEnumerable<OpeningBearingFacts> sides, IDictionary<string, LintelCalculation> calculations)
-        : this(openings, lintels, walls, structures, unreadableCount, matches, above, sides) {
-        Calculations = new ReadOnlyDictionary<string, LintelCalculation>(
-            new Dictionary<string, LintelCalculation>(calculations));
-    }
-
-    /// <summary>Для снимков без результатов поиска проецирует исходные одиночные строки.</summary>
-    public IEnumerable<OpeningLintelMatch> GetRows() {
-        return Matches ?? Openings.Select(o => new OpeningLintelMatch(o, null, MatchState.Incomplete, []))
-            .Concat(Lintels.Select(l => new OpeningLintelMatch(null, l, MatchState.Incomplete, [])));
-    }
+    public IReadOnlyDictionary<string, LintelCalculation> Calculations { get; } = calculations;
+    public ProcessingReadData ProcessingData { get; } = processingData;
 }
 
 /// <summary>Общие факты экземпляра семейства; числовой ID хранится в Information.</summary>
@@ -49,50 +24,28 @@ internal sealed class ManagerFamilySnapshot(string uniqueId, string familyUnique
 
 /// <summary>Ширина по параметру и высота по фактическому вырезу проёма в миллиметрах.</summary>
 internal sealed class ManagerOpeningSnapshot(ManagerFamilySnapshot element, string hostWallUniqueId,
-    double? widthMm, double? heightMm, GeometryFacts geometry = null) {
-    /// <summary>Добавляет идентификатор уровня исходного проёма.</summary>
-    public ManagerOpeningSnapshot(ManagerFamilySnapshot element, string hostWallUniqueId, double? widthMm,
-        double? heightMm, GeometryFacts geometry, string levelUniqueId)
-        : this(element, hostWallUniqueId, widthMm, heightMm, geometry) {
-        LevelUniqueId = levelUniqueId;
-    }
-
-    /// <summary>Сохраняет отдельно стену, в которой подтверждён вырез, и хост экземпляра Revit.</summary>
-    public ManagerOpeningSnapshot(ManagerFamilySnapshot element, string hostWallUniqueId, double? widthMm,
-        double? heightMm, GeometryFacts geometry, string levelUniqueId, string cutWallUniqueId)
-        : this(element, hostWallUniqueId, widthMm, heightMm, geometry, levelUniqueId) {
-        CutWallUniqueId = cutWallUniqueId ?? hostWallUniqueId;
-    }
-
-    public string LevelUniqueId { get; }
+    double? widthMm, double? heightMm, GeometryFacts geometry, string levelUniqueId, string cutWallUniqueId) {
+    public string LevelUniqueId { get; } = levelUniqueId;
     public GeometryFacts Geometry { get; } = geometry;
     public ManagerFamilySnapshot Element { get; } = element;
     public string HostWallUniqueId { get; } = hostWallUniqueId;
-    public string CutWallUniqueId { get; } = hostWallUniqueId;
-    internal IEnumerable<string> CutWallIds => CutWallUniqueId is null ? [] :
-        (Geometry?.AdditionalCutWallIds ?? []).Prepend(CutWallUniqueId);
-    internal bool IsCutWall(string id) => id == CutWallUniqueId || Geometry?.AdditionalCutWallIds.Contains(id) == true;
+    public string CutWallUniqueId { get; } = cutWallUniqueId ?? hostWallUniqueId;
+    internal IEnumerable<string> _cutWallIds => CutWallUniqueId is null ? [] :
+        (Geometry?._additionalCutWallIds ?? []).Prepend(CutWallUniqueId);
+    /// <summary>Проверяет основную и дополнительные стены фактического выреза.</summary>
+    internal bool IsCutWall(string id) => id == CutWallUniqueId || Geometry?._additionalCutWallIds.Contains(id) == true;
     public double? WidthMm { get; } = widthMm;
     public double? HeightMm { get; } = heightMm;
-    internal double? HeadHeightMm { get; set; }
+    internal double? _headHeightMm { get; set; }
 }
 
 /// <summary>Значения настроенных параметров перемычки; опирание прочитано из параметров.</summary>
 internal sealed class ManagerLintelSnapshot(ManagerFamilySnapshot element, double? openingWidthMm,
     double? wallThicknessMm, double? leftBearingMm, double? rightBearingMm,
-    int? leftCorner, int? rightCorner, int? leftWelding, int? rightWelding, GeometryFacts geometry = null) {
-    /// <summary>Сохраняет идентичность уровня и стадии создания для сравнения расчёта.</summary>
-    public ManagerLintelSnapshot(ManagerFamilySnapshot element, double? openingWidthMm, double? wallThicknessMm,
-        double? leftBearingMm, double? rightBearingMm, int? leftCorner, int? rightCorner, int? leftWelding,
-        int? rightWelding, GeometryFacts geometry, string levelUniqueId, string createdPhaseUniqueId)
-        : this(element, openingWidthMm, wallThicknessMm, leftBearingMm, rightBearingMm, leftCorner, rightCorner,
-            leftWelding, rightWelding, geometry) {
-        LevelUniqueId = levelUniqueId;
-        CreatedPhaseUniqueId = createdPhaseUniqueId;
-    }
-
-    public string LevelUniqueId { get; }
-    public string CreatedPhaseUniqueId { get; }
+    int? leftCorner, int? rightCorner, int? leftWelding, int? rightWelding, GeometryFacts geometry,
+    string levelUniqueId, string createdPhaseUniqueId) {
+    public string LevelUniqueId { get; } = levelUniqueId;
+    public string CreatedPhaseUniqueId { get; } = createdPhaseUniqueId;
     public GeometryFacts Geometry { get; } = geometry;
     public ManagerFamilySnapshot Element { get; } = element;
     public double? OpeningWidthMm { get; } = openingWidthMm;
@@ -106,25 +59,10 @@ internal sealed class ManagerLintelSnapshot(ManagerFamilySnapshot element, doubl
 }
 
 /// <summary>Ключи стены и толщина из свойств экземпляра.</summary>
-internal sealed class ManagerWallSnapshot(string uniqueId, long elementId, string typeUniqueId, double? widthMm,
-    bool isReinforcedConcrete, ManagerElementPhases phases) {
+internal sealed class ManagerWallSnapshot(string uniqueId, string typeUniqueId, double? widthMm) {
     public string UniqueId { get; } = uniqueId;
-    public long ElementId { get; } = elementId;
     public string TypeUniqueId { get; } = typeUniqueId;
     public double? WidthMm { get; } = widthMm;
-    public bool IsReinforcedConcrete { get; } = isReinforcedConcrete;
-    public ManagerElementPhases Phases { get; } = phases;
-}
-
-/// <summary>Конструкция идентифицированного типа из одного из двух списков настроек.</summary>
-internal sealed class ManagerStructureSnapshot(string uniqueId, long elementId, string typeUniqueId,
-    string category, bool isSteel, ManagerElementPhases phases) {
-    public string UniqueId { get; } = uniqueId;
-    public long ElementId { get; } = elementId;
-    public string TypeUniqueId { get; } = typeUniqueId;
-    public string Category { get; } = category;
-    public bool IsSteel { get; } = isSteel;
-    public ManagerElementPhases Phases { get; } = phases;
 }
 
 /// <summary>Стадии элемента; пустая строка означает явно неназначенную стадию.</summary>

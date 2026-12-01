@@ -18,10 +18,10 @@ internal sealed class PlaneDeviation {
         HeightAngle = PlaneAngle(target.HeightNormal, actual.HeightNormal);
         Distance = Math.Sqrt(Dot(delta, delta));
         double maximumOffset = Math.Max(Math.Abs(AlongMm), Math.Max(Math.Abs(AcrossMm), Math.Abs(HeightMm)));
-        InRange = maximumOffset <= limits.SearchMm + SystemPluginConfig.MatchRoundoffMm;
+        InRange = maximumOffset <= limits.SearchMm + SystemPluginConfig._matchRoundoffMm;
         double maximumAngle = Math.Max(CenterAngle, Math.Max(LongitudinalAngle, HeightAngle));
-        IsShifted = maximumOffset > limits.AlignmentMm + SystemPluginConfig.MatchRoundoffMm
-            || maximumAngle > SystemPluginConfig.MatchAngleToleranceDegrees + SystemPluginConfig.MatchRoundoffDegrees;
+        IsShifted = maximumOffset > limits.AlignmentMm + SystemPluginConfig._matchRoundoffMm
+            || maximumAngle > SystemPluginConfig._matchAngleToleranceDegrees + SystemPluginConfig._matchRoundoffDegrees;
     }
 
     public double AlongMm { get; }

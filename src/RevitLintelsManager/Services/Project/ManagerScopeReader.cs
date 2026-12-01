@@ -17,7 +17,7 @@ namespace RevitLintelsManager.Models;
 /// <summary>Захватывает диапазон сессии и читает его снимок в допустимом контексте Revit.</summary>
 internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapshotReader snapshots,
     IManagerAnalysisService analysis) : IManagerScopeReader {
-    private Document Document => source.Document;
+    private Document _document => source.Document;
 
     /// <summary>Запоминает исходные вид и выделение и определяет диапазон по подходящим экземплярам.</summary>
     public ManagerSessionState CaptureInitialState(ManagerConfigSnapshot config) {
@@ -28,7 +28,7 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
         var scope = HasScopeElements(ManagerScope.Selected, view, selection, config, phaseId) ? ManagerScope.Selected
             : HasScopeElements(ManagerScope.View, view, selection, config, phaseId) ? ManagerScope.View
             : ManagerScope.Project;
-        return new ManagerSessionState(config, Document.Title, view?.UniqueId, GetSelectionUniqueIds(selection), scope);
+        return new ManagerSessionState(config, view?.UniqueId, GetSelectionUniqueIds(selection), scope);
     }
 
     /// <summary>Читает контекст действующего диапазона из проверки исходного документа на Idling.</summary>
@@ -48,20 +48,20 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
     public ManagerDocumentContext ReadDocumentContext(UIApplication app, ManagerRequest request,
         ManagerSessionState state) {
         var activeDocument = app.ActiveUIDocument;
-        if(!Document.IsValidObject || activeDocument?.Document?.IsValidObject != true
-            || !Document.Equals(activeDocument.Document) || Document.IsReadOnly || Document.IsModifiable) {
+        if(!_document.IsValidObject || activeDocument?.Document?.IsValidObject != true
+            || !_document.Equals(activeDocument.Document) || _document.IsReadOnly || _document.IsModifiable) {
             return null;
         }
         var phaseId = source.GetReadPhaseId(state.Config);
         var view = activeDocument.ActiveView;
         if(request.UseInitialContext && request.Scope == ManagerScope.View) {
             view = state.InitialViewUniqueId is string initialView
-                ? ReadOptional(() => Document.GetElement(initialView) as View) : null;
+                ? ReadOptional(() => _document.GetElement(initialView) as View) : null;
         }
         var selection = GetScopeSelection(activeDocument, request, state);
         using var collector = CreateScopeCollector(request.Scope, view, selection);
         var project = snapshots.ReadScopeSnapshot(state.Config, phaseId, request.Scope, collector);
-        var rows = project.GetRows().Select(row => {
+        var rows = project.Matches.Select(row => {
             LintelCalculation calculation = null;
             if(row.Opening is not null) {
                 project.Calculations.TryGetValue(row.Opening.Element.UniqueId, out calculation);
@@ -69,11 +69,10 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
             return analysis.Analyze(request.DocumentToken, row, calculation, state.Config);
         });
         string viewUniqueId = view?.UniqueId;
-        var context = new ManagerDocumentContext(request.DocumentToken, request.Generation, Document.Title,
-            viewUniqueId, view?.Name, GetSelectionUniqueIds(selection), project,
+        var context = new ManagerDocumentContext(request.DocumentToken, request.Generation, project,
             CreateScopeStamp(request.Scope, viewUniqueId, selection), GetRemovedKeys(request), rows);
         if(request.Generation == state.Generation && request.DocumentToken == state.DocumentToken) {
-            state.AnalysisContext = context;
+            state._analysisContext = context;
         }
         return context;
     }
@@ -86,7 +85,7 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
 
     // Проверка выполняется только в исходном документе и в том же запросе, что и чтение диапазона.
     private bool IsMissing(string uniqueId) {
-        return uniqueId is not null && Document.GetElement(uniqueId)?.IsValidObject != true;
+        return uniqueId is not null && _document.GetElement(uniqueId)?.IsValidObject != true;
     }
 
     // Проверяет стартовый диапазон теми же фильтрами, что и последующее чтение.
@@ -103,13 +102,13 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
             case ManagerScope.Selected:
                 var ids = new HashSet<ElementId>(selection.Where(id => id is not null
                     && id != ElementId.InvalidElementId
-                    && ReadOptional(() => Document.GetElement(id)?.IsValidObject == true)));
-                return ids.Count == 0 ? null : new FilteredElementCollector(Document, ids);
+                    && ReadOptional(() => _document.GetElement(id)?.IsValidObject == true)));
+                return ids.Count == 0 ? null : new FilteredElementCollector(_document, ids);
             case ManagerScope.View:
                 return view?.IsValidObject == true && FilteredElementCollector.IsViewValidForElementIteration(
-                    Document, view.Id) ? new FilteredElementCollector(Document, view.Id) : null;
+                    _document, view.Id) ? new FilteredElementCollector(_document, view.Id) : null;
             case ManagerScope.Project:
-                return new FilteredElementCollector(Document);
+                return new FilteredElementCollector(_document);
             default:
                 throw new ArgumentOutOfRangeException(nameof(scope));
         }
@@ -124,14 +123,14 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
         if(!request.UseInitialContext) {
             return uiDocument.Selection.GetElementIds();
         }
-        return state.InitialSelectionUniqueIds.Select(key => ReadOptional(() => Document.GetElement(key)?.Id))
+        return state.InitialSelectionUniqueIds.Select(key => ReadOptional(() => _document.GetElement(key)?.Id))
             .Where(id => id is not null).ToArray();
     }
 
     // Сохраняет ключи доступных элементов выделения для чтения стартового диапазона.
     private string[] GetSelectionUniqueIds(IEnumerable<ElementId> selection) {
         return selection.Where(id => id is not null && id != ElementId.InvalidElementId)
-            .Select(id => ReadOptional(() => Document.GetElement(id)?.UniqueId))
+            .Select(id => ReadOptional(() => _document.GetElement(id)?.UniqueId))
             .Where(key => key is not null).Distinct().ToArray();
     }
 

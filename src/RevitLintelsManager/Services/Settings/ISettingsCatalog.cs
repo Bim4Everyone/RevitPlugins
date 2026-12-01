@@ -11,7 +11,7 @@ internal interface ISettingsCatalog {
     string ProjectTitle { get; }
     IEnumerable<RevitFamily> LintelFamilies { get; }
     IEnumerable<RevitFamily> OpeningFamilies { get; }
-    IEnumerable<RevitWall> RevitWalls { get; }
+    IEnumerable<WallType> WallTypes { get; }
     IEnumerable<string> PhaseNames { get; }
 
     /// <summary>Находит стадию по имени или выбирает последнюю по порядку стадий проекта.</summary>

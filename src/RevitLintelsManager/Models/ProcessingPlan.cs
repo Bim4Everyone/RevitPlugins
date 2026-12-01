@@ -17,6 +17,7 @@ internal readonly struct ProcessingOperation(ManagerItemKey key, ManagerAction a
 
 /// <summary>Неизменяемый состав операций одного анализа без ссылок на API и ViewModel.</summary>
 internal sealed class ProcessingPlan {
+    // Фиксирует поколение исходного документа и состав проверенных назначений.
     private ProcessingPlan(Guid documentToken, long generation, List<ProcessingOperation> operations) {
         DocumentToken = documentToken;
         Generation = generation;
@@ -46,13 +47,8 @@ internal sealed class ProcessingPlan {
 
 /// <summary>Однократное исполнение каждого назначения подтверждённого плана в API-контексте.</summary>
 internal sealed class ApprovedProcessingPlan(ProcessingPlan plan) {
-    private readonly HashSet<int> _started = [];
-    internal BatchMatchChanges MatchChanges { get; } = new();
+    internal BatchMatchChanges _matchChanges { get; } = new();
     public ProcessingPlan Plan { get; } = plan;
     public long Generation { get; internal set; } = plan.Generation;
     public bool IsStopped { get; internal set; }
-    internal bool HasStarted => _started.Count != 0;
-
-    /// <summary>Резервирует конкретное назначение, в том числе при повторной доставке запроса.</summary>
-    internal bool TryStart(int index) => !IsStopped && _started.Add(index);
 }

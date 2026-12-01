@@ -12,10 +12,10 @@ public class LintelManagerConfig {
     public LintelConfigRule LintelConfigRule { get; set; }
     public RevitParam LintelFixParam { get; set; }
     public double? MinimalHeightAboveOpeningMm { get; set; }
-    internal MatchLimits MatchLimits { get; set; } = MatchLimits.Default;
+    internal MatchLimits _matchLimits { get; set; } = MatchLimits.Default;
     public double MinimalBearingMm { get; set; }
     public IReadOnlyList<StructureTypeSelection> ReinforcedConcreteTypes { get; set; } = [];
     public IReadOnlyList<StructureTypeSelection> SteelTypes { get; set; } = [];
-    public IEnumerable<RevitWall> StructureWalls { get; set; }
+    public IEnumerable<WallType> StructureWalls { get; set; }
     public ElementId PhaseId { get; set; }
 }

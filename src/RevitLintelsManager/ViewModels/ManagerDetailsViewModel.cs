@@ -36,15 +36,14 @@ internal sealed class ManagerDetailsViewModel {
                 : HasWarnings ? "Manager.HasWarnings" : "Manager.NoWarnings");
         Status = warnings ? element.StatusText : null;
         Fields = warnings ? Array.Empty<ManagerDetailField>() : GetModelFields(element, localization);
-        ElementWarnings = warnings ? Format(element.Element?.Diagnostics, localization) : Array.Empty<string>();
-        RowWarnings = warnings ? Format(element.RowDiagnostics.Where(item => !item.IsInformational), localization) : [];
-        var descriptions = ElementWarnings.Concat(RowWarnings)
+        var elementWarnings = warnings ? Format(element.Element?.Diagnostics, localization) : Array.Empty<string>();
+        var rowWarnings = warnings ? Format(element.RowDiagnostics.Where(item => !item.IsInformational), localization) : [];
+        var descriptions = elementWarnings.Concat(rowWarnings)
             .Where(description => !element.IsLintelMissing || description != Subject).Distinct().ToList();
         if(warnings && HasWarnings && !element.IsLintelMissing && descriptions.Count == 0) {
             descriptions.Add(element.StatusText);
         }
         Descriptions = IsStatusOk ? GetPositiveMessages(element, localization) : descriptions.AsReadOnly();
-        EmptyWarningsText = IsStatusOk ? localization.GetLocalizedString("Manager.NoWarnings") : null;
     }
 
     public string Title { get; }
@@ -65,12 +64,8 @@ internal sealed class ManagerDetailsViewModel {
     public string Status { get; }
     public IReadOnlyList<ManagerDetailField> Fields { get; }
     public bool HasFields => Fields.Count > 0;
-    public IReadOnlyList<string> ElementWarnings { get; }
-    public IReadOnlyList<string> RowWarnings { get; }
     public IReadOnlyList<string> Descriptions { get; }
     public bool HasDescriptions => Descriptions.Count > 0;
-    public bool HasRowWarnings => RowWarnings.Count > 0;
-    public string EmptyWarningsText { get; }
 
     /// <summary>Возвращает локализованные значения сведений и диагностики для поиска без открытия мини-окна.</summary>
     public static IEnumerable<string> GetSearchValues(ManagerElementViewModel element,
@@ -151,7 +146,7 @@ internal sealed class ManagerDetailsViewModel {
         return string.IsNullOrWhiteSpace(value) ? localization.GetLocalizedString("Manager.Unavailable") : value;
     }
 
-    // Ошибки будущей обработки используют тот же контракт диагностик.
+    // Форматирует причины и сообщения обработки для текущего языка.
     private static IReadOnlyList<string> Format(IEnumerable<ManagerDiagnostic> diagnostics,
         ILocalizationService localization) {
         return (diagnostics ?? Array.Empty<ManagerDiagnostic>()).Select(diagnostic => {

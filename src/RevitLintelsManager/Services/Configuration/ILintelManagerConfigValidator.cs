@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace RevitLintelsManager.Models.Configs;
 
-/// <summary>Контракт LintelManagerConfigValidator.</summary>
+/// <summary>Проверяет полноту и совместимость настроек менеджера.</summary>
 internal interface ILintelManagerConfigValidator {
 
     /// <summary>Проверяет конфигурацию и возвращает причины отказа.</summary>

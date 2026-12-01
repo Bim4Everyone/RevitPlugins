@@ -10,6 +10,7 @@ using RevitLintelsManager.ViewModels;
 namespace RevitLintelsManager.Views.Pages;
 
 internal partial class FamilySettingsPage {
+    /// <summary>Привязывает страницу к выбору семейств и сопоставлению параметров.</summary>
     public FamilySettingsPage(SettingsViewModel viewModel, ILoggerService loggerService,
         ILanguageService languageService, ILocalizationService localizationService,
         IUIThemeService uiThemeService, IUIThemeUpdaterService themeUpdaterService) 
@@ -20,6 +21,7 @@ internal partial class FamilySettingsPage {
         DataContext = viewModel.FamilySettingsViewModel;
     }
 
+    // Прокручивает список до выбранного семейства после построения контейнеров.
     private void OnLintelFamiliesLoaded(object sender, RoutedEventArgs e) {
         if(sender is not ListBox list) {
             return;
@@ -48,6 +50,7 @@ internal partial class FamilySettingsPage {
         });
     }
 
+    // Ищет дочерний элемент нужного типа в визуальном дереве.
     private static T FindVisualChild<T>(DependencyObject parent) where T : DependencyObject {
         for(int index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++) {
             var child = VisualTreeHelper.GetChild(parent, index);

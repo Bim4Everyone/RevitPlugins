@@ -61,8 +61,6 @@
     <system:String x:Key="Rule.Create">Добавить правило стены</system:String>
     <system:String x:Key="Rule.Rename">Переименовать правило стены</system:String>
     <system:String x:Key="Rule.Delete">Удалить правило стены</system:String>
-    <system:String x:Key="Rule.WallTypes">Типоразмеры стен</system:String>
-    <system:String x:Key="Rule.Ranges">Правила подбора перемычек</system:String>
     <system:String x:Key="Rule.OpeningWidth">Ширина, мм</system:String>
     <system:String x:Key="Rule.Support">Опирание, мм</system:String>
     <system:String x:Key="Rule.LintelType">Типоразмер перемычки</system:String>
@@ -83,13 +81,9 @@
     <system:String x:Key="FamilySettingsPage.LintelRightWeldingParamLabel">Крепление на металл справа</system:String>
     <system:String x:Key="FamilySettingsPage.LintelLeftWeldingParamLabel">Крепление на металл слева</system:String>
     <system:String x:Key="FamilySettingsViewModel.ParamNoSelect">&lt; Параметр не выбран &gt;</system:String>
-    <system:String x:Key="FamilySettingsViewModel.NoLintelFamilies">&lt; Семейства перемычек отсутствует &gt;</system:String>
-    <system:String x:Key="FamilySettingsViewModel.NoOpeningFamilies">&lt; Семейства проемов отсутствует &gt;</system:String>
     <system:String x:Key="MainWindow.ButtonOk">Сохранить</system:String>
     <system:String x:Key="MainWindow.ButtonCancel">Отмена</system:String>
-    <system:String x:Key="LintelConfigRuleResolver.DefaultRuleName">Без имени</system:String>
     <system:String x:Key="LintelConfigRuleResolver.DefaultRuleWallName">Стена</system:String>
-    <system:String x:Key="RevitLintelsManagerCommand.SettingsCheckNecessaryMessageBody">Необходимо проверить настройки плагина</system:String>
     <system:String x:Key="RevitLintelsManagerCommand.SettingsCheckNecessaryMessageTitle">Ошибки настройки плагина</system:String>
     <system:String x:Key="Manager.Title">Менеджер перемычек</system:String>
     <system:String x:Key="Manager.Close">Закрыть</system:String>
@@ -158,7 +152,6 @@
     <system:String x:Key="Manager.Action.ClearFixation">Снять фиксацию</system:String>
     <system:String x:Key="Manager.Action.Skip">Пропустить</system:String>
     <system:String x:Key="Manager.Count">Количество: {0}</system:String>
-    <system:String x:Key="Manager.Expand">Раскрыть / свернуть группу</system:String>
     <system:String x:Key="Manager.Information">Информация</system:String>
     <system:String x:Key="Manager.InformationOpening">Информация о проёме</system:String>
     <system:String x:Key="Manager.InformationLintel">Информация о перемычке</system:String>
@@ -210,7 +203,6 @@
     <system:String x:Key="Manager.ActionsColumn">Возможные действия</system:String>
     <system:String x:Key="Manager.StatusColumn">Статус</system:String>
     <system:String x:Key="Manager.QuantityColumn">Количество</system:String>
-    <system:String x:Key="Manager.Range">Диапазон отображения:</system:String>
     <system:String x:Key="Manager.Selected">Выделенные</system:String>
     <system:String x:Key="Manager.Status.Correct">Соответствует</system:String>
     <system:String x:Key="Manager.RowStatus.Correct">Корректно</system:String>
@@ -238,14 +230,10 @@
     <system:String x:Key="Manager.Info.CreatedPhase">Стадия создания</system:String>
     <system:String x:Key="Manager.Info.DemolishedPhase">Стадия сноса</system:String>
     <system:String x:Key="Manager.No">нет</system:String>
-    <system:String x:Key="Manager.NotImplemented">Функция будет доступна на следующем этапе</system:String>
     <system:String x:Key="Manager.NoWarnings">Нет предупреждений</system:String>
-    <system:String x:Key="Manager.RowWarnings">Описание</system:String>
     <system:String x:Key="Manager.Unavailable">Нет данных</system:String>
-    <system:String x:Key="Manager.Warnings">Статус</system:String>
     <system:String x:Key="Manager.Yes">да</system:String>
     <system:String x:Key="Manager.HasWarnings">Есть предупреждения</system:String>
-    <system:String x:Key="Manager.StatusElement">Элемент:</system:String>
     <system:String x:Key="Manager.CorrectOpening">Проём соответствует требованиям</system:String>
     <system:String x:Key="Manager.CorrectLintel">Перемычка установлена корректно</system:String>
     <system:String x:Key="Manager.Diagnostic.Fixed">Элемент зафиксирован в Revit.</system:String>
@@ -339,7 +327,6 @@
     <system:String x:Key="Processing.Missing">Элемент {0} отсутствует в исходном документе.</system:String>
     <system:String x:Key="Processing.Ownership">Элемент {0} занят другим пользователем или требует обновления из хранилища.</system:String>
     <system:String x:Key="Processing.LockPlanes">Центральные плоскости не совмещены.</system:String>
-    <system:String x:Key="Processing.LockView">Для уровня проёма не найден подходящий план этажа.</system:String>
     <system:String x:Key="Processing.LockReference">Не удалось определить центральную ссылку элемента {0}.</system:String>
     <system:String x:Key="Processing.LockFailed">Не удалось подтвердить созданный центральный замок.</system:String>
     <system:String x:Key="Processing.DeleteCascade">При обработке перемычки {0} Revit также удаляет посторонние элементы [{1}].</system:String>

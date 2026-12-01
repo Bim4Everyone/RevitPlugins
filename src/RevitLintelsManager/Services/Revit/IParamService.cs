@@ -5,7 +5,7 @@ using RevitLintelsManager.Models.Configs;
 
 namespace RevitLintelsManager.Models;
 
-/// <summary>Контракт ParamService.</summary>
+/// <summary>Читает, проверяет и записывает параметры по сопоставлениям проекта.</summary>
 internal interface IParamService {
     /// <summary>Записывает заданное значение в однозначно сопоставленный параметр экземпляра.</summary>
     /// <param name="instance">Экземпляр проёма или перемычки.</param>
@@ -57,13 +57,6 @@ internal interface IParamService {
     /// <param name="instance">Экземпляр проёма.</param>
     /// <returns>Отметка или null, если она недоступна.</returns>
     double? ReadOpeningHeadHeightMm(FamilyInstance instance);
-
-    /// <summary>Читает параметр с целочисленным хранением.</summary>
-    /// <param name="instance">Читаемый экземпляр.</param>
-    /// <param name="type">Тип для поиска параметра, отсутствующего у экземпляра.</param>
-    /// <param name="name">Имя из сохранённого сопоставления.</param>
-    /// <returns>Целое значение или null при отсутствии доступного значения.</returns>
-    int? ReadInteger(Element instance, Element type, string name);
 
     /// <summary>Читает параметр Да/Нет у экземпляра.</summary>
     /// <param name="instance">Читаемый экземпляр.</param>

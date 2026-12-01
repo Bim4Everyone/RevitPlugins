@@ -4,7 +4,7 @@ using System.Windows.Input;
 
 namespace RevitLintelsManager.Services;
 
-/// <summary>Контракт SettingsCommandFactory.</summary>
+/// <summary>Создаёт команды настроек с общей обработкой ошибок и отмены.</summary>
 internal interface ISettingsCommandFactory {
 
     /// <summary>Создаёт команду с обработкой ошибок.</summary>

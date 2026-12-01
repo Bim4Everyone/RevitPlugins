@@ -15,26 +15,26 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
     IParamService paramService) : ISettingsCatalog {
     private IEnumerable<RevitFamily> _lintelFamilies;
     private IEnumerable<RevitFamily> _openingFamilies;
-    private IEnumerable<RevitWall> _revitWalls;
+    private IEnumerable<WallType> _wallTypes;
     private IReadOnlyList<StructureTypeSelection> _structureTypes;
 
-    private Document Document => source.Document;
-    public string ProjectTitle => Document.Title;
-    public IEnumerable<string> PhaseNames => Document.Phases.Cast<Phase>().Select(phase => phase.Name);
+    private Document _document => source.Document;
+    public string ProjectTitle => _document.Title;
+    public IEnumerable<string> PhaseNames => _document.Phases.Cast<Phase>().Select(phase => phase.Name);
 
     /// <inheritdoc />
     public ConfigElementKey GetPhaseKey(ElementId id) {
-        var phase = Document.GetElement(id);
+        var phase = _document.GetElement(id);
         return new ConfigElementKey(phase.UniqueId, phase.Name);
     }
 
     public IEnumerable<RevitFamily> LintelFamilies => _lintelFamilies ??= GetLintelFamilies();
     public IEnumerable<RevitFamily> OpeningFamilies => _openingFamilies ??= GetOpeningFamilies();
-    public IEnumerable<RevitWall> RevitWalls => _revitWalls ??= GetRevitWalls().ToArray();
+    public IEnumerable<WallType> WallTypes => _wallTypes ??= GetWallTypes();
 
     /// <inheritdoc />
     public ElementId ResolvePhaseId(string name) {
-        var phases = Document.Phases.Cast<Phase>().ToArray();
+        var phases = _document.Phases.Cast<Phase>().ToArray();
         return (phases.FirstOrDefault(phase => phase.Name == name) ?? phases.LastOrDefault())?.Id;
     }
 
@@ -47,7 +47,7 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
     public void ReleaseCatalogs() {
         _lintelFamilies = null;
         _openingFamilies = null;
-        _revitWalls = null;
+        _wallTypes = null;
         _structureTypes = null;
     }
 
@@ -55,7 +55,7 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
     private IReadOnlyList<StructureTypeSelection> ReadStructureTypes() {
         var categories = systemPluginConfig.ReinforcedConcreteCategories.Union(systemPluginConfig.SteelCategories);
         using var filter = new ElementMulticategoryFilter(categories.ToList());
-        using var collector = new FilteredElementCollector(Document);
+        using var collector = new FilteredElementCollector(_document);
         return collector.WherePasses(filter).WhereElementIsElementType().Cast<ElementType>()
             .Where(type => type.Category is not null)
             .Select(type => (Type: type, Category: type.Category.GetBuiltInCategory()))
@@ -80,88 +80,35 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
             .ToArray();
     }
 
-    // Получает типы семейств допустимых категорий.
-    private IEnumerable<FamilySymbol> GetFamilySymbols(IEnumerable<BuiltInCategory> categories) {
-        return categories
-            .SelectMany(category =>
-                new FilteredElementCollector(Document)
-                    .OfCategory(category)
-                    .WhereElementIsElementType()
-                    .OfClass(typeof(FamilySymbol))
-                    .Cast<FamilySymbol>())
-            .Where(symbol => symbol.Family is not null)
-            .GroupBy(symbol => symbol.Id)
-            .Select(group => group.First());
-    }
-
-    // Получает экземпляры допустимых категорий.
-    private IEnumerable<FamilyInstance> GetFamilyInstances(IEnumerable<BuiltInCategory> categories) {
-        return categories
-            .SelectMany(category =>
-                new FilteredElementCollector(Document)
-                    .OfCategory(category)
-                    .WhereElementIsNotElementType()
-                    .OfClass(typeof(FamilyInstance))
-                    .Cast<FamilyInstance>())
-            .Where(instance => instance.Symbol?.Family != null)
-            .GroupBy(instance => instance.Id)
-            .Select(group => group.First());
+    // Читает заданный класс элементов только из допустимых категорий.
+    private T[] ReadFamilyElements<T>(IList<BuiltInCategory> categories) where T : Element {
+        using var filter = new ElementMulticategoryFilter(categories);
+        using var collector = new FilteredElementCollector(_document);
+        return collector.WherePasses(filter).OfClass(typeof(T)).Cast<T>().ToArray();
     }
 
     // Материализует каталог семейств с отложенным чтением параметров.
     private IEnumerable<RevitFamily> GetRevitFamilies(IList<BuiltInCategory> categories) {
-        var symbols = GetFamilySymbols(categories);
+        var symbols = ReadFamilyElements<FamilySymbol>(categories).Where(symbol => symbol.Family is not null);
 
-        var instancesByFamilyId = GetFamilyInstances(categories)
-            .ToLookup(instance => instance.Symbol.Family.Id);
+        var instancesByFamilyId = ReadFamilyElements<FamilyInstance>(categories)
+            .Where(instance => instance.Symbol?.Family is not null)
+            .GroupBy(instance => instance.Symbol.Family.Id).ToDictionary(group => group.Key, group => group.First());
 
         return symbols
             .GroupBy(symbol => symbol.Family.Id)
             .Select(group => {
                 var firstSymbol = group.First();
-                var instances = instancesByFamilyId[group.Key].ToList();
-                var firstInstance = instances.FirstOrDefault();
+                instancesByFamilyId.TryGetValue(group.Key, out var firstInstance);
 
-                var family = new RevitFamily {
-                    Family = firstSymbol.Family,
-                    FamilySymbols = group.ToList(),
-                    FamilyInstances = instances
-                };
-                family.SetParameterProvider(() =>
-                    paramService.CreateRevitParams(Document, firstSymbol, firstInstance));
-                return family;
+                return new RevitFamily(firstSymbol.Family, group.ToList(),
+                    () => paramService.CreateRevitParams(_document, firstSymbol, firstInstance));
             }).ToArray();
     }
 
-    // Получает типы стен исходного документа.
-    private IEnumerable<WallType> GetWallTypes() {
-        return new FilteredElementCollector(Document)
-            .OfClass(typeof(WallType))
-            .Cast<WallType>()
-            .GroupBy(x => x.Id)
-            .Select(x => x.First());
-    }
-
-    // Получает экземпляры стен исходного документа.
-    private IEnumerable<Wall> GetWalls() {
-        return new FilteredElementCollector(Document)
-            .OfClass(typeof(Wall))
-            .WhereElementIsNotElementType()
-            .Cast<Wall>()
-            .GroupBy(x => x.Id)
-            .Select(x => x.First());
-    }
-
-    // Сопоставляет типы стен с экземплярами.
-    private IEnumerable<RevitWall> GetRevitWalls() {
-        var wallTypes = GetWallTypes();
-
-        var wallsByTypeId = GetWalls()
-            .ToLookup(x => x.GetTypeId());
-
-        return wallTypes.Select(wallType => new RevitWall {
-            WallType = wallType,
-            Walls = wallsByTypeId[wallType.Id].ToList()
-        });
+    // Читает типы стен для назначения правил и проверки настроек.
+    private WallType[] GetWallTypes() {
+        using var collector = new FilteredElementCollector(_document);
+        return collector.OfClass(typeof(WallType)).Cast<WallType>().ToArray();
     }
 }

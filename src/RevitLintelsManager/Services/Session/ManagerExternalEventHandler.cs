@@ -369,7 +369,7 @@ internal sealed class ManagerExternalEventHandler : IManagerRequestDispatcher, I
             var rows = batch.Result.Operations.Select(row => row.Status == ProcessingStatus.Pending
                 ? new ProcessingResult(row.Operation, ProcessingStatus.Fatal,
                     row.Diagnostics.Concat(final?.Diagnostics ?? []).Concat([reason]), userMessage: reason) : row);
-            batch.Result = new ProcessingBatchResult(ProcessingStatus.Fatal, rows, reason);
+            batch.Result = new ProcessingBatchResult(ProcessingStatus.Fatal, rows);
         }
         _batch = null;
         batch.Cancellation.Dispose();

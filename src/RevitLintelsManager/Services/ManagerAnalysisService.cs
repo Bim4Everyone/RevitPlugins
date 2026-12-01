@@ -12,11 +12,7 @@ namespace RevitLintelsManager.Services;
 internal sealed class ManagerAnalysisService(ILintelCalculationService calculationService) : IManagerAnalysisService {
     /// <inheritdoc />
     public ManagerAnalyzedRow Analyze(Guid documentToken, OpeningLintelMatch match, LintelCalculation calculation,
-        ManagerConfigSnapshot config) => AnalyzeForProcessing(documentToken, match, calculation, config, out _);
-
-    /// <inheritdoc />
-    public ManagerAnalyzedRow AnalyzeForProcessing(Guid documentToken, OpeningLintelMatch match, LintelCalculation calculation,
-        ManagerConfigSnapshot config, out LintelComparison comparison) {
+        ManagerConfigSnapshot config) {
         var opening = match.Opening;
         var lintel = match.Lintel;
         var openingInfo = opening?.Element.Information;
@@ -38,7 +34,7 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
             AddMatchDiagnostic(match, hasOpeningContext, rowDiagnostics);
         }
         bool isPair = IsPair(match);
-        comparison = isPair ? calculationService.Compare(match, calculation, config) : null;
+        var comparison = isPair ? calculationService.Compare(match, calculation, config) : null;
         if(comparison is not null) {
             lintelDiagnostics.AddRange(comparison.Differences
                 .Select(difference => Diagnostic($"Compare.{difference.Code}", difference.Parameter)));
@@ -64,7 +60,7 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
             openingStatus, lintelStatus, lintelInfo?.IsFixed);
         var snapshot = new ManagerItemSnapshot(key, groupKey, rowDiagnostics, allowed, defaultAction,
             comparison?.Corrections ?? ManagerCorrection.None);
-        return new ManagerAnalyzedRow(snapshot, left, right) { Match = match, Comparison = comparison };
+        return new ManagerAnalyzedRow(snapshot, left, right, match, comparison);
     }
 
     // Учитывает только взаимно однозначное сопоставление из анализа всего исходного документа.

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace RevitLintelsManager.Models.Rules;
 
-/// <summary>Контракт LintelConfigRuleStorage.</summary>
+/// <summary>Определяет расположение шаблона и файлов правил проекта.</summary>
 public interface ILintelConfigRuleStorage {
     string ProjectConfigRuleDirectory { get; }
     string TemplateConfigRulePath { get; }

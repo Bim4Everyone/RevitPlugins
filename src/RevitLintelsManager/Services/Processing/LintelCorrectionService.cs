@@ -55,7 +55,7 @@ internal sealed class LintelCorrectionService(IProjectSnapshotReader snapshots, 
         if(!target.BeforeCorrection.IsPreserved(target)) {
             throw new InvalidOperationException(localization.GetLocalizedString("Processing.CorrectDependencies"));
         }
-        target.CorrectedLintel = pair.Lintel;
+        target._correctedLintel = pair.Lintel;
     }
 
     // Для замка совмещает центральные плоскости точно. Поперечное смещение и высоту исправляет по допускам.
@@ -68,7 +68,7 @@ internal sealed class LintelCorrectionService(IProjectSnapshotReader snapshots, 
         using var pose = instance.GetTransform();
         var direction = pose.BasisX.DotProduct(along) < 0 ? -along : along;
         double angle = RevitRepository.RotateLintel(instance, pose, direction);
-        target.BeforeCorrection.ExpectedPose = Transform.CreateRotationAtPoint(XYZ.BasisZ, angle, pose.Origin)
+        target.BeforeCorrection._expectedPose = Transform.CreateRotationAtPoint(XYZ.BasisZ, angle, pose.Origin)
             .Multiply(pose);
         var center = RevitRepository.GetAlignedCenter(target.LockGeometry, target.Opening, instance.Symbol.Family,
             planes, direction);
@@ -80,9 +80,9 @@ internal sealed class LintelCorrectionService(IProjectSnapshotReader snapshots, 
         if(target.Comparison.Differences.Any(diff => diff.Code == LintelDifferenceCode.Height)) {
             move += height * delta.DotProduct(height);
         }
-        if(move.GetLength() > SystemPluginConfig.LockCoincidenceToleranceFeet) {
+        if(move.GetLength() > SystemPluginConfig._lockCoincidenceToleranceFeet) {
             ElementTransformUtils.MoveElement(target.Document, instance.Id, move);
-            target.BeforeCorrection.ExpectedPose = Transform.CreateTranslation(move).Multiply(target.BeforeCorrection.ExpectedPose);
+            target.BeforeCorrection._expectedPose = Transform.CreateTranslation(move).Multiply(target.BeforeCorrection._expectedPose);
         }
     }
 
@@ -96,7 +96,7 @@ internal sealed class LintelCorrectionService(IProjectSnapshotReader snapshots, 
         var deviation = new PlaneDeviation(target.Calculation.Target.Planes, anchor, config.MatchLimits);
         var contact = new MatchContact(target.Opening.UniqueId, target.Lintel.UniqueId, deviation);
         var pair = new OpeningLintelMatch(target.Match.Opening, lintel, target.Match.State, [contact]);
-        return sideBearings.ReadRetainedEnds(target.LockGeometry, [pair], target.LockGeometry.ProcessingData.EndWalls,
+        return sideBearings.ReadRetainedEnds(target.LockGeometry, [pair], target.LockGeometry.ProcessingData._endWalls,
             config.LintelFamily.UniqueId, target.Calculation.Target.FamilyLeftSign)[0];
     }
 
@@ -113,7 +113,7 @@ internal sealed class LintelCorrectionService(IProjectSnapshotReader snapshots, 
                 || !parameters.WriteInstanceValue(target.Lintel, value)) {
                 throw new InvalidOperationException(localization.GetLocalizedString("Processing.Parameter", diff.Parameter));
             }
-            target.BeforeCorrection.WrittenParameters.Add(mapped[0].Id);
+            target.BeforeCorrection._writtenParameters.Add(mapped[0].Id);
         }
     }
 }

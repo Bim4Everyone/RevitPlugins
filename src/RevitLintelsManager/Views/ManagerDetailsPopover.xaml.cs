@@ -18,7 +18,7 @@ public partial class ManagerDetailsPopover {
         DetailsSurface.SizeChanged += (_, _) => QueuePointerUpdate();
     }
 
-    internal bool IsPointerOverContent => DetailsFrame.IsMouseOver;
+    internal bool _isPointerOverContent => DetailsFrame.IsMouseOver;
 
     /// <summary>Проверяет, является ли элемент кнопкой открытой карточки.</summary>
     public static bool GetIsAnchor(DependencyObject element) {

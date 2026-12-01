@@ -49,10 +49,12 @@ public partial class SettingsWindow {
     
     public override string ProjectConfigName => nameof(SettingsWindow);
     
+    // Завершает модальные настройки после успешного сохранения.
     private void CloseAcceptedView() {
         DialogResult = true;
     }
 
+    // Переносит подписку на завершение диалога при замене модели представления.
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e) {
         if(e.OldValue is SettingsViewModel oldViewModel) {
             oldViewModel.CloseRequested -= CloseAcceptedView;
@@ -62,6 +64,7 @@ public partial class SettingsWindow {
         }
     }
 
+    // Закрывает окно с результатом отмены.
     private void ButtonCancel_Click(object sender, RoutedEventArgs e) {
         DialogResult = false;
     }

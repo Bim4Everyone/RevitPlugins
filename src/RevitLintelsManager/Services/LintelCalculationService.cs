@@ -26,7 +26,7 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
         if(wall?.UniqueId != opening.CutWallUniqueId) {
             wall = null;
         }
-        var (group, rule, width, ruleIssue) = PlacementRuleLookup.For(config)
+        var (rule, width, ruleIssue) = PlacementRuleLookup.For(config)
             .Resolve(wall?.TypeUniqueId, opening.WidthMm);
         if(ruleIssue.HasValue) {
             issues.Add(new CalculationIssue(ruleIssue.Value));
@@ -63,8 +63,7 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
         var target = CalculateTarget(opening.Geometry, familyIdentified ? family.FamilyLeftSign : null, issues);
         var names = CheckParameters(config, familyIdentified ? family : null, issues);
         var context = PrepareContext(opening, config, family?.ActiveWorksetId, names, issues);
-        return new LintelCalculation(opening, wall, matchedLintelId, config.RuleConfigName, group, rule,
-            config.LintelFamily, type, width, thickness, above, sides, left, right, target, names, context,
+        return new LintelCalculation(config.LintelFamily, type, width, thickness, above, left, right, target, names, context,
             issues);
     }
 
@@ -128,8 +127,8 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
             result.Add(new LintelDifference(LintelDifferenceCode.GeometryUnavailable));
             return;
         }
-        double distanceLimit = SystemPluginConfig.CalculationPositionToleranceMm + SystemPluginConfig.MatchRoundoffMm;
-        double angleLimit = SystemPluginConfig.MatchAngleToleranceDegrees + SystemPluginConfig.MatchRoundoffDegrees;
+        double distanceLimit = SystemPluginConfig._calculationPositionToleranceMm + SystemPluginConfig._matchRoundoffMm;
+        double angleLimit = SystemPluginConfig._matchAngleToleranceDegrees + SystemPluginConfig._matchRoundoffDegrees;
         if(Math.Abs(contact.AlongMm) > distanceLimit) {
             result.Add(new LintelDifference(LintelDifferenceCode.Along));
         }
@@ -181,8 +180,8 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
             if(!values.TryGetValue(key, out var value) || value.LengthMm is not double expected) {
                 return false;
             }
-            if(Math.Abs(expected - length) <= SystemPluginConfig.CalculationLengthToleranceMm
-                + SystemPluginConfig.MatchRoundoffMm) {
+            if(Math.Abs(expected - length) <= SystemPluginConfig._calculationLengthToleranceMm
+                + SystemPluginConfig._matchRoundoffMm) {
                 return true;
             }
             Add(dimension == ManagerCorrection.Width ? LintelDifferenceCode.Width : LintelDifferenceCode.Length,
@@ -250,7 +249,7 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
             issues.Add(new CalculationIssue(CalculationIssueCode.NoEligibleAttachment, side));
             corner = welding = null;
         }
-        return new BearingResult(side, available, ruleMm, limited, rounded, minimum, contact, corner, welding);
+        return new BearingResult(side, available, rounded, minimum, contact, corner, welding);
     }
 
     // Разрешает имя типа только в настроенном семействе и проверяет его доступность в текущей модели.
@@ -288,7 +287,7 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
 
     // Требует правую горизонтальную систему стены и направленную вверх ось высоты.
     private static bool HasWallAxes(AlignmentPlanes planes, WallFrame wall) {
-        double epsilon = SystemPluginConfig.CoordinateRoundoffFactor;
+        double epsilon = SystemPluginConfig._coordinateRoundoffFactor;
         var along = planes.CenterNormal;
         var normal = planes.LongitudinalNormal;
         var up = planes.HeightNormal;
@@ -326,7 +325,7 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
                 names.Add(spec.Key, name);
             } else {
                 issues.Add(new CalculationIssue(CalculationIssueCode.ParameterUnavailable,
-                    detail: string.IsNullOrWhiteSpace(name) ? spec.Key : name, parameterState: state));
+                    detail: string.IsNullOrWhiteSpace(name) ? spec.Key : name));
             }
         }
         return names;
@@ -335,7 +334,7 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
     // Фиксирует уровень и снос проёма, стадию из настроек, активный набор и значение фиксации.
     private static LintelPlacementContext PrepareContext(ManagerOpeningSnapshot opening, ManagerConfigSnapshot config,
         long? worksetId, IReadOnlyDictionary<string, string> names, ICollection<CalculationIssue> issues) {
-        const string key = nameof(LintelManagerConfig.LintelFixParam);
+        string key = nameof(LintelManagerConfig.LintelFixParam);
         if(string.IsNullOrEmpty(opening.LevelUniqueId) || string.IsNullOrEmpty(config.Phase?.UniqueId)
             || opening.Element.Information?.Phases?.DemolishedId is not long demolished
             || worksetId is not long workset) {

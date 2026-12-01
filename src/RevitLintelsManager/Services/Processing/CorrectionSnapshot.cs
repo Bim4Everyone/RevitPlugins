@@ -19,12 +19,13 @@ internal sealed class CorrectionSnapshot {
     private readonly bool _handFlipped;
     private readonly bool _facingFlipped;
 
+    /// <summary>Запоминает положение и значения экземпляра для проверки коррекции.</summary>
     internal CorrectionSnapshot(ProcessingTarget target) {
         var lintel = target.Lintel;
         _parameters = ReadUserValues(lintel);
         _openingPose = target.Opening.GetTransform();
         _openingParameters = ReadUserValues(target.Opening);
-        ExpectedPose = lintel.GetTransform();
+        _expectedPose = lintel.GetTransform();
         _workset = lintel.WorksetId;
         _heightChanged = target.Comparison.Differences.Any(diff => diff.Code == LintelDifferenceCode.Height);
         _mirrored = lintel.Mirrored;
@@ -32,8 +33,8 @@ internal sealed class CorrectionSnapshot {
         _facingFlipped = lintel.FacingFlipped;
     }
 
-    internal HashSet<ElementId> WrittenParameters { get; } = [];
-    internal Transform ExpectedPose { get; set; }
+    internal HashSet<ElementId> _writtenParameters { get; } = [];
+    internal Transform _expectedPose { get; set; }
 
     // Сверяет ключи пары, трансформацию проёма и остальные редактируемые значения.
     internal bool IsPreserved(ProcessingTarget target) {
@@ -51,10 +52,10 @@ internal sealed class CorrectionSnapshot {
             && lintel.WorksetId.Equals(_workset) && lintel.Mirrored == _mirrored
             && lintel.HandFlipped == _handFlipped && lintel.FacingFlipped == _facingFlipped
             && target.Opening.Host?.UniqueId == target.Match.Opening.HostWallUniqueId && pose.AlmostEqual(_openingPose)
-            && lintelPose.AlmostEqual(ExpectedPose) && _openingParameters.Count == openingParameters.Count
+            && lintelPose.AlmostEqual(_expectedPose) && _openingParameters.Count == openingParameters.Count
             && _openingParameters.All(entry => openingParameters.TryGetValue(entry.Key, out var value) && entry.Value.Equals(value))
             && current.Count == _parameters.Count && _parameters.All(entry => current.TryGetValue(entry.Key, out var actual)
-                && (WrittenParameters.Contains(entry.Key) || IsHeightOffset(entry.Key) || entry.Value.Equals(actual)));
+                && (_writtenParameters.Contains(entry.Key) || IsHeightOffset(entry.Key) || entry.Value.Equals(actual)));
     }
 
     // Перенос по Z изменяет собственное смещение экземпляра относительно сохранённого уровня.

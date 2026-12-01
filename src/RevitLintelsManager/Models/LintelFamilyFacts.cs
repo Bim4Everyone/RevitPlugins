@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace RevitLintelsManager.Models;
 
-/// <summary>Единицы значения для будущей записи параметра экземпляра.</summary>
+/// <summary>Единицы значения для записи параметра экземпляра.</summary>
 internal enum LintelParameterKind { LengthMm, YesNo }
 
 /// <summary>Доступность настроенного параметра для отдельного экземпляра.</summary>
@@ -38,25 +38,25 @@ internal sealed class LintelParameterFact(string name, LintelParameterState stat
 
 /// <summary>Свойства параметра внутри семейства для сверки с текущими привязками проекта.</summary>
 internal readonly struct LintelDefinitionParameter(LintelParameterState state, bool instance, Guid? sharedId) {
-    internal LintelParameterState State { get; } = state;
-    internal bool Instance { get; } = instance;
-    internal Guid? SharedId { get; } = sharedId;
+    internal LintelParameterState _state { get; } = state;
+    internal bool _instance { get; } = instance;
+    internal Guid? _sharedId { get; } = sharedId;
 }
 
 /// <summary>Сведения из редактора семейства, зависящие от сопоставлений параметров сессии.</summary>
 internal sealed class LintelDefinitionFacts(int? left, IReadOnlyDictionary<string, LintelDefinitionParameter> parameters,
     bool complete, FamilyOriginFacts origin = default) {
-    internal FamilyOriginFacts Origin { get; } = origin;
-    internal int? Left { get; } = left;
-    internal IReadOnlyDictionary<string, LintelDefinitionParameter> Parameters { get; } = parameters;
-    internal bool Complete { get; } = complete;
+    internal FamilyOriginFacts _origin { get; } = origin;
+    internal int? _left { get; } = left;
+    internal IReadOnlyDictionary<string, LintelDefinitionParameter> _parameters { get; } = parameters;
+    internal bool _complete { get; } = complete;
 }
 
-/// <summary>Числовые факты загруженного семейства и контекст будущего размещения.</summary>
+/// <summary>Числовые факты загруженного семейства и контекст размещения.</summary>
 internal sealed class LintelFamilyFacts(string familyId, IEnumerable<string> typeIds, int? familyLeftSign,
     IReadOnlyDictionary<string, LintelParameterFact> parameters, long? activeWorksetId) {
     public string FamilyId { get; } = familyId;
-    internal FamilyOriginFacts Origin { get; set; }
+    internal FamilyOriginFacts _origin { get; set; }
     public IReadOnlyList<string> TypeIds { get; } = typeIds.ToList().AsReadOnly();
     public int? FamilyLeftSign { get; } = familyLeftSign;
     public IReadOnlyDictionary<string, LintelParameterFact> Parameters { get; } =

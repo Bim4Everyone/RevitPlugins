@@ -29,6 +29,7 @@ internal class LintelConfigRuleViewModel : BaseViewModel {
         }
     }
 
+    /// <summary>Собирает конфигурацию правил из редактируемых групп.</summary>
     public LintelConfigRule GetConfig() {
         return new LintelConfigRule {
             RuleConfigName = Name,

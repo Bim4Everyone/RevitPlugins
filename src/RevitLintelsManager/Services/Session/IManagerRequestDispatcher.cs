@@ -23,6 +23,11 @@ internal interface IManagerRequestDispatcher : IDisposable {
     Task<ManagerDocumentContext> Enqueue(ManagerRequest request);
 
     /// <summary>Передаёт утверждённый пакет одному Execute. Задача завершается после возврата callback.</summary>
+    /// <param name="approved">Подтверждённые назначения текущей сессии.</param>
+    /// <param name="scope">Диапазон, в котором подготовлен план.</param>
+    /// <param name="token">Сигнал отмены всей операции.</param>
+    /// <param name="progress">Отчёт о числе обработанных строк.</param>
+    /// <returns>Итог завершения группы транзакций.</returns>
     Task<ProcessingBatchResult> EnqueueBatch(ApprovedProcessingPlan approved, ManagerScope scope,
         CancellationToken token, IProgress<int> progress);
 

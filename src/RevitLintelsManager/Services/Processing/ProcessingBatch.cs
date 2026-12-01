@@ -15,7 +15,7 @@ namespace RevitLintelsManager.Services;
 internal sealed class ProcessingBatch(Document document, ILocalizationService localization, ILoggerService logger) {
     /// <summary>Вызывает обработчик каждого назначения в текущем API-контексте.</summary>
     public ProcessingBatchResult Run(IReadOnlyList<ProcessingOperation> operations,
-        Func<int, ProcessingOperation, ProcessingResult> execute, CancellationToken token, IProgress<int> progress,
+        Func<ProcessingOperation, ProcessingResult> execute, CancellationToken token, IProgress<int> progress,
         Action<Action> afterPending) {
         var rows = new List<ProcessingResult>(operations.Count);
         var group = new TransactionGroup(document, localization.GetLocalizedString("Processing.Batch"));
@@ -25,7 +25,7 @@ internal sealed class ProcessingBatch(Document document, ILocalizationService lo
                 throw new InvalidOperationException(StatusMessage(group.GetStatus()));
             }
             for(int index = 0; index < operations.Count && !token.IsCancellationRequested; index++) {
-                var result = execute(index, operations[index]);
+                var result = execute(operations[index]);
                 rows.Add(result);
                 if(result.Status == ProcessingStatus.Pending) {
                     transferred = true;
@@ -76,7 +76,7 @@ internal sealed class ProcessingBatch(Document document, ILocalizationService lo
         string diagnostic) {
         return new ProcessingBatchResult(status, rows.Select(row => row.Status == ProcessingStatus.Succeeded
             ? new ProcessingResult(row.Operation, status, row.Diagnostics.Concat([diagnostic]), userMessage: diagnostic)
-            : row), diagnostic);
+            : row));
     }
 
     // В режиме failures группа принадлежит finalizer. Этот путь не начинает следующий API-запрос.

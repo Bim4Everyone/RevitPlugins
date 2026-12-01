@@ -5,17 +5,19 @@ using System.Windows;
 
 using Autodesk.Revit.UI;
 
+using RevitLintelsManager.Models.Configs;
+
 namespace RevitLintelsManager.Services;
 
 /// <summary>Удерживает единственную сессию и её WPF-ресурсы при загрузке копий плагина.</summary>
 internal sealed class ManagerSessionRegistration : IDisposable {
-    private const string _sessionKey = "BIM4Everyone.RevitLintelsManager.Session";
     private static readonly Assembly _assembly = typeof(ManagerSessionRegistration).Assembly;
     private static readonly string _assemblyName = _assembly.GetName().Name;
     private readonly Tuple<Action, Action<UIApplication>> _commands;
     private AssemblyLoadEventHandler _updateResources;
     private Action _activate;
 
+    // Сохраняет команды открытой сборки для повторного запуска в том же AppDomain.
     private ManagerSessionRegistration() {
         _commands = Tuple.Create<Action, Action<UIApplication>>(Activate, RevitLintelsSettingsCommand.ShowSettings);
     }
@@ -23,18 +25,18 @@ internal sealed class ManagerSessionRegistration : IDisposable {
     /// <summary>Резервирует сессию на UI-потоке Revit или активирует уже открытый менеджер.</summary>
     public static ManagerSessionRegistration RegisterOrActivate() {
         var domain = AppDomain.CurrentDomain;
-        if(domain.GetData(_sessionKey) is Tuple<Action, Action<UIApplication>> commands) {
+        if(domain.GetData(SystemPluginConfig._managerSessionKey) is Tuple<Action, Action<UIApplication>> commands) {
             commands.Item1();
             return null;
         }
         var registration = new ManagerSessionRegistration();
-        domain.SetData(_sessionKey, registration._commands);
+        domain.SetData(SystemPluginConfig._managerSessionKey, registration._commands);
         return registration;
     }
 
     /// <summary>Открывает настройки из сборки, которой принадлежат ресурсы открытого менеджера.</summary>
     public static bool TryShowSettings(UIApplication application) {
-        if(AppDomain.CurrentDomain.GetData(_sessionKey) is not Tuple<Action, Action<UIApplication>> commands) {
+        if(AppDomain.CurrentDomain.GetData(SystemPluginConfig._managerSessionKey) is not Tuple<Action, Action<UIApplication>> commands) {
             return false;
         }
         commands.Item2(application);
@@ -66,8 +68,8 @@ internal sealed class ManagerSessionRegistration : IDisposable {
         var domain = AppDomain.CurrentDomain;
         domain.AssemblyLoad -= OnAssemblyLoaded;
         _activate = null;
-        if(ReferenceEquals(domain.GetData(_sessionKey), _commands)) {
-            domain.SetData(_sessionKey, null);
+        if(ReferenceEquals(domain.GetData(SystemPluginConfig._managerSessionKey), _commands)) {
+            domain.SetData(SystemPluginConfig._managerSessionKey, null);
         }
     }
 

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 
 using RevitLintelsManager.Models.Configs;
@@ -11,25 +10,24 @@ namespace RevitLintelsManager.Models;
 internal enum UpperStructureState { Absent, Found, Ambiguous, Unavailable }
 
 /// <summary>Факты одного проёма. Координаты O и интервалы от него заданы во внутренних единицах Revit.</summary>
-internal sealed class AboveOpeningFacts(string openingId, GeometryPoint? origin,
+internal sealed class AboveOpeningFacts(string openingId,
     CentralMasonry masonry, UpperStructureResult upper) {
     /// <summary>Фиксирует прямое примыкание плиты к верху проёма, достаточное для завершения подбора.</summary>
-    internal AboveOpeningFacts(string openingId, GeometryPoint origin, UpperStructureResult touchingSlabs)
-        : this(openingId, origin, null, touchingSlabs) {
-        SlabAtHead = touchingSlabs.Nearest[0];
+    internal AboveOpeningFacts(string openingId, UpperStructureResult touchingSlabs)
+        : this(openingId, null, touchingSlabs) {
+        _slabAtHead = touchingSlabs.Nearest[0];
     }
 
-    internal UpperStructureHit SlabAtHead { get; }
+    internal UpperStructureHit _slabAtHead { get; }
     public string OpeningId { get; } = openingId;
-    public GeometryPoint? Origin { get; } = origin;
     public CentralMasonry Masonry { get; } = masonry;
     public UpperStructureResult Upper { get; } = upper;
 
     /// <summary>Ближайшая конструкция, до которой от верха проёма подтверждено отсутствие кладки.</summary>
     public UpperStructureHit LimitingStructure {
         get {
-            if(SlabAtHead is not null) {
-                return SlabAtHead;
+            if(_slabAtHead is not null) {
+                return _slabAtHead;
             }
             if(Masonry?.HasMaterial != false || Upper?.State != UpperStructureState.Found) {
                 return null;
@@ -41,7 +39,7 @@ internal sealed class AboveOpeningFacts(string openingId, GeometryPoint? origin,
 
     /// <summary>Определяет, позволяет ли измеренная геометрия пропустить подбор перемычки.</summary>
     public bool CanSkipLintelDesign(bool hasExistingLintel, double minimumMm) {
-        return SlabAtHead is not null || (hasExistingLintel ? LimitingStructure is not null
+        return _slabAtHead is not null || (hasExistingLintel ? LimitingStructure is not null
             : Masonry?.IsAtOrBelowMinimum(minimumMm) == true);
     }
 }
@@ -49,7 +47,7 @@ internal sealed class AboveOpeningFacts(string openingId, GeometryPoint? origin,
 /// <summary>Материал стены-хоста вдоль центральной вертикали. Неизвестные значения сохраняются как null.</summary>
 internal sealed class CentralMasonry(IReadOnlyList<MaterialInterval> intervals, double minimumMm, double roundoffFeet,
     string limitation = null) : ContinuousMaterial(intervals, minimumMm, roundoffFeet, limitation) {
-    private readonly double _roundoffMm = Math.Max(SystemPluginConfig.MatchRoundoffMm,
+    private readonly double _roundoffMm = Math.Max(SystemPluginConfig._matchRoundoffMm,
         RevitGeometry.ToMillimeters(roundoffFeet));
     public double? HeightMm => LengthMm;
 
@@ -60,33 +58,26 @@ internal sealed class CentralMasonry(IReadOnlyList<MaterialInterval> intervals, 
     }
 }
 
-/// <summary>Первый вход и все проверенные интервалы внутри конкретной верхней конструкции.</summary>
-internal sealed class UpperStructureHit(string elementId, string typeId, string category,
-    IReadOnlyList<MaterialInterval> intervals, bool isSlab = false, bool isLinked = false) {
-    public string UniqueId { get; } = elementId;
-    public string TypeUniqueId { get; } = typeId;
+/// <summary>Расстояние до первого входа и вид верхней конструкции.</summary>
+internal sealed class UpperStructureHit(string category,
+    double distanceFeet, bool isSlab = false, bool isLinked = false) {
     public string Category { get; } = category;
-    public IReadOnlyList<MaterialInterval> Intervals { get; } = intervals;
     public bool IsSlab { get; } = isSlab;
     public bool IsLinked { get; } = isLinked;
-    public double DistanceFeet => Intervals[0].Start;
+    public double DistanceFeet { get; } = distanceFeet;
 }
 
 /// <summary>Ближайшие подтверждённые пересечения и степень достоверности их положения.</summary>
 internal sealed class UpperStructureResult {
     /// <summary>Сравнивает входы и нижнюю границу возможного, но неподтверждённого контакта.</summary>
-    public UpperStructureResult(IReadOnlyList<UpperStructureHit> hits, double epsilon, double? unknownFromFeet,
-        string limitation) {
-        MeasuredHits = hits.ToList().AsReadOnly();
+    public UpperStructureResult(IReadOnlyList<UpperStructureHit> hits, double epsilon, double? unknownFromFeet) {
         double nearest = hits.Count > 0 ? hits.Min(hit => hit.DistanceFeet) : double.PositiveInfinity;
         if(unknownFromFeet.HasValue && unknownFromFeet.Value <= nearest + epsilon) {
             State = UpperStructureState.Unavailable;
-            Limitation = limitation;
             return;
         }
         Nearest = hits.Where(hit => hit.DistanceFeet <= nearest + epsilon).ToList().AsReadOnly();
         if(Nearest.Count > 0) {
-            DistanceMm = RevitGeometry.ToMillimeters(nearest);
             State = Nearest.Count == 1 ? UpperStructureState.Found : UpperStructureState.Ambiguous;
         } else {
             State = UpperStructureState.Absent;
@@ -94,21 +85,5 @@ internal sealed class UpperStructureResult {
     }
 
     public UpperStructureState State { get; }
-    public double? DistanceMm { get; }
-    public IReadOnlyList<UpperStructureHit> MeasuredHits { get; }
     public IReadOnlyList<UpperStructureHit> Nearest { get; } = Array.Empty<UpperStructureHit>();
-    public string Limitation { get; }
-}
-
-internal sealed partial class ManagerProjectSnapshot {
-    /// <summary>Добавляет геометрические факты для проёмов опубликованных строк, включая партнёров вне диапазона.</summary>
-    public ManagerProjectSnapshot(IEnumerable<ManagerOpeningSnapshot> openings, IEnumerable<ManagerLintelSnapshot> lintels,
-        IEnumerable<ManagerWallSnapshot> walls, IEnumerable<ManagerStructureSnapshot> structures, int unreadableCount,
-        IEnumerable<OpeningLintelMatch> matches, IEnumerable<AboveOpeningFacts> aboveOpenings)
-        : this(openings, lintels, walls, structures, unreadableCount, matches) {
-        AboveOpenings = new ReadOnlyDictionary<string, AboveOpeningFacts>(aboveOpenings.ToDictionary(f => f.OpeningId));
-    }
-
-    public IReadOnlyDictionary<string, AboveOpeningFacts> AboveOpenings { get; } =
-        new ReadOnlyDictionary<string, AboveOpeningFacts>(new Dictionary<string, AboveOpeningFacts>());
 }

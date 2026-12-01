@@ -136,7 +136,7 @@ public partial class ManagerWindow {
 
     // Гасит карточку при клике вне кнопки и содержимого, сохраняя само действие клика.
     private void OnDetailsPreviewMouseDown(object sender, MouseButtonEventArgs e) {
-        if(_detailsPopover is { PlacementTarget.IsMouseOver: false, IsPointerOverContent: false }) {
+        if(_detailsPopover is { PlacementTarget.IsMouseOver: false, _isPointerOverContent: false }) {
             CloseDetails();
         }
     }
