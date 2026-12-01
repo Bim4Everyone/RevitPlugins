@@ -9,6 +9,9 @@ namespace RevitLintelsManager.Models;
 /// <summary>Состояние измерения верхней конструкции; одинаковая высота сохраняет всех ближайших участников.</summary>
 internal enum UpperStructureState { Absent, Found, Ambiguous, Unavailable }
 
+/// <summary>Материал верхней конструкции по настроенным перечням типов.</summary>
+internal enum UpperStructureMaterial { Unknown, Concrete, Steel }
+
 /// <summary>Факты одного проёма. Координаты O и интервалы от него заданы во внутренних единицах Revit.</summary>
 internal sealed class AboveOpeningFacts(string openingId,
     CentralMasonry masonry, UpperStructureResult upper) {
@@ -60,10 +63,11 @@ internal sealed class CentralMasonry(IReadOnlyList<MaterialInterval> intervals, 
 
 /// <summary>Расстояние до первого входа и вид верхней конструкции.</summary>
 internal sealed class UpperStructureHit(string category,
-    double distanceFeet, bool isSlab = false, bool isLinked = false) {
+    double distanceFeet, bool isSlab, bool isLinked, UpperStructureMaterial material) {
     public string Category { get; } = category;
     public bool IsSlab { get; } = isSlab;
     public bool IsLinked { get; } = isLinked;
+    public UpperStructureMaterial Material { get; } = material;
     public double DistanceFeet { get; } = distanceFeet;
 }
 

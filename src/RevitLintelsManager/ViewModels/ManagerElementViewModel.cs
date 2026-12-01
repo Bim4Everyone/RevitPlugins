@@ -18,11 +18,12 @@ internal sealed class ManagerElementViewModel(ManagerElementPresentation element
         new List<ManagerDiagnostic>().AsReadOnly();
     public bool IsLintelNotRequired => !isOpening && element is null
         && absentStatus == ManagerElementStatus.LintelNotRequired;
-    public bool IsLintelMissing => !isOpening && element is null && !IsLintelNotRequired && !HasOpeningConflict;
+    public bool IsLintelMissing => !isOpening && element is null && absentStatus == ManagerElementStatus.Missing;
     public bool HasOpeningConflict => element is null && !IsAnalysisPending
         && absentStatus is ManagerElementStatus.MultipleOpenings or ManagerElementStatus.OpeningConflict;
     public bool IsStatusPlaceholder => IsLintelNotRequired || IsLintelMissing || HasOpeningConflict
-        || (isOpening && element is null && !IsAnalysisPending && absentStatus == ManagerElementStatus.Missing);
+        || (element is null && !IsAnalysisPending
+            && (isOpening ? absentStatus == ManagerElementStatus.Missing : absentStatus == ManagerElementStatus.Warning));
     public bool IsFixed => rowIsFixed;
     public bool IsAnalysisPending => analysisPending;
     public bool ShowInformation => showInformation && element is not null;
@@ -61,7 +62,11 @@ internal sealed class ManagerElementViewModel(ManagerElementPresentation element
     // Выбирает подпись пустого поля по результату сопоставления.
     private string GetPlaceholderKey() {
         if(!isOpening) {
-            return IsLintelNotRequired ? "Manager.LintelNotRequired" : "Manager.NoLintel";
+            return absentStatus switch {
+                ManagerElementStatus.LintelNotRequired => "Manager.LintelNotRequired",
+                ManagerElementStatus.Warning => "Manager.Unmatched",
+                _ => "Manager.NoLintel"
+            };
         }
         return absentStatus switch {
             _ when IsAnalysisPending => "Manager.Unmatched",

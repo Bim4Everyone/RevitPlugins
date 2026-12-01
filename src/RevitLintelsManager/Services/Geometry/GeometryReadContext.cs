@@ -116,7 +116,9 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
                 nearest = Math.Min(nearest, (curve.GetEndPoint(0) - start).DotProduct(direction));
                 nearest = Math.Min(nearest, (curve.GetEndPoint(1) - start).DotProduct(direction));
                 if(curve is not Line) {
-                    curve.ComputeClosestPoints(baseline, true, false, false, out var points);
+                    // Revit требует заранее созданный список даже для параметра out.
+                    IList<ClosestPointsPairBetweenTwoCurves> points = new List<ClosestPointsPairBetweenTwoCurves>();
+                    curve.ComputeClosestPoints(baseline, true, false, false, out points);
                     foreach(var point in points) {
                         using(point) {
                             nearest = Math.Min(nearest, (point.XYZPointOnFirstCurve - start).DotProduct(direction));

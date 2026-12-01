@@ -13,6 +13,11 @@ namespace RevitLintelsManager.Models;
 
 /// <summary>Измеряет кладку и контакты у физических боковых границ проёма.</summary>
 internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
+    private readonly struct WallMaterialInterval(string wallId, MaterialInterval interval) {
+        public string WallId { get; } = wallId;
+        public MaterialInterval Interval { get; } = interval;
+    }
+
     private sealed class EndProbe(OpeningLintelMatch match, RetainedLintelEnds end,
         GeometryPoint start, GeometryPoint direction, double bearingFeet) {
         public OpeningLintelMatch Match { get; } = match;
@@ -25,8 +30,9 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
         public bool InConcreteWall { get; set; }
     }
 
-    private sealed class SideProbe(BearingSide side, ManagerOpeningSnapshot opening, GeometryPoint? start, GeometryPoint? direction,
-        Func<ContinuousMaterial> readHost, double? ruleMm, double roundoffFeet) {
+    private sealed class SideProbe(BearingSide side, ManagerOpeningSnapshot opening, GeometryPoint? start,
+        GeometryPoint? direction, Func<List<WallMaterialInterval>> readHost, double? ruleMm, double minimumMm,
+        double roundoffFeet) {
         public ManagerOpeningSnapshot Opening { get; } = opening;
         public GeometryPoint? Start { get; } = start;
         public GeometryPoint? Direction { get; } = direction;
@@ -53,28 +59,48 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
         public SideBearingFacts Finish(IGeometryReadContext geometry, bool incomplete, bool masonryIncomplete) =>
             new(side, ruleMm, roundoffFeet, Hits, incomplete, () => ReadMasonry(geometry, masonryIncomplete));
 
+        // Измеряет кладку стен выреза и при необходимости продолжает её по примыкающим стенам.
         private ContinuousMaterial ReadMasonry(IGeometryReadContext geometry, bool incomplete) {
-            var host = readHost();
-            if(host.LengthFeet is not double length || length + roundoffFeet >= RuleFeet) {
+            var intervals = readHost();
+            if(intervals is null) {
+                string reason = Start.HasValue ? "Не удалось измерить тело стены от кромки выреза."
+                    : Opening.Geometry?.Limitation ?? "Не определена кромка выреза или ось стены.";
+                return new ContinuousMaterial(null, minimumMm, roundoffFeet, reason);
+            }
+            var host = MeasureMasonry(intervals);
+            if(host.LengthFeet + roundoffFeet >= RuleFeet) {
                 return host;
             }
-            var intervals = new List<MaterialInterval>(host.Intervals);
             foreach(var wall in AdjoiningWalls) {
                 var part = ReadSideIntervals(geometry, geometry.Document.GetElement(wall.UniqueId), wall.Bounds,
                     Start.Value, Direction.Value);
                 if(part is null) {
                     incomplete = true;
                 } else {
-                    intervals.AddRange(part);
+                    intervals.AddRange(part.Select(interval => new WallMaterialInterval(wall.UniqueId, interval)));
                 }
             }
-            var masonry = AdjoiningWalls.Count == 0 ? host
-                : new ContinuousMaterial(MaterialInterval.Union(intervals), host.MinimumMm, roundoffFeet);
+            var masonry = AdjoiningWalls.Count == 0 ? host : MeasureMasonry(intervals);
             return incomplete && masonry.LengthFeet + roundoffFeet < RuleFeet
-                ? new ContinuousMaterial(null, host.MinimumMm, roundoffFeet, "Не удалось измерить примыкающую кладку.")
+                ? new ContinuousMaterial(null, minimumMm, roundoffFeet, "Не удалось измерить примыкающую кладку.")
                 : masonry;
         }
+
+        // Продолжает опирание через зазор ниже предела, когда кромки принадлежат разным стенам.
+        private ContinuousMaterial MeasureMasonry(List<WallMaterialInterval> intervals) {
+            bool CanBridgeGap(double end, double start) {
+                return start - end + roundoffFeet < _adjoiningWallGapLimitFeet
+                    && intervals.Any(next => next.Interval.Start == start && (end == 0
+                        ? next.WallId != Opening.CutWallUniqueId
+                        : intervals.Any(previous => previous.Interval.End == end && previous.WallId != next.WallId)));
+            }
+            return new ContinuousMaterial(MaterialInterval.Union(intervals.Select(part => part.Interval)),
+                minimumMm, roundoffFeet, canBridgeGap: CanBridgeGap);
+        }
     }
+
+    private static readonly double _adjoiningWallGapLimitFeet =
+        ToInternalLength(SystemPluginConfig._adjoiningWallGapLimitMm);
 
     /// <summary>Ищет ограничивающие конструкции от обеих кромок до длины опирания по правилу.</summary>
     public IReadOnlyList<OpeningBearingFacts> ReadSideBearings(IGeometryReadContext geometry,
@@ -210,7 +236,7 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
             var start = AsPoint(center + axis * ToInternalLength(width / 2));
             var direction = AsPoint(axis);
             var hostIntervals = ReadCutWallIntervals(geometry, match.Opening, host, bounds, start, direction);
-            if(hostIntervals?.All(interval => interval.End + _lengthEpsilon < length) == true) {
+            if(hostIntervals?.All(part => part.Interval.End + _lengthEpsilon < length) == true) {
                 yield return new EndProbe(match, end, start, direction, length);
             }
         }
@@ -223,9 +249,7 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
         var frame = opening.Geometry?.Wall;
         var top = opening.Geometry?.OpenTop;
         if((cut is null && !top.HasValue) || frame is null) {
-            string reason = opening.Geometry?.Limitation ?? "Не определена кромка выреза или ось стены.";
-            var missing = new ContinuousMaterial(null, minimumMm, 0, reason);
-            return new SideProbe(side, opening, null, null, () => missing, ruleMm, 0);
+            return new SideProbe(side, opening, null, null, () => null, ruleMm, minimumMm, 0);
         }
         var direction = AsXyz(frame.Along) * (side == BearingSide.Left ? -1 : 1);
         double width = cut?.Width ?? top.Value.Width;
@@ -241,31 +265,28 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
                 Math.Max(Math.Abs(bounds.Min.Y), Math.Abs(bounds.Max.Y))));
         }
         double roundoff = Math.Min(_lengthEpsilon, SystemPluginConfig._coordinateRoundoffFactor * scale);
-        ContinuousMaterial ReadHost() {
-            var intervals = ReadCutWallIntervals(geometry, opening, host, bounds, AsPoint(start), AsPoint(direction));
-            return new ContinuousMaterial(intervals, minimumMm, roundoff,
-                intervals is null ? "Не удалось измерить тело стены от кромки выреза." : null);
-        }
-        return new SideProbe(side, opening, AsPoint(start), AsPoint(direction), ReadHost, ruleMm, roundoff);
+        return new SideProbe(side, opening, AsPoint(start), AsPoint(direction),
+            () => ReadCutWallIntervals(geometry, opening, host, bounds, AsPoint(start), AsPoint(direction)),
+            ruleMm, minimumMm, roundoff);
     }
 
-    // Учитывает материал каждой части стены у общей кромки проёма.
-    private IReadOnlyList<MaterialInterval> ReadCutWallIntervals(IGeometryReadContext geometry, ManagerOpeningSnapshot opening,
-        Wall host, GeometryBounds bounds, GeometryPoint start, GeometryPoint direction) {
+    // Сохраняет владельца каждого участка кладки у общей кромки проёма.
+    private List<WallMaterialInterval> ReadCutWallIntervals(IGeometryReadContext geometry,
+        ManagerOpeningSnapshot opening, Wall host, GeometryBounds bounds, GeometryPoint start, GeometryPoint direction) {
         var intervals = ReadSideIntervals(geometry, host, bounds, start, direction);
-        if(intervals is null || opening.Geometry._additionalCutWallIds.Count == 0) {
-            return intervals;
+        if(intervals is null) {
+            return null;
         }
-        var all = new List<MaterialInterval>(intervals);
+        var all = intervals.Select(interval => new WallMaterialInterval(opening.CutWallUniqueId, interval)).ToList();
         foreach(string id in opening.Geometry._additionalCutWallIds) {
             var wall = geometry.Document.GetElement(id) as Wall;
             var part = ReadSideIntervals(geometry, wall, geometry.GetBounds(wall), start, direction);
             if(part is null) {
                 return null;
             }
-            all.AddRange(part);
+            all.AddRange(part.Select(interval => new WallMaterialInterval(id, interval)));
         }
-        return MaterialInterval.Union(all);
+        return all;
     }
 
     // Дальняя проекция рамки ограничивает конечный отрезок. В длину материала входит только внутренность Solid.

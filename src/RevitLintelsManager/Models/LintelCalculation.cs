@@ -11,7 +11,7 @@ internal enum CalculationIssueCode {
     WallTypeUnresolved, NoPlacementGroup, ConflictingPlacementGroups, NoWidthRule, ConflictingRules,
     InvalidConfiguration, InvalidDimensions, LintelTypeUnavailable, GeometryUnavailable, GeometryAmbiguous,
     InsufficientCentralMasonry, InsufficientSideMasonry, NoEligibleAttachment, FamilySemanticsUnavailable,
-    ParameterUnavailable, InvalidPlacementContext
+    ParameterUnavailable, InvalidPlacementContext, OpeningCutUnavailable
 }
 
 internal sealed class CalculationIssue(CalculationIssueCode code, BearingSide? side = null, string detail = null) {

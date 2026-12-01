@@ -92,6 +92,7 @@ internal sealed class GeometryFacts(AlignmentPlanes placement, WallFrame wall, O
 
     /// <summary>Локализует конкурирующий проём без подтверждения плоскостей пары.</summary>
     public GeometryPoint? SearchTopCenter => TopCenter ?? _searchTopCenter;
+    internal bool _cutClippedAtWallEnd { get; set; }
 
     /// <summary>Плоскости для проверки существующей связи по локализованному верху выреза.</summary>
     internal AlignmentPlanes _searchPlanes => Cut?.TargetPlanes ?? (SearchTopCenter is { } center && Wall is not null
@@ -129,7 +130,7 @@ internal readonly struct MaterialInterval(double start, double end) {
 internal class ContinuousMaterial {
     /// <summary>Проверяет непрерывный начальный участок упорядоченных интервалов материала стены.</summary>
     public ContinuousMaterial(IReadOnlyList<MaterialInterval> intervals, double minimumMm, double roundoffFeet,
-        string limitation = null) {
+        string limitation = null, Func<double, double, bool> canBridgeGap = null) {
         MinimumMm = minimumMm;
         Limitation = limitation;
         Intervals = intervals;
@@ -138,7 +139,7 @@ internal class ContinuousMaterial {
         }
         double length = 0;
         foreach(var interval in intervals) {
-            if(interval.Start > length + roundoffFeet) {
+            if(interval.Start > length + roundoffFeet && canBridgeGap?.Invoke(length, interval.Start) != true) {
                 break;
             }
             length = Math.Max(length, interval.End);

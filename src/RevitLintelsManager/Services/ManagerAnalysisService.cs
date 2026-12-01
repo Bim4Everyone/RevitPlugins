@@ -118,7 +118,9 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
             return;
         }
         foreach(var issue in issues) {
-            if(issue.Side is BearingSide side && issue.Code == CalculationIssueCode.GeometryAmbiguous) {
+            if(issue.Code == CalculationIssueCode.OpeningCutUnavailable) {
+                diagnostics.Add(Diagnostic(GetOpeningCutDiagnostic(opening.Geometry)));
+            } else if(issue.Side is BearingSide side && issue.Code == CalculationIssueCode.GeometryAmbiguous) {
                 diagnostics.Add(Diagnostic($"Calculation.ContactAmbiguous.{side}"));
             } else if(issue.Side is BearingSide bearingSide && issue.Code == CalculationIssueCode.GeometryUnavailable) {
                 diagnostics.Add(Diagnostic($"Calculation.SideGeometryUnavailable.{bearingSide}"));
@@ -135,7 +137,7 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         string code;
         string[] arguments = [];
         if(above.LimitingStructure is { } nearest) {
-            code = nearest.IsSlab ? (nearest.IsLinked ? "LinkedSlabAbove" : "SlabAbove") : $"Upper.{nearest.Category}";
+            code = GetUpperStructureDiagnosticCode(nearest);
         } else if(above.Masonry.HasMaterial == false) {
             code = "NoMasonryAbove";
         } else {
@@ -144,6 +146,15 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
                 minimumMm.ToString("0.##", CultureInfo.CurrentCulture)];
         }
         return new ManagerDiagnostic($"Manager.Diagnostic.{code}", arguments, isInformational: true);
+    }
+
+    // Уточняет категорию конструкции по её материалу и сохраняет указание на связанную модель.
+    private static string GetUpperStructureDiagnosticCode(UpperStructureHit hit) {
+        if(hit.IsSlab) {
+            return hit.IsLinked ? "LinkedSlabAbove" : "SlabAbove";
+        }
+        return hit.Material == UpperStructureMaterial.Unknown ? $"Upper.{hit.Category}"
+            : $"Upper.{hit.Material}.{hit.Category}";
     }
 
     // Показывает подтверждённые причины в предупреждении пустого поля перемычки.
@@ -162,7 +173,7 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
             }
             var nearest = above?.Upper?.Nearest;
             if(nearest?.Count == 1 && nearest[0].IsSlab) {
-                diagnostics.Add(Diagnostic(nearest[0].IsLinked ? "LinkedSlabAbove" : "SlabAbove"));
+                diagnostics.Add(Diagnostic(GetUpperStructureDiagnosticCode(nearest[0])));
             } else if(above?.Upper?.State == UpperStructureState.Unavailable) {
                 diagnostics.Add(Diagnostic("UpperStructureUnavailable"));
             }
@@ -205,10 +216,15 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
             MatchState.NoCandidate => "OpeningMissing",
             MatchState.Ambiguous => "MatchAmbiguous",
             MatchState.OneWay => "MatchOneWay",
-            MatchState.Incomplete when openCut => "OpeningCutUnavailable",
+            MatchState.Incomplete when openCut => GetOpeningCutDiagnostic(geometry),
             _ => "MatchIncomplete"
         };
         diagnostics.Add(Diagnostic(code));
+    }
+
+    // Указывает причину, когда торец стены обрезает вырез.
+    private static string GetOpeningCutDiagnostic(GeometryFacts geometry) {
+        return geometry?._cutClippedAtWallEnd == true ? "OpeningCutClippedAtWallEnd" : "OpeningCutUnavailable";
     }
 
     // Добавляет допустимые операции над перемычкой и выбирает действие по умолчанию.

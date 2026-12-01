@@ -147,7 +147,7 @@ internal static class OpeningLintelMatcher {
         return graph.Resolve(false);
     }
 
-    /// <summary>Ищет среди раздельных строк кандидатов для проверки прямой связи центральных плоскостей.</summary>
+    /// <summary>Ищет совпавшие плоскости в раздельных строках с незавершённым поиском для проверки замка.</summary>
     internal static IEnumerable<OpeningLintelMatch> FindLockCandidates(IReadOnlyList<OpeningLintelMatch> rows,
         MatchLimits limits, double epsilon) {
         var lintels = rows.Where(row => row.Opening is null && row.State == MatchState.Incomplete
@@ -155,7 +155,7 @@ internal static class OpeningLintelMatcher {
         var index = new MatchColumns<ManagerLintelSnapshot>(lintels, lintel => lintel.Geometry.Anchor.Center);
         double margin = RevitGeometry.ToInternalLength(limits.AlignmentMm) * Math.Sqrt(3) + epsilon;
         foreach(var row in rows.Where(row => row.Lintel is null && row.State == MatchState.Incomplete)) {
-            if(row.Opening.Geometry is not { Cut: null, _searchPlanes: { } target }) {
+            if(row.Opening.Geometry?._searchPlanes is not { } target) {
                 continue;
             }
             var bounds = new GeometryBounds(target.Center, target.Center);

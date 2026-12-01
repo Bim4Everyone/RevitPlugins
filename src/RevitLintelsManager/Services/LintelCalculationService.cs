@@ -36,7 +36,9 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
             issues.Add(new CalculationIssue(CalculationIssueCode.InvalidDimensions,
                 detail: nameof(ManagerWallSnapshot.WidthMm)));
         }
-        if(opening.HeightMm is not double height || !CalculationNumbers.IsFinite(height) || height <= 0) {
+        bool hasOpeningTop = opening.Geometry?.TopCenter is not null;
+        if(hasOpeningTop && (opening.HeightMm is not double height
+            || !CalculationNumbers.IsFinite(height) || height <= 0)) {
             issues.Add(new CalculationIssue(CalculationIssueCode.InvalidDimensions,
                 detail: nameof(ManagerOpeningSnapshot.HeightMm)));
         }
@@ -46,7 +48,7 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
         }
         BearingResult left = null;
         BearingResult right = null;
-        if(!omitLintel) {
+        if(!omitLintel && hasOpeningTop) {
             CheckCentralMasonry(above?.Masonry, config.MinimalHeightAboveOpeningMm, issues);
             if(!LintelManagerConfigValidator.IsValidMinimalBearing(config.MinimalBearingMm)) {
                 issues.Add(new CalculationIssue(CalculationIssueCode.InvalidConfiguration,
@@ -272,7 +274,9 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
         ICollection<CalculationIssue> issues) {
         var cut = geometry?.Cut;
         var planes = cut?.TargetPlanes;
-        if(planes is null || geometry.Wall is null
+        if(cut is null) {
+            issues.Add(new CalculationIssue(CalculationIssueCode.OpeningCutUnavailable, detail: geometry?.Limitation));
+        } else if(planes is null || geometry.Wall is null
             || !CalculationNumbers.IsFinite(cut.Width) || !CalculationNumbers.IsFinite(cut.Height)
             || cut.Width <= 0 || cut.Height <= 0 || !IsFinite(planes.Center)
             || !HasWallAxes(planes, geometry.Wall)) {

@@ -55,6 +55,7 @@ public class SystemPluginConfig {
     internal const double _matchAngleToleranceDegrees = 0.1;
     internal const double _calculationPositionToleranceMm = 1;
     internal const double _calculationLengthToleranceMm = 1;
+    internal const double _adjoiningWallGapLimitMm = 50;
 
     // Восемь шагов double около единицы для компенсации округления при вычитании координат и переводе единиц.
     internal const double _coordinateRoundoffFactor = 1.7763568394002505e-15;

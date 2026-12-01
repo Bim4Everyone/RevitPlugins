@@ -242,8 +242,9 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
         var above = aboveOpenings.ReadAboveOpenings(analysis, rowOpenings, catalog.Upper, catalog.UpperIncomplete,
             config.MinimalHeightAboveOpeningMm, phaseId);
         var aboveById = above.ToDictionary(facts => facts.OpeningId);
-        var bearingOpenings = designRows.Where(row => !aboveById.TryGetValue(row.Opening.Element.UniqueId, out var facts)
-                    || !facts.CanSkipLintelDesign(row.Lintel is not null, config.MinimalHeightAboveOpeningMm))
+        var bearingOpenings = designRows.Where(row => row.Opening.Geometry?.TopCenter is not null
+                && (!aboveById.TryGetValue(row.Opening.Element.UniqueId, out var facts)
+                    || !facts.CanSkipLintelDesign(row.Lintel is not null, config.MinimalHeightAboveOpeningMm)))
             .Select(row => row.Opening).ToList();
         var sides = sideBearings.ReadSideBearings(analysis, bearingOpenings, catalog.Sides,
             catalog.SidesIncomplete, config);

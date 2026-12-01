@@ -16,7 +16,8 @@ namespace RevitLintelsManager.Models;
 /// <summary>Измеряет кладку и конструкции над верхним центром проёма.</summary>
 internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> openGeometry) : IAboveOpeningAnalyzer {
     private sealed class Candidate(Element element, string uniqueId, BuiltInCategory category,
-        IGeometryReadContext geometry, Transform fromProject = null) {
+        IGeometryReadContext geometry, Transform fromProject = null,
+        UpperStructureMaterial material = UpperStructureMaterial.Unknown) {
         public string UniqueId { get; } = uniqueId;
         public BuiltInCategory Category { get; } = category;
         public IGeometryReadContext Geometry { get; } = geometry;
@@ -26,6 +27,12 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
         public IReadOnlyList<MaterialInterval> Intersect(XYZ start, XYZ end) =>
             Geometry.Intersect(element ?? Geometry.Document.GetElement(UniqueId),
                 FromProject?.OfPoint(start) ?? start, FromProject?.OfPoint(end) ?? end);
+
+        /// <summary>Сохраняет категорию, материал и принадлежность пересечения исходному документу или связи.</summary>
+        public UpperStructureHit CreateHit(double distanceFeet) {
+            return new UpperStructureHit(Category.ToString(), distanceFeet, Category == BuiltInCategory.OST_Floors,
+                FromProject is not null, material);
+        }
     }
 
     private sealed class Column(ManagerOpeningSnapshot opening, GeometryPoint origin) {
@@ -55,7 +62,12 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
         var index = new MatchColumns<Column>(columns, c => c.Origin);
         var unlocated = new HashSet<string>();
         foreach(var candidate in candidates) {
-            var source = new Candidate(null, candidate.UniqueId, candidate.Category, geometry);
+            var material = (candidate.Concrete, candidate.Steel) switch {
+                (true, false) => UpperStructureMaterial.Concrete,
+                (false, true) => UpperStructureMaterial.Steel,
+                _ => UpperStructureMaterial.Unknown
+            };
+            var source = new Candidate(null, candidate.UniqueId, candidate.Category, geometry, material: material);
             AddCandidate(index, unlocated, source, candidate.Bounds);
         }
 
@@ -123,8 +135,7 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
                     continue;
                 }
                 if(Math.Abs(interval.Start - reach) <= _lengthEpsilon) {
-                    hits.Add(new UpperStructureHit(candidate.Category.ToString(), Math.Max(0, interval.Start - reach),
-                        isSlab: true, isLinked: candidate.FromProject is not null));
+                    hits.Add(candidate.CreateHit(Math.Max(0, interval.Start - reach)));
                 }
                 break;
             }
@@ -236,8 +247,7 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
                     unknownFrom = lower;
                 }
             } else if(intervals.Count > 0) {
-                hits.Add(new UpperStructureHit(candidate.Category.ToString(), intervals[0].Start, candidate.Category == BuiltInCategory.OST_Floors,
-                    candidate.FromProject is not null));
+                hits.Add(candidate.CreateHit(intervals[0].Start));
             }
         }
         return new AboveOpeningFacts(column.Opening.Element.UniqueId, masonry,
