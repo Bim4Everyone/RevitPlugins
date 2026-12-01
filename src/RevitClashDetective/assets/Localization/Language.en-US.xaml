@@ -22,6 +22,8 @@
         x:Key="ChecksPage.Error.OperationPending">Another Revit operation is already queued or running.</system:String>
     <system:String
         x:Key="PageMenu.SaveChangesPrompt">Save changes</system:String>
+    <system:String
+        x:Key="PageMenu.Retry">Retry</system:String>
 
     <system:String
         x:Key="ElementVisibilitySettings.ColorLabel">Color:</system:String>
@@ -148,6 +150,12 @@
         x:Key="FilterCreation.SavePrompt">Save search sets?</system:String>
     <system:String
         x:Key="FilterCreation.CannotSavePrompt">Unable to save current configuration, close window without saving?</system:String>
+    <system:String
+        x:Key="SearchSetsPage.Error.DocumentClosed">The plugin window was opened in another Revit document that has been closed; cannot show the element.</system:String>
+    <system:String
+        x:Key="SearchSetsPage.Error.DocumentInactive">The plugin window was opened in another Revit document that is not active; cannot show the element.</system:String>
+    <system:String
+        x:Key="SearchSetsPage.Error.HighlightFailed">Failed to isolate the search set</system:String>
     <system:String
         x:Key="SearchSetPreview.Back">Back</system:String>
     <system:String

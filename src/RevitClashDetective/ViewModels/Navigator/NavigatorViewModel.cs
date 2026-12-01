@@ -8,6 +8,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 using dosymep.Bim4Everyone;
 using dosymep.SimpleServices;
@@ -87,6 +88,7 @@ internal class NavigatorViewModel : BaseViewModel, IDisposable {
 
         if(_session is not null) {
             _session.ReportsSaved += OnReportsSaved;
+            _session.ReportRequested += OnReportRequested;
         }
 
         OpenClashDetectorCommand = RelayCommand.Create(OpenClashDetector, CanOpenClashDetector);
@@ -280,6 +282,7 @@ internal class NavigatorViewModel : BaseViewModel, IDisposable {
                 _contentDialogService,
                 _settingsConfig,
                 _filterContextsProvider,
+                _session,
                 r.Clashes?.ToArray() ?? []))
             .ToArray();
     }
@@ -438,9 +441,19 @@ internal class NavigatorViewModel : BaseViewModel, IDisposable {
         RefreshSavedReports(e.ReportNames);
     }
 
+    private void OnReportRequested(object sender, ReportRequestedEventArgs e) {
+        var dispatcher = Application.Current?.Dispatcher;
+        if(dispatcher is null) {
+            SelectReport(e.ReportName);
+        } else {
+            dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => SelectReport(e.ReportName));
+        }
+    }
+
     public void Dispose() {
         if(_session is not null) {
             _session.ReportsSaved -= OnReportsSaved;
+            _session.ReportRequested -= OnReportRequested;
         }
     }
 

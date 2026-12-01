@@ -22,6 +22,8 @@
         x:Key="ChecksPage.Error.OperationPending">Другая операция Revit уже поставлена в очередь или выполняется.</system:String>
     <system:String
         x:Key="PageMenu.SaveChangesPrompt">Сохраните изменения</system:String>
+    <system:String
+        x:Key="PageMenu.Retry">Повторить</system:String>
 
     <system:String
         x:Key="ElementVisibilitySettings.ColorLabel">Цвет:</system:String>
@@ -148,6 +150,12 @@
         x:Key="FilterCreation.SavePrompt">Сохранить поисковые наборы?</system:String>
     <system:String
         x:Key="FilterCreation.CannotSavePrompt">Нельзя сохранить текущую конфигурацию, закрыть окно без сохранения?</system:String>
+    <system:String
+        x:Key="SearchSetsPage.Error.DocumentClosed">Окно плагина было открыто в другом документе Revit, который был закрыт, нельзя показать элемент.</system:String>
+    <system:String
+        x:Key="SearchSetsPage.Error.DocumentInactive">Окно плагина было открыто в другом документе Revit, который сейчас не активен, нельзя показать элемент.</system:String>
+    <system:String
+        x:Key="SearchSetsPage.Error.HighlightFailed">Не удалось изолировать поисковый набор</system:String>
     <system:String
         x:Key="SearchSetPreview.Back">Назад</system:String>
     <system:String

@@ -16,6 +16,7 @@ using RevitClashDetective.Models;
 using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.Interfaces;
+using RevitClashDetective.Services;
 using RevitClashDetective.ViewModels.ClashDetective;
 using RevitClashDetective.ViewModels.Services;
 
@@ -42,6 +43,7 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
     private readonly IContentDialogService _contentDialogService;
     private readonly SettingsConfig _settingsConfig;
     private readonly FilterContextsProvider _filterContextsProvider;
+    private readonly ClashDetectiveSession _session;
 
     public ReportViewModel(RevitRepository revitRepository,
         string name,
@@ -52,6 +54,7 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         IContentDialogService contentDialogService,
         SettingsConfig settingsConfig,
         FilterContextsProvider filterContextsProvider,
+        ClashDetectiveSession session,
         ICollection<ClashModel> clashes) {
 
         _localization = localization ?? throw new ArgumentNullException(nameof(localization));
@@ -62,6 +65,7 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         _settingsConfig = settingsConfig ?? throw new ArgumentNullException(nameof(settingsConfig));
         _filterContextsProvider = filterContextsProvider
             ?? throw new ArgumentNullException(nameof(filterContextsProvider));
+        _session = session ?? throw new ArgumentNullException(nameof(session));
 
         ClashStatuses = new ReadOnlyCollection<ClashStatusViewModel>([
             new ClashStatusViewModel(_localization, ClashStatus.Active),
@@ -314,7 +318,8 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
             _settingsConfig,
             _filterContextsProvider,
             _contentDialogService,
-            c))
+            c,
+            _session))
             .FirstOrDefault(c => c.ReportName.Equals(Name));
     }
 

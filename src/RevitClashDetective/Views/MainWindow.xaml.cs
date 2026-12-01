@@ -71,7 +71,7 @@ internal partial class MainWindow : IDisposable {
         if(_disposed != 0) {
             return;
         }
-        NavigateToNavigator(() => _kernel.Get<NavigatorViewModel>().SelectReport(e.ReportName));
+        NavigateToNavigator();
     }
 
     private void OnSearchSetPreviewRequested(object sender, SearchSetPreviewRequestedEventArgs e) {

@@ -66,6 +66,8 @@ internal sealed class ModelessRevitOperations : IModelessRevitOperations, IDispo
 
     public bool IsBusy => Volatile.Read(ref _pending) is not null;
 
+    public bool IsDisposed => _disposed != 0;
+
     public async Task<TResult> RunAsync<TResult>(
         Func<TResult> operation,
         CancellationToken cancellationToken) {

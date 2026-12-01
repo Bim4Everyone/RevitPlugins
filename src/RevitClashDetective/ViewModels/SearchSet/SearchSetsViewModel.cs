@@ -121,6 +121,9 @@ internal class SearchSetsViewModel : BaseViewModel {
             }
         } catch(OperationCanceledException) {
         } catch(InvalidOperationException ex) {
+            if(_session.IsDisposed) {
+                return;
+            }
             ShowError(ex);
         }
     }

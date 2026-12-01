@@ -8,6 +8,7 @@ using Autodesk.Revit.DB;
 using dosymep.Bim4Everyone;
 using dosymep.Bim4Everyone.ProjectConfigs;
 using dosymep.Revit;
+using dosymep.SimpleServices;
 
 using RevitClashDetective.Models;
 using RevitClashDetective.Models.Clashes;
@@ -19,9 +20,11 @@ namespace RevitClashDetective.Services;
 
 internal sealed class SearchSetsRevitService : ISearchSetsRevitService {
     private readonly RevitRepository _revitRepository;
+    private readonly ILocalizationService _localizationService;
 
-    public SearchSetsRevitService(RevitRepository revitRepository) {
+    public SearchSetsRevitService(RevitRepository revitRepository, ILocalizationService localizationService) {
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
+        _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
     }
 
     public string FileDialogPath => _revitRepository.GetFileDialogPath();
@@ -64,10 +67,10 @@ internal sealed class SearchSetsRevitService : ISearchSetsRevitService {
             HighlightFilter(view, filterToHide, categoriesToShow);
         } catch(AccessViolationException) {
             throw new InvalidOperationException(
-                "Окно плагина было открыто в другом документе Revit, который был закрыт, нельзя показать элемент.");
+                _localizationService.GetLocalizedString("SearchSetsPage.Error.DocumentClosed"));
         } catch(Autodesk.Revit.Exceptions.ApplicationException) {
             throw new InvalidOperationException(
-                "Окно плагина было открыто в другом документе Revit, который сейчас не активен, нельзя показать элемент.");
+                _localizationService.GetLocalizedString("SearchSetsPage.Error.DocumentInactive"));
         }
     }
 
@@ -96,7 +99,8 @@ internal sealed class SearchSetsRevitService : ISearchSetsRevitService {
             }
             transaction.Commit();
         } catch(Autodesk.Revit.Exceptions.ApplicationException) {
-            throw new InvalidOperationException("Не удалось изолировать поисковый набор");
+            throw new InvalidOperationException(
+                _localizationService.GetLocalizedString("SearchSetsPage.Error.HighlightFailed"));
         }
     }
 

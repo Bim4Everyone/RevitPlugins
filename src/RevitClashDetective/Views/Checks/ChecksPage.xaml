@@ -30,6 +30,9 @@
             <ui:TextBlock x:Key="SecondSelectionLabel" Text="{me:LocalizationSource MainWindow.SecondSelectionLabel}" />
             <ui:TextBlock x:Key="ShowClashesTooltip" Text="{me:LocalizationSource MainWindow.ShowClashes}" />
             <converters:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
+            <converters:BoolToVisibilityConverter
+                x:Key="InverseBoolToVisibilityConverter"
+                TrueValue="Collapsed" />
         </ResourceDictionary>
     </core:WpfUIPlatformPage.Resources>
     <core:WpfUIPlatformPage.InputBindings>
@@ -155,6 +158,12 @@
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
             <ui:TextBlock Margin="8" Text="{Binding ErrorText}" Style="{StaticResource CustomErrorText}" />
             <ui:TextBlock Margin="8" Text="{Binding MessageText}" Style="{StaticResource CustomMessageText}" />
+            <ui:Button
+                Width="100"
+                Margin="8"
+                Content="{me:LocalizationSource PageMenu.Retry}"
+                Command="{Binding InitializeCommand}"
+                Visibility="{Binding IsInitialized, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
             <ui:Button
                 Width="100"
                 Margin="8"

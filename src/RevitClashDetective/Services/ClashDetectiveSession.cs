@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 
 using RevitClashDetective.ViewModels.SearchSet;
 
@@ -8,6 +9,7 @@ namespace RevitClashDetective.Services;
 
 internal class ClashDetectiveSession : IDisposable {
     private ModelessRevitOperations _operations;
+    private int _disposed;
 
     public event EventHandler<ReportRequestedEventArgs> ReportRequested;
     public event EventHandler FiltersSaved;
@@ -16,27 +18,35 @@ internal class ClashDetectiveSession : IDisposable {
     public event EventHandler SearchSetsRequested;
     public event EventHandler ChecksRequested;
 
+    public bool IsDisposed => _disposed != 0;
+
     public void RequestReport(string reportName) {
+        if(IsDisposed) { return; }
         ReportRequested?.Invoke(this, new ReportRequestedEventArgs(reportName));
     }
 
     public void NotifyFiltersSaved() {
+        if(IsDisposed) { return; }
         FiltersSaved?.Invoke(this, EventArgs.Empty);
     }
 
     public void NotifyReportsSaved(IReadOnlyList<string> reportNames) {
+        if(IsDisposed) { return; }
         ReportsSaved?.Invoke(this, new ReportsSavedEventArgs(reportNames));
     }
 
     public void RequestSearchSetPreview(SearchSetsViewModel preview) {
+        if(IsDisposed) { return; }
         SearchSetPreviewRequested?.Invoke(this, new SearchSetPreviewRequestedEventArgs(preview));
     }
 
     public void RequestSearchSets() {
+        if(IsDisposed) { return; }
         SearchSetsRequested?.Invoke(this, EventArgs.Empty);
     }
 
     public void RequestChecks() {
+        if(IsDisposed) { return; }
         ChecksRequested?.Invoke(this, EventArgs.Empty);
     }
 
@@ -51,6 +61,9 @@ internal class ClashDetectiveSession : IDisposable {
     }
 
     public void Dispose() {
+        if(Interlocked.Exchange(ref _disposed, 1) != 0) {
+            return;
+        }
         _operations?.Dispose();
     }
 }

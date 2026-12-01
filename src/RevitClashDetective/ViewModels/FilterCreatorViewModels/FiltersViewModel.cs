@@ -55,6 +55,7 @@ internal class FiltersViewModel : BaseViewModel {
     private bool _hasUnsavedChanges;
     private bool _canCancel = true;
     private bool _initialized;
+    private bool _initFailed;
     private int _operationPending;
 
     public FiltersViewModel(
@@ -126,6 +127,11 @@ internal class FiltersViewModel : BaseViewModel {
         private set => RaiseAndSetIfChanged(ref _hasUnsavedChanges, value);
     }
 
+    public bool IsInitialized {
+        get => _initialized;
+        private set => RaiseAndSetIfChanged(ref _initialized, value);
+    }
+
     public ICommand InitializeCommand { get; }
     public ICommand CreateCommand { get; }
     public ICommand CopyCommand { get; }
@@ -183,9 +189,14 @@ internal class FiltersViewModel : BaseViewModel {
             InitializeFilters();
             SelectedFilter = Filters.FirstOrDefault();
             HasUnsavedChanges = false;
-            _initialized = true;
+            _initFailed = false;
+            IsInitialized = true;
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
+            _initFailed = true;
+            if(_session.IsDisposed) {
+                return;
+            }
             ErrorText = ex.Message;
         } finally {
             EndOperation();
@@ -382,10 +393,16 @@ internal class FiltersViewModel : BaseViewModel {
                 _searchSetsRevitService.Export(settings, fileName);
                 return true;
             }, CancellationToken.None);
+            if(_session.IsDisposed) {
+                return;
+            }
             MessageText = _localization.GetLocalizedString("FilterCreation.SuccessSave");
             RefreshMessage();
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
+            if(_session.IsDisposed) {
+                return;
+            }
             ErrorText = ex.Message;
         } finally {
             EndOperation();
@@ -396,45 +413,62 @@ internal class FiltersViewModel : BaseViewModel {
         if(!CanSave() || !TryBeginOperation()) {
             return;
         }
-        bool projectSaved = false;
         try {
             FilterSettings[] settings = GetFilters().ToArray();
             ILogicalFilterContext filterContext = previewFilter?.FilterProvider.GetFilter();
-            SearchSetPreviewData previewData = await _operations.RunAsync(() => {
+            SaveProjectResult result = await _operations.RunAsync(() => {
                 _searchSetsRevitService.SaveProject(settings);
-                projectSaved = true;
-                return previewFilter is null
-                    ? null
-                    : SearchSetsViewModel.PrepareData(_revitRepository, filterContext);
+                var r = new SaveProjectResult { SaveSucceeded = true };
+                if(filterContext is not null) {
+                    try {
+                        r.PreviewData = SearchSetsViewModel.PrepareData(_revitRepository, filterContext);
+                    } catch(Exception ex) {
+                        r.PreviewError = ex;
+                    }
+                }
+                return r;
             }, CancellationToken.None);
 
-            OnProjectSaved();
+            if(_session.IsDisposed) {
+                return;
+            }
+
+            if(result.SaveSucceeded) {
+                OnProjectSaved();
+            }
+
             if(previewFilter is not null) {
+                if(result.PreviewError is not null) {
+                    throw result.PreviewError;
+                }
                 var preview = new SearchSetsViewModel(
                     _revitRepository,
                     _localization,
                     previewFilter.Name,
-                    previewFilter.FilterProvider.GetFilter(),
+                    filterContext,
                     MessageBoxService,
-                    previewData.StraightRows,
-                    previewData.InvertedRows,
+                    result.PreviewData.StraightRows,
+                    result.PreviewData.InvertedRows,
                     _operations,
                     _session,
                     _searchSetsRevitService);
                 _session.RequestSearchSetPreview(preview);
             }
         } catch(OperationCanceledException) {
-            if(projectSaved) {
-                OnProjectSaved();
-            }
         } catch(Exception ex) {
-            if(projectSaved) {
-                OnProjectSaved();
+            if(_session.IsDisposed) {
+                return;
             }
             ErrorText = ex.Message;
         } finally {
             EndOperation();
         }
+    }
+
+    private sealed class SaveProjectResult {
+        public bool SaveSucceeded { get; set; }
+        public SearchSetPreviewData PreviewData { get; set; }
+        public Exception PreviewError { get; set; }
     }
 
     private void OnProjectSaved() {
@@ -473,6 +507,9 @@ internal class FiltersViewModel : BaseViewModel {
             string fileName = OpenFileDialogService.File.FullName;
             FiltersConfig config = await _operations.RunAsync(
                 () => _searchSetsRevitService.Load(fileName), CancellationToken.None);
+            if(_session.IsDisposed) {
+                return;
+            }
             new ConfigLoaderService(
                 _revitRepository, _localization, OpenFileDialogService, MessageBoxService)
                 .CheckConfig(config);
@@ -493,6 +530,9 @@ internal class FiltersViewModel : BaseViewModel {
                 MessageBoxResult.OK);
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
+            if(_session.IsDisposed) {
+                return;
+            }
             ErrorText = ex.Message;
         } finally {
             EndOperation();
@@ -528,7 +568,7 @@ internal class FiltersViewModel : BaseViewModel {
 
     private void EndOperation() {
         Interlocked.Exchange(ref _operationPending, 0);
-        CanCancel = _initialized;
+        CanCancel = _initialized || _initFailed;
     }
 
 }

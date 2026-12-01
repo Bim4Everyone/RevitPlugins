@@ -48,6 +48,7 @@ internal class MainViewModel : BaseViewModel {
     private string _checksFilter;
     private bool _hasUnsavedChanges;
     private bool _initialized;
+    private bool _initFailed;
     private int _operationPending;
     private ChecksInitializationData _initializationData;
     private bool _filtersRefreshPending;
@@ -112,6 +113,11 @@ internal class MainViewModel : BaseViewModel {
     public bool HasUnsavedChanges {
         get => _hasUnsavedChanges;
         private set => RaiseAndSetIfChanged(ref _hasUnsavedChanges, value);
+    }
+
+    public bool IsInitialized {
+        get => _initialized;
+        private set => RaiseAndSetIfChanged(ref _initialized, value);
     }
 
     public string ErrorText {
@@ -187,9 +193,14 @@ internal class MainViewModel : BaseViewModel {
                 InitializeEmptyCheck();
             }
             HasUnsavedChanges = false;
-            _initialized = true;
+            _initFailed = false;
+            IsInitialized = true;
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
+            _initFailed = true;
+            if(_session.IsDisposed) {
+                return;
+            }
             ErrorText = ex.Message;
         } finally {
             EndOperation();
@@ -380,6 +391,9 @@ internal class MainViewModel : BaseViewModel {
                 return true;
             }, CancellationToken.None);
 
+            if(_session.IsDisposed) {
+                return;
+            }
             foreach(var check in selectedChecks) {
                 check.HasReport = true;
             }
@@ -394,6 +408,9 @@ internal class MainViewModel : BaseViewModel {
             });
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
+            if(_session.IsDisposed) {
+                return;
+            }
             ErrorText = ex.Message;
         } finally {
             EndOperation();
@@ -416,11 +433,17 @@ internal class MainViewModel : BaseViewModel {
         try {
             var providers = await _operations.RunAsync(
                 () => _checksRevitService.GetFilterProviders(), CancellationToken.None);
+            if(_session.IsDisposed) {
+                return;
+            }
             foreach(var check in AllChecks) {
                 check.RefreshFilterProviders(providers);
             }
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
+            if(_session.IsDisposed) {
+                return;
+            }
             ErrorText = ex.Message;
         } finally {
             EndOperation();
@@ -476,10 +499,16 @@ internal class MainViewModel : BaseViewModel {
                 _checksRevitService.Export(_checksConfig, fileName);
                 return true;
             }, CancellationToken.None);
+            if(_session.IsDisposed) {
+                return;
+            }
             MessageText = _localization.GetLocalizedString("MainWindow.SuccessSave");
             Wait(() => { MessageText = null; });
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
+            if(_session.IsDisposed) {
+                return;
+            }
             ErrorText = ex.Message;
         } finally {
             EndOperation();
@@ -518,6 +547,10 @@ internal class MainViewModel : BaseViewModel {
                 return;
             }
 
+            if(_session.IsDisposed) {
+                return;
+            }
+
             var configLoader = new ConfigLoaderService(
                 _revitRepository,
                 _localization,
@@ -529,6 +562,9 @@ internal class MainViewModel : BaseViewModel {
             ShowLoadMessage();
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
+            if(_session.IsDisposed) {
+                return;
+            }
             ErrorText = ex.Message;
         } finally {
             EndOperation();
@@ -620,7 +656,7 @@ internal class MainViewModel : BaseViewModel {
 
     private void EndOperation() {
         Interlocked.Exchange(ref _operationPending, 0);
-        CanCancel = _initialized;
+        CanCancel = _initialized || _initFailed;
         if(_filtersRefreshPending && _initialized) {
             _filtersRefreshPending = false;
             _ = RefreshFilterProvidersAsync();
@@ -633,5 +669,11 @@ internal class MainViewModel : BaseViewModel {
         };
         timer.Tick += (s, a) => { action(); timer.Stop(); };
         timer.Start();
+    }
+
+    public void Dispose() {
+        if(_session is not null) {
+            _session.FiltersSaved -= OnFiltersSaved;
+        }
     }
 }

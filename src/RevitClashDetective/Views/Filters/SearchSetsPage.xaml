@@ -7,6 +7,7 @@
     xmlns:core="clr-namespace:dosymep.WpfUI.Core"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    xmlns:converters="clr-namespace:dosymep.WpfCore.Converters;assembly=dosymep.WpfCore"
     xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
     xmlns:vm="clr-namespace:RevitClashDetective.ViewModels.FilterCreatorViewModels"
     xmlns:filtration="clr-namespace:Bim4Everyone.RevitFiltration.Controls.Views;assembly=Bim4Everyone.RevitFiltration.Controls"
@@ -24,6 +25,9 @@
                 <ResourceDictionary Source="pack://application:,,,/Wpf.Ui;component/Controls/ListView/ListView.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Wpf.Ui;component/Controls/ListView/ListViewItem.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <converters:BoolToVisibilityConverter
+                x:Key="InverseBoolToVisibilityConverter"
+                TrueValue="Collapsed" />
         </ResourceDictionary>
     </core:WpfUIPlatformPage.Resources>
     <core:WpfUIPlatformPage.InputBindings>
@@ -100,6 +104,11 @@
             HorizontalAlignment="Right">
             <ui:TextBlock Margin="8" Text="{Binding ErrorText}" Style="{StaticResource CustomErrorText}" />
             <ui:TextBlock Margin="8" Text="{Binding MessageText}" Style="{StaticResource CustomMessageText}" />
+            <ui:Button
+                Margin="8"
+                Content="{me:LocalizationSource PageMenu.Retry}"
+                Command="{Binding InitializeCommand}"
+                Visibility="{Binding IsInitialized, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
             <ui:Button
                 Margin="8"
                 ToolTip="{me:LocalizationSource FilterCreation.CheckSetButtonTooltip}"
