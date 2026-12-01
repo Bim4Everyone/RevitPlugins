@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,9 +17,6 @@ using dosymep.Bim4Everyone;
 using dosymep.SimpleServices;
 using dosymep.WPF.Commands;
 using dosymep.WPF.ViewModels;
-
-using Ninject;
-using Ninject.Syntax;
 
 using RevitClashDetective.Models;
 using RevitClashDetective.Models.FilterModel;
@@ -38,10 +34,9 @@ using ContentDialogResult = Wpf.Ui.Controls.ContentDialogResult;
 
 namespace RevitClashDetective.ViewModels.FilterCreatorViewModels;
 
-internal class FiltersViewModel : BaseViewModel, IWindowClosingHandler {
+internal class FiltersViewModel : BaseViewModel {
     private readonly RevitRepository _revitRepository;
     private readonly ILocalizationService _localization;
-    private readonly IResolutionRoot _resolutionRoot;
     private readonly ILogicalFilterProviderFactory _filterProviderFactory;
     private readonly IFilterContextParser _filterContextParser;
     private readonly ILogicalFilterFactory _filterFactory;
@@ -69,17 +64,13 @@ internal class FiltersViewModel : BaseViewModel, IWindowClosingHandler {
         IOpenFileDialogService openFileDialogService,
         ISaveFileDialogService saveFileDialogService,
         IMessageBoxService messageBoxService,
-        IResolutionRoot resolutionRoot,
-        FiltersConfig config,
         ILogicalFilterProviderFactory filterProviderFactory,
         IFilterContextParser filterContextParser,
-        DataProvider dataProvider,
-        LegacyFilterConverter legacyFilterConverter,
         ILogicalFilterFactory filterFactory,
-        IContentDialogService contentDialogService = null,
-        IModelessRevitOperations operations = null,
-        ClashDetectiveSession session = null,
-        ISearchSetsRevitService searchSetsRevitService = null) {
+        IContentDialogService contentDialogService,
+        IModelessRevitOperations operations,
+        ClashDetectiveSession session,
+        ISearchSetsRevitService searchSetsRevitService) {
 
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
         _localization = localization ?? throw new ArgumentNullException(nameof(localization));
@@ -87,35 +78,17 @@ internal class FiltersViewModel : BaseViewModel, IWindowClosingHandler {
         OpenFileDialogService = openFileDialogService ?? throw new ArgumentNullException(nameof(openFileDialogService));
         SaveFileDialogService = saveFileDialogService ?? throw new ArgumentNullException(nameof(saveFileDialogService));
         MessageBoxService = messageBoxService ?? throw new ArgumentNullException(nameof(messageBoxService));
-        _resolutionRoot = resolutionRoot ?? throw new ArgumentNullException(nameof(resolutionRoot));
         _filterProviderFactory = filterProviderFactory
                                  ?? throw new ArgumentNullException(nameof(filterProviderFactory));
         _filterContextParser = filterContextParser ?? throw new ArgumentNullException(nameof(filterContextParser));
         _filterFactory = filterFactory ?? throw new ArgumentNullException(nameof(filterFactory));
-        _contentDialogService = contentDialogService;
-        _operations = operations;
-        _session = session;
-        _searchSetsRevitService = searchSetsRevitService;
-        _config = config;
-        _dataProvider = dataProvider;
-        _legacyFilterConverter = legacyFilterConverter;
-
-        if(_operations is null) {
-            _config = config ?? throw new ArgumentNullException(nameof(config));
-            _dataProvider = dataProvider ?? throw new ArgumentNullException(nameof(dataProvider));
-            _legacyFilterConverter = legacyFilterConverter
-                                     ?? throw new ArgumentNullException(nameof(legacyFilterConverter));
-            InitializeFilters();
-            _initialized = true;
-        } else {
-            _searchSetsRevitService = searchSetsRevitService
-                                      ?? throw new ArgumentNullException(nameof(searchSetsRevitService));
-            _session = session ?? throw new ArgumentNullException(nameof(session));
-            _contentDialogService = contentDialogService
-                                    ?? throw new ArgumentNullException(nameof(contentDialogService));
-            SetFilters([]);
-            CanCancel = false;
-        }
+        _contentDialogService = contentDialogService ?? throw new ArgumentNullException(nameof(contentDialogService));
+        _operations = operations ?? throw new ArgumentNullException(nameof(operations));
+        _session = session ?? throw new ArgumentNullException(nameof(session));
+        _searchSetsRevitService = searchSetsRevitService
+                                  ?? throw new ArgumentNullException(nameof(searchSetsRevitService));
+        SetFilters([]);
+        CanCancel = false;
         InitializeTimer();
 
         CreateCommand = RelayCommand.CreateAsync(Create);
@@ -189,7 +162,7 @@ internal class FiltersViewModel : BaseViewModel, IWindowClosingHandler {
     }
 
     private bool CanInitialize() {
-        return _operations is not null && !_initialized && _operationPending == 0;
+        return !_initialized && _operationPending == 0;
     }
 
     private bool CanEdit() {
@@ -304,12 +277,6 @@ internal class FiltersViewModel : BaseViewModel, IWindowClosingHandler {
     private async Task<string> GetFilterName(string title, string currentName = null) {
         var nameViewModel = new EntityNameViewModel(
             _localization, Filters.Select(f => f.Name), currentName, title);
-        if(_operations is null) {
-            var view = _resolutionRoot.Get<EntityNameView>();
-            view.DataContext = nameViewModel;
-            return view.ShowDialog() == true ? nameViewModel.Name : null;
-        }
-
         var dialog = new EntityNameDialog(nameViewModel, _contentDialogService);
         return await dialog.ShowAsync() == ContentDialogResult.Primary ? nameViewModel.Name : null;
     }
@@ -403,23 +370,18 @@ internal class FiltersViewModel : BaseViewModel, IWindowClosingHandler {
             return;
         }
         try {
-            if(_operations is null) {
-                var filtersConfig = GetFiltersConfig();
-                new ConfigSaverService(_revitRepository, SaveFileDialogService).Save(filtersConfig);
-            } else {
-                SaveFileDialogService.AddExtension = true;
-                SaveFileDialogService.Filter = "ClashConfig |*.json";
-                SaveFileDialogService.FilterIndex = 1;
-                if(!SaveFileDialogService.ShowDialog(_searchSetsRevitService.FileDialogPath, "config")) {
-                    return;
-                }
-                FilterSettings[] settings = GetFilters().ToArray();
-                string fileName = SaveFileDialogService.File.FullName;
-                await _operations.RunAsync(() => {
-                    _searchSetsRevitService.Export(settings, fileName);
-                    return true;
-                }, CancellationToken.None);
+            SaveFileDialogService.AddExtension = true;
+            SaveFileDialogService.Filter = "ClashConfig |*.json";
+            SaveFileDialogService.FilterIndex = 1;
+            if(!SaveFileDialogService.ShowDialog(_searchSetsRevitService.FileDialogPath, "config")) {
+                return;
             }
+            FilterSettings[] settings = GetFilters().ToArray();
+            string fileName = SaveFileDialogService.File.FullName;
+            await _operations.RunAsync(() => {
+                _searchSetsRevitService.Export(settings, fileName);
+                return true;
+            }, CancellationToken.None);
             MessageText = _localization.GetLocalizedString("FilterCreation.SuccessSave");
             RefreshMessage();
         } catch(OperationCanceledException) {
@@ -437,47 +399,29 @@ internal class FiltersViewModel : BaseViewModel, IWindowClosingHandler {
         bool projectSaved = false;
         try {
             FilterSettings[] settings = GetFilters().ToArray();
-            SearchSetPreviewData previewData = null;
-            if(_operations is null) {
-                GetFiltersConfig(settings).SaveProjectConfig();
+            ILogicalFilterContext filterContext = previewFilter?.FilterProvider.GetFilter();
+            SearchSetPreviewData previewData = await _operations.RunAsync(() => {
+                _searchSetsRevitService.SaveProject(settings);
                 projectSaved = true;
-            } else {
-                ILogicalFilterContext filterContext = previewFilter?.FilterProvider.GetFilter();
-                previewData = await _operations.RunAsync(() => {
-                    _searchSetsRevitService.SaveProject(settings);
-                    projectSaved = true;
-                    return previewFilter is null
-                        ? null
-                        : SearchSetsViewModel.PrepareData(_revitRepository, filterContext);
-                }, CancellationToken.None);
-            }
+                return previewFilter is null
+                    ? null
+                    : SearchSetsViewModel.PrepareData(_revitRepository, filterContext);
+            }, CancellationToken.None);
 
             OnProjectSaved();
             if(previewFilter is not null) {
-                if(_operations is null) {
-                    var vm = new SearchSetsViewModel(
-                        _revitRepository,
-                        _localization,
-                        previewFilter.Name,
-                        previewFilter.FilterProvider.GetFilter(),
-                        MessageBoxService);
-                    var view = _resolutionRoot.Get<RevitClashDetective.Views.Filters.SearchSetView>();
-                    view.DataContext = vm;
-                    view.Show();
-                } else {
-                    var preview = new SearchSetsViewModel(
-                        _revitRepository,
-                        _localization,
-                        previewFilter.Name,
-                        previewFilter.FilterProvider.GetFilter(),
-                        MessageBoxService,
-                        previewData.StraightRows,
-                        previewData.InvertedRows,
-                        _operations,
-                        _session,
-                        _searchSetsRevitService);
-                    _session.RequestSearchSetPreview(preview);
-                }
+                var preview = new SearchSetsViewModel(
+                    _revitRepository,
+                    _localization,
+                    previewFilter.Name,
+                    previewFilter.FilterProvider.GetFilter(),
+                    MessageBoxService,
+                    previewData.StraightRows,
+                    previewData.InvertedRows,
+                    _operations,
+                    _session,
+                    _searchSetsRevitService);
+                _session.RequestSearchSetPreview(preview);
             }
         } catch(OperationCanceledException) {
             if(projectSaved) {
@@ -500,16 +444,7 @@ internal class FiltersViewModel : BaseViewModel, IWindowClosingHandler {
         HasUnsavedChanges = false;
         MessageText = _localization.GetLocalizedString("FilterCreation.SuccessSave");
         RefreshMessage();
-        _session?.NotifyFiltersSaved();
-    }
-
-    private FiltersConfig GetFiltersConfig(ICollection<FilterSettings> settings = null) {
-        string revitFilePath = Path.Combine(_revitRepository.GetObjectName(), _revitRepository.GetDocumentName());
-        var filtersConfig = FiltersConfig.GetFiltersConfig(revitFilePath, _revitRepository.Doc);
-        filtersConfig.FilterSettings = (settings ?? GetFilters().ToArray()).ToList();
-        filtersConfig.Filters = LegacyConfigPoison.Create(_revitRepository);
-        filtersConfig.RevitVersion = ModuleEnvironment.RevitVersion;
-        return filtersConfig;
+        _session.NotifyFiltersSaved();
     }
 
     private bool CanSave() {
@@ -531,24 +466,16 @@ internal class FiltersViewModel : BaseViewModel, IWindowClosingHandler {
             return;
         }
         try {
-            FiltersConfig config;
-            if(_operations is null) {
-                var configLoader = new ConfigLoaderService(
-                    _revitRepository, _localization, OpenFileDialogService, MessageBoxService);
-                config = configLoader.Load<FiltersConfig>();
-                configLoader.CheckConfig(config);
-            } else {
-                OpenFileDialogService.Filter = "ClashConfig |*.json";
-                if(!OpenFileDialogService.ShowDialog(_searchSetsRevitService.FileDialogPath)) {
-                    return;
-                }
-                string fileName = OpenFileDialogService.File.FullName;
-                config = await _operations.RunAsync(
-                    () => _searchSetsRevitService.Load(fileName), CancellationToken.None);
-                new ConfigLoaderService(
-                    _revitRepository, _localization, OpenFileDialogService, MessageBoxService)
-                    .CheckConfig(config);
+            OpenFileDialogService.Filter = "ClashConfig |*.json";
+            if(!OpenFileDialogService.ShowDialog(_searchSetsRevitService.FileDialogPath)) {
+                return;
             }
+            string fileName = OpenFileDialogService.File.FullName;
+            FiltersConfig config = await _operations.RunAsync(
+                () => _searchSetsRevitService.Load(fileName), CancellationToken.None);
+            new ConfigLoaderService(
+                _revitRepository, _localization, OpenFileDialogService, MessageBoxService)
+                .CheckConfig(config);
 
             var newFilters = InitializeFilters(config).ToList();
             var nameResolver = new NameResolver<FilterViewModel>(Filters, newFilters);
@@ -604,23 +531,4 @@ internal class FiltersViewModel : BaseViewModel, IWindowClosingHandler {
         CanCancel = _initialized;
     }
 
-    public void OnWindowClosing(CancelEventArgs e) {
-        if(SaveCommand.CanExecute(default)
-           && MessageBoxService.Show(
-               _localization.GetLocalizedString("FilterCreation.SavePrompt"),
-               _localization.GetLocalizedString("BIM"),
-               MessageBoxButton.YesNo,
-               MessageBoxImage.Question)
-           == MessageBoxResult.Yes) {
-            SaveCommand.Execute(default);
-        } else if(!SaveCommand.CanExecute(default)
-                  && MessageBoxService.Show(
-                      _localization.GetLocalizedString("FilterCreation.CannotSavePrompt"),
-                      _localization.GetLocalizedString("BIM"),
-                      MessageBoxButton.OKCancel,
-                      MessageBoxImage.Warning)
-                  == MessageBoxResult.Cancel) {
-            e.Cancel = true;
-        }
-    }
 }

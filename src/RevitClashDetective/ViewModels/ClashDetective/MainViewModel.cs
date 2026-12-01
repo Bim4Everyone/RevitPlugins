@@ -16,9 +16,6 @@ using dosymep.SimpleServices;
 using dosymep.WPF.Commands;
 using dosymep.WPF.ViewModels;
 
-using Ninject;
-using Ninject.Syntax;
-
 using RevitClashDetective.Models;
 using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Services;
@@ -39,7 +36,6 @@ internal class MainViewModel : BaseViewModel {
     private readonly RevitRepository _revitRepository;
     private readonly ILocalizationService _localization;
     private readonly IContentDialogService _contentDialogService;
-    private readonly IResolutionRoot _resolutionRoot;
     private readonly SettingsConfig _settingsConfig;
     private readonly IModelessRevitOperations _operations;
     private readonly ClashDetectiveSession _session;
@@ -63,13 +59,12 @@ internal class MainViewModel : BaseViewModel {
         ISaveFileDialogService saveFileDialogService,
         IMessageBoxService messageBoxService,
         IContentDialogService contentDialogService,
-        IResolutionRoot resolutionRoot,
         SettingsConfig settingsConfig,
         ChecksConfig checksConfig,
         FilterContextsProvider filterContextsProvider,
-        IModelessRevitOperations operations = null,
-        ClashDetectiveSession session = null,
-        IChecksRevitService checksRevitService = null) {
+        IModelessRevitOperations operations,
+        ClashDetectiveSession session,
+        IChecksRevitService checksRevitService) {
 
         _filterContextsProvider = filterContextsProvider
             ?? throw new ArgumentNullException(nameof(filterContextsProvider));
@@ -79,33 +74,17 @@ internal class MainViewModel : BaseViewModel {
         SaveFileDialogService = saveFileDialogService ?? throw new ArgumentNullException(nameof(saveFileDialogService));
         MessageBoxService = messageBoxService ?? throw new ArgumentNullException(nameof(messageBoxService));
         _contentDialogService = contentDialogService ?? throw new ArgumentNullException(nameof(contentDialogService));
-        _resolutionRoot = resolutionRoot ?? throw new ArgumentNullException(nameof(resolutionRoot));
         _settingsConfig = settingsConfig ?? throw new ArgumentNullException(nameof(settingsConfig));
-        _checksConfig = checksConfig;
-        _operations = operations;
-        _session = session;
-        _checksRevitService = checksRevitService;
-        if(_operations is not null && _checksRevitService is null) {
-            throw new ArgumentNullException(nameof(checksRevitService));
-        }
+        _checksConfig = checksConfig ?? throw new ArgumentNullException(nameof(checksConfig));
+        _operations = operations ?? throw new ArgumentNullException(nameof(operations));
+        _session = session ?? throw new ArgumentNullException(nameof(session));
+        _checksRevitService = checksRevitService ?? throw new ArgumentNullException(nameof(checksRevitService));
         if(_operations is ModelessRevitOperations modelessOperations) {
-            _session?.OwnOperations(modelessOperations);
+            _session.OwnOperations(modelessOperations);
         }
 
-        if(_operations is null) {
-            if(checksConfig is null) {
-                throw new ArgumentNullException(nameof(checksConfig));
-            }
-            if(_checksConfig.Checks.Count > 0) {
-                InitializeChecks();
-            } else {
-                InitializeEmptyCheck();
-            }
-            _initialized = true;
-        } else {
-            SetAllChecks([]);
-            CanCancel = false;
-        }
+        SetAllChecks([]);
+        CanCancel = false;
 
         AddCheckCommand = RelayCommand.CreateAsync(AddCheck);
         RenameCheckCommand = RelayCommand.CreateAsync(RenameCheck, CanRenameCheck);
@@ -180,7 +159,7 @@ internal class MainViewModel : BaseViewModel {
     }
 
     private bool CanInitialize() {
-        return _operations is not null && !_initialized && _operationPending == 0;
+        return !_initialized && _operationPending == 0;
     }
 
     private bool CanEditChecks() {
@@ -360,12 +339,6 @@ internal class MainViewModel : BaseViewModel {
             AllChecks.Select(c => c.Name),
             currentName,
             title);
-        if(_operations is null) {
-            var view = _resolutionRoot.Get<EntityNameView>();
-            view.DataContext = nameViewModel;
-            return view.ShowDialog() == true ? nameViewModel.Name : null;
-        }
-
         var dialog = new EntityNameDialog(nameViewModel, _contentDialogService);
         return await dialog.ShowAsync() == ContentDialogResult.Primary ? nameViewModel.Name : null;
     }
@@ -400,23 +373,17 @@ internal class MainViewModel : BaseViewModel {
             CheckViewModel[] selectedChecks = AllChecks.Where(item => item.IsSelected).ToArray();
             string[] reportNames = selectedChecks.Select(check => check.ReportName).ToArray();
             SaveProjectCore();
-            if(_operations is null) {
+            await _operations.RunAsync(() => {
                 foreach(var check in selectedChecks) {
-                    check.SaveClashes();
+                    _checksRevitService.RunCheck(check);
                 }
-            } else {
-                await _operations.RunAsync(() => {
-                    foreach(var check in selectedChecks) {
-                        _checksRevitService.RunCheck(check);
-                    }
-                    return true;
-                }, CancellationToken.None);
-            }
+                return true;
+            }, CancellationToken.None);
 
             foreach(var check in selectedChecks) {
                 check.HasReport = true;
             }
-            _session?.NotifyReportsSaved(reportNames);
+            _session.NotifyReportsSaved(reportNames);
             MessageText = _localization.GetLocalizedString("MainWindow.SuccessClashDetection");
             Wait(() => {
                 foreach(var check in AllChecks) {
@@ -438,7 +405,7 @@ internal class MainViewModel : BaseViewModel {
     }
 
     private async Task RefreshFilterProvidersAsync() {
-        if(!_initialized || _operations is null) {
+        if(!_initialized) {
             _filtersRefreshPending = true;
             return;
         }
@@ -469,7 +436,7 @@ internal class MainViewModel : BaseViewModel {
                 SecondSelection = check.SecondSelection.GetCheckSettings()
             });
         }
-        _checksConfig.RevitVersion = _checksRevitService?.RevitVersion ?? ModuleEnvironment.RevitVersion;
+        _checksConfig.RevitVersion = _checksRevitService.RevitVersion;
     }
 
     private void SaveConfig() {
@@ -483,24 +450,12 @@ internal class MainViewModel : BaseViewModel {
 
     private void SaveProjectCore() {
         RenewConfig();
-        if(_checksRevitService is null) {
-            _checksConfig.SaveProjectConfig();
-        } else {
-            _checksRevitService.SaveProject(_checksConfig);
-        }
+        _checksRevitService.SaveProject(_checksConfig);
         HasUnsavedChanges = false;
     }
 
     private async Task SaveAsConfig() {
         if(!CanEditChecks()) {
-            return;
-        }
-        if(_operations is null) {
-            RenewConfig();
-            var saver = new ConfigSaverService(_revitRepository, SaveFileDialogService);
-            saver.Save(_checksConfig);
-            MessageText = _localization.GetLocalizedString("MainWindow.SuccessSave");
-            Wait(() => { MessageText = null; });
             return;
         }
 
@@ -533,21 +488,6 @@ internal class MainViewModel : BaseViewModel {
 
     private async Task LoadConfig() {
         if(!CanEditChecks()) {
-            return;
-        }
-        if(_operations is null) {
-            try {
-                var configLoader = new ConfigLoaderService(
-                    _revitRepository,
-                    _localization,
-                    OpenFileDialogService,
-                    MessageBoxService);
-                var config = configLoader.Load<ChecksConfig>();
-                configLoader.CheckConfig(config);
-                ReplaceChecks(config);
-                ShowLoadMessage();
-            } catch(OperationCanceledException) {
-            }
             return;
         }
 

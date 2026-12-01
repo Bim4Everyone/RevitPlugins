@@ -204,8 +204,7 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
             .WithConstructorArgument("saveFileDialogService",
                 c => c.Kernel.Get<MainWindowViewModel>().ChecksSaveFileDialogService)
             .WithConstructorArgument("messageBoxService",
-                c => c.Kernel.Get<MainWindowViewModel>().MessageBoxService)
-            .WithConstructorArgument("checksConfig", (object) null);
+                c => c.Kernel.Get<MainWindowViewModel>().MessageBoxService);
         kernel.Bind<ChecksPage>()
             .ToSelf()
             .InSingletonScope()
@@ -218,10 +217,7 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
             .WithConstructorArgument("saveFileDialogService",
                 c => c.Kernel.Get<MainWindowViewModel>().SearchSetsSaveFileDialogService)
             .WithConstructorArgument("messageBoxService",
-                c => c.Kernel.Get<MainWindowViewModel>().MessageBoxService)
-            .WithConstructorArgument("config", (object) null)
-            .WithConstructorArgument("dataProvider", (object) null)
-            .WithConstructorArgument("legacyFilterConverter", (object) null);
+                c => c.Kernel.Get<MainWindowViewModel>().MessageBoxService);
         kernel.Bind<SearchSetsPage>()
             .ToSelf()
             .InSingletonScope()
@@ -230,9 +226,6 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
             .ToSelf()
             .InSingletonScope();
 
-        kernel.Bind<Views.Common.EntityNameView>()
-            .ToSelf()
-            .InTransientScope();
         kernel.Bind<INavigationViewPageProvider>()
             .To<NavigationViewPageProvider>()
             .InSingletonScope();

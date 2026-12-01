@@ -40,7 +40,6 @@ internal class NavigatorViewModel : BaseViewModel, IDisposable {
     private readonly FilterContextsProvider _filterContextsProvider;
     private readonly ClashDetectiveSession _session;
     private readonly string _reportsDirectory;
-    private bool _openFromClashDetector;
     private ReportViewModel _selectedFile;
     private ObservableCollection<ReportViewModel> _reports;
     private bool _isDetailsPanelExpanded = true;
@@ -59,7 +58,7 @@ internal class NavigatorViewModel : BaseViewModel, IDisposable {
         SettingsConfig settingsConfig,
         FilterContextsProvider filterContextsProvider,
         ClashListViewModel clashList,
-        ClashDetectiveSession session = null,
+        ClashDetectiveSession session,
         string reportName = null) {
 
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
@@ -75,7 +74,7 @@ internal class NavigatorViewModel : BaseViewModel, IDisposable {
         _filterContextsProvider = filterContextsProvider
             ?? throw new ArgumentNullException(nameof(filterContextsProvider));
         ClashList = clashList ?? throw new ArgumentNullException(nameof(clashList));
-        _session = session;
+        _session = session ?? throw new ArgumentNullException(nameof(session));
         _reportsDirectory = GetReportsDirectory();
         Reports = [];
         EditableClashStatuses = [
@@ -190,11 +189,6 @@ internal class NavigatorViewModel : BaseViewModel, IDisposable {
         set => RaiseAndSetIfChanged(ref _reports, value);
     }
 
-    public bool OpenFromClashDetector {
-        get => _openFromClashDetector;
-        set => RaiseAndSetIfChanged(ref _openFromClashDetector, value);
-    }
-
     public ReportViewModel SelectedReport {
         get => _selectedFile;
         set {
@@ -257,14 +251,11 @@ internal class NavigatorViewModel : BaseViewModel, IDisposable {
     }
 
     private void OpenClashDetector() {
-        _revitRepository.DoAction(() => {
-            var command = new DetectiveClashesCommand();
-            command.ExecuteCommand(_revitRepository.UiApplication);
-        });
+        _session?.RequestChecks();
     }
 
     private bool CanOpenClashDetector() {
-        return OpenFromClashDetector;
+        return _session is not null;
     }
 
     private void OpenReportsFolder() {

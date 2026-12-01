@@ -9,6 +9,7 @@ using Ninject;
 
 using RevitClashDetective.Services;
 using RevitClashDetective.ViewModels.Navigator;
+using RevitClashDetective.Views.Checks;
 using RevitClashDetective.Views.Filters;
 using RevitClashDetective.Views.Navigator;
 
@@ -48,6 +49,7 @@ internal partial class MainWindow : IDisposable {
         _session.SearchSetPreviewRequested += OnSearchSetPreviewRequested;
         _session.SearchSetsRequested += OnSearchSetsRequested;
         _session.ReportRequested += OnReportRequested;
+        _session.ChecksRequested += OnChecksRequested;
     }
 
     public override string PluginName => nameof(RevitClashDetective);
@@ -87,11 +89,18 @@ internal partial class MainWindow : IDisposable {
         }
     }
 
+    private void OnChecksRequested(object sender, EventArgs e) {
+        if(_disposed == 0) {
+            _rootNavigationView.Navigate(typeof(ChecksPage));
+        }
+    }
+
     public void Dispose() {
         if(Interlocked.Exchange(ref _disposed, 1) == 0) {
             _session.SearchSetPreviewRequested -= OnSearchSetPreviewRequested;
             _session.SearchSetsRequested -= OnSearchSetsRequested;
             _session.ReportRequested -= OnReportRequested;
+            _session.ChecksRequested -= OnChecksRequested;
             Interlocked.Exchange(ref _kernel, null)?.Dispose();
         }
     }

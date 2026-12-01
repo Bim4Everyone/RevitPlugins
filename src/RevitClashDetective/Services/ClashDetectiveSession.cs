@@ -14,6 +14,7 @@ internal class ClashDetectiveSession : IDisposable {
     public event EventHandler<ReportsSavedEventArgs> ReportsSaved;
     public event EventHandler<SearchSetPreviewRequestedEventArgs> SearchSetPreviewRequested;
     public event EventHandler SearchSetsRequested;
+    public event EventHandler ChecksRequested;
 
     public void RequestReport(string reportName) {
         ReportRequested?.Invoke(this, new ReportRequestedEventArgs(reportName));
@@ -33,6 +34,10 @@ internal class ClashDetectiveSession : IDisposable {
 
     public void RequestSearchSets() {
         SearchSetsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void RequestChecks() {
+        ChecksRequested?.Invoke(this, EventArgs.Empty);
     }
 
     internal void OwnOperations(ModelessRevitOperations operations) {

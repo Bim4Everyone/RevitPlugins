@@ -54,7 +54,7 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
         _filterContextsProvider = filterContextsProvider
                                   ?? throw new ArgumentNullException(nameof(filterContextsProvider));
         _contentDialogService = contentDialogService ?? throw new ArgumentNullException(nameof(contentDialogService));
-        _session = session;
+        _session = session ?? throw new ArgumentNullException(nameof(session));
         _documentName = initializationData?.DocumentName;
         Name = check?.Name ?? _localizationService.GetLocalizedString("MainWindow.CheckDefaultName");
 
@@ -228,11 +228,7 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
     }
 
     private void ShowClashes() {
-        if(_session is null) {
-            new GetClashesCommand().ExecuteCommand(_revitRepository.UiApplication, ReportName);
-        } else {
-            _session.RequestReport(ReportName);
-        }
+        _session.RequestReport(ReportName);
     }
 
     private bool CanShowClashes() {

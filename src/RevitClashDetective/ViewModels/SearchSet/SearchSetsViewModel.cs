@@ -25,28 +25,6 @@ internal class SearchSetsViewModel : BaseViewModel {
     private SearchSetViewModel _searchSet;
     private string _groupProperty = string.Empty;
 
-    public SearchSetsViewModel(RevitRepository revitRepository,
-        ILocalizationService localization,
-        string name,
-        ILogicalFilterContext filterContext,
-        IMessageBoxService messageBoxService) {
-        _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
-        _localization = localization ?? throw new ArgumentNullException(nameof(localization));
-        if(filterContext is null) {
-            throw new ArgumentNullException(nameof(filterContext));
-        }
-        MessageBoxService = messageBoxService ?? throw new ArgumentNullException(nameof(messageBoxService));
-
-        _straightSearchSet = new SearchSetViewModel(_revitRepository, filterContext, false);
-        _invertedSearchSet = new SearchSetViewModel(_revitRepository, filterContext, true);
-        SearchSet = _straightSearchSet;
-        Name = name;
-
-        InversionChangedCommand = RelayCommand.Create(InversionChanged);
-        ShowSetCommand = RelayCommand.Create(ShowSet);
-        CloseCommand = RelayCommand.Create(Close);
-    }
-
     public SearchSetsViewModel(
         RevitRepository revitRepository,
         ILocalizationService localization,
@@ -95,7 +73,6 @@ internal class SearchSetsViewModel : BaseViewModel {
     }
 
     public ICommand InversionChangedCommand { get; }
-    public ICommand CloseCommand { get; }
     public ICommand BackCommand { get; }
     public ICommand ShowSetCommand { get; }
 
@@ -112,11 +89,6 @@ internal class SearchSetsViewModel : BaseViewModel {
             SearchSetViewModel.PrepareRows(revitRepository, filterContext, true));
     }
 
-    private void InversionChanged() {
-        SwitchSearchSet();
-        ShowSet();
-    }
-
     private async Task InversionChangedAsync() {
         SwitchSearchSet();
         await ShowSetAsync();
@@ -128,29 +100,8 @@ internal class SearchSetsViewModel : BaseViewModel {
         SearchSet = searchSet;
     }
 
-    private void Close() {
-        _revitRepository.DoAction(ExecuteCreateFiltersCommand);
-    }
-
     private void Back() {
         _session.RequestSearchSets();
-    }
-
-    private void ExecuteCreateFiltersCommand() {
-        var command = new CreateFiltersCommand();
-        command.ExecuteCommand(_revitRepository.UiApplication, Name);
-    }
-
-    /// <summary>
-    /// Показывает текущий набор на виде коллизий, скрывая элементы противоположного набора.
-    /// </summary>
-    private void ShowSet() {
-        var setToHide = Inverted ? _straightSearchSet : _invertedSearchSet;
-        try {
-            _revitRepository.ShowElements(setToHide.GetRevitFilter(), SearchSet.GetCategories());
-        } catch(InvalidOperationException ex) {
-            ShowError(ex);
-        }
     }
 
     private async Task ShowSetAsync() {
