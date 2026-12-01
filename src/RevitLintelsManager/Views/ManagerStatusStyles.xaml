@@ -32,7 +32,7 @@
                 <Setter Property="Foreground" Value="{DynamicResource ManagerWarningBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding IsLintelNotRequired}" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource ManagerSuccessBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             </DataTrigger>
             <MultiDataTrigger>
                 <MultiDataTrigger.Conditions>

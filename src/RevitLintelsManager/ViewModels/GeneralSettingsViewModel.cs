@@ -55,7 +55,9 @@ internal class GeneralSettingsViewModel : BaseViewModel {
         SteelTypes = new StructureTypeListViewModel(settings.SteelTypes ?? [], systemConfig.SteelCategories,
             catalog, localizationService);
         SteelTypes.ExcludeTypes(ReinforcedConcreteTypes.GetSelectedTypes());
+        ReinforcedConcreteTypes.ExcludeTypes(SteelTypes.GetSelectedTypes());
         ReinforcedConcreteTypes.SelectionChanged += OnConcreteTypeChanged;
+        SteelTypes.SelectionChanged += _ => ReinforcedConcreteTypes.ExcludeTypes(SteelTypes.GetSelectedTypes());
         RefreshFixParameters();
         _familySettings.SelectionChanged += RefreshFixParameters;
     }

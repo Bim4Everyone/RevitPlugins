@@ -154,11 +154,12 @@
     <system:String x:Key="Manager.Action.SetFixation">Mark as fixed</system:String>
     <system:String x:Key="Manager.Action.ClearFixation">Clear fixed status</system:String>
     <system:String x:Key="Manager.Action.Skip">Skip</system:String>
-    <system:String x:Key="Manager.Count">Count: {0}</system:String>
+    <system:String x:Key="Manager.Count">{0}&#160;pcs.</system:String>
     <system:String x:Key="Manager.Information">Information</system:String>
     <system:String x:Key="Manager.InformationOpening">Opening information</system:String>
     <system:String x:Key="Manager.InformationLintel">Lintel information</system:String>
     <system:String x:Key="Manager.Navigate">Show elements</system:String>
+    <system:String x:Key="Manager.CollapseGroup">Collapse group</system:String>
     <system:String x:Key="Manager.Navigating">Showing elements in Revit…</system:String>
     <system:String x:Key="Manager.NavigationFailed">
         Revit could not show the elements in the personal 3D view.
@@ -254,7 +255,7 @@
     <system:String x:Key="Manager.Diagnostic.MatchIncomplete">The opening and lintel could not be fully matched.</system:String>
     <system:String x:Key="Manager.Diagnostic.OpeningCutUnavailable">The geometry of the opening cut in the wall could not be verified.</system:String>
     <system:String x:Key="Manager.Diagnostic.OpeningCutClippedAtWallEnd">The wall end clips the opening cut.</system:String>
-    <system:String x:Key="Manager.Diagnostic.NoMasonryAbove">There is no host-wall masonry above the center of the opening.</system:String>
+    <system:String x:Key="Manager.Diagnostic.NoMasonryAbove">There is no masonry above the center of the opening.</system:String>
     <system:String x:Key="Manager.Diagnostic.MasonryBelowInstallationThreshold">Insufficient masonry for a lintel. There is {0} mm above the opening. Installation requires more than {1} mm.</system:String>
     <system:String x:Key="Manager.Diagnostic.NoMasonryOrUpperStructure">No host-wall masonry, floor slab, or other checked structure lies above the center of the opening.</system:String>
     <system:String x:Key="Manager.Diagnostic.SlabAbove">The nearest structure above the opening is a concrete floor slab.</system:String>

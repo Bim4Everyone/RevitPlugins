@@ -11,6 +11,7 @@ namespace RevitLintelsManager.ViewModels;
 /// <summary>Общие поля строки без предметного расчёта допустимости действий.</summary>
 internal abstract class ManagerRowViewModel : BaseViewModel {
     private readonly IReadOnlyList<ManagerActionViewModel> _actions;
+    private bool _isInLastVisibleGroup;
 
     /// <summary>Материализует только данные представления и локализованные подписи действий.</summary>
     protected ManagerRowViewModel(ManagerElementPresentation opening, ManagerElementPresentation lintel,
@@ -36,6 +37,10 @@ internal abstract class ManagerRowViewModel : BaseViewModel {
     public abstract ManagerActionViewModel SelectedAction { get; set; }
     public virtual string MixedActionsText => null;
     public abstract bool? IsChecked { get; set; }
+    public bool IsInLastVisibleGroup {
+        get => _isInLastVisibleGroup;
+        internal set => RaiseAndSetIfChanged(ref _isInLastVisibleGroup, value);
+    }
 
     /// <summary>Обновляет подписи, сохраняя внутренние enum и назначенные действия.</summary>
     /// <param name="localization">Существующий сервис локализации.</param>

@@ -102,6 +102,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         SelectScopeCommand = commands.Create<ManagerScopeViewModel>(SelectScope, _ => CanChangeScope);
         SelectResultFilterCommand = commands.Create<ManagerResultFilter>(SelectResultFilter, _ => CanEditRows);
         ToggleAllRowsCommand = commands.Create(ToggleAllRows, () => CanEditRows && _filteredCount > 0);
+        CollapseGroupCommand = commands.Create<ManagerItemViewModel>(CollapseGroup, _ => CanEditRows);
         ShowInformationCommand = commands.Create<ManagerElementViewModel>(
             element => ShowDetails(element, false),
             element => CanEditRows && element.ShowInformation && ContainsElement(element));
@@ -121,6 +122,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     public ICommand SelectScopeCommand { get; }
     public ICommand SelectResultFilterCommand { get; }
     public ICommand ToggleAllRowsCommand { get; }
+    public ICommand CollapseGroupCommand { get; }
     public ICommand RefreshCommand { get; }
     public ICommand ProcessCommand { get; }
     public ICommand NavigateCommand { get; }
@@ -451,6 +453,14 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         RaisePropertyChanged(nameof(HasGeneralMessage));
     }
 
+    // Сворачивает группу, которой принадлежит актуальная дочерняя строка.
+    private void CollapseGroup(ManagerItemViewModel item) {
+        if(FindVisibleRow(null, item.Snapshot.GroupKey) is ManagerGroupViewModel { IsExpanded: true } group
+            && group.FilteredItems.Contains(item)) {
+            group.IsExpanded = false;
+        }
+    }
+
     // Синхронизирует раскрытие CardExpander и список видимых строк.
     private void OnGroupExpansionChanged(ManagerGroupViewModel group) {
         DetailsDismissRequested?.Invoke();
@@ -463,19 +473,25 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         if(groupIndex < 0) {
             return;
         }
-        if(group.Count > SystemPluginConfig._maximumIncrementalChanges) {
+        bool replaceRows = group.Count > SystemPluginConfig._maximumIncrementalChanges;
+        bool restoreScroll = replaceRows || !group.IsExpanded;
+        if(restoreScroll) {
             ProjectionChanging?.Invoke(_projectionScope);
-            _visibleRows.ReplaceRows(CreateVisibleRows());
-            ProjectionChanged?.Invoke(_projectionScope);
-            return;
         }
-        int index = groupIndex + 1;
-        foreach(var item in group.FilteredItems) {
-            if(group.IsExpanded) {
-                _visibleRows.Insert(index++, item);
-            } else {
-                _visibleRows.RemoveAt(index);
+        if(replaceRows) {
+            _visibleRows.ReplaceRows(CreateVisibleRows());
+        } else {
+            int index = groupIndex + 1;
+            foreach(var item in group.FilteredItems) {
+                if(group.IsExpanded) {
+                    _visibleRows.Insert(index++, item);
+                } else {
+                    _visibleRows.RemoveAt(index);
+                }
             }
+        }
+        if(restoreScroll) {
+            ProjectionChanged?.Invoke(_projectionScope);
         }
     }
 
@@ -599,6 +615,12 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
             }
         } finally {
             _updatingResults = false;
+        }
+        var previousLastGroup = _filteredGroups.LastOrDefault();
+        var lastGroup = groups.LastOrDefault();
+        if(!ReferenceEquals(previousLastGroup, lastGroup)) {
+            previousLastGroup?.SetLastVisibleGroup(false);
+            lastGroup?.SetLastVisibleGroup(true);
         }
         _filteredGroups = groups.AsReadOnly();
         _filteredCount = groups.Sum(group => group.Count);

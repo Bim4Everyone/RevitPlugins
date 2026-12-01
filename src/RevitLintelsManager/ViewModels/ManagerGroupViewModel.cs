@@ -90,6 +90,14 @@ internal sealed class ManagerGroupViewModel : ManagerRowViewModel, IDisposable {
         }
     }
 
+    /// <summary>Отмечает конец ветки дерева для заголовка группы и её строк.</summary>
+    public void SetLastVisibleGroup(bool isLast) {
+        IsInLastVisibleGroup = isLast;
+        foreach(var item in Items) {
+            item.IsInLastVisibleGroup = isLast;
+        }
+    }
+
     /// <summary>Обновляет отображаемую часть группы и область её команд, сохраняя исходные строки.</summary>
     public void SetFilteredItems(IReadOnlyList<ManagerItemViewModel> items) {
         if(ReferenceEquals(_filteredItems, items) || _filteredItems.SequenceEqual(items)) {

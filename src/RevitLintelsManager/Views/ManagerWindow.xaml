@@ -196,24 +196,17 @@
             <DockPanel>
                 <Grid
                     DockPanel.Dock="Top"
-                    Margin="25,4,53,0"
-                    MinHeight="38">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="30" />
-                        <ColumnDefinition Width="48" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition
-                            MinWidth="{StaticResource ManagerActionStatusColumnMinWidth}"
-                            Width="{StaticResource ManagerActionStatusColumnWidth}" />
-                        <ColumnDefinition
-                            MinWidth="{StaticResource ManagerActionStatusColumnMinWidth}"
-                            Width="{StaticResource ManagerActionStatusColumnWidth}" />
-                        <ColumnDefinition Width="{StaticResource ManagerQuantityColumnWidth}" />
-                    </Grid.ColumnDefinitions>
+                    MinHeight="42">
+                    <Line
+                        Height="6"
+                        Margin="25,0,0,0"
+                        VerticalAlignment="Bottom"
+                        Visibility="{Binding HasItems, ElementName=RowsList, Converter={StaticResource BoolToVisibility}}"
+                        Style="{StaticResource ManagerTreeVerticalLineStyle}" />
                     <CheckBox
                         Width="24"
                         MinWidth="0"
+                        Margin="14,8,0,0"
                         Padding="0"
                         HorizontalAlignment="Left"
                         VerticalAlignment="Center"
@@ -222,28 +215,46 @@
                         Command="{Binding ToggleAllRowsCommand}"
                         ToolTip="{me:LocalizationSource Manager.ToggleAllRows}"
                         AutomationProperties.Name="{me:LocalizationSource Manager.ToggleAllRows}" />
-                    <TextBlock
-                        Grid.Column="2"
-                        Style="{StaticResource ManagerColumnHeaderStyle}"
-                        Text="{me:LocalizationSource Manager.OpeningColumn}" />
-                    <TextBlock
-                        Grid.Column="3"
-                        Style="{StaticResource ManagerColumnHeaderStyle}"
-                        Text="{me:LocalizationSource Manager.LintelColumn}" />
-                    <TextBlock
-                        Grid.Column="4"
-                        Style="{StaticResource ManagerColumnHeaderStyle}"
-                        Text="{me:LocalizationSource Manager.ActionsColumn}" />
-                    <TextBlock
-                        Grid.Column="5"
-                        Margin="16,0,0,0"
-                        Style="{StaticResource ManagerColumnHeaderStyle}"
-                        Text="{me:LocalizationSource Manager.StatusColumn}" />
-                    <TextBlock
-                        Grid.Column="6"
-                        Margin="12,0,0,0"
-                        Style="{StaticResource ManagerColumnHeaderStyle}"
-                        Text="{me:LocalizationSource Manager.QuantityColumn}" />
+                    <Grid Margin="60,8,53,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="48" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition
+                                MinWidth="{StaticResource ManagerActionStatusColumnMinWidth}"
+                                Width="{StaticResource ManagerActionStatusColumnWidth}" />
+                            <ColumnDefinition
+                                MinWidth="{StaticResource ManagerActionStatusColumnMinWidth}"
+                                Width="{StaticResource ManagerActionStatusColumnWidth}" />
+                            <ColumnDefinition Width="{StaticResource ManagerQuantityColumnWidth}" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Grid.Column="2"
+                            Margin="33,0,0,0"
+                            Style="{StaticResource ManagerColumnHeaderStyle}"
+                            Text="{me:LocalizationSource Manager.OpeningColumn}" />
+                        <TextBlock
+                            Grid.Column="3"
+                            Margin="9,0,0,0"
+                            Style="{StaticResource ManagerColumnHeaderStyle}"
+                            Text="{me:LocalizationSource Manager.LintelColumn}" />
+                        <TextBlock
+                            Grid.Column="4"
+                            Margin="11,0,0,0"
+                            Style="{StaticResource ManagerColumnHeaderStyle}"
+                            Text="{me:LocalizationSource Manager.ActionsColumn}" />
+                        <TextBlock
+                            Grid.Column="5"
+                            Margin="42,0,0,0"
+                            Style="{StaticResource ManagerColumnHeaderStyle}"
+                            Text="{me:LocalizationSource Manager.StatusColumn}" />
+                        <TextBlock
+                            Grid.Column="6"
+                            HorizontalAlignment="Center"
+                            Style="{StaticResource ManagerColumnHeaderStyle}"
+                            Text="{me:LocalizationSource Manager.QuantityColumn}" />
+                    </Grid>
                 </Grid>
                 <ListBox
                     x:Name="RowsList"
