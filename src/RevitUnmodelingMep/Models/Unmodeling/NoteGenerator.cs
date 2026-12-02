@@ -20,8 +20,7 @@ internal sealed class NoteGenerator {
         }
         
         string FormatValue(double value) {
-            double rounded = Math.Round(value, 2);
-            return rounded.ToString("0.##", CultureInfo.InvariantCulture);
+            return value.ToString("0.##", CultureInfo.InvariantCulture);
         }
 
         NoteElement noteElement = BuildNoteElement(calculationElements, noteValue);
@@ -50,27 +49,19 @@ internal sealed class NoteGenerator {
         IReadOnlyCollection<CalculationElementBase> calculationElements,
         double noteValue) {
 
-        double sumArea = calculationElements.Any()
-            ? calculationElements.Sum(r => GetDoublePropertyValue(r, "Area_m2") ?? 0)
-            : 0;
-        double sumLengthMm = calculationElements.Any()
-            ? calculationElements.Sum(r => GetDoublePropertyValue(r, "Length_mm") ?? 0)
-            : 0;
-        double sumLengthM = calculationElements.Any()
-            ? calculationElements.Sum(r => GetDoublePropertyValue(r, "Length_m") ?? 0)
-            : 0;
-        double count = calculationElements.Count;
-
         double stock = ResolveProjectStock(calculationElements);
+        var areas = calculationElements.Select(r => GetDoublePropertyValue(r, "Area_m2") ?? 0).ToList();
+        var lengthsMm = calculationElements.Select(r => GetDoublePropertyValue(r, "Length_mm") ?? 0).ToList();
+        var lengthsM = calculationElements.Select(r => GetDoublePropertyValue(r, "Length_m") ?? 0).ToList();
 
         return new NoteElement {
-            SumArea_m2 = sumArea,
-            SumLength_mm = sumLengthMm,
-            SumLength_m = sumLengthM,
-            Count = count,
-            SumAreaWithStock_m2 = sumArea * stock,
-            SumLengthWithStock_mm = sumLengthMm * stock,
-            SumLengthWithStock_m = sumLengthM * stock,
+            SumArea_m2 = CalculationTotals.SumAndRoundUp(areas),
+            SumLength_mm = CalculationTotals.SumAndRoundUp(lengthsMm),
+            SumLength_m = CalculationTotals.SumAndRoundUp(lengthsM),
+            Count = calculationElements.Count,
+            SumAreaWithStock_m2 = CalculationTotals.SumAndRoundUp(areas.Select(value => value * stock)),
+            SumLengthWithStock_mm = CalculationTotals.SumAndRoundUp(lengthsMm.Select(value => value * stock)),
+            SumLengthWithStock_m = CalculationTotals.SumAndRoundUp(lengthsM.Select(value => value * stock)),
             NoteValue = noteValue
         };
     }

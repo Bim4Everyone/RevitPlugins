@@ -67,25 +67,22 @@ internal class UnmodelingCalculator {
                 draftRow.CalculationElement ?? _calculationElementFactory.Create(draftRow.Element);
 
             draftRow.CalculationElement = calcElement;
-            draftRow.Number = Math.Round(_formulaEvaluator.Evaluate(config.Formula, calcElement), 2);
-            draftRow.NoteValue = string.IsNullOrWhiteSpace(config.NoteValue)
+            double rawNumber = _formulaEvaluator.Evaluate(config.Formula, calcElement);
+            double rawNoteValue = string.IsNullOrWhiteSpace(config.NoteValue)
                 ? 0
-                : Math.Round(_formulaEvaluator.Evaluate(config.NoteValue, calcElement), 2);
+                : _formulaEvaluator.Evaluate(config.NoteValue, calcElement);
+            draftRow.Number = rawNumber;
+            draftRow.NoteValue = rawNoteValue;
             calculationElements.Add(calcElement);
         }
 
         NewRowElement baseRow = draftRows[0];
-        double totalNumber = draftRows.Sum(r => r.Number);
-        double totalNoteValue = draftRows.Sum(r => r.NoteValue);
-
-        totalNumber = Math.Round(totalNumber, 2);
-        totalNoteValue = Math.Round(totalNoteValue, 2);
-        if(config.RoundUpTotal) {
-            totalNumber = System.Math.Ceiling(totalNumber);
-        }
-        if(config.RoundUpNoteTotal) {
-            totalNoteValue = System.Math.Ceiling(totalNoteValue);
-        }
+        double totalNumber = CalculationTotals.SumAndRoundUp(
+            draftRows.Select(r => r.Number),
+            config.RoundUpTotal);
+        double totalNoteValue = CalculationTotals.SumAndRoundUp(
+            draftRows.Select(r => r.NoteValue),
+            config.RoundUpNoteTotal);
 
         string finalDescription = $"{baseRow.Description}_{baseRow.Element.Id.ToString()}";
 
