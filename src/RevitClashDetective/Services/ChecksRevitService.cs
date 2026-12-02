@@ -6,8 +6,10 @@ using Autodesk.Revit.DB;
 
 using dosymep.Bim4Everyone;
 using dosymep.Bim4Everyone.ProjectConfigs;
+using dosymep.SimpleServices;
 
 using RevitClashDetective.Models;
+using RevitClashDetective.Models.ClashDetection;
 using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.FilterModel;
 using RevitClashDetective.Models.Filtration;
@@ -18,13 +20,17 @@ namespace RevitClashDetective.Services;
 internal sealed class ChecksRevitService : IChecksRevitService {
     private readonly RevitRepository _revitRepository;
     private readonly FilterContextsProvider _filterContextsProvider;
+    private readonly IProgressDialogFactory _progressDialogFactory;
 
     public ChecksRevitService(
         RevitRepository revitRepository,
-        FilterContextsProvider filterContextsProvider) {
+        FilterContextsProvider filterContextsProvider,
+        IProgressDialogFactory progressDialogFactory) {
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
         _filterContextsProvider = filterContextsProvider
             ?? throw new ArgumentNullException(nameof(filterContextsProvider));
+        _progressDialogFactory = progressDialogFactory
+            ?? throw new ArgumentNullException(nameof(progressDialogFactory));
     }
 
     public string RevitVersion => ModuleEnvironment.RevitVersion;
@@ -96,6 +102,15 @@ internal sealed class ChecksRevitService : IChecksRevitService {
     }
 
     public void RunCheck(CheckViewModel check) {
-        check.SaveClashes();
+        var config = ClashesConfig.GetClashesConfig(_revitRepository.GetObjectName(), check.ReportName);
+        var oldClashes = ClashesConfig.GetClashesConfig(
+            _revitRepository.GetObjectName(),
+            $"{_revitRepository.GetDocumentName()}_{check.Name}").Clashes;
+        (var mainProviders, var otherProviders) = check.GetProviders();
+        var detector = new ProgressClashDetector(
+            _revitRepository, mainProviders, otherProviders, _progressDialogFactory);
+        var newClashes = detector.FindClashes();
+        config.Clashes = ClashesMarker.MarkSolvedClashes(newClashes, oldClashes).ToList();
+        config.SaveProjectConfig();
     }
 }

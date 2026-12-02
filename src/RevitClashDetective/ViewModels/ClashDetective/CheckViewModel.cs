@@ -8,7 +8,6 @@ using dosymep.WPF.Commands;
 using dosymep.WPF.ViewModels;
 
 using RevitClashDetective.Models;
-using RevitClashDetective.Models.ClashDetection;
 using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.Interfaces;
@@ -148,21 +147,6 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
         FirstSelection.RefreshProviders(providerArray);
         SecondSelection.RefreshProviders(providerArray);
         UpdateValidationError();
-    }
-
-    public List<ClashModel> GetClashes() {
-        (var mainProviders, var otherProviders) = GetProviders();
-
-        var clashDetector = new ClashDetector(_revitRepository, mainProviders, otherProviders);
-        return clashDetector.FindClashes();
-    }
-
-    public void SaveClashes() {
-        var config = ClashesConfig.GetClashesConfig(_revitRepository.GetObjectName(), ReportName);
-        var oldClashes = ClashesConfig.GetClashesConfig(_revitRepository.GetObjectName(), $"{_revitRepository.GetDocumentName()}_{Name}").Clashes;
-        var newClashes = GetClashes();
-        config.Clashes = ClashesMarker.MarkSolvedClashes(newClashes, oldClashes).ToList();
-        config.SaveProjectConfig();
     }
 
     private void InitializeSelections(

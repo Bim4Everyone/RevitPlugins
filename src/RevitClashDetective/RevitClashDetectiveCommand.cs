@@ -137,7 +137,9 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
             .ToMethod(c => c.Kernel.Get<ModelessRevitOperations>());
         kernel.Bind<IChecksRevitService>()
             .To<ChecksRevitService>()
-            .InSingletonScope();
+            .InSingletonScope()
+            .WithConstructorArgument("progressDialogFactory",
+                c => c.Kernel.Get<MainWindowViewModel>().ProgressDialogFactory);
         kernel.Bind<ISearchSetsRevitService>()
             .To<SearchSetsRevitService>()
             .InSingletonScope();
