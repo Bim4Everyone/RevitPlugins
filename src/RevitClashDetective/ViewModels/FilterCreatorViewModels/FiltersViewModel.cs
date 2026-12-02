@@ -8,7 +8,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
-using System.Windows.Threading;
 
 using Bim4Everyone.RevitFiltration;
 using Bim4Everyone.RevitFiltration.Controls;
@@ -49,8 +48,6 @@ internal class FiltersViewModel : BaseViewModel {
     private LegacyFilterConverter _legacyFilterConverter;
     private ObservableCollection<FilterViewModel> _filters;
     private string _errorText;
-    private string _messageText;
-    private DispatcherTimer _timer;
     private FilterViewModel _selectedFilter;
     private bool _hasUnsavedChanges;
     private bool _canCancel = true;
@@ -90,7 +87,6 @@ internal class FiltersViewModel : BaseViewModel {
                                   ?? throw new ArgumentNullException(nameof(searchSetsRevitService));
         SetFilters([]);
         CanCancel = false;
-        InitializeTimer();
 
         CreateCommand = RelayCommand.CreateAsync(Create);
         DeleteCommand = RelayCommand.Create<IList>(Delete, CanDelete);
@@ -110,11 +106,6 @@ internal class FiltersViewModel : BaseViewModel {
     public string ErrorText {
         get => _errorText;
         set => RaiseAndSetIfChanged(ref _errorText, value);
-    }
-
-    public string MessageText {
-        get => _messageText;
-        set => RaiseAndSetIfChanged(ref _messageText, value);
     }
 
     public bool CanCancel {
@@ -396,8 +387,6 @@ internal class FiltersViewModel : BaseViewModel {
             if(_session.IsDisposed) {
                 return;
             }
-            MessageText = _localization.GetLocalizedString("FilterCreation.SuccessSave");
-            RefreshMessage();
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
             if(_session.IsDisposed) {
@@ -476,8 +465,6 @@ internal class FiltersViewModel : BaseViewModel {
             filter.AcceptChanges();
         }
         HasUnsavedChanges = false;
-        MessageText = _localization.GetLocalizedString("FilterCreation.SuccessSave");
-        RefreshMessage();
         _session.NotifyFiltersSaved();
     }
 
@@ -519,8 +506,6 @@ internal class FiltersViewModel : BaseViewModel {
             SetFilters(nameResolver.GetCollection());
             SelectedFilter = Filters.FirstOrDefault();
             HasUnsavedChanges = true;
-            MessageText = _localization.GetLocalizedString("FilterCreation.SuccessLoad");
-            RefreshMessage();
         } catch(pyRevitLabs.Json.JsonSerializationException) {
             MessageBoxService.Show(
                 _localization.GetLocalizedString("ConfigLoader.InvalidFile"),
@@ -545,17 +530,6 @@ internal class FiltersViewModel : BaseViewModel {
 
     private bool CanCheckSearchSet() {
         return SelectedFilter is not null && CanSave();
-    }
-
-    private void InitializeTimer() {
-        _timer = new DispatcherTimer {
-            Interval = new TimeSpan(0, 0, 0, 3)
-        };
-        _timer.Tick += (s, a) => { MessageText = null; _timer.Stop(); };
-    }
-
-    private void RefreshMessage() {
-        _timer.Start();
     }
 
     private bool TryBeginOperation() {

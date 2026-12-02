@@ -41,7 +41,6 @@ internal class MainViewModel : BaseViewModel {
     private readonly ClashDetectiveSession _session;
     private readonly IChecksRevitService _checksRevitService;
     private bool _canCancel = true;
-    private string _messageText;
     private ObservableCollection<CheckViewModel> _allChecks;
     private CheckViewModel _selectedCheck;
     private CollectionViewSource _checks;
@@ -128,11 +127,6 @@ internal class MainViewModel : BaseViewModel {
     public string ChecksFilter {
         get => _checksFilter;
         set => RaiseAndSetIfChanged(ref _checksFilter, value);
-    }
-
-    public string MessageText {
-        get => _messageText;
-        set => RaiseAndSetIfChanged(ref _messageText, value);
     }
 
     public CheckViewModel SelectedCheck {
@@ -398,12 +392,10 @@ internal class MainViewModel : BaseViewModel {
                 check.HasReport = true;
             }
             _session.NotifyReportsSaved(reportNames);
-            MessageText = _localization.GetLocalizedString("MainWindow.SuccessClashDetection");
             Wait(() => {
                 foreach(var check in AllChecks) {
                     check.IsSelected = false;
                 }
-                MessageText = null;
                 CanFindClashes();
             });
         } catch(OperationCanceledException) {
@@ -467,8 +459,6 @@ internal class MainViewModel : BaseViewModel {
             return;
         }
         SaveProjectCore();
-        MessageText = _localization.GetLocalizedString("MainWindow.SuccessSave");
-        Wait(() => { MessageText = null; });
     }
 
     private void SaveProjectCore() {
@@ -502,8 +492,6 @@ internal class MainViewModel : BaseViewModel {
             if(_session.IsDisposed) {
                 return;
             }
-            MessageText = _localization.GetLocalizedString("MainWindow.SuccessSave");
-            Wait(() => { MessageText = null; });
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
             if(_session.IsDisposed) {
@@ -559,7 +547,6 @@ internal class MainViewModel : BaseViewModel {
             configLoader.CheckConfig(config);
             ReplaceChecks(config, existingReportNames);
             HasUnsavedChanges = true;
-            ShowLoadMessage();
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
             if(_session.IsDisposed) {
@@ -583,11 +570,6 @@ internal class MainViewModel : BaseViewModel {
         }
         var nameResolver = new NameResolver<CheckViewModel>(AllChecks, newChecks);
         SetAllChecks(nameResolver.GetCollection().OrderBy(c => c.Name));
-    }
-
-    private void ShowLoadMessage() {
-        MessageText = _localization.GetLocalizedString("MainWindow.SuccessLoad");
-        Wait(() => { MessageText = null; });
     }
 
     private void ShowConfigError() {

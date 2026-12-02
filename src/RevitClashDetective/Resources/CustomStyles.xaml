@@ -110,47 +110,6 @@
         </Style.Triggers>
     </Style>
     <Style
-        TargetType="ui:TextBlock"
-        x:Key="CustomMessageText">
-        <Setter
-            Property="FontSize"
-            Value="{DynamicResource ControlContentThemeFontSize}" />
-        <Setter
-            Property="Foreground"
-            Value="Green" />
-        <Setter
-            Property="VerticalAlignment"
-            Value="Center" />
-        <Setter
-            Property="Background"
-            Value="Transparent" />
-        <Setter
-            Property="Focusable"
-            Value="False" />
-        <Setter
-            Property="SnapsToDevicePixels"
-            Value="True" />
-        <Setter
-            Property="OverridesDefaultStyle"
-            Value="True" />
-        <Style.Triggers>
-            <Trigger
-                Property="Text"
-                Value="">
-                <Setter
-                    Property="Visibility"
-                    Value="Hidden" />
-            </Trigger>
-            <Trigger
-                Property="Text"
-                Value="{x:Null}">
-                <Setter
-                    Property="Visibility"
-                    Value="Collapsed" />
-            </Trigger>
-        </Style.Triggers>
-    </Style>
-    <Style
         TargetType="GridSplitter"
         x:Key="CustomGridSplitter">
         <Setter

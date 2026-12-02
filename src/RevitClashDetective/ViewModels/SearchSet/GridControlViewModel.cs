@@ -53,15 +53,6 @@ internal class GridControlViewModel {
 
     public ICommand SelectCommand { get; }
 
-    public void GroupBy(string property) {
-        using(Rows.DeferRefresh()) {
-            Rows.GroupDescriptions.Clear();
-            if(!string.IsNullOrEmpty(property)) {
-                Rows.GroupDescriptions.Add(new PropertyGroupDescription(property));
-            }
-        }
-    }
-
     public static SearchSetRow CreateRow(RevitRepository revitRepository, ElementModel model) {
         var element = model.GetElement(revitRepository.DocInfos);
         if(element is null) {

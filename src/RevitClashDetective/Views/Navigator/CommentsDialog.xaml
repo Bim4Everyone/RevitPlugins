@@ -126,7 +126,7 @@
                                 <ui:Button
                                     Grid.Column="2"
                                     VerticalAlignment="Top"
-                                    Appearance="Transparent"
+                                    Appearance="Danger"
                                     ToolTip="{me:LocalizationSource CommentsDialog.Delete}"
                                     Icon="{ui:SymbolIcon Symbol=Delete16}"
                                     Visibility="{Binding DataContext.CanEditComments, ElementName=_this, Converter={StaticResource BoolToVisibilityConverter}}"

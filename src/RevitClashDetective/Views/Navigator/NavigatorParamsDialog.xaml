@@ -27,7 +27,7 @@
             <ui:Button Margin="0 0 6 0" Content="{ui:SymbolIcon Symbol=Add20}"
                        ToolTip="{me:LocalizationSource SettingsWindow.AddParamTooltip}"
                        Command="{Binding AddParamCommand}" />
-            <ui:Button Margin="0 0 6 0" Content="{ui:SymbolIcon Symbol=Delete20}"
+            <ui:Button Margin="0 0 6 0" Appearance="Danger" Content="{ui:SymbolIcon Symbol=Delete20}"
                        ToolTip="{me:LocalizationSource SettingsWindow.RemoveParamTooltip}"
                        Command="{Binding RemoveParamCommand}" CommandParameter="{Binding SelectedParam}" />
             <ui:Button Margin="0 0 6 0" Content="{ui:SymbolIcon Symbol=ChevronUp20}"
@@ -59,6 +59,7 @@
                 <DataTemplate>
                     <DockPanel>
                         <ui:Button DockPanel.Dock="Right" Margin="6 0 0 0"
+                                   Appearance="Danger"
                                    Content="{ui:SymbolIcon Symbol=Delete20}"
                                    ToolTip="{me:LocalizationSource SettingsWindow.RemoveParamTooltip}"
                                    Command="{Binding DataContext.RemoveParamCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"

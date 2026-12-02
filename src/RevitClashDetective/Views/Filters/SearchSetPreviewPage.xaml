@@ -20,6 +20,11 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="../../Resources/CustomStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <ui:TextBlock x:Key="FileHeader" Text="{me:LocalizationSource SearchSetPreview.File}" />
+            <ui:TextBlock x:Key="CategoryHeader" Text="{me:LocalizationSource SearchSetPreview.Category}" />
+            <ui:TextBlock x:Key="IdHeader" Text="{me:LocalizationSource SearchSetPreview.Id}" />
+            <ui:TextBlock x:Key="FamilyNameHeader" Text="{me:LocalizationSource SearchSetPreview.FamilyName}" />
+            <ui:TextBlock x:Key="TypeNameHeader" Text="{me:LocalizationSource SearchSetPreview.TypeName}" />
         </ResourceDictionary>
     </core:WpfUIPlatformPage.Resources>
     <i:Interaction.Triggers>
@@ -28,6 +33,10 @@
         </i:EventTrigger>
     </i:Interaction.Triggers>
     <DockPanel>
+        <ui:TextBlock DockPanel.Dock="Top" Margin="0 0 0 8" FontTypography="Subtitle">
+            <Run Text="{me:LocalizationSource SearchSetPreview.Title}" />
+            <Run Text="{Binding Name, Mode=OneWay}" />
+        </ui:TextBlock>
         <Border DockPanel.Dock="Top" Margin="0 0 0 8" Style="{StaticResource CustomBorder}">
             <StackPanel Orientation="Horizontal">
                 <ui:Button
@@ -38,18 +47,6 @@
                     Content="{me:LocalizationSource SearchSetPreview.ShowAll}"
                     ToolTip="{me:LocalizationSource SearchSetPreview.ShowAllTooltip}"
                     Command="{Binding ShowSetCommand}" />
-                <TextBlock
-                    Text="{me:LocalizationSource SearchSetPreview.GroupBy}"
-                    VerticalAlignment="Center"
-                    Margin="12 0 6 0" />
-                <ComboBox SelectedValuePath="Tag" SelectedValue="{Binding GroupProperty}">
-                    <ComboBoxItem Content="{me:LocalizationSource SearchSetPreview.NoGrouping}" Tag="" />
-                    <ComboBoxItem Content="{me:LocalizationSource SearchSetPreview.File}" Tag="File" />
-                    <ComboBoxItem Content="{me:LocalizationSource SearchSetPreview.Category}" Tag="Category" />
-                    <ComboBoxItem Content="Id" Tag="Id" />
-                    <ComboBoxItem Content="{me:LocalizationSource SearchSetPreview.FamilyName}" Tag="FamilyName" />
-                    <ComboBoxItem Content="{me:LocalizationSource SearchSetPreview.TypeName}" Tag="Name" />
-                </ComboBox>
             </StackPanel>
         </Border>
         <CheckBox
@@ -72,18 +69,6 @@
                 CanUserAddRows="False"
                 VirtualizingPanel.IsVirtualizingWhenGrouping="True"
                 VirtualizingPanel.VirtualizationMode="Recycling">
-                <DataGrid.GroupStyle>
-                    <GroupStyle>
-                        <GroupStyle.HeaderTemplate>
-                            <DataTemplate>
-                                <StackPanel Orientation="Horizontal" Margin="6 4">
-                                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
-                                    <TextBlock Margin="8 0 0 0" Text="{Binding ItemCount, StringFormat=({0})}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </GroupStyle.HeaderTemplate>
-                    </GroupStyle>
-                </DataGrid.GroupStyle>
                 <DataGrid.Columns>
                     <DataGridTemplateColumn Width="60" CanUserResize="False">
                         <DataGridTemplateColumn.CellTemplate>
@@ -95,11 +80,11 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Width="2*" Header="{me:LocalizationSource SearchSetPreview.File}" Binding="{Binding File}" />
-                    <DataGridTextColumn Width="*" Header="{me:LocalizationSource SearchSetPreview.Category}" Binding="{Binding Category}" />
-                    <DataGridTextColumn Width="*" Header="Id" Binding="{Binding Id}" />
-                    <DataGridTextColumn Width="3*" Header="{me:LocalizationSource SearchSetPreview.FamilyName}" Binding="{Binding FamilyName}" />
-                    <DataGridTextColumn Width="3*" Header="{me:LocalizationSource SearchSetPreview.TypeName}" Binding="{Binding Name}" />
+                    <DataGridTextColumn Width="2*" Header="{StaticResource FileHeader}" Binding="{Binding File}" />
+                    <DataGridTextColumn Width="*" Header="{StaticResource CategoryHeader}" Binding="{Binding Category}" />
+                    <DataGridTextColumn Width="*" Header="{StaticResource IdHeader}" Binding="{Binding Id}" />
+                    <DataGridTextColumn Width="3*" Header="{StaticResource FamilyNameHeader}" Binding="{Binding FamilyName}" />
+                    <DataGridTextColumn Width="3*" Header="{StaticResource TypeNameHeader}" Binding="{Binding Name}" />
                 </DataGrid.Columns>
             </ui:DataGrid>
         </Border>

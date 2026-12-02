@@ -157,7 +157,6 @@
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
             <ui:TextBlock Margin="8" Text="{Binding ErrorText}" Style="{StaticResource CustomErrorText}" />
-            <ui:TextBlock Margin="8" Text="{Binding MessageText}" Style="{StaticResource CustomMessageText}" />
             <ui:Button
                 Width="100"
                 Margin="8"

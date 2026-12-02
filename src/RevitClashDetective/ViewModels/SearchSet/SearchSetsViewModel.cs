@@ -23,7 +23,6 @@ internal class SearchSetsViewModel : BaseViewModel {
     private readonly ISearchSetsRevitService _searchSetsRevitService;
     private readonly IModelessRevitOperations _operations;
     private SearchSetViewModel _searchSet;
-    private string _groupProperty = string.Empty;
 
     public SearchSetsViewModel(
         RevitRepository revitRepository,
@@ -64,14 +63,6 @@ internal class SearchSetsViewModel : BaseViewModel {
 
     public bool Inverted { get; set; }
 
-    public string GroupProperty {
-        get => _groupProperty;
-        set {
-            RaiseAndSetIfChanged(ref _groupProperty, value);
-            SearchSet.Grid.GroupBy(value);
-        }
-    }
-
     public ICommand InversionChangedCommand { get; }
     public ICommand BackCommand { get; }
     public ICommand ShowSetCommand { get; }
@@ -96,7 +87,6 @@ internal class SearchSetsViewModel : BaseViewModel {
 
     private void SwitchSearchSet() {
         var searchSet = Inverted ? _invertedSearchSet : _straightSearchSet;
-        searchSet.Grid.GroupBy(GroupProperty);
         SearchSet = searchSet;
     }
 

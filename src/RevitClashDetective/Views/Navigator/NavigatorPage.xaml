@@ -86,6 +86,26 @@
                     Property="Background"
                     Value="{DynamicResource ControlFillColorSecondaryBrush}" />
             </Style>
+            <ui:TextBlock x:Key="ClashName" Text="{me:LocalizationSource NavigatorPage.Header.ClashName}" />
+            <ui:TextBlock x:Key="ClashStatus" Text="{me:LocalizationSource NavigatorPage.Header.ClashStatus}" />
+            <ui:TextBlock x:Key="Comments" Text="{me:LocalizationSource NavigatorPage.Header.Comments}" />
+            <ui:TextBlock x:Key="IntersectionVolume" Text="{me:LocalizationSource NavigatorPage.Header.IntersectionVolume}" />
+            <ui:TextBlock x:Key="FirstElementIntersectionPercentage" Text="{me:LocalizationSource NavigatorPage.Header.FirstElementIntersectionPercentage}" />
+            <ui:TextBlock x:Key="SecondElementIntersectionPercentage" Text="{me:LocalizationSource NavigatorPage.Header.SecondElementIntersectionPercentage}" />
+            <ui:TextBlock x:Key="FirstId" Text="{me:LocalizationSource NavigatorPage.Header.FirstId}" />
+            <ui:TextBlock x:Key="FirstCategory" Text="{me:LocalizationSource NavigatorPage.Header.FirstCategory}" />
+            <ui:TextBlock x:Key="FirstFamilyName" Text="{me:LocalizationSource NavigatorPage.Header.FirstFamilyName}" />
+            <ui:TextBlock x:Key="FirstTypeName" Text="{me:LocalizationSource NavigatorPage.Header.FirstTypeName}" />
+            <ui:TextBlock x:Key="FirstLevel" Text="{me:LocalizationSource NavigatorPage.Header.FirstLevel}" />
+            <ui:TextBlock x:Key="FirstDocumentName" Text="{me:LocalizationSource NavigatorPage.Header.FirstDocumentName}" />
+            <ui:TextBlock x:Key="FirstElementVolume" Text="{me:LocalizationSource NavigatorPage.Header.FirstElementVolume}" />
+            <ui:TextBlock x:Key="SecondId" Text="{me:LocalizationSource NavigatorPage.Header.SecondId}" />
+            <ui:TextBlock x:Key="SecondCategory" Text="{me:LocalizationSource NavigatorPage.Header.SecondCategory}" />
+            <ui:TextBlock x:Key="SecondFamilyName" Text="{me:LocalizationSource NavigatorPage.Header.SecondFamilyName}" />
+            <ui:TextBlock x:Key="SecondTypeName" Text="{me:LocalizationSource NavigatorPage.Header.SecondTypeName}" />
+            <ui:TextBlock x:Key="SecondLevel" Text="{me:LocalizationSource NavigatorPage.Header.SecondLevel}" />
+            <ui:TextBlock x:Key="SecondDocumentName" Text="{me:LocalizationSource NavigatorPage.Header.SecondDocumentName}" />
+            <ui:TextBlock x:Key="SecondElementVolume" Text="{me:LocalizationSource NavigatorPage.Header.SecondElementVolume}" />
         </ResourceDictionary>
     </core:WpfUIPlatformPage.Resources>
 
@@ -244,12 +264,6 @@
                     </DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="0 0 0 6">
                         <ui:Button
-                            DockPanel.Dock="Right"
-                            Content="{ui:SymbolIcon Symbol=Dismiss20}"
-                            ToolTip="{me:LocalizationSource NavigatorPage.ClearFilter}"
-                            Command="{Binding ClashList.ClearFilterCommand}"
-                            Visibility="{Binding ClashList.HasFilter, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <ui:Button
                             Command="{Binding ClashList.OpenFilterDialogCommand}">
                             <ui:Button.Style>
                                 <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
@@ -257,9 +271,6 @@
                                     <Setter Property="Content" Value="{DynamicResource NavigatorPage.AddFilter}" />
                                     <Setter Property="Icon" Value="{ui:SymbolIcon Symbol=Add20}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ClashList.HasListOptions}" Value="True">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding ClashList.HasFilter}" Value="True">
                                             <Setter Property="Visibility" Value="Visible" />
                                             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -280,12 +291,6 @@
                         </ui:Button>
                     </DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="0 0 0 6">
-                        <ui:Button
-                            DockPanel.Dock="Right"
-                            Content="{ui:SymbolIcon Symbol=Dismiss20}"
-                            ToolTip="{me:LocalizationSource NavigatorPage.ClearGrouping}"
-                            Command="{Binding ClashList.ClearGroupingCommand}"
-                            Visibility="{Binding ClashList.HasGrouping, Converter={StaticResource BoolToVisibilityConverter}}" />
                         <ui:Button Command="{Binding ClashList.OpenGroupingDialogCommand}">
                             <ui:Button.Style>
                                 <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
@@ -293,9 +298,6 @@
                                     <Setter Property="Content" Value="{DynamicResource NavigatorPage.AddGrouping}" />
                                     <Setter Property="Icon" Value="{ui:SymbolIcon Symbol=Add20}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ClashList.HasListOptions}" Value="True">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding ClashList.HasGrouping}" Value="True">
                                             <Setter Property="Visibility" Value="Visible" />
                                             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -460,7 +462,7 @@
                                 res:ClashColumn.Key="ClashName"
                                 IsReadOnly="True"
                                 SortMemberPath="ClashName"
-                                Header="{me:LocalizationSource NavigatorPage.Header.ClashName}">
+                                Header="{StaticResource ClashName}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel
@@ -503,7 +505,7 @@
                                 Width="156"
                                 res:ClashColumn.Key="ClashStatus"
                                 SortMemberPath="ClashStatus"
-                                Header="{me:LocalizationSource NavigatorPage.Header.ClashStatus}">
+                                Header="{StaticResource ClashStatus}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel
@@ -549,7 +551,7 @@
                                 res:ClashColumn.Key="Comments"
                                 IsReadOnly="True"
                                 SortMemberPath="Comments.Count"
-                                Header="{me:LocalizationSource NavigatorPage.Header.Comments}">
+                                Header="{StaticResource Comments}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <ui:Button
@@ -569,21 +571,21 @@
                                 res:ClashColumn.Key="IntersectionVolume"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.IntersectionVolume}"
+                                Header="{StaticResource IntersectionVolume}"
                                 Binding="{Binding IntersectionVolume, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="70"
                                 res:ClashColumn.Key="FirstElementIntersectionPercentage"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.FirstElementIntersectionPercentage}"
+                                Header="{StaticResource FirstElementIntersectionPercentage}"
                                 Binding="{Binding FirstElementIntersectionPercentage, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="70"
                                 res:ClashColumn.Key="SecondElementIntersectionPercentage"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.SecondElementIntersectionPercentage}"
+                                Header="{StaticResource SecondElementIntersectionPercentage}"
                                 Binding="{Binding SecondElementIntersectionPercentage, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="80"
@@ -591,49 +593,49 @@
                                 SortMemberPath="FirstIdValue"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.FirstId}"
+                                Header="{StaticResource FirstId}"
                                 Binding="{Binding FirstId, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="116"
                                 res:ClashColumn.Key="FirstCategory"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.FirstCategory}"
+                                Header="{StaticResource FirstCategory}"
                                 Binding="{Binding FirstCategory, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="170"
                                 res:ClashColumn.Key="FirstFamilyName"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.FirstFamilyName}"
+                                Header="{StaticResource FirstFamilyName}"
                                 Binding="{Binding FirstFamilyName, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="170"
                                 res:ClashColumn.Key="FirstTypeName"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.FirstTypeName}"
+                                Header="{StaticResource FirstTypeName}"
                                 Binding="{Binding FirstTypeName, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="90"
                                 res:ClashColumn.Key="FirstLevel"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.FirstLevel}"
+                                Header="{StaticResource FirstLevel}"
                                 Binding="{Binding FirstLevel, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="150"
                                 res:ClashColumn.Key="FirstDocumentName"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.FirstDocumentName}"
+                                Header="{StaticResource FirstDocumentName}"
                                 Binding="{Binding FirstDocumentName, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="90"
                                 res:ClashColumn.Key="FirstElementVolume"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.FirstElementVolume}"
+                                Header="{StaticResource FirstElementVolume}"
                                 Binding="{Binding FirstElementVolume, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="80"
@@ -641,49 +643,49 @@
                                 SortMemberPath="SecondIdValue"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.SecondId}"
+                                Header="{StaticResource SecondId}"
                                 Binding="{Binding SecondId, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="116"
                                 res:ClashColumn.Key="SecondCategory"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.SecondCategory}"
+                                Header="{StaticResource SecondCategory}"
                                 Binding="{Binding SecondCategory, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="170"
                                 res:ClashColumn.Key="SecondFamilyName"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.SecondFamilyName}"
+                                Header="{StaticResource SecondFamilyName}"
                                 Binding="{Binding SecondFamilyName, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="170"
                                 res:ClashColumn.Key="SecondTypeName"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.SecondTypeName}"
+                                Header="{StaticResource SecondTypeName}"
                                 Binding="{Binding SecondTypeName, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="90"
                                 res:ClashColumn.Key="SecondLevel"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.SecondLevel}"
+                                Header="{StaticResource SecondLevel}"
                                 Binding="{Binding SecondLevel, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="150"
                                 res:ClashColumn.Key="SecondDocumentName"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.SecondDocumentName}"
+                                Header="{StaticResource SecondDocumentName}"
                                 Binding="{Binding SecondDocumentName, Mode=OneWay}" />
                             <DataGridTextColumn
                                 Width="90"
                                 res:ClashColumn.Key="SecondElementVolume"
                                 IsReadOnly="True"
                                 ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{me:LocalizationSource NavigatorPage.Header.SecondElementVolume}"
+                                Header="{StaticResource SecondElementVolume}"
                                 Binding="{Binding SecondElementVolume, Mode=OneWay}" />
                         </ui:DataGrid.Columns>
                     </ui:DataGrid>
@@ -1068,7 +1070,7 @@
             <Border Grid.Column="2" Width="40" MinHeight="160" Padding="4 8" Style="{StaticResource CustomBorder}"
                     Visibility="{Binding IsDetailsPanelExpanded, Converter={StaticResource InverseBoolToVisibilityConverter}}">
                 <StackPanel HorizontalAlignment="Center">
-                    <ui:Button Appearance="Transparent" Content="{ui:SymbolIcon Symbol=ChevronLeft20}"
+                    <ui:Button Width="32" Height="32" Appearance="Secondary" Icon="{ui:SymbolIcon Symbol=ChevronLeft20}"
                                ToolTip="{me:LocalizationSource Details.Expand}"
                                Command="{Binding ToggleDetailsPanelCommand}" />
                     <TextBlock Margin="0 10 0 0" Text="{me:LocalizationSource Details.ClashProperties}">

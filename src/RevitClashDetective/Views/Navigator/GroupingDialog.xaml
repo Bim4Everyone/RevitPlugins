@@ -40,6 +40,7 @@
                 <DataTemplate>
                     <DockPanel Margin="0 0 0 6">
                         <ui:Button DockPanel.Dock="Right" Margin="6 0 0 0"
+                                   Appearance="Danger"
                                    Content="{ui:SymbolIcon Symbol=Delete20}"
                                    ToolTip="{me:LocalizationSource GroupingDialog.RemoveLevel}"
                                    Command="{Binding DataContext.RemoveLevelCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"

@@ -69,6 +69,7 @@
                                         PlaceholderText="{DynamicResource FilterDialog.Value}"
                                         Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
                             <ui:Button Grid.Column="3" Margin="6 0 0 0"
+                                       Appearance="Danger"
                                        Content="{ui:SymbolIcon Symbol=Delete20}"
                                        ToolTip="{me:LocalizationSource FilterDialog.RemoveRule}"
                                        Command="{Binding DataContext.RemoveRuleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"

@@ -10,7 +10,8 @@
     PrimaryButtonAppearance="Primary"
     PrimaryButtonText="{me:LocalizationSource Save}"
     IsPrimaryButtonEnabled="{Binding IsValid}"
-    CloseButtonText="{me:LocalizationSource Cancel}">
+    CloseButtonText="{me:LocalizationSource Cancel}"
+    DialogHeight="190">
     <ui:ContentDialog.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>

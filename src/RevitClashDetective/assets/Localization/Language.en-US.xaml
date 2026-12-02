@@ -143,10 +143,6 @@
     <system:String
         x:Key="FilterCreation.DeleteFilterPrompt">Delete filters "{0}"?</system:String>
     <system:String
-        x:Key="FilterCreation.SuccessSave">Search sets successfully saved</system:String>
-    <system:String
-        x:Key="FilterCreation.SuccessLoad">Search sets file successfully loaded</system:String>
-    <system:String
         x:Key="FilterCreation.SavePrompt">Save search sets?</system:String>
     <system:String
         x:Key="FilterCreation.CannotSavePrompt">Unable to save current configuration, close window without saving?</system:String>
@@ -163,13 +159,13 @@
     <system:String
         x:Key="SearchSetPreview.ShowAllTooltip">Show the entire element set on the view</system:String>
     <system:String
-        x:Key="SearchSetPreview.GroupBy">Group by</system:String>
-    <system:String
-        x:Key="SearchSetPreview.NoGrouping">No grouping</system:String>
+        x:Key="SearchSetPreview.Title">Search set check:</system:String>
     <system:String
         x:Key="SearchSetPreview.File">File</system:String>
     <system:String
         x:Key="SearchSetPreview.Category">Category</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Id">Id</system:String>
     <system:String
         x:Key="SearchSetPreview.FamilyName">Family name</system:String>
     <system:String
@@ -215,12 +211,6 @@ They may contain categories or parameters that are not available in this file.</
         x:Key="MainWindow.SelectSearchSetsLabel">Select search sets</system:String>
     <system:String
         x:Key="MainWindow.CheckDefaultName">Untitled</system:String>
-    <system:String
-        x:Key="MainWindow.SuccessClashDetection">Clash detection completed successfully</system:String>
-    <system:String
-        x:Key="MainWindow.SuccessSave">Check file successfully saved</system:String>
-    <system:String
-        x:Key="MainWindow.SuccessLoad">Check file successfully loaded</system:String>
     <system:String
         x:Key="MainWindow.SavePrompt">Save checks settings?</system:String>
 
