@@ -8,6 +8,8 @@
             Source="pack://application:,,,/Wpf.Ui;component/Controls/CheckBox/CheckBox.xaml" />
         <ResourceDictionary
             Source="pack://application:,,,/Wpf.Ui;component/Controls/ToggleSwitch/ToggleSwitch.xaml" />
+        <ResourceDictionary
+            Source="pack://application:,,,/Wpf.Ui;component/Controls/TextBlock/TextBlock.xaml" />
     </ResourceDictionary.MergedDictionaries>
     <Style
         x:Key="CustomColumnCheckBoxStyle"
@@ -73,6 +75,9 @@
             Property="Foreground"
             Value="Orange" />
         <Setter
+            Property="FontSize"
+            Value="{DynamicResource ControlContentThemeFontSize}" />
+        <Setter
             Property="VerticalAlignment"
             Value="Center" />
         <Setter
@@ -107,6 +112,9 @@
     <Style
         TargetType="ui:TextBlock"
         x:Key="CustomMessageText">
+        <Setter
+            Property="FontSize"
+            Value="{DynamicResource ControlContentThemeFontSize}" />
         <Setter
             Property="Foreground"
             Value="Green" />
@@ -147,7 +155,7 @@
         x:Key="CustomGridSplitter">
         <Setter
             Property="Width"
-            Value="5" />
+            Value="4" />
         <Setter
             Property="Background"
             Value="Transparent" />

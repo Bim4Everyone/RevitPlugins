@@ -98,49 +98,51 @@
         </Grid.RowDefinitions>
 
         <!-- операции над отчетами -->
-        <StackPanel
+        <Border
             Grid.Row="0"
             Margin="0 0 0 8"
-            Orientation="Horizontal">
-            <ui:Button
-                ToolTip="{me:LocalizationSource NavigatorPage.Load}"
-                Command="{Binding LoadCommand}"
-                Content="{ui:SymbolIcon Symbol=ArrowDownload20}" />
-            <ui:Button
-                Margin="6 0 0 0"
-                ToolTip="{me:LocalizationSource NavigatorPage.Save}"
-                Command="{Binding SelectedReport.SaveCommand}"
-                Content="{ui:SymbolIcon Symbol=Save20}" />
-            <ui:Button
-                Margin="6 0 0 0"
-                ToolTip="{me:LocalizationSource NavigatorPage.SaveAs}"
-                Command="{Binding SelectedReport.SaveAsCommand}"
-                Content="{ui:SymbolIcon Symbol=SaveEdit20}" />
-            <ui:Button
-                Margin="6 0 0 0"
-                ToolTip="{me:LocalizationSource NavigatorPage.OpenFolder}"
-                Command="{Binding OpenReportsFolderCommand}"
-                Content="{ui:SymbolIcon Symbol=FolderOpen20}" />
-            <ComboBox
-                Margin="6 0 0 0"
-                Width="360"
-                FontWeight="SemiBold"
-                DisplayMemberPath="Name"
-                ItemsSource="{Binding Reports}"
-                SelectedItem="{Binding SelectedReport}" />
-            <ui:Button
-                Margin="6 0 0 0"
-                Appearance="Danger"
-                ToolTip="{me:LocalizationSource NavigatorPage.Delete}"
-                Command="{Binding DeleteCommand}"
-                Content="{ui:SymbolIcon Symbol=Delete20}" />
-            <ui:TextBlock
-                Margin="12 0 0 0"
-                VerticalAlignment="Center"
-                FontWeight="SemiBold"
-                Visibility="{Binding SelectedReport.HasUnsavedChanges, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}"
-                Text="{me:LocalizationSource NavigatorPage.UnsavedChanges}" />
-        </StackPanel>
+            Style="{StaticResource CustomBorder}">
+            <DockPanel>
+                <ui:Button
+                    ToolTip="{me:LocalizationSource NavigatorPage.Load}"
+                    Command="{Binding LoadCommand}"
+                    Content="{ui:SymbolIcon Symbol=ArrowDownload20}" />
+                <ui:Button
+                    Margin="8 0 0 0"
+                    ToolTip="{me:LocalizationSource NavigatorPage.Save}"
+                    Command="{Binding SelectedReport.SaveCommand}"
+                    Content="{ui:SymbolIcon Symbol=Save20}" />
+                <ui:Button
+                    Margin="8 0 0 0"
+                    ToolTip="{me:LocalizationSource NavigatorPage.SaveAs}"
+                    Command="{Binding SelectedReport.SaveAsCommand}"
+                    Content="{ui:SymbolIcon Symbol=SaveEdit20}" />
+                <ui:Button
+                    Margin="8 0 0 0"
+                    ToolTip="{me:LocalizationSource NavigatorPage.OpenFolder}"
+                    Command="{Binding OpenReportsFolderCommand}"
+                    Content="{ui:SymbolIcon Symbol=FolderOpen20}" />
+                <ComboBox
+                    Margin="8 0 0 0"
+                    Width="360"
+                    FontWeight="SemiBold"
+                    DisplayMemberPath="Name"
+                    ItemsSource="{Binding Reports}"
+                    SelectedItem="{Binding SelectedReport}" />
+                <ui:Button
+                    Margin="8 0 0 0"
+                    Appearance="Danger"
+                    ToolTip="{me:LocalizationSource NavigatorPage.Delete}"
+                    Command="{Binding DeleteCommand}"
+                    Content="{ui:SymbolIcon Symbol=Delete20}" />
+                <ui:TextBlock
+                    Margin="12 0 0 0"
+                    VerticalAlignment="Center"
+                    FontWeight="SemiBold"
+                    Visibility="{Binding SelectedReport.HasUnsavedChanges, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}"
+                    Text="{me:LocalizationSource NavigatorPage.UnsavedChanges}" />
+            </DockPanel>
+        </Border>
 
         <Grid
             Grid.Row="1">
@@ -690,7 +692,6 @@
 
             <GridSplitter
                 Grid.Column="1"
-                Width="10"
                 ResizeDirection="Columns"
                 ResizeBehavior="PreviousAndNext"
                 Visibility="{Binding IsDetailsPanelExpanded, Converter={StaticResource BoolToVisibilityConverter}}"
@@ -1064,7 +1065,7 @@
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
-            <Border Grid.Column="2" Width="40" Style="{StaticResource CustomBorder}"
+            <Border Grid.Column="2" Width="40" MinHeight="160" Padding="4 8" Style="{StaticResource CustomBorder}"
                     Visibility="{Binding IsDetailsPanelExpanded, Converter={StaticResource InverseBoolToVisibilityConverter}}">
                 <StackPanel HorizontalAlignment="Center">
                     <ui:Button Appearance="Transparent" Content="{ui:SymbolIcon Symbol=ChevronLeft20}"

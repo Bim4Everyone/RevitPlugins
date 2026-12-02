@@ -65,7 +65,7 @@
             Margin="8 0"
             OpenPaneLength="200"
             IsPaneOpen="True"
-            PaneDisplayMode="Left"
+            PaneDisplayMode="Top"
             IsBackButtonVisible="Visible"
             IsPaneVisible="True"
             IsPaneToggleVisible="True"
@@ -86,17 +86,17 @@
             </ui:NavigationView.Header>
             <ui:NavigationView.MenuItems>
                 <ui:NavigationViewItem
-                    Icon="{ui:SymbolIcon Symbol=DocumentTableCheckmark24}"
-                    Content="{me:LocalizationSource Navigator.Title}"
-                    TargetPageType="{x:Type navigatorViews:NavigatorPage}" />
+                    Icon="{ui:SymbolIcon Symbol=Filter24}"
+                    Content="{me:LocalizationSource FilterCreation.Title}"
+                    TargetPageType="{x:Type filtersViews:SearchSetsPage}" />
                 <ui:NavigationViewItem
                     Icon="{ui:SymbolIcon Symbol=CheckboxChecked24}"
                     Content="{me:LocalizationSource ChecksPage.Title}"
                     TargetPageType="{x:Type checksViews:ChecksPage}" />
                 <ui:NavigationViewItem
-                    Icon="{ui:SymbolIcon Symbol=Filter24}"
-                    Content="{me:LocalizationSource FilterCreation.Title}"
-                    TargetPageType="{x:Type filtersViews:SearchSetsPage}" />
+                    Icon="{ui:SymbolIcon Symbol=DocumentTableCheckmark24}"
+                    Content="{me:LocalizationSource Navigator.Title}"
+                    TargetPageType="{x:Type navigatorViews:NavigatorPage}" />
             </ui:NavigationView.MenuItems>
         </ui:NavigationView>
 

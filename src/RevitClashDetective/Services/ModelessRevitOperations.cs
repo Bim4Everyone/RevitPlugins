@@ -133,7 +133,7 @@ internal sealed class ModelessRevitOperations : IModelessRevitOperations, IDispo
     private static bool IsDocumentContextValid(UIApplication uiApplication, Document document) {
         try {
             return document.IsValidObject
-                && ReferenceEquals(uiApplication.ActiveUIDocument?.Document, document);
+                && document.Equals(uiApplication.ActiveUIDocument?.Document);
         } catch(AccessViolationException) {
             return false;
         } catch(Autodesk.Revit.Exceptions.InvalidOperationException) {

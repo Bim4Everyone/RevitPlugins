@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Windows.Controls;
 
 using Autodesk.Revit.Attributes;
@@ -256,11 +255,11 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
         public static readonly DocumentReferenceComparer Instance = new();
 
         public bool Equals(Document x, Document y) {
-            return ReferenceEquals(x, y);
+            return x?.Equals(y) ?? y is null;
         }
 
         public int GetHashCode(Document obj) {
-            return RuntimeHelpers.GetHashCode(obj);
+            return obj?.GetHashCode() ?? 0;
         }
     }
 }
