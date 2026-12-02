@@ -20,6 +20,8 @@ using RevitLintelsManager.Services;
 namespace RevitLintelsManager.ViewModels;
 
 internal class PlacementSettingsViewModel : BaseViewModel {
+    public event Action RulesChanged;
+
     private readonly ISettingsCatalog _repository;
     private readonly SystemPluginConfig _systemConfig;
     private readonly ILocalizationService _localization;
@@ -191,6 +193,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
                 config.IsDirty = true;
             }
             RefreshWalls();
+            RulesChanged?.Invoke();
             CommandManager.InvalidateRequerySuggested();
         };
         return rule;
@@ -448,6 +451,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         config.SelectedRule = rule;
         config.IsDirty = true;
         RefreshWalls();
+        RulesChanged?.Invoke();
     }
 
     // Проверяет уникальность нового имени группы в текущем наборе.

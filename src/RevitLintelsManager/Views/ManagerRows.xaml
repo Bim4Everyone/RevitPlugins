@@ -412,7 +412,7 @@
         x:Key="ManagerGroupElementFieldStyle"
         BasedOn="{StaticResource ManagerElementFieldStyle}"
         TargetType="ContentControl">
-        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Background" Value="Transparent" />
     </Style>
     <DataTemplate
@@ -577,7 +577,7 @@
                             <ComboBox
                                 Height="{StaticResource ManagerRowFieldHeight}"
                                 Padding="10,7.5"
-                                FontWeight="Bold"
+                                FontWeight="Normal"
                                 VerticalContentAlignment="Center"
                                 ItemsSource="{Binding Actions}"
                                 DisplayMemberPath="Title"
@@ -586,7 +586,7 @@
                                     UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock
                                 Margin="12,0,32,0"
-                                FontWeight="Bold"
+                                FontWeight="Normal"
                                 VerticalAlignment="Center"
                                 IsHitTestVisible="False"
                                 Text="{Binding MixedActionsText}"
@@ -596,14 +596,14 @@
                         <ContentControl
                             Grid.Column="5"
                             Margin="8,0,0,0"
-                            FontWeight="Bold"
+                            FontWeight="Normal"
                             VerticalAlignment="Center"
                             HorizontalContentAlignment="Stretch"
                             Content="{Binding GroupStatus}"
                             ContentTemplate="{StaticResource ManagerRowStatusTemplate}" />
                         <TextBlock
                             Grid.Column="6"
-                            FontWeight="Bold"
+                            FontWeight="Normal"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Text="{Binding CountText}"

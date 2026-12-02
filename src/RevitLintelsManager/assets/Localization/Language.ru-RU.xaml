@@ -11,7 +11,7 @@
     <system:String x:Key="Search.WallType">Поиск по имени типоразмера</system:String>
     <system:String x:Key="General.FixParameter">Параметр блокировки для семейств проёмов и перемычек</system:String>
     <system:String x:Key="General.Phase">Стадия</system:String>
-    <system:String x:Key="General.MinimalHeight">Высота кладки над проёмом, при превышении которой требуется перемычка, мм</system:String>
+    <system:String x:Key="General.MinimalHeight">Минимальная высота кладки над проёмом для установки перемычки, мм</system:String>
     <system:String x:Key="General.Millimeters">Миллиметры</system:String>
     <system:String x:Key="General.MatchAlignment">Допуск совпадения плоскостей, мм</system:String>
     <system:String x:Key="General.MatchSearch">Максимальное смещение для поиска пары, мм</system:String>
@@ -245,6 +245,7 @@
     <system:String x:Key="Manager.Diagnostic.Grouped">Перемычка входит в группу модели.</system:String>
     <system:String x:Key="Manager.Diagnostic.GroupUnavailable">Не удалось проверить принадлежность перемычки к группе.</system:String>
     <system:String x:Key="Manager.Diagnostic.CalculationUnavailable">Расчёт перемычки недоступен.</system:String>
+    <system:String x:Key="Manager.Diagnostic.LintelMissing">Над проемом отсутствует перемычка</system:String>
     <system:String x:Key="Manager.Diagnostic.OpeningMissing">Для перемычки не найден проём.</system:String>
     <system:String x:Key="Manager.Diagnostic.OpeningCutConflict">Конфликт проёмов. Соседний вырез разрывает контур проёма.</system:String>
     <system:String x:Key="Manager.Diagnostic.CompetingOpenings">Конфликт проёмов. На одну перемычку претендует несколько проёмов.</system:String>
@@ -254,7 +255,7 @@
     <system:String x:Key="Manager.Diagnostic.OpeningCutUnavailable">Не удалось подтвердить геометрию выреза в стене.</system:String>
     <system:String x:Key="Manager.Diagnostic.OpeningCutClippedAtWallEnd">Торец стены обрезает вырез проёма.</system:String>
     <system:String x:Key="Manager.Diagnostic.NoMasonryAbove">Над центром проёма нет кладки.</system:String>
-    <system:String x:Key="Manager.Diagnostic.MasonryBelowInstallationThreshold">Недостаточно кладки для установки перемычки. Над проёмом {0} мм, для установки требуется более {1} мм.</system:String>
+    <system:String x:Key="Manager.Diagnostic.MasonryBelowInstallationThreshold">Недостаточно кладки для установки перемычки. Над проёмом {0} мм, для установки требуется не менее {1} мм.</system:String>
     <system:String x:Key="Manager.Diagnostic.NoMasonryOrUpperStructure">Над центром проёма нет кладки стены-хоста, перекрытия и других проверяемых конструкций.</system:String>
     <system:String x:Key="Manager.Diagnostic.SlabAbove">Ближайшая конструкция над проёмом — ЖБ перекрытие.</system:String>
     <system:String x:Key="Manager.Diagnostic.LinkedSlabAbove">Ближайшая конструкция над проёмом — ЖБ перекрытие из связанной модели.</system:String>

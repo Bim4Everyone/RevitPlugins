@@ -48,6 +48,12 @@ internal interface IGeometryReadContext : IDisposable {
     /// <returns>Локальная система или null для неподдерживаемой стены.</returns>
     WallFrame GetWallFrame(Wall wall);
 
+    /// <summary>Подтверждает, что все тела стены лежат на заданной отметке или выше.</summary>
+    /// <param name="wall">Стена, в которой проверяется вырез.</param>
+    /// <param name="elevation">Отметка в координатах модели во футах.</param>
+    /// <returns>Признак подтверждённого отсутствия материала ниже отметки.</returns>
+    bool HasNoMaterialBelow(Wall wall, double elevation);
+
     /// <summary>Читает плоскости, определяющие начало загруженного семейства.</summary>
     /// <param name="family">Определение семейства.</param>
     /// <returns>Имена трёх плоскостей или null при неопределённой привязке.</returns>

@@ -42,6 +42,7 @@ internal class SettingsViewModel : BaseViewModel {
         PlacementSettingsViewModel = placementSettings;
         LoadViewCommand = commandFactory.Create(LoadView);
         AcceptViewCommand = commandFactory.Create(AcceptView, CanAcceptView);
+        PlacementSettingsViewModel.RulesChanged += () => CanAcceptView();
         CanAcceptView();
     }
 

@@ -217,8 +217,7 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
         } else if(masonry?.HeightMm is not double height || !CalculationNumbers.IsFinite(height) || height < 0) {
             issues.Add(new CalculationIssue(CalculationIssueCode.GeometryUnavailable,
                 detail: masonry?.Limitation ?? nameof(AboveOpeningFacts.Masonry)));
-        } else if(height == 0
-            || (height < minimum && !(masonry.MinimumMm == minimum && masonry.MeetsMinimum == true))) {
+        } else if(masonry.IsInsufficientForInstallation(minimum)) {
             issues.Add(new CalculationIssue(CalculationIssueCode.InsufficientCentralMasonry));
         }
     }

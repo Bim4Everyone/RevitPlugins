@@ -314,7 +314,8 @@
                                                 RelativeSource={RelativeSource AncestorType={x:Type Page}},
                                                 NotifyOnTargetUpdated=True}"
                                                 ToolTip="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"
-                                                SelectedValue="{Binding LintelType, Mode=TwoWay}"
+                                                SelectedValue="{Binding LintelType, Mode=TwoWay,
+                                                UpdateSourceTrigger=PropertyChanged}"
                                                 TargetUpdated="OnLintelTypesUpdated" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -340,15 +341,20 @@
                                                 Orientation="Horizontal"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center">
-                                                <ui:SymbolIcon
+                                                <Viewbox
                                                     Margin="3"
-                                                    Foreground="Orange"
-                                                    Symbol="Warning20"
-                                                    ToolTip="{Binding ErrorText}"
-                                                    AutomationProperties.Name="{Binding ErrorText}"
-                                                    ToolTipService.ShowOnDisabled="True"
+                                                    Width="24"
+                                                    Height="24"
+                                                    Stretch="Uniform"
                                                     Visibility="{Binding HasErrors, 
-                                                    Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                                    Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                    <ui:SymbolIcon
+                                                        Foreground="Orange"
+                                                        Symbol="Warning24"
+                                                        ToolTip="{Binding ErrorText}"
+                                                        AutomationProperties.Name="{Binding ErrorText}"
+                                                        ToolTipService.ShowOnDisabled="True" />
+                                                </Viewbox>
                                                 <ui:Button
                                                     Width="60"
                                                     Padding="3"

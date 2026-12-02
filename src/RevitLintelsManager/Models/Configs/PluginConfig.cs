@@ -123,7 +123,9 @@ public class SystemPluginConfig {
         "(КР)",
         "НсщКлн_Прямоуг",
         "Н\u0063щКлн_Прямоуг",
-        "Несущие фундаменты"
+        "Несущие фундаменты",
+        "Капитель",
+        "Фундамент",
     ];
     
     public IEnumerable<string> DefaultMetalNames  => [

@@ -24,6 +24,7 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         var issues = GetVisibleIssues(match, calculation);
         bool blocked = AddRestrictions(opening?.Element, lintel?.Element, openingDiagnostics, lintelDiagnostics);
         AddCalculationDiagnostics(opening, calculation is not null, issues, openingDiagnostics);
+        bool isPair = IsPair(match);
         bool lintelNotRequired = calculation?.LintelNotRequired == true && lintel is null
             && (match.State == MatchState.NoCandidate || (match.State == MatchState.Incomplete
                 && match.Contacts.Count == 0 && calculation.Above.LimitingStructure is not null));
@@ -31,9 +32,10 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
             rowDiagnostics.Add(GetOmissionReason(calculation.Above, config.MinimalHeightAboveOpeningMm));
         } else {
             bool hasOpeningContext = lintel is null && AddOpeningContext(calculation, rowDiagnostics);
-            AddMatchDiagnostic(match, hasOpeningContext, rowDiagnostics);
+            var diagnostics = isPair && match.Conflict == OpeningConflict.IntersectingCuts
+                ? openingDiagnostics : rowDiagnostics;
+            AddMatchDiagnostic(match, hasOpeningContext, diagnostics);
         }
-        bool isPair = IsPair(match);
         var comparison = isPair ? calculationService.Compare(match, calculation, config) : null;
         if(comparison is not null) {
             lintelDiagnostics.AddRange(comparison.Differences
@@ -42,6 +44,9 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
 
         var allowed = new List<ManagerAction>();
         var defaultAction = AddLintelActions(match, calculation, comparison, issues.Count == 0, blocked, allowed);
+        if(lintel is not null && !blocked) {
+            allowed.Add(ManagerAction.Delete);
+        }
         allowed.Add(isFixed ? ManagerAction.ClearFixation : ManagerAction.SetFixation);
         allowed.Add(ManagerAction.Skip);
         bool unresolvedMatch = !lintelNotRequired && !isPair && match.State != MatchState.NoCandidate;
@@ -208,11 +213,8 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         if(hasOpeningContext && (match.State == MatchState.NoCandidate || (openCut && geometry.OpenTop.HasValue))) {
             return;
         }
-        if(match.State == MatchState.NoCandidate && match.Lintel is null) {
-            diagnostics.Add(new ManagerDiagnostic("Manager.NoLintel", []));
-            return;
-        }
         string code = match.State switch {
+            MatchState.NoCandidate when match.Lintel is null => "LintelMissing",
             MatchState.NoCandidate => "OpeningMissing",
             MatchState.Ambiguous => "MatchAmbiguous",
             MatchState.OneWay => "MatchOneWay",
@@ -235,7 +237,6 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
             return ManagerAction.Skip;
         }
         if(match.State == MatchState.NoCandidate && match.Opening is null && match.Lintel is not null) {
-            allowed.Add(ManagerAction.Delete);
             return ManagerAction.Delete;
         }
         bool canLock = comparison is { PositionKnown: true, RequiresPositionCorrection: false, LockMissing: true };
@@ -265,9 +266,8 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         if(canLock) {
             allowed.Add(ManagerAction.Lock);
         }
-        allowed.Add(ManagerAction.Delete);
-        return comparison.RequiresReplacement ? (canInstall ? ManagerAction.Replace : ManagerAction.Skip)
-            : comparison.RequiresCorrection ? ManagerAction.Correct
+        return comparison.RequiresCorrection ? ManagerAction.Correct
+            : comparison.RequiresReplacement ? (canInstall ? ManagerAction.Replace : ManagerAction.Skip)
             : canLock ? ManagerAction.Lock : ManagerAction.Skip;
     }
 

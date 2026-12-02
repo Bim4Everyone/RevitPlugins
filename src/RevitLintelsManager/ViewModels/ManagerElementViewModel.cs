@@ -43,10 +43,12 @@ internal sealed class ManagerElementViewModel(ManagerElementPresentation element
         || element?.Diagnostics.Count > 0
         || RowDiagnostics.Any(diagnostic => !diagnostic.IsInformational));
 
-    /// <summary>Привязывает подготовленную диагностику строки, не приписывая её конкретному элементу.</summary>
+    /// <summary>Привязывает диагностику строки, видимую в поле проёма или перемычки.</summary>
     /// <param name="diagnostics">Диагностика пары или агрегированного заголовка.</param>
     public void SetRowDiagnostics(IEnumerable<ManagerDiagnostic> diagnostics) {
-        RowDiagnostics = diagnostics.ToList().AsReadOnly();
+        RowDiagnostics = diagnostics
+            .Where(diagnostic => !isOpening || diagnostic.LocalizationKey != "Manager.Diagnostic.LintelMissing")
+            .ToList().AsReadOnly();
         RaisePropertyChanged(nameof(HasWarnings));
         RaisePropertyChanged(nameof(StatusToolTip));
     }

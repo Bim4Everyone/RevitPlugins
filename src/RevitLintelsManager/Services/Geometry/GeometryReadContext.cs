@@ -382,6 +382,14 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
             new GeometryPoint(corners.Max(p => p.X), corners.Max(p => p.Y), corners.Max(p => p.Z)));
     }
 
+    /// <inheritdoc />
+    public bool HasNoMaterialBelow(Wall wall, double elevation) {
+        return GetSolids(wall, [wall])?.All(solid => {
+            using var bounds = solid.GetBoundingBox();
+            return GetWorldBounds(bounds) is { } world && world.Min.Z >= elevation - _lengthEpsilon;
+        }) == true;
+    }
+
     // В охватывающую рамку входят также разделяемые вложенные экземпляры, участвующие в Intersect.
     public GeometryBounds GetOwnerEnvelope(Element element) {
         if(element is not FamilyInstance) {

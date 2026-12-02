@@ -43,7 +43,7 @@ internal sealed class AboveOpeningFacts(string openingId,
     /// <summary>Определяет, позволяет ли измеренная геометрия пропустить подбор перемычки.</summary>
     public bool CanSkipLintelDesign(bool hasExistingLintel, double minimumMm) {
         return _slabAtHead is not null || (hasExistingLintel ? LimitingStructure is not null
-            : Masonry?.IsAtOrBelowMinimum(minimumMm) == true);
+            : Masonry?.IsInsufficientForInstallation(minimumMm) == true);
     }
 }
 
@@ -54,10 +54,10 @@ internal sealed class CentralMasonry(IReadOnlyList<MaterialInterval> intervals, 
         RevitGeometry.ToMillimeters(roundoffFeet));
     public double? HeightMm => LengthMm;
 
-    /// <summary>Проверяет, что измеренная высота кладки не превышает заданного порога установки.</summary>
-    public bool IsAtOrBelowMinimum(double minimum) {
+    /// <summary>Подтверждает отсутствие кладки или её высоту ниже порога установки.</summary>
+    public bool IsInsufficientForInstallation(double minimum) {
         return CalculationNumbers.IsFinite(minimum) && minimum >= 0 && HeightMm is double height
-            && height >= 0 && height <= minimum + _roundoffMm;
+            && height >= 0 && (height == 0 || height + _roundoffMm < minimum);
     }
 }
 

@@ -11,7 +11,7 @@
     <system:String x:Key="Search.WallType">Search wall types</system:String>
     <system:String x:Key="General.FixParameter">Locking parameter for openings and lintels</system:String>
     <system:String x:Key="General.Phase">Phase</system:String>
-    <system:String x:Key="General.MinimalHeight">Masonry height above the opening beyond which a lintel is required, mm</system:String>
+    <system:String x:Key="General.MinimalHeight">Minimum masonry height above the opening for lintel installation, mm</system:String>
     <system:String x:Key="General.Millimeters">Millimeters</system:String>
     <system:String x:Key="General.MatchAlignment">Plane alignment tolerance, mm</system:String>
     <system:String x:Key="General.MatchSearch">Maximum offset for pair search, mm</system:String>
@@ -247,6 +247,7 @@
     <system:String x:Key="Manager.Diagnostic.Grouped">The lintel belongs to a model group.</system:String>
     <system:String x:Key="Manager.Diagnostic.GroupUnavailable">Group membership could not be verified for the lintel.</system:String>
     <system:String x:Key="Manager.Diagnostic.CalculationUnavailable">The lintel calculation is unavailable.</system:String>
+    <system:String x:Key="Manager.Diagnostic.LintelMissing">The opening has no lintel above it</system:String>
     <system:String x:Key="Manager.Diagnostic.OpeningMissing">No opening was found for the lintel.</system:String>
     <system:String x:Key="Manager.Diagnostic.OpeningCutConflict">Opening conflict. An adjacent cut interrupts the opening boundary.</system:String>
     <system:String x:Key="Manager.Diagnostic.CompetingOpenings">Opening conflict. Multiple openings match the same lintel.</system:String>
@@ -256,7 +257,7 @@
     <system:String x:Key="Manager.Diagnostic.OpeningCutUnavailable">The geometry of the opening cut in the wall could not be verified.</system:String>
     <system:String x:Key="Manager.Diagnostic.OpeningCutClippedAtWallEnd">The wall end clips the opening cut.</system:String>
     <system:String x:Key="Manager.Diagnostic.NoMasonryAbove">There is no masonry above the center of the opening.</system:String>
-    <system:String x:Key="Manager.Diagnostic.MasonryBelowInstallationThreshold">Insufficient masonry for a lintel. There is {0} mm above the opening. Installation requires more than {1} mm.</system:String>
+    <system:String x:Key="Manager.Diagnostic.MasonryBelowInstallationThreshold">Insufficient masonry for a lintel. There is {0} mm above the opening. Installation requires at least {1} mm.</system:String>
     <system:String x:Key="Manager.Diagnostic.NoMasonryOrUpperStructure">No host-wall masonry, floor slab, or other checked structure lies above the center of the opening.</system:String>
     <system:String x:Key="Manager.Diagnostic.SlabAbove">The nearest structure above the opening is a concrete floor slab.</system:String>
     <system:String x:Key="Manager.Diagnostic.LinkedSlabAbove">The nearest structure above the opening is a concrete floor slab in a linked model.</system:String>
