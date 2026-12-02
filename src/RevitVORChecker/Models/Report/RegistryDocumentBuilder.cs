@@ -88,6 +88,11 @@ internal static class RegistryDocumentBuilder {
             body.Append(WordXml.LabeledParagraph("Проверенные модели", checkedModels));
         }
 
+        var sections = _standardSections.ToList();
+        foreach(Finding finding in findings.Where(finding => !sections.Contains(finding.Section))) {
+            sections.Add(finding.Section);
+        }
+
         body.Append(WordXml.Paragraph(""));
         body.Append(WordXml.Paragraph("Содержание", bold: true, size: 22));
         body.Append(WordXml.Paragraph(""));
@@ -116,11 +121,6 @@ internal static class RegistryDocumentBuilder {
             .Where(name => !string.IsNullOrEmpty(name))
             .Distinct()
             .Count() > 1;
-        var sections = _standardSections.ToList();
-        foreach(Finding finding in findings.Where(finding => !sections.Contains(finding.Section))) {
-            sections.Add(finding.Section);
-        }
-
         var widths = _columns.Select(column => column.Width).ToList();
         foreach(string section in sections) {
             var sectionFindings = findings.Where(finding => finding.Section == section).ToList();
