@@ -1,5 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+
+using dosymep.Bim4Everyone.SimpleServices;
+using dosymep.SimpleServices;
 
 using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.Interfaces;
@@ -18,11 +22,24 @@ internal class ClashDetector {
     }
 
     public List<ClashModel> FindClashes() {
+        return FindClashesCore(null);
+    }
+
+    public List<ClashModel> FindClashes(IProgressDialogFactory progressDialogFactory) {
+        if(progressDialogFactory is null) {
+            throw new ArgumentNullException(nameof(progressDialogFactory));
+        }
+        return FindClashesCore(progressDialogFactory);
+    }
+
+    private List<ClashModel> FindClashesCore(IProgressDialogFactory progressDialogFactory) {
         List<ClashModel> clashes = [];
         foreach(var mainProvider in _mainDocProviders) {
             foreach(var provider in _otherProviders) {
                 var providerClashDetector = new ProvidersClashDetector(_revitRepository, mainProvider, provider);
-                clashes.AddRange(providerClashDetector.GetClashes());
+                clashes.AddRange(progressDialogFactory is null
+                    ? providerClashDetector.GetClashes(ServicesProvider.GetPlatformService<IProgressDialogFactory>())
+                    : providerClashDetector.GetClashes(progressDialogFactory));
             }
         }
 

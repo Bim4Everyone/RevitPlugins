@@ -107,9 +107,8 @@ internal sealed class ChecksRevitService : IChecksRevitService {
             _revitRepository.GetObjectName(),
             $"{_revitRepository.GetDocumentName()}_{check.Name}").Clashes;
         (var mainProviders, var otherProviders) = check.GetProviders();
-        var detector = new ProgressClashDetector(
-            _revitRepository, mainProviders, otherProviders, _progressDialogFactory);
-        var newClashes = detector.FindClashes();
+        var detector = new ClashDetector(_revitRepository, mainProviders, otherProviders);
+        var newClashes = detector.FindClashes(_progressDialogFactory);
         config.Clashes = ClashesMarker.MarkSolvedClashes(newClashes, oldClashes).ToList();
         config.SaveProjectConfig();
     }
