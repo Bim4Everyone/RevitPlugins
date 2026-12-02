@@ -38,6 +38,8 @@
         <wpfbehaviors:WpfAttachServiceBehavior
             AttachableService="{Binding MessageBoxService}" />
         <wpfbehaviors:WpfAttachServiceBehavior
+            AttachableService="{Binding ProgressDialogFactory}" />
+        <wpfbehaviors:WpfAttachServiceBehavior
             AttachableService="{Binding ChecksOpenFileDialogService}" />
         <wpfbehaviors:WpfAttachServiceBehavior
             AttachableService="{Binding ChecksSaveFileDialogService}" />

@@ -108,7 +108,6 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
         MainWindow window = null;
         try {
             window = kernel.Get<MainWindow>();
-            window.DataContext = kernel.Get<MainWindowViewModel>();
             window.NavigateToNavigator();
             return window;
         } catch {
@@ -233,17 +232,13 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
             .InSingletonScope();
 
         kernel.UseWpfUIThemeUpdater();
-        kernel.Bind<MainWindowViewModel>()
-            .ToSelf()
-            .InSingletonScope();
-        kernel.Bind<MainWindow, IHasTheme, IHasLocalization>()
-            .To<MainWindow>()
-            .InSingletonScope();
+        kernel.BindMainWindow<MainWindowViewModel, MainWindow>();
 
         kernel.UseWpfOpenFileDialog<MainWindowViewModel>(
             filter: "NavisClashReport (*.xml)|*.xml|PluginClashReport (*.json)|*.json");
         kernel.UseWpfSaveFileDialog<MainWindowViewModel>();
         kernel.UseWpfUIMessageBox<MainWindowViewModel>();
+        kernel.UseWpfUIProgressDialog<MainWindowViewModel>();
 
         string assemblyName = Assembly.GetExecutingAssembly().GetName().Name;
         kernel.UseWpfLocalization(

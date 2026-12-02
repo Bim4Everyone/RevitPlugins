@@ -10,12 +10,15 @@ internal class MainWindowViewModel : BaseViewModel {
     public MainWindowViewModel(
         IOpenFileDialogService openFileDialogService,
         ISaveFileDialogService saveFileDialogService,
-        IMessageBoxService messageBoxService) {
+        IMessageBoxService messageBoxService,
+        IProgressDialogFactory progressDialogFactory) {
         OpenFileDialogService = openFileDialogService
             ?? throw new ArgumentNullException(nameof(openFileDialogService));
         SaveFileDialogService = saveFileDialogService
             ?? throw new ArgumentNullException(nameof(saveFileDialogService));
         MessageBoxService = messageBoxService ?? throw new ArgumentNullException(nameof(messageBoxService));
+        ProgressDialogFactory = progressDialogFactory
+            ?? throw new ArgumentNullException(nameof(progressDialogFactory));
         ChecksOpenFileDialogService = new WpfOpenFileDialogService {
             Filter = "ClashConfig |*.json"
         };
@@ -37,6 +40,7 @@ internal class MainWindowViewModel : BaseViewModel {
     public IOpenFileDialogService OpenFileDialogService { get; }
     public ISaveFileDialogService SaveFileDialogService { get; }
     public IMessageBoxService MessageBoxService { get; }
+    public IProgressDialogFactory ProgressDialogFactory { get; }
     public IOpenFileDialogService ChecksOpenFileDialogService { get; }
     public ISaveFileDialogService ChecksSaveFileDialogService { get; }
     public IOpenFileDialogService SearchSetsOpenFileDialogService { get; }
