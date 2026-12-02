@@ -8,13 +8,16 @@ using dosymep.SimpleServices;
 using Ninject;
 
 using RevitClashDetective.Services;
+using RevitClashDetective.ViewModels;
 using RevitClashDetective.ViewModels.Navigator;
+using RevitClashDetective.ViewModels.SearchSet;
 using RevitClashDetective.Views.Checks;
 using RevitClashDetective.Views.Filters;
 using RevitClashDetective.Views.Navigator;
 
 using Wpf.Ui;
 using Wpf.Ui.Abstractions;
+using Wpf.Ui.Controls;
 
 namespace RevitClashDetective.Views;
 
@@ -101,7 +104,20 @@ internal partial class MainWindow : IDisposable {
             _session.SearchSetsRequested -= OnSearchSetsRequested;
             _session.ReportRequested -= OnReportRequested;
             _session.ChecksRequested -= OnChecksRequested;
+            (DataContext as IDisposable)?.Dispose();
             Interlocked.Exchange(ref _kernel, null)?.Dispose();
+        }
+    }
+
+    private void RootNavigationView_OnNavigated(NavigationView sender, NavigatedEventArgs e) {
+        if(DataContext is not MainWindowViewModel viewModel) {
+            return;
+        }
+        if(e.Page is SearchSetPreviewPage previewPage
+           && previewPage.DataContext is SearchSetsViewModel preview) {
+            viewModel.SetSearchSetPreview(preview.Name);
+        } else {
+            viewModel.ClearSearchSetPreview();
         }
     }
 

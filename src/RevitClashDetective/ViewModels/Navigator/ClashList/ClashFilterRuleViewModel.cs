@@ -16,7 +16,7 @@ internal class ClashFilterRuleViewModel : BaseViewModel {
         IReadOnlyList<ClashPropertyViewModel> properties,
         IReadOnlyList<ClashFilterOperatorViewModel> operators) {
         PropertyOptions = new CollectionViewSource { Source = properties };
-        PropertyOptions.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ClashPropertyViewModel.GroupName)));
+        PropertyOptions.GroupDescriptions.Clear();
         Operators = operators;
         SelectedProperty = properties.First(p => p.Key == nameof(IClashViewModel.FirstCategory));
         SelectedOperator = operators[0];

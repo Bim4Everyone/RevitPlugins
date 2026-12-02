@@ -86,6 +86,22 @@
                     Property="Background"
                     Value="{DynamicResource ControlFillColorSecondaryBrush}" />
             </Style>
+            <Style x:Key="DetailsPropertyRow" TargetType="Grid">
+                <Setter Property="Margin" Value="0 4" />
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <DrawingBrush>
+                            <DrawingBrush.Drawing>
+                                <GeometryDrawing Brush="{DynamicResource CardBorderBrush}">
+                                    <GeometryDrawing.Geometry>
+                                        <RectangleGeometry Rect="0 0.97 1 0.03" />
+                                    </GeometryDrawing.Geometry>
+                                </GeometryDrawing>
+                            </DrawingBrush.Drawing>
+                        </DrawingBrush>
+                    </Setter.Value>
+                </Setter>
+            </Style>
             <ui:TextBlock x:Key="ClashName" Text="{me:LocalizationSource NavigatorPage.Header.ClashName}" />
             <ui:TextBlock x:Key="ClashStatus" Text="{me:LocalizationSource NavigatorPage.Header.ClashStatus}" />
             <ui:TextBlock x:Key="Comments" Text="{me:LocalizationSource NavigatorPage.Header.Comments}" />
@@ -374,7 +390,7 @@
                         CanUserReorderColumns="True"
                         IsReadOnly="False"
                         RowHeight="28"
-                        GridLinesVisibility="All"
+                        GridLinesVisibility="Horizontal"
                         VirtualizingPanel.IsVirtualizing="True"
                         VirtualizingPanel.IsVirtualizingWhenGrouping="True"
                         VirtualizingPanel.VirtualizationMode="Recycling"
@@ -742,7 +758,7 @@
                                         <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource Details.Visited}" />
                                     </StackPanel>
                                 </DockPanel>
-                                <Grid Margin="0 4">
+                                <Grid Style="{StaticResource DetailsPropertyRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="200" />
                                     <ColumnDefinition Width="*" />
@@ -767,7 +783,7 @@
                                     </TextBlock>
                                 </DockPanel>
                             </Grid>
-                                <Grid Margin="0 4">
+                                <Grid Style="{StaticResource DetailsPropertyRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="200" />
                                     <ColumnDefinition Width="*" />
@@ -795,7 +811,7 @@
                                 </StackPanel>
                             </Grid>
                                 <Grid Visibility="{Binding ClashStatus, Converter={StaticResource ClashStatusToVisibilityConverter}}">
-                            <Grid Margin="0 4">
+                            <Grid Style="{StaticResource DetailsPropertyRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="200" />
                                     <ColumnDefinition Width="*" />
@@ -817,7 +833,7 @@
                             </Grid>
                         </Grid>
                                 <Grid Visibility="{Binding ClashStatus, Converter={StaticResource ClashStatusToVisibilityConverter}}">
-                            <Grid Margin="0 4">
+                            <Grid Style="{StaticResource DetailsPropertyRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="200" />
                                     <ColumnDefinition Width="*" />
@@ -839,7 +855,7 @@
                             </Grid>
                         </Grid>
                                 <Grid Visibility="{Binding ClashStatus, Converter={StaticResource ClashStatusToVisibilityConverter}}">
-                            <Grid Margin="0 4">
+                            <Grid Style="{StaticResource DetailsPropertyRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="200" />
                                     <ColumnDefinition Width="*" />
@@ -861,7 +877,7 @@
                             </Grid>
                         </Grid>
                                 <Grid Visibility="{Binding ClashStatus, Converter={StaticResource ClashStatusToVisibilityConverter}}">
-                                    <Grid Margin="0 4">
+                                    <Grid Style="{StaticResource DetailsPropertyRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="200" />
                                     <ColumnDefinition Width="*" />
@@ -897,7 +913,7 @@
                         <Border Margin="0 8 0 0" Style="{StaticResource CustomBorder}">
                             <StackPanel>
                                 <TextBlock FontWeight="SemiBold" Text="{me:LocalizationSource Details.ElementProperties}" />
-                                <Grid Margin="0 4">
+                                <Grid Style="{StaticResource DetailsPropertyRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="170" />
                                     <ColumnDefinition Width="*" />
@@ -926,7 +942,7 @@
                                     </StackPanel>
                                 </Grid>
                             </Grid>
-                                <Grid Margin="0 4">
+                                <Grid Style="{StaticResource DetailsPropertyRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="170" />
                                     <ColumnDefinition Width="*" />
@@ -940,7 +956,7 @@
                                            Visibility="{Binding HasSecondElement, Converter={StaticResource BoolToVisibilityConverter}}"
                                            ToolTip="{Binding SecondId}" Text="{Binding SecondId}" />
                             </Grid>
-                                <Grid Margin="0 4">
+                                <Grid Style="{StaticResource DetailsPropertyRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="170" />
                                     <ColumnDefinition Width="*" />
@@ -954,7 +970,7 @@
                                            Visibility="{Binding HasSecondElement, Converter={StaticResource BoolToVisibilityConverter}}"
                                            ToolTip="{Binding SecondCategory}" Text="{Binding SecondCategory}" />
                             </Grid>
-                                <Grid Margin="0 4">
+                                <Grid Style="{StaticResource DetailsPropertyRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="170" />
                                     <ColumnDefinition Width="*" />
@@ -968,7 +984,7 @@
                                            Visibility="{Binding HasSecondElement, Converter={StaticResource BoolToVisibilityConverter}}"
                                            ToolTip="{Binding SecondFamilyName}" Text="{Binding SecondFamilyName}" />
                             </Grid>
-                                <Grid Margin="0 4">
+                                <Grid Style="{StaticResource DetailsPropertyRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="170" />
                                     <ColumnDefinition Width="*" />
@@ -982,7 +998,7 @@
                                            Visibility="{Binding HasSecondElement, Converter={StaticResource BoolToVisibilityConverter}}"
                                            ToolTip="{Binding SecondTypeName}" Text="{Binding SecondTypeName}" />
                             </Grid>
-                                <Grid Margin="0 4">
+                                <Grid Style="{StaticResource DetailsPropertyRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="170" />
                                     <ColumnDefinition Width="*" />
@@ -996,7 +1012,7 @@
                                            Visibility="{Binding HasSecondElement, Converter={StaticResource BoolToVisibilityConverter}}"
                                            ToolTip="{Binding SecondLevel}" Text="{Binding SecondLevel}" />
                             </Grid>
-                                <Grid Margin="0 4">
+                                <Grid Style="{StaticResource DetailsPropertyRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="170" />
                                     <ColumnDefinition Width="*" />
@@ -1010,7 +1026,7 @@
                                            Visibility="{Binding HasSecondElement, Converter={StaticResource BoolToVisibilityConverter}}"
                                            ToolTip="{Binding SecondDocumentName}" Text="{Binding SecondDocumentName}" />
                             </Grid>
-                                <Grid Margin="0 4">
+                                <Grid Style="{StaticResource DetailsPropertyRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="170" />
                                     <ColumnDefinition Width="*" />
@@ -1037,7 +1053,7 @@
                                 <ItemsControl ItemsSource="{Binding ElementParams}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Grid Margin="0 4">
+                                            <Grid Style="{StaticResource DetailsPropertyRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="170" />
                                     <ColumnDefinition Width="*" />

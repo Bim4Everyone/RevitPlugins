@@ -60,15 +60,6 @@
                             <ComboBox.ItemTemplate>
                                 <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
                             </ComboBox.ItemTemplate>
-                            <ComboBox.GroupStyle>
-                                <GroupStyle>
-                                    <GroupStyle.HeaderTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Margin="6 4" FontWeight="SemiBold" Text="{Binding Name}" />
-                                        </DataTemplate>
-                                    </GroupStyle.HeaderTemplate>
-                                </GroupStyle>
-                            </ComboBox.GroupStyle>
                         </ComboBox>
                     </DockPanel>
                 </DataTemplate>

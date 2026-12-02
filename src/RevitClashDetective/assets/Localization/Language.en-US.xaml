@@ -153,7 +153,7 @@
     <system:String
         x:Key="SearchSetsPage.Error.HighlightFailed">Failed to isolate the search set</system:String>
     <system:String
-        x:Key="SearchSetPreview.Back">Back</system:String>
+        x:Key="SearchSetPreview.Back">Back to search sets</system:String>
     <system:String
         x:Key="SearchSetPreview.ShowAll">Show entire set</system:String>
     <system:String

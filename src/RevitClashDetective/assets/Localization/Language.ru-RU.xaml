@@ -153,7 +153,7 @@
     <system:String
         x:Key="SearchSetsPage.Error.HighlightFailed">Не удалось изолировать поисковый набор</system:String>
     <system:String
-        x:Key="SearchSetPreview.Back">Назад</system:String>
+        x:Key="SearchSetPreview.Back">Назад к поисковым наборам</system:String>
     <system:String
         x:Key="SearchSetPreview.ShowAll">Показать весь набор</system:String>
     <system:String

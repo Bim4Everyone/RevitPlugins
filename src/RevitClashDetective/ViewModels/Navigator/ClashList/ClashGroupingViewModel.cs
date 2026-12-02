@@ -16,7 +16,7 @@ internal class ClashGroupingViewModel {
         _available = available;
         Levels = new ObservableCollection<ClashGroupLevelViewModel>(
             selected.Select(property => new ClashGroupLevelViewModel(_available, property)));
-        AddLevelCommand = RelayCommand.Create(AddLevel, () => Levels.Count < 3);
+        AddLevelCommand = RelayCommand.Create(AddLevel, () => GetSelected().Count < _available.Count);
         RemoveLevelCommand = RelayCommand.Create<ClashGroupLevelViewModel>(level => { Levels.Remove(level); });
         MoveUpCommand = RelayCommand.Create<ClashGroupLevelViewModel>(level => Move(level, -1),
             level => Levels.IndexOf(level) > 0);

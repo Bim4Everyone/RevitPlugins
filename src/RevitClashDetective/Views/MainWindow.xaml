@@ -13,6 +13,7 @@
     xmlns:checksViews="clr-namespace:RevitClashDetective.Views.Checks"
     xmlns:filtersViews="clr-namespace:RevitClashDetective.Views.Filters"
     xmlns:wpfbehaviors="clr-namespace:dosymep.WpfCore.Behaviors;assembly=dosymep.WpfCore"
+    xmlns:converters="clr-namespace:dosymep.WpfCore.Converters;assembly=dosymep.WpfCore"
     mc:Ignorable="d"
     Title="{me:LocalizationSource ClashDetectiveWindow.Title}"
     Height="800"
@@ -28,6 +29,8 @@
                 <ui:ThemesDictionary />
                 <ui:ControlsDictionary />
             </ResourceDictionary.MergedDictionaries>
+            <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+            <converters:BoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter" TrueValue="Collapsed" FalseValue="Visible" />
         </ResourceDictionary>
     </Window.Resources>
     <i:Interaction.Behaviors>
@@ -72,10 +75,13 @@
             IsPaneVisible="True"
             IsPaneToggleVisible="True"
             TitleBar="{Binding ElementName=_titleBar}"
-            BreadcrumbBar="{Binding ElementName=_breadcrumbBar}">
+            BreadcrumbBar="{Binding ElementName=_breadcrumbBar}"
+            Navigated="RootNavigationView_OnNavigated">
             <ui:NavigationView.Header>
                 <StackPanel Margin="4 8 0 8">
-                    <ui:BreadcrumbBar x:Name="_breadcrumbBar">
+                    <ui:BreadcrumbBar
+                        x:Name="_breadcrumbBar"
+                        Visibility="{Binding IsSearchSetPreview, Converter={StaticResource InverseBoolToVisibilityConverter}}">
                         <ui:BreadcrumbBar.ItemTemplate>
                             <DataTemplate>
                                 <ui:TextBlock
@@ -84,6 +90,13 @@
                             </DataTemplate>
                         </ui:BreadcrumbBar.ItemTemplate>
                     </ui:BreadcrumbBar>
+                    <ui:TextBlock
+                        FontTypography="Subtitle"
+                        Visibility="{Binding IsSearchSetPreview, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Run Text="{me:LocalizationSource SearchSetPreview.Title}" />
+                        <Run Text=" " />
+                        <Run Text="{Binding SearchSetPreviewName}" />
+                    </ui:TextBlock>
                 </StackPanel>
             </ui:NavigationView.Header>
             <ui:NavigationView.MenuItems>

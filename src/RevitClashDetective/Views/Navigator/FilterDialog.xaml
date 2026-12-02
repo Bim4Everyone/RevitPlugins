@@ -52,15 +52,6 @@
                             <ComboBox ItemsSource="{Binding PropertyOptions.View}"
                                       ItemTemplate="{StaticResource PropertyName}"
                                       SelectedItem="{Binding SelectedProperty}">
-                                <ComboBox.GroupStyle>
-                                    <GroupStyle>
-                                        <GroupStyle.HeaderTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Margin="6 4" FontWeight="SemiBold" Text="{Binding Name}" />
-                                            </DataTemplate>
-                                        </GroupStyle.HeaderTemplate>
-                                    </GroupStyle>
-                                </ComboBox.GroupStyle>
                             </ComboBox>
                             <ComboBox Grid.Column="1" Margin="6 0 0 0"
                                       ItemsSource="{Binding Operators}" DisplayMemberPath="Name"

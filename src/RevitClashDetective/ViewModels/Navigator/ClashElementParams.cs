@@ -35,9 +35,15 @@ internal class ClashElementParams {
 
     private string[] GetValues(string[] paramNames, Element element) {
         return paramNames
-            .Select(name => element is null
-                ? string.Empty
-                : Convert.ToString(element.GetParamValueAsString(name)) ?? string.Empty)
+            .Select(name => element is null ? string.Empty : GetValue(element, name))
             .ToArray();
+    }
+
+    private string GetValue(Element element, string name) {
+        var parameter = element.GetParameters(name).FirstOrDefault();
+        if(parameter?.StorageType == StorageType.Double) {
+            return parameter.AsValueString() ?? string.Empty;
+        }
+        return Convert.ToString(element.GetParamValueAsString(name)) ?? string.Empty;
     }
 }
