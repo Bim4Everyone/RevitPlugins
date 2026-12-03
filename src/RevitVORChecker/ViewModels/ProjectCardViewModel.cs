@@ -312,11 +312,6 @@ internal class ProjectCardViewModel : BaseViewModel {
     }
 
     private bool CanAcceptView() {
-        if(string.IsNullOrWhiteSpace(Name)) {
-            ErrorText = _localizationService.GetLocalizedString("ProjectCard.NoName");
-            return false;
-        }
-
         bool isDate = DateTime.TryParseExact(
             (AssignmentDate ?? "").Trim(),
             "yyyy-MM-dd",
