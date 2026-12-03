@@ -411,14 +411,20 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
             return null;
         }
         var walls = cutWalls ?? [wall];
+        if(missingBothJambs && sill is null) {
+            // Примыкания стен могут смещать торцы тела относительно концов оси.
+            if(walls.Count != 1
+                || (!ReachesWallEnd(walls, frame, head, true)
+                    && !ReachesEndAboveHead(geometry, walls, frame, head, true))
+                || (!ReachesWallEnd(walls, frame, head, false)
+                    && !ReachesEndAboveHead(geometry, walls, frame, head, false))) {
+                return null;
+            }
+            return ReadFullWidthOpenBottom(geometry, instance, wall, frame, head, widthMm, headHeightMm);
+        }
         if(missingBothJambs && (!ReachesWallEnd(walls, frame, head, true)
             || !ReachesWallEnd(walls, frame, head, false))) {
             return null;
-        }
-        if(missingBothJambs && sill is null) {
-            return walls.Count == 1
-                ? ReadFullWidthOpenBottom(geometry, instance, wall, frame, head, widthMm, headHeightMm)
-                : null;
         }
         bool missingJamb = left is null || right is null;
         bool needsLocalEnd = missingJamb && !missingBothJambs && !ReachesWallEnd(walls, frame, head, left is null);

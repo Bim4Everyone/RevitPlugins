@@ -330,6 +330,7 @@
     <system:String x:Key="Processing.Transaction">Process lintel manager row</system:String>
     <system:String x:Key="Processing.Batch">Process lintels</system:String>
     <system:String x:Key="Processing.RowFailed">Could not complete the assigned action. {0}</system:String>
+    <system:String x:Key="Processing.RowSkipped">The action was skipped. {0}</system:String>
     <system:String x:Key="Processing.BatchAborted">The batch was interrupted during failure processing. Reopen the manager before processing further changes.</system:String>
     <system:String x:Key="Processing.BatchStatus">The transaction group ended with status {0}.</system:String>
     <system:String x:Key="Processing.Progress">Processed {0} of {1}</system:String>
@@ -338,6 +339,8 @@
     <system:String x:Key="Processing.Parameter">Parameter '{0}' is unavailable for writing.</system:String>
     <system:String x:Key="Processing.FixationFailed">Could not confirm the new value of the fixation parameter.</system:String>
     <system:String x:Key="Processing.FixationGroup">The element belongs to a model group. Its fixation parameter could not be changed.</system:String>
+    <system:String x:Key="Processing.FixationOpeningGroup">The opening (ID {0}) belongs to a model group (ID {1}).</system:String>
+    <system:String x:Key="Processing.FixationLintelGroup">The lintel (ID {0}) belongs to a model group (ID {1}).</system:String>
     <system:String x:Key="Processing.Missing">Element {0} is missing from the source document.</system:String>
     <system:String x:Key="Processing.Ownership">Element {0} is owned by another user or requires an update from central.</system:String>
     <system:String x:Key="Processing.LockPlanes">The center reference planes are misaligned.</system:String>

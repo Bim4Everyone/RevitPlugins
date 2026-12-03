@@ -27,15 +27,22 @@ internal sealed class ManagerFailuresPreprocessor : IFailuresPreprocessor, ITran
     public FailureProcessingResult PreprocessFailures(FailuresAccessor accessor) {
         var severity = accessor.GetSeverity();
         IsFatal |= severity >= FailureSeverity.DocumentCorruption;
+        bool groupRestriction = false;
         foreach(var failure in accessor.GetFailureMessages()) {
-            if(failure.GetSeverity() >= FailureSeverity.Error) {
-                bool groupRestriction = FixationGroupMessage is not null && failure.GetFailureDefinitionId().Guid
-                    == BuiltInFailures.GroupFailures.AtomViolationWhenMultiPlacedInstances.Guid;
-                UserMessage ??= groupRestriction ? FixationGroupMessage : failure.GetDescriptionText();
+            var failureId = failure.GetFailureDefinitionId().Guid;
+            var failureSeverity = failure.GetSeverity();
+            string description = failure.GetDescriptionText();
+            if(FixationGroupMessage is not null
+                && (failureId == BuiltInFailures.GroupFailures.AtomViolationWhenOnePlaceInstance.Guid
+                    || failureId == BuiltInFailures.GroupFailures.AtomViolationWhenMultiPlacedInstances.Guid)) {
+                groupRestriction = true;
+                UserMessage ??= FixationGroupMessage;
+            } else if(failureSeverity >= FailureSeverity.Error) {
+                UserMessage ??= description;
             }
-            Diagnostics.Add($"{failure.GetSeverity()} {failure.GetFailureDefinitionId().Guid}: {failure.GetDescriptionText()}");
+            Diagnostics.Add($"{failureSeverity} {failureId}: {description}");
         }
-        return severity >= FailureSeverity.Error
+        return groupRestriction || severity >= FailureSeverity.Error
             ? FailureProcessingResult.ProceedWithRollBack : FailureProcessingResult.Continue;
     }
 

@@ -92,6 +92,19 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
         }
     }
 
+    // Указывает участников группы, которым нужно изменить параметр фиксации.
+    private string[] GetFixationGroupRestrictions(ProcessingTarget target, ManagerAction action) {
+        string name = state.Config.Parameters[nameof(LintelManagerConfig.LintelFixParam)];
+        bool isFixed = action == ManagerAction.SetFixation;
+        return GetActionInstances(target, action)
+            .Where(instance => instance.GroupId != ElementId.InvalidElementId
+                && parameters.ReadFixation(instance, name) != isFixed)
+            .Select(instance => localization.GetLocalizedString(instance.Id == target.Opening?.Id
+                    ? "Processing.FixationOpeningGroup" : "Processing.FixationLintelGroup",
+                instance.Id.GetIdValue(), instance.GroupId.GetIdValue()))
+            .ToArray();
+    }
+
     /// <inheritdoc />
     public ProcessingBatchResult ExecuteBatch(ApprovedProcessingPlan approved, CancellationToken token, IProgress<int> progress) {
         if(approved is null || Interlocked.CompareExchange(ref _busy, 1, 0) != 0) {
@@ -222,6 +235,15 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
                 result = new ProcessingResult(operation, ProcessingStatus.Skipped, [Text("ActionUnavailable")]);
             } else {
                 var target = Revalidate(approved, operation);
+                var groupRestrictions = action.ChangesFixation
+                    ? GetFixationGroupRestrictions(target, operation.Action) : [];
+                if(groupRestrictions.Length > 0) {
+                    return new ProcessingResult(operation, ProcessingStatus.Skipped, groupRestrictions,
+                        userMessage: string.Join(" ", groupRestrictions));
+                }
+                foreach(var instance in GetActionInstances(target, operation.Action)) {
+                    EnsureWritable(instance);
+                }
                 using var geometry = action.ChangesFixation ? null : openGeometry(source.Document);
                 target.LockGeometry = geometry;
                 if(geometry is not null) {
@@ -319,13 +341,9 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
                     localization.GetLocalizedString(issue.LocalizationKey, issue.Arguments.Cast<object>().ToArray()));
             throw new System.InvalidOperationException(string.Join(" ", new[] { Text("ActionUnavailable") }.Concat(issues)));
         }
-        var target = new ProcessingTarget(document, opening, lintel, match, calculation) {
+        return new ProcessingTarget(document, opening, lintel, match, calculation) {
             Comparison = current._comparison
         };
-        foreach(var instance in GetActionInstances(target, operation.Action)) {
-            EnsureWritable(instance);
-        }
-        return target;
     }
 
     // Проверяет сохранённые параметры и привязки проёма перед операцией.

@@ -248,7 +248,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         await RefreshContextAsync();
     }
 
-    // Успехи получают новый DefaultAction. При отказе сообщение остаётся доступным по обеим сторонам пары.
+    // Успехи получают новый DefaultAction. Причина отказа или пропуска доступна по обеим сторонам пары.
     private void RecordResult(ProcessingResult result) {
         var key = result.Operation.Key;
         if(result.Status == ProcessingStatus.Succeeded) {
@@ -257,7 +257,9 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
                 ForgetCompleted(installed);
             }
         } else if(result.Status is ProcessingStatus.Failed or ProcessingStatus.Fatal or ProcessingStatus.Skipped) {
-            var issue = new ManagerDiagnostic("Processing.RowFailed", [result.UserMessage
+            string messageKey = result.Status == ProcessingStatus.Skipped
+                ? "Processing.RowSkipped" : "Processing.RowFailed";
+            var issue = new ManagerDiagnostic(messageKey, [result.UserMessage
                 ?? _localization.GetLocalizedString("Manager.DiagnosticUnavailable")]);
             if(key.OpeningUniqueId is string opening) {
                 _processingIssues[opening] = issue;
