@@ -218,11 +218,6 @@ internal class MainViewModel : BaseViewModel {
             return false;
         }
 
-        if(_projectCard == null) {
-            ErrorText = _localizationService.GetLocalizedString("MainWindow.NoProject");
-            return false;
-        }
-
         ErrorText = null;
         return true;
     }
@@ -235,7 +230,8 @@ internal class MainViewModel : BaseViewModel {
     private void AcceptView() {
         // команда доступна только с данными проекта (CanAcceptView)
         if(_projectCard is null) {
-            return;
+            _projectCard = ProjectCardStorage.CreateDefault();
+            ProjectSummary = _projectCard.GetSummary();
         }
 
         SaveConfig();
