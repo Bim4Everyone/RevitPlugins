@@ -144,7 +144,7 @@ internal class CheckProcess {
             RegistryResult registry = RegistryDocumentBuilder.Build(
                 findings,
                 registryPath,
-                string.IsNullOrEmpty(settings.Project.Name) ? cipher : settings.Project.Name,
+                cipher,
                 string.Join(", ", models.Keys));
             NextStep();
             log.Write("   " + registry.Path + " | замечаний: " + findings.Count + " | рисунков: " + registry.ImageCount);
