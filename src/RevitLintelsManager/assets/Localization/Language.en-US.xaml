@@ -10,12 +10,12 @@
     <system:String x:Key="Search.Family">Search families</system:String>
     <system:String x:Key="Search.WallType">Search wall types</system:String>
     <system:String x:Key="General.FixParameter">Locking parameter for openings and lintels</system:String>
-    <system:String x:Key="General.Phase">Phase</system:String>
+    <system:String x:Key="General.Phase">Project phase</system:String>
     <system:String x:Key="General.MinimalHeight">Minimum masonry height above the opening for lintel installation, mm</system:String>
     <system:String x:Key="General.Millimeters">Millimeters</system:String>
-    <system:String x:Key="General.MatchAlignment">Plane alignment tolerance, mm</system:String>
+    <system:String x:Key="General.MatchAlignment">Minimum offset for pair search, mm</system:String>
     <system:String x:Key="General.MatchSearch">Maximum offset for pair search, mm</system:String>
-    <system:String x:Key="Validation.MatchLimits">Enter finite numbers. Alignment tolerance must be at least zero and search distance must be at least the tolerance.</system:String>
+    <system:String x:Key="Validation.MatchLimits">Enter finite numbers. The minimum offset must be zero or greater, and the maximum offset must be at least the minimum.</system:String>
     <system:String x:Key="General.MinimalBearing">Minimum permissible masonry bearing, mm</system:String>
     <system:String x:Key="General.MaximumCornerDistance">Maximum distance to reinforced concrete or steel for fitting an angle, mm</system:String>
     <system:String x:Key="General.MaximumCornerDistanceHint">Measure from the opening edge to the nearest structural face across the full lintel thickness. An angle is also fitted at the exact limit.</system:String>
@@ -123,6 +123,14 @@
         Could not unsubscribe the manager from language and theme events.
     </system:String>
     <system:String x:Key="Manager.ContainerReleaseFailed">Could not dispose of the manager container.</system:String>
+    <system:String x:Key="Geometry.MeasureOpeningPlanes">Measure opening center planes</system:String>
+    <system:String x:Key="Geometry.MeasureOpeningPlanesStartFailed">
+        Could not start measuring opening center planes.
+    </system:String>
+    <system:String x:Key="Geometry.MeasureOpeningPlanesRollbackFailed">
+        Could not roll back the opening center plane measurement.
+    </system:String>
+    <system:String x:Key="Manager.ViewTransaction">Prepare Lintel Manager 3D view</system:String>
     <system:String x:Key="Manager.ViewTransactionStartFailed">
         Could not start the transaction to prepare the personal 3D view.
     </system:String>

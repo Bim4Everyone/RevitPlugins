@@ -134,7 +134,10 @@ public class RevitLintelsManagerCommand : BasePluginCommand {
         kernel.Bind<IProcessingConfirmation>().To<ProcessingConfirmation>().InSingletonScope();
         kernel.Bind<IManagerViewService>().To<ManagerViewService>().InSingletonScope();
         kernel.Bind<IManagerNavigationService>().To<ManagerNavigationService>().InSingletonScope();
-        kernel.Bind<Func<Document, IGeometryReadContext>>().ToMethod(_ => document => new GeometryReadContext(document));
+        kernel.Bind<Func<Document, IGeometryReadContext>>().ToMethod(context => {
+            var localization = context.Kernel.Get<ILocalizationService>();
+            return document => new GeometryReadContext(document, localization);
+        });
         kernel.Bind<IParamService>().To<ParamService>().InSingletonScope();
         kernel.Bind<PluginConfig>()
             .ToMethod(context => PluginConfig.GetPluginConfig(context.Kernel.Get<IConfigSerializer>()))

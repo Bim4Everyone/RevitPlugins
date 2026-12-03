@@ -10,12 +10,12 @@
     <system:String x:Key="Search.Family">Поиск по имени семейства</system:String>
     <system:String x:Key="Search.WallType">Поиск по имени типоразмера</system:String>
     <system:String x:Key="General.FixParameter">Параметр блокировки для семейств проёмов и перемычек</system:String>
-    <system:String x:Key="General.Phase">Стадия</system:String>
+    <system:String x:Key="General.Phase">Стадия проекта</system:String>
     <system:String x:Key="General.MinimalHeight">Минимальная высота кладки над проёмом для установки перемычки, мм</system:String>
     <system:String x:Key="General.Millimeters">Миллиметры</system:String>
-    <system:String x:Key="General.MatchAlignment">Допуск совпадения плоскостей, мм</system:String>
+    <system:String x:Key="General.MatchAlignment">Минимальное смещение для поиска пары, мм</system:String>
     <system:String x:Key="General.MatchSearch">Максимальное смещение для поиска пары, мм</system:String>
-    <system:String x:Key="Validation.MatchLimits">Введите конечные числа. Допуск совпадения должен быть не меньше нуля, предел поиска — не меньше допуска.</system:String>
+    <system:String x:Key="Validation.MatchLimits">Введите конечные числа. Минимальное смещение должно быть не меньше нуля, а максимальное — не меньше минимального.</system:String>
     <system:String x:Key="General.MinimalBearing">Минимально допустимое опирание на кладку, мм</system:String>
     <system:String x:Key="General.MaximumCornerDistance">Максимальное расстояние до ЖБ или металла для установки уголка, мм</system:String>
     <system:String x:Key="General.MaximumCornerDistanceHint">Расстояние измеряется от кромки проёма до ближайшей грани конструкции по всей толщине перемычки. При расстоянии, равном указанному, уголок тоже ставится.</system:String>
@@ -123,6 +123,14 @@
         Ошибка при отключении событий языка и темы менеджера.
     </system:String>
     <system:String x:Key="Manager.ContainerReleaseFailed">Ошибка при освобождении контейнера менеджера.</system:String>
+    <system:String x:Key="Geometry.MeasureOpeningPlanes">Измерение центральных плоскостей проёмов</system:String>
+    <system:String x:Key="Geometry.MeasureOpeningPlanesStartFailed">
+        Не удалось начать измерение центральных плоскостей проёмов.
+    </system:String>
+    <system:String x:Key="Geometry.MeasureOpeningPlanesRollbackFailed">
+        Не удалось откатить измерение центральных плоскостей проёмов.
+    </system:String>
+    <system:String x:Key="Manager.ViewTransaction">Подготовка 3D-вида менеджера перемычек</system:String>
     <system:String x:Key="Manager.ViewTransactionStartFailed">
         Не удалось начать транзакцию подготовки персонального 3D-вида.
     </system:String>

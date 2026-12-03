@@ -4,6 +4,7 @@ using System.Threading;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.Exceptions;
 
+using dosymep.Revit;
 using dosymep.SimpleServices;
 
 using RevitLintelsManager.Models;
@@ -26,7 +27,7 @@ internal sealed class ProcessingTransaction(ProcessingOperation operation, Trans
         Func<bool> isCurrent) {
         ProcessingResult result;
         try {
-            var start = transaction.Start();
+            var start = transaction.BIMStart(localization.GetLocalizedString("Processing.Transaction"));
             if(start != TransactionStatus.Started) {
                 result = End(start, ProcessingStatus.Fatal);
             } else {

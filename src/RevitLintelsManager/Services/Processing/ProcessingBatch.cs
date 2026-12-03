@@ -5,6 +5,7 @@ using System.Threading;
 
 using Autodesk.Revit.DB;
 
+using dosymep.Revit;
 using dosymep.SimpleServices;
 
 using RevitLintelsManager.Models;
@@ -18,10 +19,10 @@ internal sealed class ProcessingBatch(Document document, ILocalizationService lo
         Func<ProcessingOperation, ProcessingResult> execute, CancellationToken token, IProgress<int> progress,
         Action<Action> afterPending) {
         var rows = new List<ProcessingResult>(operations.Count);
-        var group = new TransactionGroup(document, localization.GetLocalizedString("Processing.Batch"));
+        var group = new TransactionGroup(document);
         bool transferred = false;
         try {
-            if(group.Start() != TransactionStatus.Started) {
+            if(group.BIMStart(localization.GetLocalizedString("Processing.Batch")) != TransactionStatus.Started) {
                 throw new InvalidOperationException(StatusMessage(group.GetStatus()));
             }
             for(int index = 0; index < operations.Count && !token.IsCancellationRequested; index++) {

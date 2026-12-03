@@ -41,7 +41,6 @@ internal class RevitSettings : ProjectSettings {
 public class SystemPluginConfig {
     internal const string ExpanderPartName = "PART_Expander";
     internal const string ManagerSessionKey = "BIM4Everyone.RevitLintelsManager.Session";
-    internal const string ManagerViewTransactionName = "Подготовка 3D-вида менеджера перемычек";
     internal const string ManagerViewOwnerField = "RevitUsername";
     internal const string ManagerViewIdField = "ViewUniqueId";
     internal static readonly Guid ManagerViewSchemaId = new("2ad1c331-0d63-452b-9f38-df4082f11b49");

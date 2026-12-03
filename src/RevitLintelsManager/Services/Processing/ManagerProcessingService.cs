@@ -250,7 +250,7 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
                     geometry.ProcessingData = state._analysisContext.Project.ProcessingData;
                 }
                 token.ThrowIfCancellationRequested();
-                var tx = new ProcessingTransaction(operation, new Transaction(source.Document, Text("Transaction")), localization);
+                var tx = new ProcessingTransaction(operation, new Transaction(source.Document), localization);
                 result = tx.Run(target, action, token, () => CanExecute(approved));
                 committed = result.Status == ProcessingStatus.Succeeded;
                 if(committed

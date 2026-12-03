@@ -5,6 +5,7 @@ using System.Linq;
 using Autodesk.Revit.DB;
 
 using dosymep.Revit;
+using dosymep.SimpleServices;
 
 using RevitLintelsManager.Models.Configs;
 
@@ -14,7 +15,7 @@ using static RevitLintelsManager.Models.RevitGeometry;
 namespace RevitLintelsManager.Models;
 
 /// <summary>Владеет геометрией и кэшами исходного документа до конца одного чтения.</summary>
-internal sealed class GeometryReadContext(Document document) : IGeometryReadContext {
+internal sealed class GeometryReadContext(Document document, ILocalizationService localization) : IGeometryReadContext {
     private readonly Dictionary<ElementId, ILookup<ElementId, Face>> _reveals = [];
 
     private readonly Dictionary<ElementId, List<Solid>> _solids = [];
@@ -441,9 +442,11 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
         if(missing.Count == 0) {
             return;
         }
-        using var transaction = new Transaction(document, "Измерение центральных плоскостей проёмов");
-        if(transaction.Start() != TransactionStatus.Started) {
-            throw new InvalidOperationException("Не удалось начать измерение центральных плоскостей проёмов.");
+        using var transaction = new Transaction(document);
+        string transactionName = localization.GetLocalizedString("Geometry.MeasureOpeningPlanes");
+        if(transaction.BIMStart(transactionName) != TransactionStatus.Started) {
+            throw new InvalidOperationException(
+                localization.GetLocalizedString("Geometry.MeasureOpeningPlanesStartFailed"));
         }
         try {
             foreach(var instance in missing) {
@@ -454,7 +457,8 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
         } finally {
             var status = SessionCache?.RollBackPlaneMeasurement(transaction) ?? transaction.RollBack();
             if(status != TransactionStatus.RolledBack) {
-                throw new InvalidOperationException("Не удалось откатить измерение центральных плоскостей проёмов.");
+                throw new InvalidOperationException(
+                    localization.GetLocalizedString("Geometry.MeasureOpeningPlanesRollbackFailed"));
             }
         }
         foreach(var instance in missing) {

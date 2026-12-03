@@ -27,14 +27,11 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
         }
     }
 
-
+    private readonly HashSet<string> _viewTransactionNames = new(StringComparer.Ordinal);
     private Document _document => source.Document;
-    private string _managerSectionBoxTransactionName =>
-        localization.GetLocalizedString("Manager.NavigationSectionBoxTransaction");
 
     /// <inheritdoc />
-    public bool IsViewTransaction(string name) =>
-        name == SystemPluginConfig.ManagerViewTransactionName || name == _managerSectionBoxTransactionName;
+    public bool IsViewTransaction(string name) => _viewTransactionNames.Contains(name);
 
     /// <inheritdoc />
     public View3D GetOwnedView(string uniqueId, string username) {
@@ -150,7 +147,7 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
     // Сохраняет создание, стадию и графику собственного вида одной короткой транзакцией.
     private string SaveManagerView(Func<View3D> getView, ElementId phaseId) {
         string viewUniqueId = null;
-        SaveManagerViewChanges(SystemPluginConfig.ManagerViewTransactionName, () => {
+        SaveManagerViewChanges(localization.GetLocalizedString("Manager.ViewTransaction"), () => {
             var view = getView();
             SetManagerViewPhase(view, phaseId);
             SetManagerViewAppearance(view);
@@ -234,12 +231,13 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
 
     // Обеспечивает синхронное завершение записи любых настроек служебного вида.
     private void SaveManagerViewChanges(string transactionName, Action changes) {
-        using var transaction = new Transaction(_document, transactionName);
-        if(transaction.Start() != TransactionStatus.Started) {
+        using var transaction = new Transaction(_document);
+        if(transaction.BIMStart(transactionName) != TransactionStatus.Started) {
             throw new InvalidOperationException(localization.GetLocalizedString("Manager.ViewTransactionStartFailed"));
         }
 
         try {
+            _viewTransactionNames.Add(transaction.GetName());
             using var options = transaction.GetFailureHandlingOptions()
                 .SetFailuresPreprocessor(new ManagerViewFailures())
                 .SetClearAfterRollback(true)
@@ -274,7 +272,7 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
 
     // Записывает только рамку служебного вида в отдельной короткой транзакции.
     public void SaveManagerSectionBox(View3D view, BoundingBoxXYZ sectionBox) {
-        SaveManagerViewChanges(_managerSectionBoxTransactionName, () => {
+        SaveManagerViewChanges(localization.GetLocalizedString("Manager.NavigationSectionBoxTransaction"), () => {
             view.SetSectionBox(sectionBox);
             view.IsSectionBoxActive = true;
             ShowHiddenSectionBox(view);
