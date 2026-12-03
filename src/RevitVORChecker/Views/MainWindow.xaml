@@ -112,10 +112,10 @@
                 IsChecked="{Binding MultipleExcelFiles}" />
 
             <TextBlock
-                Margin="20,0,0,12"
+                Margin="0,0,0,12"
                 Opacity="0.75"
                 TextWrapping="Wrap"
-                MaxWidth="500">
+                HorizontalAlignment="Stretch">
                 Для каждого файла Revit должны быть свои 3 файла Excel с масками:<LineBreak />
                 • ИмяRevit_ВОР КР.xlsm → спецификация «ВОР_МТР_ТИП_КР»<LineBreak />
                 • ИмяRevit_ВОР КР Изоляция.xlsm → спецификация «ВОР_МТР_ТИП_КР_Изоляция»<LineBreak />
