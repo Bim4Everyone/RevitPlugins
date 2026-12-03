@@ -70,8 +70,21 @@ internal class ParamService(IRevitParamFactory revitParamFactory, ILoggerService
 
     /// <inheritdoc />
     public bool HasOpeningWidthParameter(RevitFamily family, string name) {
+        if(HasLengthParameter(family.FamilySymbols.First(), name)) {
+            return true;
+        }
+        if(family._sampleInstance is { } instance) {
+            return HasLengthParameter(instance, name);
+        }
+        // Без образца ширина может быть параметром экземпляра внутри определения семейства.
         return family.OrderedParams.Any(parameter =>
             parameter.Name == name && HasDataType(parameter, StorageType.Double, SpecTypeId.Length));
+    }
+
+    // Проверяет все одноимённые параметры элемента, включая длину без заданного значения.
+    private static bool HasLengthParameter(Element element, string name) {
+        return element.GetParameters(name).Any(parameter => parameter.StorageType == StorageType.Double
+            && parameter.Definition.GetDataType() == SpecTypeId.Length);
     }
 
     /// <inheritdoc />

@@ -14,6 +14,11 @@ internal interface ISettingsCatalog {
     IEnumerable<WallType> WallTypes { get; }
     IEnumerable<string> PhaseNames { get; }
 
+    /// <summary>Отбирает семейства проёмов по сохранённым именам и проверяет наличие ширины.</summary>
+    /// <param name="names">Имена семейств или null для полного каталога настроек.</param>
+    /// <returns>Подходящие семейства из текущего документа.</returns>
+    IEnumerable<RevitFamily> GetOpeningFamilies(ISet<string> names);
+
     /// <summary>Находит стадию по имени или выбирает последнюю по порядку стадий проекта.</summary>
     /// <param name="name">Сохранённое имя стадии.</param>
     /// <returns>Идентификатор стадии или null, если в документе нет стадий.</returns>

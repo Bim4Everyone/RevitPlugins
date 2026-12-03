@@ -29,8 +29,20 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
     }
 
     public IEnumerable<RevitFamily> LintelFamilies => _lintelFamilies ??= GetLintelFamilies();
-    public IEnumerable<RevitFamily> OpeningFamilies => _openingFamilies ??= GetOpeningFamilies();
+    public IEnumerable<RevitFamily> OpeningFamilies => _openingFamilies ??= GetOpeningFamilies(null);
     public IEnumerable<WallType> WallTypes => _wallTypes ??= GetWallTypes();
+
+    /// <inheritdoc />
+    public IEnumerable<RevitFamily> GetOpeningFamilies(ISet<string> names) {
+        if(names?.Count == 0) {
+            return [];
+        }
+        string widthName = systemPluginConfig.OpeningWidthParamName;
+        return GetRevitFamilies(systemPluginConfig.DefaultOpeningCats.ToList())
+            .Where(family => names is null || names.Contains(family.Family.Name))
+            .Where(family => paramService.HasOpeningWidthParameter(family, widthName))
+            .ToArray();
+    }
 
     /// <inheritdoc />
     public ElementId ResolvePhaseId(string name) {
@@ -72,14 +84,6 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
         return GetRevitFamilies(systemPluginConfig.DefaultLintelCats.ToList());
     }
 
-    // Получает каталог семейств проёмов.
-    private IEnumerable<RevitFamily> GetOpeningFamilies() {
-        string widthName = systemPluginConfig.OpeningWidthParamName;
-        return GetRevitFamilies(systemPluginConfig.DefaultOpeningCats.ToList())
-            .Where(family => paramService.HasOpeningWidthParameter(family, widthName))
-            .ToArray();
-    }
-
     // Читает заданный класс элементов только из допустимых категорий.
     private T[] ReadFamilyElements<T>(IList<BuiltInCategory> categories) where T : Element {
         using var filter = new ElementMulticategoryFilter(categories);
@@ -102,7 +106,9 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
                 instancesByFamilyId.TryGetValue(group.Key, out var firstInstance);
 
                 return new RevitFamily(firstSymbol.Family, group.ToList(),
-                    () => paramService.CreateRevitParams(_document, firstSymbol, firstInstance));
+                    () => paramService.CreateRevitParams(_document, firstSymbol, firstInstance)) {
+                    _sampleInstance = firstInstance
+                };
             }).ToArray();
     }
 

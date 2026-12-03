@@ -17,4 +17,5 @@ public sealed class RevitFamily(Family family, IEnumerable<FamilySymbol> symbols
     public IEnumerable<FamilySymbol> FamilySymbols { get; } = symbols;
     public IEnumerable<RevitParam> OrderedParams => _parameters.Value.Parameters;
     public IEnumerable<RevitParam> InstanceParams => _parameters.Value.InstanceParameters;
+    internal FamilyInstance _sampleInstance { get; set; }
 }

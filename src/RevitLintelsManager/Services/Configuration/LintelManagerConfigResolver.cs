@@ -116,7 +116,7 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
     // Разрешает сохранённые семейства проёмов, доступные в текущем проекте.
     private OpeningFamilyConfig BuildOpeningFamilyConfig(OpeningFamilySettings settings) {
         var names = (settings?.FamilyNames ?? []).ToHashSet();
-        var families = repository.OpeningFamilies.Where(family => names.Contains(family.Family.Name)).ToArray();
+        var families = repository.GetOpeningFamilies(names).ToArray();
         if(families.Length == 0) {
             return null;
         }
