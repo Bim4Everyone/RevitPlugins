@@ -84,17 +84,18 @@ internal class VorScheduleComparer {
 
         List<List<string>> differences = DescribeDifferences(missingInExcel.ToList(), extraInExcel.ToList());
         if(differences.Count > 0) {
-            var displayColumns = _displayColumns.Where(header.Contains).ToList();
+            var rowNumbers = differences
+                .Take(10)
+                .Select(row => row.Count > 0 ? row[0] : "")
+                .Where(row => row.Length > 0)
+                .ToList();
+            string rowsText = rowNumbers.Count > 0
+                ? " (строки: " + string.Join(", ", rowNumbers) + (differences.Count > 10 ? " …" : "") + ")"
+                : "";
             writer.Add(
                 "Файл «" + fileName + "» не соответствует спецификации «" + scheduleName + "» сводной модели: "
                 + "не совпадают " + differences.Count + " строк (строк в модели " + modelRows.Count + ", в Excel "
-                + excelData.Count + "). Ниже — все несовпадающие строки (модель / Excel); «отличаются» — совпадают "
-                + "видимые столбцы, но различаются прочие (модель / Excel).",
-                FindingKinds.Remark,
-                new FindingTable {
-                    Header = displayColumns.Concat(new[] { "Модель", "Excel", "Примечание" }).ToList(),
-                    Rows = differences
-                });
+                + excelData.Count + ")." + rowsText);
         }
 
         if(_textQuantities.Count > 0) {

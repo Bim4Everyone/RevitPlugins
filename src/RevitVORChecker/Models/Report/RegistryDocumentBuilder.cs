@@ -81,8 +81,6 @@ internal static class RegistryDocumentBuilder {
         List<(string RelationId, string FileName, byte[] Content)> images) {
 
         var body = new StringBuilder();
-        int bookmarkId = 0;
-
         body.Append(WordXml.Paragraph("Реестр замечаний по контролю качества BIM-моделей. ВОР КР", bold: true, size: 28));
         body.Append(WordXml.LabeledParagraph("Наименование объекта", objectName ?? ""));
         body.Append(WordXml.LabeledParagraph("Раздел", "КР"));
@@ -114,9 +112,6 @@ internal static class RegistryDocumentBuilder {
         }
 
         body.Append(WordXml.Paragraph(""));
-        body.Append(WordXml.TocField());
-        body.Append(WordXml.Paragraph(""));
-
         body.Append(WordXml.TableStart(_columns.Select(column => column.Width)));
         body.Append(WordXml.HeaderRow(_columns.Select(column => column.Title), _columns.Select(column => column.Width)));
 
@@ -133,14 +128,14 @@ internal static class RegistryDocumentBuilder {
             string title = _standardSections.Contains(section)
                 ? ReportSections.GetTitle(section)
                 : string.IsNullOrEmpty(extraTitle) ? section : extraTitle;
-            body.Append(WordXml.SectionRow(title, widths, section, bookmarkId++));
+            body.Append(WordXml.SectionRow(title, widths));
             if(sectionFindings.Count == 0) {
                 body.Append(WordXml.Row(new[] { WordXml.Paragraph(""), WordXml.Paragraph("Замечаний нет.") }, widths));
                 continue;
             }
 
             for(int number = 1; number <= sectionFindings.Count; number++) {
-                string content = BuildFindingContent(sectionFindings[number - 1], hasSeveralFiles, images, bookmarkId++);
+                string content = BuildFindingContent(sectionFindings[number - 1], hasSeveralFiles, images);
                 string findingNumber = ReportSections.GetNumber(section) + "." + number;
                 body.Append(WordXml.Row(
                     new[] { WordXml.Paragraph(findingNumber), content },
@@ -157,17 +152,14 @@ internal static class RegistryDocumentBuilder {
     private static string BuildFindingContent(
         Finding finding,
         bool hasSeveralFiles,
-        List<(string RelationId, string FileName, byte[] Content)> images,
-        int bookmarkId) {
+        List<(string RelationId, string FileName, byte[] Content)> images) {
 
         string prefix = finding.Kind switch {
             FindingKinds.Clarify => "Требует уточнения. ",
             FindingKinds.Info => "Примечание. ",
             _ => ""
         };
-        var content = new StringBuilder(WordXml.BookmarkStart("F" + bookmarkId, bookmarkId)
-            + WordXml.ParagraphWithStyle(prefix + finding.Text, "Heading2", 20)
-            + WordXml.BookmarkEnd(bookmarkId));
+        var content = new StringBuilder(WordXml.Paragraph(prefix + finding.Text));
         foreach(FindingEntry entry in finding.Entries) {
             var parts = new List<string>();
             if(!string.IsNullOrEmpty(entry.FileName) && (hasSeveralFiles || finding.Entries.Count > 1)) {

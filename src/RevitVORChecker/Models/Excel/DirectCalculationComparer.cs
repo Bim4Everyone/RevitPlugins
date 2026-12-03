@@ -55,17 +55,22 @@ internal static class DirectCalculationComparer {
 
         string scheduleName = schedule.Name;
         if(differences.Count > 0) {
+            var rowNumbers = differences
+                .Take(10)
+                .Select(row => row.Count > 0 ? row[0] : "")
+                .Where(row => row.Length > 0)
+                .ToList();
+            string rowsText = rowNumbers.Count > 0
+                ? " (строки: " + string.Join(", ", rowNumbers) + (differences.Count > 10 ? " …" : "") + ")"
+                : "";
             writer.Add(
                 "Файл «" + fileName + "» не соответствует спецификации «" + scheduleName + "» сводной модели: "
-                + "не совпадают " + differences.Count + " позиций (количество — сумма по позиции).",
-                FindingKinds.Remark,
-                new FindingTable {
-                    Header = new List<string> { "Наименование", "Ед. изм.", "Н.расх.", "Модель", "Excel", "Примечание" },
-                    Rows = differences
-                });
+                + "не совпадают " + differences.Count + " позиций (количество — сумма по позиции)." + rowsText,
+                FindingKinds.Remark);
         }
 
         if(textQuantities.Count > 0) {
+            string rowNumbersText = string.Join(", ", textQuantities.Select(item => item.RowNumber.ToString()));
             writer.Add(
                 "Файл «" + fileName + "»: количество записано текстом в строках "
                 + string.Join(", ", textQuantities.Select(item => item.RowNumber.ToString()))

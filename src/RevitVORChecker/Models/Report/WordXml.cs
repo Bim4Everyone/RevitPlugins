@@ -14,42 +14,6 @@ internal static class WordXml {
     }
 
     /// <summary>
-    /// Начало закладки (bookmark) для гиперссылок в оглавлении.
-    /// </summary>
-    public static string BookmarkStart(string name, int id) {
-        return $"<w:bookmarkStart w:id=\"{id}\" w:name=\"{Escape(name)}\"/>";
-    }
-
-    /// <summary>
-    /// Конец закладки (bookmark).
-    /// </summary>
-    public static string BookmarkEnd(int id) {
-        return $"<w:bookmarkEnd w:id=\"{id}\"/>";
-    }
-
-    /// <summary>
-    /// Поле оглавления (TOC), которое обновляется в Word.
-    /// </summary>
-    public static string TocField() {
-        return "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr>"
-             + "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r>"
-             + "<w:r><w:instrText xml:space=\"preserve\"> TOC \\o \"1-2\" \\h \\z \\u </w:instrText></w:r>"
-             + "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>"
-             + "<w:r><w:t>Обновить поле оглавления (ПКМ → Обновить поле)</w:t></w:r>"
-             + "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>"
-             + "</w:p>";
-    }
-
-    /// <summary>
-    /// Абзац со стилем заголовка (Heading1 или Heading2) для попадания в оглавление.
-    /// </summary>
-    public static string ParagraphWithStyle(string text, string styleId, int size = 22) {
-        return "<w:p><w:pPr><w:pStyle w:val=\"" + styleId + "\"/></w:pPr>"
-             + "<w:r><w:rPr><w:b/><w:bCs/><w:sz w:val=\"" + size + "\"/><w:szCs w:val=\"" + size + "\"/></w:rPr>"
-             + "<w:t xml:space=\"preserve\">" + Escape(text) + "</w:t></w:r></w:p>";
-    }
-
-    /// <summary>
     /// Абзац; переводы строк в тексте — разрывы строки.
     /// </summary>
     /// <param name="size">Размер шрифта в половинах пункта; 0 — по стилю.</param>
@@ -103,22 +67,7 @@ internal static class WordXml {
     /// </summary>
     public static string SectionRow(string title, IEnumerable<int> widths) {
         var cells = widths.Select((width, index) =>
-            Cell(index == 1 ? ParagraphWithStyle(title, "Heading1", 20) : "", width, _sectionFill));
-        return "<w:tr><w:trPr><w:cantSplit/></w:trPr>" + string.Concat(cells) + "</w:tr>";
-    }
-
-    /// <summary>
-    /// Строка заголовка раздела с закладкой для оглавления.
-    /// </summary>
-    public static string SectionRow(string title, IEnumerable<int> widths, string bookmarkName, int bookmarkId) {
-        var cells = widths.Select((width, index) => {
-            if(index == 1) {
-                return Cell(BookmarkStart(bookmarkName, bookmarkId)
-                            + ParagraphWithStyle(title, "Heading1", 20)
-                            + BookmarkEnd(bookmarkId), width, _sectionFill);
-            }
-            return Cell("", width, null);
-        });
+            Cell(Paragraph(index == 1 ? title : "", bold: index == 1), width, _sectionFill));
         return "<w:tr><w:trPr><w:cantSplit/></w:trPr>" + string.Concat(cells) + "</w:tr>";
     }
 
