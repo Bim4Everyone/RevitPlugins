@@ -131,8 +131,8 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
             result.Add(new LintelDifference(LintelDifferenceCode.GeometryUnavailable));
             return;
         }
-        double distanceLimit = SystemPluginConfig._calculationPositionToleranceMm + SystemPluginConfig._matchRoundoffMm;
-        double angleLimit = SystemPluginConfig._matchAngleToleranceDegrees + SystemPluginConfig._matchRoundoffDegrees;
+        double distanceLimit = SystemPluginConfig.CalculationPositionToleranceMm + SystemPluginConfig.MatchRoundoffMm;
+        double angleLimit = SystemPluginConfig.MatchAngleToleranceDegrees + SystemPluginConfig.MatchRoundoffDegrees;
         if(Math.Abs(contact.AlongMm) > distanceLimit) {
             result.Add(new LintelDifference(LintelDifferenceCode.Along));
         }
@@ -184,8 +184,8 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
             if(!values.TryGetValue(key, out var value) || value.LengthMm is not double expected) {
                 return false;
             }
-            if(Math.Abs(expected - length) <= SystemPluginConfig._calculationLengthToleranceMm
-                + SystemPluginConfig._matchRoundoffMm) {
+            if(Math.Abs(expected - length) <= SystemPluginConfig.CalculationLengthToleranceMm
+                + SystemPluginConfig.MatchRoundoffMm) {
                 return true;
             }
             Add(dimension == ManagerCorrection.Width ? LintelDifferenceCode.Width : LintelDifferenceCode.Length,
@@ -292,7 +292,7 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
 
     // Требует правую горизонтальную систему стены и направленную вверх ось высоты.
     private static bool HasWallAxes(AlignmentPlanes planes, WallFrame wall) {
-        double epsilon = SystemPluginConfig._coordinateRoundoffFactor;
+        double epsilon = SystemPluginConfig.CoordinateRoundoffFactor;
         var along = planes.CenterNormal;
         var normal = planes.LongitudinalNormal;
         var up = planes.HeightNormal;

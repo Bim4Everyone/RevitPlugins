@@ -100,7 +100,7 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
     }
 
     private static readonly double _adjoiningWallGapLimitFeet =
-        ToInternalLength(SystemPluginConfig._adjoiningWallGapLimitMm);
+        ToInternalLength(SystemPluginConfig.AdjoiningWallGapLimitMm);
 
     /// <summary>Ищет ограничивающие конструкции от обеих кромок до длины опирания по правилу.</summary>
     public IReadOnlyList<OpeningBearingFacts> ReadSideBearings(IGeometryReadContext geometry,
@@ -264,7 +264,7 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
             scale = Math.Max(scale, Math.Max(Math.Max(Math.Abs(bounds.Min.X), Math.Abs(bounds.Max.X)),
                 Math.Max(Math.Abs(bounds.Min.Y), Math.Abs(bounds.Max.Y))));
         }
-        double roundoff = Math.Min(_lengthEpsilon, SystemPluginConfig._coordinateRoundoffFactor * scale);
+        double roundoff = Math.Min(_lengthEpsilon, SystemPluginConfig.CoordinateRoundoffFactor * scale);
         return new SideProbe(side, opening, AsPoint(start), AsPoint(direction),
             () => ReadCutWallIntervals(geometry, opening, host, bounds, AsPoint(start), AsPoint(direction)),
             ruleMm, minimumMm, roundoff);

@@ -18,7 +18,7 @@ internal static class CalculationNumbers {
         }
         // После преобразования в мм значение ровно на половине шага может оказаться на несколько ULP ниже.
         double midpoint = Math.Floor(mm) + 0.5;
-        if(Math.Abs(midpoint - mm) <= Math.Abs(mm) * SystemPluginConfig._coordinateRoundoffFactor) {
+        if(Math.Abs(midpoint - mm) <= Math.Abs(mm) * SystemPluginConfig.CoordinateRoundoffFactor) {
             mm = midpoint;
         }
         double rounded = Math.Round(mm, MidpointRounding.AwayFromZero);

@@ -120,13 +120,13 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
         return walls.SelectMany(wall => geometry.GetRevealFaces(wall)?[opening.Id] ?? [])
             .OfType<PlanarFace>()
             .Where(face => face.FaceNormal.Z > 0
-                && face.FaceNormal.CrossProduct(XYZ.BasisZ).GetLength() <= SystemPluginConfig._directionEpsilon)
+                && face.FaceNormal.CrossProduct(XYZ.BasisZ).GetLength() <= SystemPluginConfig.DirectionEpsilon)
             .Min(face => (double?)face.Origin.Z);
     }
 
     // Отделяет соседний слой стены от продолжения кладки вдоль её оси.
     private static bool SharesCutAxis(WallFrame frame, WallFrame other) =>
-        AsXyz(frame.Along).CrossProduct(AsXyz(other.Along)).GetLength() <= SystemPluginConfig._directionEpsilon
+        AsXyz(frame.Along).CrossProduct(AsXyz(other.Along)).GetLength() <= SystemPluginConfig.DirectionEpsilon
         && Math.Abs(frame.ToLocal(other.Origin).Y) < Math.Min(frame.Thickness, other.Thickness) / 2 - _lengthEpsilon;
 
     // Проецирует фрагменты в одну систему координат, включая стены с обратным направлением оси.
@@ -217,7 +217,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
         return false;
 
         List<Reveal> HorizontalSections(IEnumerable<Face> source) => source.OfType<PlanarFace>()
-            .Where(face => face.FaceNormal.CrossProduct(XYZ.BasisZ).GetLength() <= SystemPluginConfig._directionEpsilon)
+            .Where(face => face.FaceNormal.CrossProduct(XYZ.BasisZ).GetLength() <= SystemPluginConfig.DirectionEpsilon)
             .SelectMany(face => face.EdgeLoops.Cast<EdgeArray>().Select(edges => ReadReveal(face, edges, frame, along)))
             .OfType<Reveal>().ToList();
     }
@@ -336,7 +336,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
             return null;
         }
         using var pose = instance.GetTransform();
-        if(pose.BasisX.Normalize().CrossProduct(AsXyz(frame.Along)).GetLength() > SystemPluginConfig._directionEpsilon) {
+        if(pose.BasisX.Normalize().CrossProduct(AsXyz(frame.Along)).GetLength() > SystemPluginConfig.DirectionEpsilon) {
             return null;
         }
         double center = frame.ToLocal(AsPoint(pose.OfPoint(new XYZ(widthPlane.Offset, 0, 0)))).X;
@@ -355,7 +355,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
 
     // Сверяет отметку с верхней кромкой одного из откосов, в том числе с разорванным контуром.
     private static bool HasJambTop(Face face, WallFrame frame, XYZ along, Reveal sill, double top) {
-        if(face is not PlanarFace plane || plane.FaceNormal.CrossProduct(along).GetLength() > SystemPluginConfig._directionEpsilon) {
+        if(face is not PlanarFace plane || plane.FaceNormal.CrossProduct(along).GetLength() > SystemPluginConfig.DirectionEpsilon) {
             return false;
         }
         double x = frame.ToLocal(AsPoint(plane.Origin)).X;
@@ -374,9 +374,9 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
     private AlignmentPlanes ReadAnchor(IGeometryReadContext geometry, FamilyInstance instance,
         AlignmentPlanes axes) {
         if(instance.Location is not LocationPoint || axes is null
-            || Math.Abs(axes.HeightNormal.Z - 1) > SystemPluginConfig._directionEpsilon
-            || Math.Abs(axes.CenterNormal.Z) > SystemPluginConfig._directionEpsilon
-            || Math.Abs(axes.LongitudinalNormal.Z) > SystemPluginConfig._directionEpsilon) {
+            || Math.Abs(axes.HeightNormal.Z - 1) > SystemPluginConfig.DirectionEpsilon
+            || Math.Abs(axes.CenterNormal.Z) > SystemPluginConfig.DirectionEpsilon
+            || Math.Abs(axes.LongitudinalNormal.Z) > SystemPluginConfig.DirectionEpsilon) {
             return null;
         }
         var family = instance.Symbol.Family;
@@ -581,9 +581,9 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
     private static Reveal ReadReveal(PlanarFace plane, EdgeArray edges, WallFrame frame, XYZ xAxis) {
         var normal = plane.FaceNormal;
         RevealSide side;
-        if(normal.CrossProduct(XYZ.BasisZ).GetLength() <= SystemPluginConfig._directionEpsilon) {
+        if(normal.CrossProduct(XYZ.BasisZ).GetLength() <= SystemPluginConfig.DirectionEpsilon) {
             side = normal.Z < 0 ? RevealSide.Head : RevealSide.Sill;
-        } else if(normal.CrossProduct(xAxis).GetLength() <= SystemPluginConfig._directionEpsilon) {
+        } else if(normal.CrossProduct(xAxis).GetLength() <= SystemPluginConfig.DirectionEpsilon) {
             side = normal.DotProduct(xAxis) > 0 ? RevealSide.Left : RevealSide.Right;
         } else {
             return null;

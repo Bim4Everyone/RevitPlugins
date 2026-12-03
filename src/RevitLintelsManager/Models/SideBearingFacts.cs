@@ -41,7 +41,7 @@ internal sealed class SideBearingFacts {
         }
         double ruleEnd = RevitGeometry.ToInternalLength(ruleMm.Value);
         // Пересечение с гранью Revit даёт погрешность и при номинально целом расстоянии до конструкции.
-        double contactRoundoff = Math.Max(roundoffFeet, RevitGeometry.ToInternalLength(SystemPluginConfig._matchRoundoffMm));
+        double contactRoundoff = Math.Max(roundoffFeet, RevitGeometry.ToInternalLength(SystemPluginConfig.MatchRoundoffMm));
         var contacts = intersections.SelectMany(hit => hit.Distances
             .Where(distance => distance <= ruleEnd + contactRoundoff)
             .Select(distance => (Distance: Math.Max(0, distance), hit.Concrete, hit.Steel))).ToList();

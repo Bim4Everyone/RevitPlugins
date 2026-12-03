@@ -34,11 +34,11 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
 
     /// <inheritdoc />
     public bool IsViewTransaction(string name) =>
-        name == SystemPluginConfig._managerViewTransactionName || name == _managerSectionBoxTransactionName;
+        name == SystemPluginConfig.ManagerViewTransactionName || name == _managerSectionBoxTransactionName;
 
     /// <inheritdoc />
     public View3D GetOwnedView(string uniqueId, string username) {
-        var schema = Schema.Lookup(SystemPluginConfig._managerViewSchemaId);
+        var schema = Schema.Lookup(SystemPluginConfig.ManagerViewSchemaId);
         return schema is not null && _document.GetElement(uniqueId) is View3D view
             && IsManagerView(view, schema, username)
             ? view : null;
@@ -57,7 +57,7 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
         }
 
         var phaseId = source.GetReadPhaseId(config);
-        var schema = Schema.Lookup(SystemPluginConfig._managerViewSchemaId);
+        var schema = Schema.Lookup(SystemPluginConfig.ManagerViewSchemaId);
         var existingView = schema is null ? null : FindManagerView(schema, owner);
         if(existingView is not null
             && existingView.GetParamValueOrDefault<ElementId>(BuiltInParameter.VIEW_PHASE) == phaseId
@@ -94,8 +94,8 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
         }
         using var entity = view.GetEntity(schema);
         return entity.IsValid()
-            && string.Equals(entity.Get<string>(SystemPluginConfig._managerViewOwnerField), owner, StringComparison.Ordinal)
-            && string.Equals(entity.Get<string>(SystemPluginConfig._managerViewIdField), view.UniqueId, StringComparison.Ordinal);
+            && string.Equals(entity.Get<string>(SystemPluginConfig.ManagerViewOwnerField), owner, StringComparison.Ordinal)
+            && string.Equals(entity.Get<string>(SystemPluginConfig.ManagerViewIdField), view.UniqueId, StringComparison.Ordinal);
     }
 
     // Использует тип 3D-вида по умолчанию проекта или доступный тип того же семейства.
@@ -129,10 +129,10 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
 
     // Создаёт схему с неизменным GUID для поиска вида после повторного открытия RVT.
     private static Schema CreateManagerViewSchema() {
-        using var builder = new SchemaBuilder(SystemPluginConfig._managerViewSchemaId);
-        builder.SetSchemaName(SystemPluginConfig._managerViewSchemaName);
-        builder.AddSimpleField(SystemPluginConfig._managerViewOwnerField, typeof(string));
-        builder.AddSimpleField(SystemPluginConfig._managerViewIdField, typeof(string));
+        using var builder = new SchemaBuilder(SystemPluginConfig.ManagerViewSchemaId);
+        builder.SetSchemaName(SystemPluginConfig.ManagerViewSchemaName);
+        builder.AddSimpleField(SystemPluginConfig.ManagerViewOwnerField, typeof(string));
+        builder.AddSimpleField(SystemPluginConfig.ManagerViewIdField, typeof(string));
         return builder.Finish();
     }
 
@@ -141,8 +141,8 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
         var view = View3D.CreateIsometric(_document, typeId);
         view.Name = name;
         using var entity = new Entity(schema);
-        entity.Set(SystemPluginConfig._managerViewOwnerField, owner);
-        entity.Set(SystemPluginConfig._managerViewIdField, view.UniqueId);
+        entity.Set(SystemPluginConfig.ManagerViewOwnerField, owner);
+        entity.Set(SystemPluginConfig.ManagerViewIdField, view.UniqueId);
         view.SetEntity(entity);
         return view;
     }
@@ -150,7 +150,7 @@ internal sealed class ManagerViewService(RevitRepository source, SystemPluginCon
     // Сохраняет создание, стадию и графику собственного вида одной короткой транзакцией.
     private string SaveManagerView(Func<View3D> getView, ElementId phaseId) {
         string viewUniqueId = null;
-        SaveManagerViewChanges(SystemPluginConfig._managerViewTransactionName, () => {
+        SaveManagerViewChanges(SystemPluginConfig.ManagerViewTransactionName, () => {
             var view = getView();
             SetManagerViewPhase(view, phaseId);
             SetManagerViewAppearance(view);

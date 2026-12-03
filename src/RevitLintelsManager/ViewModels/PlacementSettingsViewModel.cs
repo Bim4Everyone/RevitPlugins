@@ -491,7 +491,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         bool hasPreviousMaxWidth = int.TryParse(rules.LastOrDefault()?.MaxWidthText, out int previousMaxWidth);
         int min = hasPreviousMaxWidth ? previousMaxWidth + 1 : (int) _systemConfig.DefaultMinWidthMm;
         int max = hasPreviousMaxWidth
-            ? (int) Math.Min((long) previousMaxWidth + SystemPluginConfig._widthRangeStepMm, int.MaxValue)
+            ? (int) Math.Min((long) previousMaxWidth + SystemPluginConfig.WidthRangeStepMm, int.MaxValue)
             : (int) _systemConfig.DefaultMaxWidthMm;
         rules.Add(new LintelRuleViewModel(new LintelRule {
             MinWidth = min,

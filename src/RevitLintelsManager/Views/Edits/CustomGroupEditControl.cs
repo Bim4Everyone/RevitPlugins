@@ -13,7 +13,7 @@ namespace RevitLintelsManager.Views.Edits;
 
 [DefaultProperty(nameof(EditControl))]
 [ContentProperty(nameof(EditControl))]
-[TemplatePart(Name = SystemPluginConfig._expanderPartName, Type = typeof(CardExpander))]
+[TemplatePart(Name = SystemPluginConfig.ExpanderPartName, Type = typeof(CardExpander))]
 public class CustomGroupEditControl : Control {
 
     public static readonly DependencyProperty IconProperty = DependencyProperty.Register(
@@ -73,7 +73,7 @@ public class CustomGroupEditControl : Control {
             _expander.Loaded -= OnCardExpanderLoaded;
         }
         base.OnApplyTemplate();
-        _expander = GetTemplateChild(SystemPluginConfig._expanderPartName) as CardExpander;
+        _expander = GetTemplateChild(SystemPluginConfig.ExpanderPartName) as CardExpander;
         if(_expander is not null) {
             _expander.Loaded += OnCardExpanderLoaded;
         }

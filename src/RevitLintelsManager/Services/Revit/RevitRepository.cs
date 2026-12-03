@@ -106,7 +106,7 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
     // Поворачивает вокруг точки вставки и возвращает фактически заданный угол для проверки базиса.
     internal static double RotateLintel(FamilyInstance instance, Transform pose, XYZ direction) {
         double angle = Math.Atan2(pose.BasisX.CrossProduct(direction).Z, pose.BasisX.DotProduct(direction));
-        if(Math.Abs(angle) <= SystemPluginConfig._directionEpsilon) {
+        if(Math.Abs(angle) <= SystemPluginConfig.DirectionEpsilon) {
             return 0;
         }
         using var axis = Line.CreateUnbound(pose.Origin, XYZ.BasisZ);
@@ -187,9 +187,9 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
         Document.Regenerate();
         var first = ResolveCenter(opening, pair.Opening.Geometry.Cut?.TargetPlanes);
         var second = ResolveCenter(lintel, pair.Lintel.Geometry.Anchor);
-        if(first.Normal.CrossProduct(second.Normal).GetLength() > SystemPluginConfig._directionEpsilon
+        if(first.Normal.CrossProduct(second.Normal).GetLength() > SystemPluginConfig.DirectionEpsilon
             || Math.Abs((first.Origin - second.Origin).DotProduct(first.Normal))
-                > SystemPluginConfig._lockCoincidenceToleranceFeet) {
+                > SystemPluginConfig.LockCoincidenceToleranceFeet) {
             throw new InvalidOperationException(localization.GetLocalizedString("Processing.LockPlanes"));
         }
         var view = FindAlignmentView(geometry.ProcessingData);

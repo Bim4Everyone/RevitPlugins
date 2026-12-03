@@ -39,34 +39,34 @@ internal class RevitSettings : ProjectSettings {
 }
 
 public class SystemPluginConfig {
-    internal const string _expanderPartName = "PART_Expander";
-    internal const string _managerSessionKey = "BIM4Everyone.RevitLintelsManager.Session";
-    internal const string _managerViewTransactionName = "Подготовка 3D-вида менеджера перемычек";
-    internal const string _managerViewOwnerField = "RevitUsername";
-    internal const string _managerViewIdField = "ViewUniqueId";
-    internal static readonly Guid _managerViewSchemaId = new("2ad1c331-0d63-452b-9f38-df4082f11b49");
-    internal const int _widthRangeStepMm = 1000;
-    internal const int _maximumIncrementalChanges = 128;
-    internal const double _directionEpsilon = 1e-9;
-    internal const string _managerViewSchemaName = "RevitLintelsManagerView";
+    internal const string ExpanderPartName = "PART_Expander";
+    internal const string ManagerSessionKey = "BIM4Everyone.RevitLintelsManager.Session";
+    internal const string ManagerViewTransactionName = "Подготовка 3D-вида менеджера перемычек";
+    internal const string ManagerViewOwnerField = "RevitUsername";
+    internal const string ManagerViewIdField = "ViewUniqueId";
+    internal static readonly Guid ManagerViewSchemaId = new("2ad1c331-0d63-452b-9f38-df4082f11b49");
+    internal const int WidthRangeStepMm = 1000;
+    internal const int MaximumIncrementalChanges = 128;
+    internal const double DirectionEpsilon = 1e-9;
+    internal const string ManagerViewSchemaName = "RevitLintelsManagerView";
 
-    internal const double _defaultMatchAlignmentMm = 10;
-    internal const double _defaultMatchSearchMm = 200;
-    internal const double _matchAngleToleranceDegrees = 0.1;
-    internal const double _calculationPositionToleranceMm = 1;
-    internal const double _calculationLengthToleranceMm = 1;
-    internal const double _adjoiningWallGapLimitMm = 50;
+    internal const double DefaultMatchAlignmentMm = 10;
+    internal const double DefaultMatchSearchMm = 200;
+    internal const double MatchAngleToleranceDegrees = 0.1;
+    internal const double CalculationPositionToleranceMm = 1;
+    internal const double CalculationLengthToleranceMm = 1;
+    internal const double AdjoiningWallGapLimitMm = 50;
 
     // Восемь шагов double около единицы для компенсации округления при вычитании координат и переводе единиц.
-    internal const double _coordinateRoundoffFactor = 1.7763568394002505e-15;
-    internal const double _geometryLengthEpsilonMm = 0.001;
+    internal const double CoordinateRoundoffFactor = 1.7763568394002505e-15;
+    internal const double GeometryLengthEpsilonMm = 0.001;
 
     // Предельный зазор совпадающих центральных плоскостей перед NewAlignment (в футах).
-    internal const double _lockCoincidenceToleranceFeet = 1e-9;
+    internal const double LockCoincidenceToleranceFeet = 1e-9;
 
     // Компенсация округления при сравнении отклонения с включительной границей.
-    internal const double _matchRoundoffMm = 1e-8;
-    internal const double _matchRoundoffDegrees = 1e-10;
+    internal const double MatchRoundoffMm = 1e-8;
+    internal const double MatchRoundoffDegrees = 1e-10;
 
     // Коллекция категорий допустимых семейств перемычек
     public readonly IEnumerable<BuiltInCategory> DefaultLintelCats = [
@@ -138,7 +138,7 @@ public class SystemPluginConfig {
     public double DefaultMinimalHeightAboveLintelMm  => 100;
     public string DefaultRuleFolderName  => "Rules";
     public string DefaultSettingFolderName  => "dosymep";
-    public string DefaultSettingPath => @"D:\!Test\W\Проектный институт\Отд.стандарт.BIM и RD\BIM-Ресурсы\5-Надстройки\Bim4Everyone\A101\";
+    public string DefaultSettingPath => @"W:\Проектный институт\Отд.стандарт.BIM и RD\BIM-Ресурсы\5-Надстройки\Bim4Everyone\A101\";
     public double DefaultMinWidthMm => 400;
     public double DefaultMaxWidthMm => 900;
     public double DefaultWallSupportMm => 250;

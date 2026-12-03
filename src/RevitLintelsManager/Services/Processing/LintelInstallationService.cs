@@ -67,7 +67,7 @@ internal sealed class LintelInstallationService(RevitRepository source, IParamSe
         foreach(var value in GetValues(target)) {
             bool matches = value.Kind == LintelParameterKind.LengthMm
                 ? parameters.ReadLengthMm(instance, null, value.Name) is double actual
-                    && Math.Abs(actual - value.LengthMm.Value) <= SystemPluginConfig._matchRoundoffMm
+                    && Math.Abs(actual - value.LengthMm.Value) <= SystemPluginConfig.MatchRoundoffMm
                 : parameters.ReadYesNo(instance, value.Name) == value.YesNo;
             if(!matches) {
                 throw new InvalidOperationException(localization.GetLocalizedString("Processing.InstallValue", value.Name));

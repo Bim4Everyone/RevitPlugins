@@ -109,7 +109,7 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
             return null;
         }
         using var pose = instance.GetTransform();
-        if(pose.BasisX.Normalize().CrossProduct(AsXyz(wall.Along)).GetLength() > SystemPluginConfig._directionEpsilon) {
+        if(pose.BasisX.Normalize().CrossProduct(AsXyz(wall.Along)).GetLength() > SystemPluginConfig.DirectionEpsilon) {
             return null;
         }
         var center = wall.ToLocal(AsPoint(pose.OfPoint(new XYZ(width.Offset, 0, 0))));
@@ -232,7 +232,7 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
         var wallIntervals = sections.Count == 0 || sections.Any(part => part is null) ? null
             : sections.Count == 1 ? sections[0] : MaterialInterval.Union(sections.SelectMany(part => part));
         double heightScale = Math.Max(1, Math.Max(Math.Abs(start.Z), Math.Abs(wallTop)));
-        double roundoff = Math.Min(_lengthEpsilon, SystemPluginConfig._coordinateRoundoffFactor * heightScale);
+        double roundoff = Math.Min(_lengthEpsilon, SystemPluginConfig.CoordinateRoundoffFactor * heightScale);
         var masonry = new CentralMasonry(wallIntervals, minimumMm, roundoff,
             wallIntervals is null ? "Не удалось измерить интервалы материала стены-хоста." : null);
 

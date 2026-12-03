@@ -103,7 +103,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
     // У бокового пересечения с зоной нижняя грань лежит в плоскости опирания и имеет ненулевую площадь.
     private static bool IsBearingSection(PlanarFace face, double elevation) {
         return face.FaceNormal.Z < 0
-            && face.FaceNormal.CrossProduct(XYZ.BasisZ).GetLength() <= SystemPluginConfig._directionEpsilon
+            && face.FaceNormal.CrossProduct(XYZ.BasisZ).GetLength() <= SystemPluginConfig.DirectionEpsilon
             && Math.Abs(face.Origin.Z - elevation) <= _lengthEpsilon;
     }
 
@@ -239,7 +239,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
                     double offset = (point.XYZPoint - start).DotProduct(direction);
                     breaks.Add(offset);
                     double sign = face.ComputeNormal(point.UVPoint).DotProduct(direction);
-                    if(Math.Abs(sign) > SystemPluginConfig._directionEpsilon
+                    if(Math.Abs(sign) > SystemPluginConfig.DirectionEpsilon
                         && ContainsFacePoint(face, point.XYZPoint, includeEdge: false)) {
                         (sign < 0 ? entries : exits).Add(offset);
                     }
@@ -480,7 +480,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
         using var plane = sketch.GetPlane();
         using var pose = instance.GetTransform();
         var normal = plane.Normal.Normalize();
-        if(!pose.IsConformal || normal.CrossProduct(pose.BasisX.Normalize()).GetLength() > SystemPluginConfig._directionEpsilon) {
+        if(!pose.IsConformal || normal.CrossProduct(pose.BasisX.Normalize()).GetLength() > SystemPluginConfig.DirectionEpsilon) {
             return null;
         }
         double offset = (plane.Origin - pose.Origin).DotProduct(normal) / pose.BasisX.DotProduct(normal);
@@ -500,7 +500,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
                 continue;
             }
             using var plane = datum.GetPlane();
-            int axis = Array.FindIndex(axes, v => plane.Normal.CrossProduct(v).GetLength() <= SystemPluginConfig._directionEpsilon);
+            int axis = Array.FindIndex(axes, v => plane.Normal.CrossProduct(v).GetLength() <= SystemPluginConfig.DirectionEpsilon);
             if(axis < 0 || origins.ContainsKey(axis) || string.IsNullOrEmpty(datum.Name)
                 || !IsFinitePoint(plane.Origin)) {
                 complete = false;
@@ -533,7 +533,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
     private static WallFrame CreateWallFrame(Wall wall) {
         if(wall.WallType.Kind != WallKind.Basic || wall.CrossSection != WallCrossSection.Vertical
             || wall.IsStackedWallMember || wall.Location is not LocationCurve location
-            || location.Curve is not Line line || Math.Abs(line.Direction.Z) > SystemPluginConfig._directionEpsilon) {
+            || location.Curve is not Line line || Math.Abs(line.Direction.Z) > SystemPluginConfig.DirectionEpsilon) {
             return null;
         }
         var origin = line.GetEndPoint(0);
@@ -556,7 +556,7 @@ internal sealed class GeometryReadContext(Document document) : IGeometryReadCont
         double? offset = null;
         foreach(var reference in HostObjectUtils.GetSideFaces(wall, side)) {
             if(wall.GetGeometryObjectFromReference(reference) is not PlanarFace face
-                || face.FaceNormal.CrossProduct(normal).GetLength() > SystemPluginConfig._directionEpsilon) {
+                || face.FaceNormal.CrossProduct(normal).GetLength() > SystemPluginConfig.DirectionEpsilon) {
                 return null;
             }
             double distance = (face.Origin - origin).DotProduct(normal);

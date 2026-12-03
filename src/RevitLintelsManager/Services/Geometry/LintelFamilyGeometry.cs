@@ -72,7 +72,7 @@ internal static class LintelFamilyGeometry {
                 return null;
             }
             using var plane = datum.GetPlane();
-            if(plane.Normal.CrossProduct(axis).GetLength() > SystemPluginConfig._directionEpsilon) {
+            if(plane.Normal.CrossProduct(axis).GetLength() > SystemPluginConfig.DirectionEpsilon) {
                 return null;
             }
             values.Add((datum.Id, plane.Origin.DotProduct(axis)));

@@ -50,7 +50,7 @@ internal sealed class AboveOpeningFacts(string openingId,
 /// <summary>Материал стены-хоста вдоль центральной вертикали. Неизвестные значения сохраняются как null.</summary>
 internal sealed class CentralMasonry(IReadOnlyList<MaterialInterval> intervals, double minimumMm, double roundoffFeet,
     string limitation = null) : ContinuousMaterial(intervals, minimumMm, roundoffFeet, limitation) {
-    private readonly double _roundoffMm = Math.Max(SystemPluginConfig._matchRoundoffMm,
+    private readonly double _roundoffMm = Math.Max(SystemPluginConfig.MatchRoundoffMm,
         RevitGeometry.ToMillimeters(roundoffFeet));
     public double? HeightMm => LengthMm;
 

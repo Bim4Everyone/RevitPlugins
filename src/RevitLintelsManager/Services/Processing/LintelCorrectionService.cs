@@ -80,7 +80,7 @@ internal sealed class LintelCorrectionService(IProjectSnapshotReader snapshots, 
         if(target.Comparison.Differences.Any(diff => diff.Code == LintelDifferenceCode.Height)) {
             move += height * delta.DotProduct(height);
         }
-        if(move.GetLength() > SystemPluginConfig._lockCoincidenceToleranceFeet) {
+        if(move.GetLength() > SystemPluginConfig.LockCoincidenceToleranceFeet) {
             ElementTransformUtils.MoveElement(target.Document, instance.Id, move);
             target.BeforeCorrection._expectedPose = Transform.CreateTranslation(move).Multiply(target.BeforeCorrection._expectedPose);
         }
