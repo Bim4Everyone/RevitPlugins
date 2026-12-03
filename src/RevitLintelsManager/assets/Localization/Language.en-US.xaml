@@ -1,0 +1,359 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:system="clr-namespace:System;assembly=mscorlib">
+    <system:String x:Key="MainWindow.Settings">Settings</system:String>
+    <system:String x:Key="MainWindow.PlacementSettings">Placement settings</system:String>
+    <system:String x:Key="MainWindow.GeneralSettings">General settings</system:String>
+    <system:String x:Key="Common.Ok">OK</system:String>
+    <system:String x:Key="Common.Error">Settings error</system:String>
+    <system:String x:Key="Search.Family">Search families</system:String>
+    <system:String x:Key="Search.WallType">Search wall types</system:String>
+    <system:String x:Key="General.FixParameter">Locking parameter for openings and lintels</system:String>
+    <system:String x:Key="General.Phase">Project phase</system:String>
+    <system:String x:Key="General.MinimalHeight">Minimum masonry height above the opening for lintel installation, mm</system:String>
+    <system:String x:Key="General.Millimeters">Millimeters</system:String>
+    <system:String x:Key="General.MatchAlignment">Minimum offset for pair search, mm</system:String>
+    <system:String x:Key="General.MatchSearch">Maximum offset for pair search, mm</system:String>
+    <system:String x:Key="Validation.MatchLimits">Enter finite numbers. The minimum offset must be zero or greater, and the maximum offset must be at least the minimum.</system:String>
+    <system:String x:Key="General.MinimalBearing">Minimum permissible masonry bearing, mm</system:String>
+    <system:String x:Key="General.MaximumCornerDistance">Maximum distance to reinforced concrete or steel for fitting an angle, mm</system:String>
+    <system:String x:Key="General.MaximumCornerDistanceHint">Measure from the opening edge to the nearest structural face across the full lintel thickness. An angle is also fitted at the exact limit.</system:String>
+    <system:String x:Key="General.LimitingStructures">Bounding structures</system:String>
+    <system:String x:Key="General.ReinforcedConcreteTypes">Concrete structures</system:String>
+    <system:String x:Key="General.SteelTypes">Steel structures</system:String>
+    <system:String x:Key="General.Category.OST_Walls">Walls</system:String>
+    <system:String x:Key="General.Category.OST_Floors">Floors</system:String>
+    <system:String x:Key="General.Category.OST_StructuralFraming">Structural framing</system:String>
+    <system:String x:Key="General.Category.OST_StructuralColumns">Structural columns</system:String>
+    <system:String x:Key="General.Category.OST_StructuralFoundation">Structural foundations</system:String>
+    <system:String x:Key="Search.StructureType">Search by type</system:String>
+    <system:String x:Key="Validation.MinimalBearing">Enter a number of at least 1 mm.</system:String>
+    <system:String x:Key="Validation.SelectLintelFamily">Select a lintel family.</system:String>
+    <system:String x:Key="Validation.SelectOpeningFamilies">Select at least one opening family.</system:String>
+    <system:String x:Key="Validation.SelectFamilyParameters">Select all lintel and opening parameters.</system:String>
+    <system:String x:Key="Validation.SelectFixParameter">Select an instance Yes/No parameter common to the selected families.</system:String>
+    <system:String x:Key="Validation.SelectPhase">Select a project phase.</system:String>
+    <system:String x:Key="Validation.MinimalHeight">Enter a nonnegative masonry height above the opening in millimeters.</system:String>
+    <system:String x:Key="Validation.SelectConfig">Select or create a rule configuration.</system:String>
+    <system:String x:Key="Validation.ConfigRules">The configuration must have a valid name and at least one rule tab.</system:String>
+    <system:String x:Key="Validation.RuleName">Rule tab names must be nonempty and unique.</system:String>
+    <system:String x:Key="Validation.EmptyRules">Add at least one opening width range.</system:String>
+    <system:String x:Key="Validation.RuleDimensions">Widths and bearing must be positive integers. The upper bound must not be below the lower bound.</system:String>
+    <system:String x:Key="Validation.RuleSequence">Ranges must have no overlaps or gaps: the next starts at the previous maximum + 1 mm.</system:String>
+    <system:String x:Key="Validation.MissingLintelType">Select an existing type of the selected lintel family.</system:String>
+    <system:String x:Key="Validation.DuplicateWall">A wall type can be assigned to only one tab in a configuration.</system:String>
+    <system:String x:Key="Validation.RulesFolder">The user rules folder could not be opened.</system:String>
+    <system:String x:Key="Dialog.Name">Name</system:String>
+    <system:String x:Key="Dialog.InvalidName">Enter a unique name. Configuration names cannot use A101, reserved Windows names, or invalid file name characters.</system:String>
+    <system:String x:Key="Config.Current">Current configuration</system:String>
+    <system:String x:Key="Config.Create">Create configuration</system:String>
+    <system:String x:Key="Config.NewName">New configuration</system:String>
+    <system:String x:Key="Config.Import">Load configuration</system:String>
+    <system:String x:Key="Config.Save">Save configuration</system:String>
+    <system:String x:Key="Config.SaveAs">Save as…</system:String>
+    <system:String x:Key="Config.Delete">Delete configuration</system:String>
+    <system:String x:Key="Config.Copy">Copy for the current project</system:String>
+    <system:String x:Key="Config.JsonFilter">JSON files (*.json)|*.json</system:String>
+    <system:String x:Key="Config.InvalidFile">The file does not contain a lintel rule configuration.</system:String>
+    <system:String x:Key="Config.ReplaceConfirm">A configuration with this name already exists. Replace it with the current rules?</system:String>
+    <system:String x:Key="Config.DeleteConfirm">Delete this configuration?</system:String>
+    <system:String x:Key="Config.ReadOnlyNote">Corporate rules are protected. Wall type assignments are saved for the current project.</system:String>
+    <system:String x:Key="Config.LoadErrors">The following rule files could not be read:</system:String>
+    <system:String x:Key="Rule.Create">Add wall rule</system:String>
+    <system:String x:Key="Rule.Rename">Rename wall rule</system:String>
+    <system:String x:Key="Rule.Delete">Delete wall rule</system:String>
+    <system:String x:Key="Rule.OpeningWidth">Width, mm</system:String>
+    <system:String x:Key="Rule.Support">Bearing, mm</system:String>
+    <system:String x:Key="Rule.LintelType">Lintel type</system:String>
+    <system:String x:Key="Rule.AddRange">Add range</system:String>
+    <system:String x:Key="Rule.DeleteRange">Delete range</system:String>
+    <system:String x:Key="MainWindow.Title">Lintel manager settings</system:String>
+    <system:String x:Key="MainWindow.FamilySettings">Family settings</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelFamilies">Lintel parameter mapping</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelFamiliesHint">Families in the {0} category</system:String>
+    <system:String x:Key="FamilySettingsPage.OpeningFamilies">Select opening families</system:String>
+    <system:String x:Key="FamilySettingsPage.OpeningFamiliesHint">Families with the {0} parameter</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelWidthParamLabel">Opening width</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelThicknessParamLabel">Wall thickness</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelRightOffsetParamLabel">Right bearing</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelLeftOffsetParamLabel">Left bearing</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelRightCornerParamLabel">Right angle</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelLeftCornerParamLabel">Left angle</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelRightWeldingParamLabel">Right metal attachment</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelLeftWeldingParamLabel">Left metal attachment</system:String>
+    <system:String x:Key="FamilySettingsViewModel.ParamNoSelect">&lt; Parameter not selected &gt;</system:String>
+    <system:String x:Key="MainWindow.ButtonOk">Save</system:String>
+    <system:String x:Key="MainWindow.ButtonCancel">Cancel</system:String>
+    <system:String x:Key="LintelConfigRuleResolver.DefaultRuleWallName">Wall</system:String>
+    <system:String x:Key="RevitLintelsManagerCommand.SettingsCheckNecessaryMessageTitle">Plugin settings errors</system:String>
+    <system:String x:Key="Manager.Title">Lintel manager</system:String>
+    <system:String x:Key="Manager.Close">Close</system:String>
+    <system:String x:Key="Manager.DocumentChanged">The active document has changed. Return to the original document to continue.</system:String>
+    <system:String x:Key="Manager.Validation.ProjectRequired">Open a Revit project before starting the manager.</system:String>
+    <system:String x:Key="Manager.Validation.SettingsMissing">Project settings have not been saved.</system:String>
+    <system:String x:Key="Manager.Validation.LintelFamily">The saved lintel family is missing from the project.</system:String>
+    <system:String x:Key="Manager.Validation.MinimalBearing">Minimum bearing must be a finite number of at least 1 mm.</system:String>
+    <system:String x:Key="Manager.Validation.MaximumCornerDistance">Maximum distance for fitting an angle must be a finite number of at least 1 mm.</system:String>
+    <system:String x:Key="Manager.Validation.AmbiguousStructureType">A saved structural type key matches more than one type.</system:String>
+    <system:String x:Key="Manager.Validation.InvalidStructureType">A saved structural type key is incomplete or invalid.</system:String>
+    <system:String x:Key="Manager.Validation.StructureTypeCategory">A saved type category is invalid for its structural type list.</system:String>
+    <system:String x:Key="Manager.Validation.DuplicateStructureType">A structural type appears more than once in its list.</system:String>
+    <system:String x:Key="Manager.Validation.StructureTypeConflict">The same type appears in both the reinforced concrete and steel lists.</system:String>
+    <system:String x:Key="Manager.Validation.AmbiguousWallType">A wall name in a placement rule matches more than one type.</system:String>
+    <system:String x:Key="Manager.Validation.InvalidSettingsJson">The project settings file contains invalid JSON or incorrectly formatted fields.</system:String>
+    <system:String x:Key="Manager.Validation.Parameters">Some mapped lintel or opening parameters could not be resolved.</system:String>
+    <system:String x:Key="Manager.Validation.Rules">The selected rule configuration is unavailable, empty, or contains invalid rule groups.</system:String>
+    <system:String x:Key="Manager.Validation.PlacementWalls">Assign wall types to the rule groups in the selected placement configuration.</system:String>
+    <system:String x:Key="Manager.Validation.StructureRuleConflict">A structural wall type cannot also have a placement rule.</system:String>
+    <system:String x:Key="Manager.SettingsCommandHint">Check the settings using the separate Lintel Manager Settings command.</system:String>
+    <system:String x:Key="Manager.StartFailed">The configuration could not be loaded or the manager could not be opened. See the log for details.</system:String>
+    <system:String x:Key="Manager.Refresh">Refresh data</system:String>
+    <system:String x:Key="Manager.SignalRejected">The request could not be sent to Revit. Try refreshing again.</system:String>
+    <system:String x:Key="Manager.ReadFailed">Project data could not be read. Try refreshing again.</system:String>
+    <system:String x:Key="Manager.ViewPreparationFailed">
+        The personal 3D view could not be prepared. Check the view type, phase, view template restrictions,
+        and project editing permissions, then refresh. See the log for details.
+    </system:String>
+    <system:String x:Key="Manager.ViewAppearanceFailed">
+        Revit did not apply the graphics settings to the personal 3D view.
+    </system:String>
+    <system:String x:Key="Manager.WindowReleaseFailed">Could not close the manager window.</system:String>
+    <system:String x:Key="Manager.PlatformEventsReleaseFailed">
+        Could not unsubscribe the manager from language and theme events.
+    </system:String>
+    <system:String x:Key="Manager.ContainerReleaseFailed">Could not dispose of the manager container.</system:String>
+    <system:String x:Key="Geometry.MeasureOpeningPlanes">Measure opening center planes</system:String>
+    <system:String x:Key="Geometry.MeasureOpeningPlanesStartFailed">
+        Could not start measuring opening center planes.
+    </system:String>
+    <system:String x:Key="Geometry.MeasureOpeningPlanesRollbackFailed">
+        Could not roll back the opening center plane measurement.
+    </system:String>
+    <system:String x:Key="Manager.ViewTransaction">Prepare Lintel Manager 3D view</system:String>
+    <system:String x:Key="Manager.ViewTransactionStartFailed">
+        Could not start the transaction to prepare the personal 3D view.
+    </system:String>
+    <system:String x:Key="Manager.ViewTransactionCommitFailed">
+        Revit did not save the changes to the personal 3D view.
+    </system:String>
+    <system:String x:Key="Manager.DataOutdated">The model has changed. Refresh the data for the current range.</system:String>
+    <system:String x:Key="Manager.PreviousData">Showing data from the previous read.</system:String>
+    <system:String x:Key="Manager.ReadPartial">Some project elements could not be read ({0}).</system:String>
+    <system:String x:Key="Manager.ProjectEmpty">There are no openings or lintels of the configured families in the selected phase.</system:String>
+    <system:String x:Key="Manager.ScopeEmpty">There are no matching openings or lintels in this range.</system:String>
+    <system:String x:Key="Manager.Unmatched">—</system:String>
+    <system:String x:Key="Manager.ClosePending">The window is waiting for the Revit request to finish before releasing resources.</system:String>
+    <system:String x:Key="Manager.Action.Correct">Adjust lintel</system:String>
+    <system:String x:Key="Manager.Action.Correct.Group">Adjust lintels</system:String>
+    <system:String x:Key="Manager.Action.Correct.Width">Adjust width</system:String>
+    <system:String x:Key="Manager.Action.Correct.Thickness">Adjust thickness</system:String>
+    <system:String x:Key="Manager.Action.Correct.Bearing">Adjust bearing</system:String>
+    <system:String x:Key="Manager.Action.Correct.Attachments">Adjust attachments</system:String>
+    <system:String x:Key="Manager.Action.Correct.Position">Align to opening</system:String>
+    <system:String x:Key="Manager.Action.Correct.Dimensions">Adjust all dimensions</system:String>
+    <system:String x:Key="Manager.Action.Correct.PositionAndDimensions">Adjust position and dimensions</system:String>
+    <system:String x:Key="Manager.Action.Correct.PositionAndAttachments">Adjust position and attachments</system:String>
+    <system:String x:Key="Manager.Action.Correct.DimensionsAndAttachments">Adjust dimensions and attachments</system:String>
+    <system:String x:Key="Manager.Action.Delete">Delete</system:String>
+    <system:String x:Key="Manager.Action.Install">Install lintel</system:String>
+    <system:String x:Key="Manager.Action.Lock">Create lock</system:String>
+    <system:String x:Key="Manager.Action.Replace">Replace</system:String>
+    <system:String x:Key="Manager.Action.SetFixation">Mark as fixed</system:String>
+    <system:String x:Key="Manager.Action.ClearFixation">Clear fixed status</system:String>
+    <system:String x:Key="Manager.Action.Skip">Skip</system:String>
+    <system:String x:Key="Manager.Count">{0}&#160;pcs.</system:String>
+    <system:String x:Key="Manager.Information">Information</system:String>
+    <system:String x:Key="Manager.InformationOpening">Opening information</system:String>
+    <system:String x:Key="Manager.InformationLintel">Lintel information</system:String>
+    <system:String x:Key="Manager.Navigate">Show elements</system:String>
+    <system:String x:Key="Manager.CollapseGroup">Collapse group</system:String>
+    <system:String x:Key="Manager.Navigating">Showing elements in Revit…</system:String>
+    <system:String x:Key="Manager.NavigationFailed">
+        Revit could not show the elements in the personal 3D view.
+    </system:String>
+    <system:String x:Key="Manager.NavigationTargetsUnavailable">
+        The selected elements are no longer available in the project.
+    </system:String>
+    <system:String x:Key="Manager.NavigationBoundsUnavailable">
+        Could not determine the spatial bounds of all selected elements.
+    </system:String>
+    <system:String x:Key="Manager.NavigationSectionBoxTransaction">
+        Lintel Manager 3D view section box
+    </system:String>
+    <system:String x:Key="Manager.NavigationViewUnavailable">
+        The personal 3D view is unavailable.
+    </system:String>
+    <system:String x:Key="Manager.NavigationTargetsChanged">
+        The target elements changed during the transition to the 3D view.
+    </system:String>
+    <system:String x:Key="Manager.NavigationSelectionFailed">
+        Revit did not select all targets in the personal 3D view.
+    </system:String>
+    <system:String x:Key="Manager.NavigationSourceUnavailable">
+        The source project is unavailable for navigation.
+    </system:String>
+    <system:String x:Key="Manager.NavigationSectionBoxFailed">
+        Revit did not activate the section box in the personal 3D view.
+    </system:String>
+    <system:String x:Key="Manager.NavigationViewportUnavailable">
+        The personal 3D view window is unavailable for zooming.
+    </system:String>
+    <system:String x:Key="Manager.NoLintel">&lt; No lintel &gt;</system:String>
+    <system:String x:Key="Manager.LintelNotRequired">&lt; Lintel not required &gt;</system:String>
+    <system:String x:Key="Manager.NoOpening">&lt; No opening &gt;</system:String>
+    <system:String x:Key="Manager.MultipleOpenings">&lt; Multiple openings &gt;</system:String>
+    <system:String x:Key="Manager.Process">Process (0)</system:String>
+    <system:String x:Key="Manager.Project">Entire project</system:String>
+    <system:String x:Key="Manager.FilterAll">Total elements: {0}</system:String>
+    <system:String x:Key="Manager.FilterFixed">Fixed: {0}</system:String>
+    <system:String x:Key="Manager.FilterWarning">With warnings: {0}</system:String>
+    <system:String x:Key="Manager.FilterCorrect">Correct: {0}</system:String>
+    <system:String x:Key="Manager.FilterEmpty">No rows match the filters.</system:String>
+    <system:String x:Key="Manager.Search">Search by type, level, ID, or other details</system:String>
+    <system:String x:Key="Manager.ToggleAllRows">Check or clear all results</system:String>
+    <system:String x:Key="Manager.OpeningColumn">Opening type</system:String>
+    <system:String x:Key="Manager.LintelColumn">Lintel type</system:String>
+    <system:String x:Key="Manager.ActionsColumn">Available actions</system:String>
+    <system:String x:Key="Manager.StatusColumn">Status</system:String>
+    <system:String x:Key="Manager.QuantityColumn">Quantity</system:String>
+    <system:String x:Key="Manager.Selected">Selected</system:String>
+    <system:String x:Key="Manager.Status.Correct">Correct</system:String>
+    <system:String x:Key="Manager.RowStatus.Correct">Correct</system:String>
+    <system:String x:Key="Manager.Status.Fixed">Fixed</system:String>
+    <system:String x:Key="Manager.Status.Grouped">In model group</system:String>
+    <system:String x:Key="Manager.Status.Missing">Element missing</system:String>
+    <system:String x:Key="Manager.Status.LintelNotRequired">Lintel not required</system:String>
+    <system:String x:Key="Manager.Status.Warning">Warning</system:String>
+    <system:String x:Key="Manager.Status.NotAnalyzed">Analysis pending</system:String>
+    <system:String x:Key="Manager.Variants">&lt; Variants &gt;</system:String>
+    <system:String x:Key="Manager.View">Visible in view</system:String>
+    <system:String x:Key="Manager.ProcessCount">Process ({0})</system:String>
+    <system:String x:Key="Manager.Busy">Refreshing data…</system:String>
+    <system:String x:Key="Manager.Closing">Finishing request and closing manager…</system:String>
+    <system:String x:Key="Manager.DiagnosticUnavailable">Warning text is not available</system:String>
+    <system:String x:Key="Manager.Info.Family">Family</system:String>
+    <system:String x:Key="Manager.Info.FamilyCaption">Family · {0}</system:String>
+    <system:String x:Key="Manager.Info.FixedLintel">Fixed</system:String>
+    <system:String x:Key="Manager.Info.FixedOpening">Fixed</system:String>
+    <system:String x:Key="Manager.Info.Group">Model group</system:String>
+    <system:String x:Key="Manager.Info.Id">Element ID</system:String>
+    <system:String x:Key="Manager.Info.Level">Level</system:String>
+    <system:String x:Key="Manager.Info.Type">Type</system:String>
+    <system:String x:Key="Manager.Info.Workset">Workset</system:String>
+    <system:String x:Key="Manager.Info.CreatedPhase">Phase created</system:String>
+    <system:String x:Key="Manager.Info.DemolishedPhase">Phase demolished</system:String>
+    <system:String x:Key="Manager.No">no</system:String>
+    <system:String x:Key="Manager.NoWarnings">No warnings</system:String>
+    <system:String x:Key="Manager.Unavailable">Not available</system:String>
+    <system:String x:Key="Manager.Yes">yes</system:String>
+    <system:String x:Key="Manager.HasWarnings">Warnings found</system:String>
+    <system:String x:Key="Manager.CorrectOpening">The opening meets the requirements</system:String>
+    <system:String x:Key="Manager.CorrectLintel">The lintel is installed correctly</system:String>
+    <system:String x:Key="Manager.Diagnostic.Fixed">The element is marked as fixed in Revit.</system:String>
+    <system:String x:Key="Manager.Diagnostic.FixUnavailable">The fixation parameter could not be verified.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Grouped">The lintel belongs to a model group.</system:String>
+    <system:String x:Key="Manager.Diagnostic.GroupUnavailable">Group membership could not be verified for the lintel.</system:String>
+    <system:String x:Key="Manager.Diagnostic.LintelMissing">The opening has no lintel above it</system:String>
+    <system:String x:Key="Manager.Diagnostic.OpeningMissing">No opening was found for the lintel.</system:String>
+    <system:String x:Key="Manager.Diagnostic.OpeningCutConflict">Opening conflict. An adjacent cut interrupts the opening boundary.</system:String>
+    <system:String x:Key="Manager.Diagnostic.CompetingOpenings">Opening conflict. Multiple openings match the same lintel.</system:String>
+    <system:String x:Key="Manager.Diagnostic.MatchAmbiguous">Multiple candidates prevented a unique match.</system:String>
+    <system:String x:Key="Manager.Diagnostic.MatchOneWay">The opening and lintel matched in only one direction.</system:String>
+    <system:String x:Key="Manager.Diagnostic.MatchIncomplete">The opening and lintel could not be fully matched.</system:String>
+    <system:String x:Key="Manager.Diagnostic.OpeningCutUnavailable">The geometry of the opening cut in the wall could not be verified.</system:String>
+    <system:String x:Key="Manager.Diagnostic.OpeningCutClippedAtWallEnd">The wall end clips the opening cut.</system:String>
+    <system:String x:Key="Manager.Diagnostic.NoMasonryAbove">There is no masonry above the center of the opening.</system:String>
+    <system:String x:Key="Manager.Diagnostic.MasonryBelowInstallationThreshold">Insufficient masonry for a lintel. There is {0} mm above the opening. Installation requires at least {1} mm.</system:String>
+    <system:String x:Key="Manager.Diagnostic.SlabAbove">The nearest structure above the opening is a concrete floor slab.</system:String>
+    <system:String x:Key="Manager.Diagnostic.LinkedSlabAbove">The nearest structure above the opening is a concrete floor slab in a linked model.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Upper.OST_StructuralFraming">The nearest structure above the opening is a structural framing member.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Upper.Concrete.OST_StructuralFraming">The nearest structure above the opening is a reinforced concrete framing member.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Upper.Concrete.OST_Walls">The nearest structure above the opening is a reinforced concrete wall.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Upper.Concrete.OST_StructuralColumns">The nearest structure above the opening is a reinforced concrete column.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Upper.Concrete.OST_StructuralFoundation">The nearest structure above the opening is a reinforced concrete foundation.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Upper.Steel.OST_StructuralFraming">The nearest structure above the opening is a steel framing member.</system:String>
+    <system:String x:Key="Manager.Diagnostic.NoBearing.Left">There is no masonry or suitable attachment on the left side of the opening.</system:String>
+    <system:String x:Key="Manager.Diagnostic.NoBearing.Right">There is no masonry or suitable attachment on the right side of the opening.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.WallTypeUnresolved">The wall or its type could not be identified.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.NoPlacementGroup">No placement rules are assigned to the wall type.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.NoWidthRule">No placement rule covers the opening width.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.InvalidConfiguration">The calculation settings contain invalid data.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.InvalidDimensions">The opening or wall dimensions could not be determined.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.LintelTypeUnavailable">The lintel type specified by the rule is unavailable.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.GeometryUnavailable">The opening or support geometry could not be verified.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.InsufficientCentralMasonry">There is insufficient continuous masonry above the center of the opening.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.FamilySemanticsUnavailable">The family reference planes or sides could not be verified.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.ParameterUnavailable">Parameter “{0}” is unavailable for placement.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.InvalidPlacementContext">Placement data such as the level, phases or workset could not be identified.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Family">The lintel family differs from the configured family.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Type">The lintel type differs from the type selected by the rules.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Width">The lintel width does not match the opening width.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Length">The length in parameter “{0}” differs from the calculated value.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Flag">The value of parameter “{0}” differs from the calculated value.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.ParameterUnavailable">Instance parameter “{0}” could not be read.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.SideParametersUnavailable">The side parameters could not be matched to the instance orientation.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Level">The lintel level differs from the opening level.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.LevelUnavailable">The opening and lintel levels could not be compared.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.CreatedPhase">The lintel phase created differs from the configured phase.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.CreatedPhaseUnavailable">The lintel phase created could not be compared.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.DemolishedPhase">The lintel phase demolished differs from the opening phase demolished.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.DemolishedPhaseUnavailable">The opening and lintel phases demolished could not be compared.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Along">The lintel is offset along the wall from the opening center.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Across">The lintel is offset from the wall midplane.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Height">The lintel elevation differs from the opening head.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Orientation">The lintel orientation differs from the calculated orientation.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.GeometryUnavailable">The lintel position and orientation could not be verified.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.LockMissing">There is no lock between the central planes of the opening and lintel.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.LockUnavailable">The central geometry lock could not be verified.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.InsufficientSideMasonry.Left">There is insufficient masonry for bearing on the left.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.NoEligibleAttachment.Left">No eligible attachment was verified on the left.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.ContactAmbiguous.Left">The contact on the left is ambiguous.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.SideGeometryUnavailable.Left">The bearing geometry on the left could not be verified.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.InsufficientSideMasonry.Right">There is insufficient masonry for bearing on the right.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.NoEligibleAttachment.Right">No eligible attachment was verified on the right.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.ContactAmbiguous.Right">The contact on the right is ambiguous.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.SideGeometryUnavailable.Right">The bearing geometry on the right could not be verified.</system:String>
+    <system:String x:Key="Processing.ConfirmReplace" xml:space="preserve">Lintels to replace: {0}. Continue?&#10;&#10;Replacing a lintel will delete its instance parameter values!</system:String>
+    <system:String x:Key="Processing.ConfirmDelete">Lintels to delete: {0}. Continue processing?</system:String>
+    <system:String x:Key="Processing.Confirm" xml:space="preserve">Lintels to delete: {0}. Lintels to replace: {1}. Continue?&#10;&#10;Replacing a lintel will delete its instance parameter values!</system:String>
+    <system:String x:Key="Processing.Continue">Continue</system:String>
+    <system:String x:Key="Processing.DocumentReadOnly">The document cannot be modified in this transaction.</system:String>
+    <system:String x:Key="Processing.ValidationFailed">Could not validate the assigned manager action.</system:String>
+    <system:String x:Key="Processing.OperationLog">Action {0}, opening {1}, lintel {2}. Result {3}. {4}</system:String>
+    <system:String x:Key="Processing.TransactionStatus">Transaction returned {0}. The observed status was {1}.</system:String>
+    <system:String x:Key="Processing.RequestUnavailable">This operation has already been used or is no longer authorized.</system:String>
+    <system:String x:Key="Processing.StaleOrCanceled">The document or analysis is no longer current, or processing was canceled.</system:String>
+    <system:String x:Key="Processing.ActionUnavailable">The assigned action is unavailable.</system:String>
+    <system:String x:Key="Processing.Transaction">Process lintel manager row</system:String>
+    <system:String x:Key="Processing.Batch">Process lintels</system:String>
+    <system:String x:Key="Processing.RowFailed">Could not complete the assigned action. {0}</system:String>
+    <system:String x:Key="Processing.RowSkipped">The action was skipped. {0}</system:String>
+    <system:String x:Key="Processing.BatchAborted">The batch was interrupted during failure processing. Reopen the manager before processing further changes.</system:String>
+    <system:String x:Key="Processing.BatchStatus">The transaction group ended with status {0}.</system:String>
+    <system:String x:Key="Processing.Progress">Processed {0} of {1}</system:String>
+    <system:String x:Key="Processing.TransactionAlreadyOpen">Revalidation requires a document with no open transaction.</system:String>
+    <system:String x:Key="Processing.PairChanged">The pair or element type has changed. Refresh the analysis.</system:String>
+    <system:String x:Key="Processing.Parameter">Parameter '{0}' is unavailable for writing.</system:String>
+    <system:String x:Key="Processing.FixationFailed">Could not confirm the new value of the fixation parameter.</system:String>
+    <system:String x:Key="Processing.FixationGroup">The element belongs to a model group. Its fixation parameter could not be changed.</system:String>
+    <system:String x:Key="Processing.FixationOpeningGroup">The opening (ID {0}) belongs to a model group (ID {1}).</system:String>
+    <system:String x:Key="Processing.FixationLintelGroup">The lintel (ID {0}) belongs to a model group (ID {1}).</system:String>
+    <system:String x:Key="Processing.Missing">Element {0} is missing from the source document.</system:String>
+    <system:String x:Key="Processing.Ownership">Element {0} is owned by another user or requires an update from central.</system:String>
+    <system:String x:Key="Processing.LockPlanes">The center reference planes are misaligned.</system:String>
+    <system:String x:Key="Processing.LockReference">Could not resolve the center reference of element {0}.</system:String>
+    <system:String x:Key="Processing.LockFailed">Could not confirm the new center alignment.</system:String>
+    <system:String x:Key="Processing.DeleteCascade">Processing lintel {0} would also delete unrelated elements [{1}].</system:String>
+    <system:String x:Key="Processing.DeletePair">Could not verify removal of the original lintel and preservation of the opening and wall.</system:String>
+    <system:String x:Key="Processing.ReplacePair">Could not verify replacement of the original lintel and preservation of the opening and its wall.</system:String>
+    <system:String x:Key="Processing.LockParametersChanged">Creating the alignment changed the parameters of an instance.</system:String>
+    <system:String x:Key="Processing.InstallType">The lintel type or level is unavailable for level-based placement.</system:String>
+    <system:String x:Key="Processing.InstallPosition">The installed lintel center, elevation or orientation could not be confirmed.</system:String>
+    <system:String x:Key="Processing.InstallValues">The calculation does not contain all required instance values.</system:String>
+    <system:String x:Key="Processing.InstallAttributes">The installed lintel type, level, workset or phases differ from the calculation.</system:String>
+    <system:String x:Key="Processing.InstallValue">The installed value of parameter “{0}” differs from the calculation.</system:String>
+    <system:String x:Key="Processing.CorrectIncomplete">The final comparison could not verify the lintel position and calculated instance parameters.</system:String>
+    <system:String x:Key="Processing.CorrectDependencies">Could not verify the original opening and lintel attributes after correction.</system:String>
+    <system:String x:Key="Processing.AnnotationRemoval">Could not remove all dimensions and tags associated with lintel {0}.</system:String>
+</ResourceDictionary>

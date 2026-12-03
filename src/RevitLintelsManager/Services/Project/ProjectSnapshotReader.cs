@@ -1,0 +1,690 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.CompilerServices;
+
+using Autodesk.Revit.DB;
+
+using dosymep.Revit;
+
+using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services;
+
+using static RevitLintelsManager.Models.RevitElementRead;
+using static RevitLintelsManager.Models.RevitGeometry;
+
+namespace RevitLintelsManager.Models;
+
+/// <summary>Собирает независимые снимки элементов и объединяет результаты анализа одного чтения.</summary>
+internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPluginConfig systemPluginConfig,
+    IParamService paramService, Func<Document, IGeometryReadContext> openGeometry, IPlacementGeometryReader placements,
+    IAboveOpeningAnalyzer aboveOpenings, ISideBearingAnalyzer sideBearings,
+    ILintelFamilyFactsReader lintelFamilyFacts, ILintelCalculationService calculation, ILintelLockReader lockReader)
+    : IProjectSnapshotReader {
+    private sealed class StructureCatalog {
+        public List<StructureCandidate> Upper { get; } = [];
+        public List<StructureCandidate> Sides { get; } = [];
+        public List<StructureCandidate> EndWalls { get; } = [];
+        public bool UpperIncomplete { get; set; }
+        public bool SidesIncomplete { get; set; }
+        public int UnreadableCount { get; set; }
+    }
+
+    private sealed class ProjectFamilyType(FamilySymbol symbol, Family family, bool isOpening) {
+        public FamilySymbol Symbol { get; } = symbol;
+        public string FamilyUniqueId { get; } = family.UniqueId;
+        public string FamilyName { get; } = family.Name;
+        public string TypeUniqueId { get; } = symbol.UniqueId;
+        public string TypeName { get; } = symbol.Name;
+        public bool IsOpening { get; } = isOpening;
+    }
+
+    private Document _document => source.Document;
+    private ProjectReadCache _cache;
+    private ManagerProjectSnapshot _previous;
+    private ElementId _phaseId;
+    private StructureCatalog _structures;
+    private IReadOnlyList<OpeningLintelMatch> _geometricRows;
+    private readonly HashSet<ElementId> _failedFamilies = [];
+    private Dictionary<(string, string), OpeningLintelMatch> _locks = [];
+    private Dictionary<OpeningLintelMatch, OpeningLintelMatch> _ends = [];
+    private readonly ConditionalWeakTable<ManagerLintelSnapshot, long[]> _lintelOwners = new();
+
+    /// <inheritdoc />
+    public ProjectReadCache TrackDocumentChanges(ManagerConfigSnapshot config) {
+        if(_cache is { _isTracking: true }) {
+            throw new InvalidOperationException("Отслеживание изменений документа уже включено.");
+        }
+        _cache = new ProjectReadCache(_document, config, openGeometry);
+        _previous = null;
+        lintelFamilyFacts.SessionCache = _cache;
+        return _cache;
+    }
+
+    /// <inheritdoc />
+    public ManagerLintelSnapshot ReadInstalledLintel(FamilyInstance instance, IGeometryReadContext geometry,
+        ManagerConfigSnapshot config) {
+        using var worksets = _document.GetWorksetTable();
+        var phases = _document.Phases.Cast<Phase>().ToDictionary(phase => phase.Id, phase => phase.Name);
+        var type = new ProjectFamilyType(instance.Symbol, instance.Symbol.Family, false);
+        var element = ReadFamilySnapshot(instance, type, phases, config.Parameters,
+            id => _document.GetElement(id)?.Name, id => worksets.GetWorkset(id)?.Name);
+        return ReadLintel(instance, element, config.Parameters, geometry, id => _document.GetElement(id)?.UniqueId);
+    }
+
+    /// <inheritdoc />
+    public bool HasMatchingFamilies(FilteredElementCollector collector, ManagerConfigSnapshot config,
+        ElementId phaseId) {
+        return GetMatchingFamilies(collector, config, phaseId).Any();
+    }
+
+    /// <inheritdoc />
+    public HashSet<long> GetScopeIds(FilteredElementCollector collector) {
+        using var categories = new ElementMulticategoryFilter(
+            systemPluginConfig.DefaultOpeningCats.Union(systemPluginConfig.DefaultLintelCats).ToList());
+        return collector is null ? [] : collector.WherePasses(categories).OfClass(typeof(FamilyInstance))
+            .WhereElementIsNotElementType().ToElementIds().Select(id => (long) id.GetIdValue()).ToHashSet();
+    }
+
+    /// <inheritdoc />
+    public ManagerProjectSnapshot ReadScopeSnapshot(ManagerConfigSnapshot config, ElementId phaseId,
+        ManagerScope scope, FilteredElementCollector collector) {
+        HashSet<long> scopeIds = null;
+        if(scope != ManagerScope.Project) {
+            scopeIds = GetScopeIds(collector);
+            if(scopeIds.Count == 0) {
+                return new ManagerProjectSnapshot([], 0, new Dictionary<string, LintelCalculation>(), null) {
+                    _scopeIds = scopeIds
+                };
+            }
+        }
+        try {
+            return ReadSnapshot(config, phaseId, scopeIds);
+        } catch {
+            _previous = null;
+            throw;
+        }
+    }
+
+    // Собирает новое поколение из неизменённых снимков и актуальных данных затронутых экземпляров.
+    private ManagerProjectSnapshot ReadSnapshot(ManagerConfigSnapshot config, ElementId phaseId, ISet<long> scopeIds) {
+        using var analysis = openGeometry(_document);
+        analysis.SessionCache = _cache is { _isTracking: true } ? _cache : null;
+        var inputs = analysis.SessionCache?.Inputs;
+        var previous = inputs is { FullRead: false } && _phaseId == phaseId ? _previous : null;
+        var old = previous?.ProcessingData;
+        if(old is null) {
+            inputs?.ResetCatalog();
+        }
+        if(old is null || inputs.LocksChanged) {
+            _locks.Clear();
+            _ends.Clear();
+        }
+        bool wasComplete = _failedFamilies.Count == 0;
+        var changedIds = _failedFamilies.Concat(inputs?.Dirty ?? []).ToHashSet();
+        _failedFamilies.Clear();
+        var dirty = changedIds.Select(id => (long) id.GetIdValue()).ToHashSet();
+        var openings = old?._matchOpenings.Where(o => !dirty.Contains(o.Element.Information.ElementId.Value))
+            .ToList() ?? [];
+        var lintels = old?._matchLintels.Where(l => !dirty.Contains(l.Element.Information.ElementId.Value))
+            .ToList() ?? [];
+        if(old is not null) {
+            foreach(var opening in openings) {
+                string key = opening.Element.UniqueId;
+                if(old._openingPlanes.TryGetValue(key, out var plane)) {
+                    analysis.ProcessingData._openingPlanes.Add(key, plane);
+                }
+            }
+        }
+        var changed = changedIds.Where(id => _document.GetElement(id) is not null).ToArray();
+        foreach(var id in changedIds) {
+            inputs?.ForgetInstance(id);
+        }
+        using var families = old is null ? new FilteredElementCollector(_document)
+            : changed.Length > 0 ? new FilteredElementCollector(_document, changed) : null;
+        var phaseNames = _document.Phases.Cast<Phase>().ToDictionary(item => item.Id, item => item.Name);
+        ReadFamilySnapshots(families, config, phaseId, phaseNames, openings, lintels, analysis);
+        bool complete = _failedFamilies.Count == 0;
+        var seeds = scopeIds is null ? null : openings.Select(o => o.Element).Concat(lintels.Select(l => l.Element))
+            .Where(element => element.Information.ElementId is long id && scopeIds.Contains(id))
+            .Select(element => element.UniqueId).ToHashSet();
+        var data = analysis.ProcessingData;
+        data._matchOpenings = openings.AsReadOnly();
+        data._matchLintels = lintels.AsReadOnly();
+        bool sameOpenings = old is not null && openings.Count == old._matchOpenings.Count
+            && openings.SequenceEqual(old._matchOpenings);
+        data._openingCenters = sameOpenings ? old._openingCenters :
+            new MatchColumns<ManagerOpeningSnapshot>(openings.Where(o => o.Geometry?.Cut is not null),
+                opening => opening.Geometry.Cut.TargetPlanes.Center);
+        if(old is not null) {
+            foreach(var pair in old._matchHostBounds) {
+                var bounds = pair.Value;
+                if(inputs.StructuresChanged) {
+                    var host = _document.GetElement(pair.Key);
+                    if(host is null || inputs.ChangedStructures.Contains(host.Id)) {
+                        bounds = ReadOptional(() => analysis.GetBounds(host));
+                    }
+                }
+                data._matchHostBounds.Add(pair.Key, bounds);
+            }
+        }
+        GeometryBounds HostBounds(string key) {
+            if(!data._matchHostBounds.TryGetValue(key, out var bounds)) {
+                data._matchHostBounds[key] = bounds = ReadOptional(() => analysis.GetBounds(_document.GetElement(key)));
+            }
+            return bounds;
+        }
+        var geometricRows = old is not null && complete && wasComplete
+            ? OpeningLintelMatcher.Update(old, _geometricRows, openings, lintels, dirty, config.MatchLimits,
+                _lengthEpsilon, HostBounds)
+            : OpeningLintelMatcher.Match(openings, lintels, config.MatchLimits, _lengthEpsilon,
+                !complete, HostBounds);
+        var matches = ReadMatchedRows(analysis, geometricRows, seeds, config.MatchLimits, complete);
+        var catalog = old is not null && !inputs.StructuresChanged ? _structures : UpdateStructures(config, phaseId,
+            analysis, old is null ? null : inputs.ChangedStructures);
+        var calculations = UpdateCalculations(config, phaseId, analysis, matches, previous, catalog);
+        data._endWalls = catalog == _structures && old is not null ? old._endWalls : catalog.EndWalls
+            .Select(wall => new EndWallSnapshot(wall.UniqueId, wall.Bounds, wall.Concrete)).ToList();
+        var checkedEnds = UpdateRetainedEnds(analysis, matches);
+        var result = new ManagerProjectSnapshot(checkedEnds, _failedFamilies.Count + catalog.UnreadableCount,
+            calculations, data) { _scopeIds = scopeIds };
+        _geometricRows = geometricRows;
+        _structures = catalog;
+        _phaseId = phaseId;
+        analysis.SessionCache?.AcceptSnapshot(data._matchLintels);
+        _previous = result;
+        return result;
+    }
+
+    // Заменяет изменённые конструкции по ID, сохраняя числовые рамки остальных.
+    private StructureCatalog UpdateStructures(ManagerConfigSnapshot config, ElementId phaseId,
+        IGeometryReadContext analysis, IReadOnlyCollection<ElementId> changed) {
+        var catalog = new StructureCatalog();
+        if(_structures is { UpperIncomplete: true } or { SidesIncomplete: true } or { UnreadableCount: > 0 }) {
+            changed = null;
+        }
+        if(changed is not null) {
+            var ids = changed.Select(id => (long) id.GetIdValue()).ToHashSet();
+            catalog.Upper.AddRange(_structures.Upper.Where(s => !ids.Contains(s.Id)));
+            catalog.Sides.AddRange(_structures.Sides.Where(s => !ids.Contains(s.Id)));
+            catalog.EndWalls.AddRange(_structures.EndWalls.Where(s => !ids.Contains(s.Id)));
+        }
+        catalog.UnreadableCount = ReadProjectStructures(config, phaseId, catalog, analysis, changed);
+        return catalog;
+    }
+
+    // Заново измеряет кладку и опирания только при изменении исходных данных расчёта проёма.
+    private IReadOnlyDictionary<string, LintelCalculation> UpdateCalculations(ManagerConfigSnapshot config,
+        ElementId phaseId, IGeometryReadContext analysis, IReadOnlyList<OpeningLintelMatch> matches,
+        ManagerProjectSnapshot previous, StructureCatalog catalog) {
+        var previousOpenings = previous?.Matches.Where(row => row.Opening is not null)
+            .ToDictionary(row => row.Opening);
+        var family = analysis.ProcessingData._lintelFamily;
+        bool sameDesign = family?.HasSameDesignInputs(previous?.ProcessingData._lintelFamily) == true
+            && catalog.UpperIncomplete == _structures.UpperIncomplete
+            && catalog.SidesIncomplete == _structures.SidesIncomplete;
+        var calculations = new Dictionary<string, LintelCalculation>();
+        var designRows = new List<OpeningLintelMatch>();
+        foreach(var row in matches.Where(row => row.Opening is not null)) {
+            string key = row.Opening.Element.UniqueId;
+            if(sameDesign && previousOpenings.TryGetValue(row.Opening, out var prior)
+                && (prior.Lintel is null) == (row.Lintel is null)
+                && previous.Calculations.TryGetValue(key, out var saved)) {
+                calculations.Add(key, saved);
+            } else {
+                designRows.Add(row);
+            }
+        }
+        if(designRows.Count == 0) {
+            return calculations;
+        }
+        var rowOpenings = designRows.Select(row => row.Opening).ToList();
+        var above = aboveOpenings.ReadAboveOpenings(analysis, rowOpenings, catalog.Upper, catalog.UpperIncomplete,
+            config.MinimalHeightAboveOpeningMm, phaseId);
+        var aboveById = above.ToDictionary(facts => facts.OpeningId);
+        var bearingOpenings = designRows.Where(row => row.Opening.Geometry?.TopCenter is not null
+                && (!aboveById.TryGetValue(row.Opening.Element.UniqueId, out var facts)
+                    || !facts.CanSkipLintelDesign(row.Lintel is not null, config.MinimalHeightAboveOpeningMm)))
+            .Select(row => row.Opening).ToList();
+        var sides = sideBearings.ReadSideBearings(analysis, bearingOpenings, catalog.Sides,
+            catalog.SidesIncomplete, config);
+        foreach(var pair in ReadCalculations(designRows, aboveById, sides, config, family)) {
+            calculations.Add(pair.Key, pair.Value);
+        }
+        return calculations;
+    }
+
+    // Повторно проверяет фактические концы только у обновлённых пар.
+    private IReadOnlyList<OpeningLintelMatch> UpdateRetainedEnds(IGeometryReadContext analysis,
+        IReadOnlyList<OpeningLintelMatch> matches) {
+        var data = analysis.ProcessingData;
+        var family = data._lintelFamily;
+        var changedEnds = matches.Where(row => !_ends.ContainsKey(row)).ToList();
+        var checkedEnds = sideBearings.ReadRetainedEnds(analysis, changedEnds, data._endWalls,
+            family?.FamilyId, family?.FamilyLeftSign);
+        for(int i = 0; i < changedEnds.Count; i++) {
+            _ends.Add(changedEnds[i], checkedEnds[i]);
+        }
+        _ends = matches.ToDictionary(row => row, row => _ends[row]);
+        return matches.Select(row => _ends[row]).ToList();
+    }
+
+    // Восстанавливает пару при неполном вырезе только по однозначной прямой связи двух центральных ссылок.
+    private IReadOnlyList<OpeningLintelMatch> ReadMatchedRows(IGeometryReadContext geometry,
+        IReadOnlyList<OpeningLintelMatch> rows, ISet<string> scope, MatchLimits limits, bool complete) {
+        var visible = rows.Where(row => scope is null || scope.Contains(row.Opening?.Element.UniqueId)
+            || scope.Contains(row.Lintel?.Element.UniqueId)).ToList();
+        var candidates = complete ? OpeningLintelMatcher.FindLockCandidates(rows, limits, _lengthEpsilon).ToList() : [];
+        var inputs = visible.Concat(candidates).ToList();
+        PrepareProcessingData(geometry, inputs);
+        var changed = inputs.Where(row => !_locks.TryGetValue(RowKey(row), out var prior)
+            || !row.HasSameMatch(prior)).ToList();
+        foreach(var row in lockReader.ReadLocks(geometry, changed)) {
+            _locks[RowKey(row)] = row;
+        }
+        var checkedRows = inputs.Select(row => _locks[RowKey(row)]).ToList();
+        _locks = checkedRows.Distinct().ToDictionary(RowKey);
+        var locked = checkedRows.Skip(visible.Count).Where(row => row.LockFacts is
+            { State: LintelLockState.Confirmed, DependencyIds.Count: 1 }).ToList();
+        var byOpening = locked.ToLookup(row => row.Opening);
+        var byLintel = locked.ToLookup(row => row.Lintel);
+        var partners = new Dictionary<string, OpeningLintelMatch>();
+        foreach(var row in locked.Where(row => byOpening[row.Opening].Count() == 1 && byLintel[row.Lintel].Count() == 1)) {
+            partners.Add(row.Opening.Element.UniqueId, row);
+            partners.Add(row.Lintel.Element.UniqueId, row);
+        }
+        return checkedRows.Take(visible.Count).Select(row => partners.TryGetValue(
+            row.Opening?.Element.UniqueId ?? row.Lintel.Element.UniqueId, out var pair) ? pair : row).Distinct().ToList();
+    }
+
+    // Пара и каждая из раздельных строк имеют разные ключи при поиске замков.
+    private static (string, string) RowKey(OpeningLintelMatch row) =>
+        (row.Opening?.Element.UniqueId, row.Lintel?.Element.UniqueId);
+
+    // Собирает аннотации всех владельцев, включая вложенные экземпляры.
+    private void PrepareProcessingData(IGeometryReadContext geometry, IReadOnlyList<OpeningLintelMatch> matches) {
+        var owners = new HashSet<long>();
+        foreach(var match in matches) {
+            if(match.Opening is { } opening) {
+                owners.Add(opening.Element.Information.ElementId.Value);
+            }
+            if(match.Lintel is { } lintel) {
+                owners.UnionWith(_lintelOwners.GetValue(lintel, item => {
+                    var instance = _document.GetElement(item.Element.UniqueId);
+                    var ids = geometry.GetGeometryOwners(instance).OfType<FamilyInstance>().Select(f => f.Id).ToList();
+                    foreach(var id in ids) {
+                        geometry.SessionCache?.Inputs.TrackLintelOwner(instance.Id, id);
+                    }
+                    return ids.Select(id => (long) id.GetIdValue()).ToArray();
+                }));
+            }
+        }
+        geometry.ProcessingData._annotations = geometry.SessionCache?.ReadAnnotations(owners)
+            ?? LintelAnnotationIndex.Read(_document, owners);
+    }
+
+    // Для каждой стены выреза читает тип и толщину один раз, включая партнёров вне диапазона.
+    private IReadOnlyDictionary<string, LintelCalculation> ReadCalculations(IReadOnlyList<OpeningLintelMatch> matches,
+        IReadOnlyDictionary<string, AboveOpeningFacts> aboveById, IReadOnlyList<OpeningBearingFacts> sides,
+        ManagerConfigSnapshot config, LintelFamilyFacts family) {
+        var byOpening = new Dictionary<string, LintelCalculation>();
+        if(!matches.Any(row => row.Opening is not null)) {
+            return byOpening;
+        }
+        var byWall = new Dictionary<string, ManagerWallSnapshot>();
+        var sidesById = sides.ToDictionary(facts => facts.OpeningId);
+        foreach(var match in matches.Where(row => row.Opening is not null)) {
+            var opening = match.Opening;
+            string id = opening.Element.UniqueId;
+            string cutWallId = opening.CutWallUniqueId;
+            ManagerWallSnapshot wall = null;
+            if(cutWallId is not null && !byWall.TryGetValue(cutWallId, out wall)) {
+                wall = ReadOptional(() => ReadCutWall(cutWallId));
+                byWall.Add(cutWallId, wall);
+            }
+            aboveById.TryGetValue(id, out var upper);
+            sidesById.TryGetValue(id, out var bearing);
+            byOpening.Add(id, calculation.Calculate(opening, wall, upper, bearing, family, config,
+                match.Lintel?.Element.UniqueId));
+        }
+        return byOpening;
+    }
+
+    // Читает тип и толщину фактической стены выреза.
+    private ManagerWallSnapshot ReadCutWall(string id) {
+        if(_document.GetElement(id) is not Wall wall) {
+            return null;
+        }
+        double? width = ReadOptional<double?>(() => ToMillimeters(wall.Width));
+        return new ManagerWallSnapshot(id, wall.WallType?.UniqueId, width);
+    }
+
+    // Материализует экземпляры области с переиспользованием справочных данных за одно чтение.
+    private void ReadFamilySnapshots(FilteredElementCollector collector, ManagerConfigSnapshot config, ElementId phaseId,
+        IReadOnlyDictionary<ElementId, string> phaseNames,
+        ICollection<ManagerOpeningSnapshot> openings, ICollection<ManagerLintelSnapshot> lintels,
+        IGeometryReadContext analysis) {
+        var elementNames = new Dictionary<ElementId, string>();
+        var elementKeys = new Dictionary<ElementId, string>();
+        var worksetNames = new Dictionary<WorksetId, string>();
+        using var worksets = _document.GetWorksetTable();
+        Func<ElementId, string> readElementName = id => _document.GetElement(id)?.Name;
+        Func<ElementId, string> readElementKey = id => _document.GetElement(id)?.UniqueId;
+        Func<WorksetId, string> readWorksetName = id => worksets.GetWorkset(id)?.Name;
+        Func<ElementId, string> getElementName = id => id is null || id == ElementId.InvalidElementId
+            ? null : GetCachedName(id, elementNames, readElementName);
+        Func<ElementId, string> getElementKey = id => id is null || id == ElementId.InvalidElementId
+            ? null : GetCachedName(id, elementKeys, readElementKey);
+        Func<WorksetId, string> getWorksetName = id => id is null
+            ? null : GetCachedName(id, worksetNames, readWorksetName);
+        void RecordFailure(ElementId id) {
+            _failedFamilies.Add(id);
+            analysis.SessionCache?.Inputs.TrackUnreadable(id);
+        }
+        var candidates = collector is null ? [] :
+            GetMatchingFamilies(collector, config, phaseId, RecordFailure, analysis).ToList();
+        if(candidates.Count == 0 && openings.Count == 0 && lintels.Count == 0) {
+            return;
+        }
+        string sample = lintels.Select(lintel => (Id: lintel.Element.Information.ElementId.Value, lintel.Element.UniqueId))
+            .Concat(candidates.Where(c => !c.Type.IsOpening)
+                .Select(c => (Id: (long) c.Instance.Id.GetIdValue(), c.Instance.UniqueId)))
+            .OrderBy(item => item.Id).FirstOrDefault().UniqueId;
+        analysis.ProcessingData._lintelFamily = lintelFamilyFacts.ReadLintelFamilyFacts(config, sample);
+        analysis.ReadOpeningPlanes(candidates.Where(candidate => candidate.Type.IsOpening)
+            .Select(candidate => candidate.Instance));
+        var nearbyWalls = IndexNearbyRuleWalls(analysis, candidates.Where(candidate => candidate.Type.IsOpening)
+            .Select(candidate => candidate.Instance), config, phaseId);
+        foreach(var (instance, type, hostId, widthMm) in candidates) {
+            try {
+                var element = ReadFamilySnapshot(instance, type, phaseNames, config.Parameters,
+                    getElementName, getWorksetName);
+                if(type.IsOpening) {
+                    var opening = ReadOpening(instance, element, hostId, widthMm, config,
+                        analysis, nearbyWalls[instance.Id]);
+                    if(opening is not null) {
+                        openings.Add(opening);
+                        analysis.SessionCache?.Inputs.IncludeCutBounds(instance.Id, opening.Geometry);
+                        foreach(string key in opening._cutWallIds) {
+                            analysis.SessionCache?.Inputs.AddDependency(instance.Id, _document.GetElement(key)?.Id);
+                        }
+                    }
+                } else {
+                    lintels.Add(ReadLintel(instance, element, config.Parameters, analysis, getElementKey));
+                }
+            } catch(Exception exception) when(IsElementReadException(exception)) {
+                RecordFailure(instance.Id);
+            }
+        }
+    }
+
+    // Проверяет стены и диапазоны только для проёмов. Перемычки отбирает по семейству и стадии.
+    private IEnumerable<(FamilyInstance Instance, ProjectFamilyType Type, string HostId, double? WidthMm)>
+        GetMatchingFamilies(
+            FilteredElementCollector collector, ManagerConfigSnapshot config, ElementId phaseId,
+            Action<ElementId> unreadable = null, IGeometryReadContext geometry = null) {
+        using var categories = new ElementMulticategoryFilter(
+            systemPluginConfig.DefaultOpeningCats.Union(systemPluginConfig.DefaultLintelCats).ToList());
+        var openingFamilies = new HashSet<string>(config.OpeningFamilies.Select(family => family.UniqueId));
+        var concreteWallTypeIds = GetConcreteWallTypeIds(config);
+        var types = new Dictionary<ElementId, ProjectFamilyType>();
+        var wallTypeKeys = new Dictionary<ElementId, string>();
+        var placementRules = PlacementRuleLookup.For(config);
+        config.Parameters.TryGetValue(nameof(OpeningFamilyConfig.LintelOpeningWidth), out string widthParameter);
+        Func<ElementId, string> readWallTypeKey = id =>
+            ReadOptional(() => (_document.GetElement(id) as WallType)?.UniqueId);
+        collector.WherePasses(categories).OfClass(typeof(FamilyInstance)).WhereElementIsNotElementType();
+        foreach(FamilyInstance instance in collector) {
+            ProjectFamilyType type;
+            string hostId = null;
+            double? widthMm = null;
+            try {
+                var typeId = instance.GetTypeId();
+                if(typeId is null || typeId == ElementId.InvalidElementId) {
+                    unreadable?.Invoke(instance.Id);
+                    continue;
+                }
+                if(!types.TryGetValue(typeId, out type)) {
+                    type = ResolveProjectFamilyType(typeId, openingFamilies, config.LintelFamily.UniqueId);
+                    types.Add(typeId, type);
+                }
+                if(type is null) {
+                    continue;
+                }
+                geometry?.SessionCache?.Inputs.TrackInstance(instance, type.IsOpening, geometry);
+                if(!ExistsOnPhase(instance, phaseId)) {
+                    continue;
+                }
+                if(type.IsOpening) {
+                    var host = ReadOptional(() => instance.Host as Wall);
+                    var hostTypeId = ReadOptional(() => host?.GetTypeId());
+                    if(hostTypeId is not null && concreteWallTypeIds.Contains(hostTypeId)) {
+                        continue;
+                    }
+                    string wallTypeKey = hostTypeId is null || hostTypeId == ElementId.InvalidElementId
+                        ? null : GetCachedName(hostTypeId, wallTypeKeys, readWallTypeKey);
+                    if(!placementRules.HasWallType(wallTypeKey)) {
+                        continue;
+                    }
+                    widthMm = ReadOptional(() => paramService.ReadLengthMm(instance, type.Symbol, widthParameter));
+                    if(placementRules.Resolve(wallTypeKey, widthMm).Issue == CalculationIssueCode.NoWidthRule) {
+                        continue;
+                    }
+                    hostId = ReadOptional(() => host?.UniqueId);
+                }
+            } catch(Exception exception) when(IsElementReadException(exception)) {
+                unreadable?.Invoke(instance.Id);
+                continue;
+            }
+            yield return (instance, type, hostId, widthMm);
+        }
+    }
+
+    // Разрешает только настроенные типы стен ЖБ в исходном документе.
+    private HashSet<ElementId> GetConcreteWallTypeIds(ManagerConfigSnapshot config) {
+        return config.ReinforcedConcreteTypes
+            .Where(type => type.Resolution == StructureTypeResolution.Resolved && type.Settings?.IsWallType() == true)
+            .Select(type => _document.GetElement(type.UniqueId))
+            .OfType<WallType>()
+            .Select(type => type.Id)
+            .ToHashSet();
+    }
+
+    // Сопоставляет тип с настроенным семейством по UniqueId.
+    private ProjectFamilyType ResolveProjectFamilyType(ElementId typeId, HashSet<string> openingFamilies,
+        string lintelFamily) {
+        if(_document.GetElement(typeId) is not FamilySymbol symbol || symbol.Family is not Family family
+            || symbol.Category is not Category category) {
+            return null;
+        }
+        string familyId = family.UniqueId;
+        var categoryId = category.GetBuiltInCategory();
+        bool isOpening = openingFamilies.Contains(familyId)
+            && systemPluginConfig.DefaultOpeningCats.Contains(categoryId);
+        bool isLintel = familyId == lintelFamily && systemPluginConfig.DefaultLintelCats.Contains(categoryId);
+        return isOpening || isLintel ? new ProjectFamilyType(symbol, family, isOpening) : null;
+    }
+
+    // Материализует сведения элемента, оставляя недоступные поля пустыми.
+    private ManagerFamilySnapshot ReadFamilySnapshot(FamilyInstance instance, ProjectFamilyType type,
+        IReadOnlyDictionary<ElementId, string> phaseNames, IReadOnlyDictionary<string, string> parameters,
+        Func<ElementId, string> getElementName, Func<WorksetId, string> getWorksetName) {
+        var groupId = ReadOptional(() => instance.GroupId);
+        bool? isInGroup = groupId is null ? null : groupId != ElementId.InvalidElementId;
+        string groupName = isInGroup == true ? ReadOptional(() => getElementName(groupId)) : null;
+        string fixationParameter = parameters[nameof(LintelManagerConfig.LintelFixParam)];
+        var information = new ManagerElementInfo(
+            type.FamilyName,
+            ReadOptional(() => getWorksetName(instance.WorksetId)),
+            ReadOptional(() => getElementName(instance.LevelId)),
+            groupName,
+            ReadOptional(() => paramService.ReadFixation(instance, fixationParameter)),
+            instance.Id.GetIdValue(), phases: ReadPhases(instance, phaseNames), isInGroup: isInGroup);
+        return new ManagerFamilySnapshot(instance.UniqueId, type.FamilyUniqueId, type.TypeUniqueId,
+            type.TypeName, information);
+    }
+
+    // Сохраняет хост Revit и подтверждённую стену выреза отдельно.
+    private ManagerOpeningSnapshot ReadOpening(FamilyInstance instance,
+        ManagerFamilySnapshot element, string hostId, double? widthMm,
+        ManagerConfigSnapshot config, IGeometryReadContext analysis, IEnumerable<Wall> nearbyWalls) {
+        double? headHeightMm = ReadOptional(() => paramService.ReadOpeningHeadHeightMm(instance));
+        var (wall, geometry) = placements.ReadAdjacentOpeningGeometry(analysis, instance, widthMm, headHeightMm, nearbyWalls);
+        string cutWallId = wall?.UniqueId ?? hostId;
+        if(wall is not null && cutWallId != hostId && PlacementRuleLookup.For(config)
+            .Resolve(wall.WallType.UniqueId, widthMm).Issue == CalculationIssueCode.NoWidthRule) {
+            return null;
+        }
+        string level = ReadOptional(() => (_document.GetElement(instance.LevelId) as Level)?.UniqueId);
+        double? height = geometry?.Cut?.Height ?? geometry?.OpenTop?.JambHeight;
+        double? heightMm = height.HasValue ? ToMillimeters(height.Value) : null;
+        return new ManagerOpeningSnapshot(element, hostId, widthMm, heightMm, geometry, level, cutWallId) {
+            _headHeightMm = headHeightMm
+        };
+    }
+
+    // Индексирует пересечения рамок проёмов и стен нужной стадии один раз за расчёт диапазона.
+    private ILookup<ElementId, Wall> IndexNearbyRuleWalls(IGeometryReadContext analysis, IEnumerable<FamilyInstance> instances,
+        ManagerConfigSnapshot config, ElementId phaseId) {
+        var openings = instances.Select(i => (i.Id, Bounds: analysis.GetBounds(i))).Where(i => i.Bounds is not null).ToArray();
+        var pairs = new List<(ElementId Opening, Wall Wall)>();
+        if(openings.Length > 0) {
+            var index = new MatchColumns<(ElementId Id, GeometryBounds Bounds)>(openings, item => item.Bounds.Min);
+            double margin = openings.Max(item => Math.Max(item.Bounds.Max.X - item.Bounds.Min.X,
+                item.Bounds.Max.Y - item.Bounds.Min.Y)) + _lengthEpsilon;
+            var rules = PlacementRuleLookup.For(config);
+            var concrete = config.ReinforcedConcreteTypes.Select(type => type.UniqueId).ToHashSet();
+            using var outline = new Outline(
+                new XYZ(openings.Min(o => o.Bounds.Min.X), openings.Min(o => o.Bounds.Min.Y), openings.Min(o => o.Bounds.Min.Z)),
+                new XYZ(openings.Max(o => o.Bounds.Max.X), openings.Max(o => o.Bounds.Max.Y), openings.Max(o => o.Bounds.Max.Z)));
+            using var nearby = new BoundingBoxIntersectsFilter(outline, _lengthEpsilon);
+            using var collector = new FilteredElementCollector(_document);
+            foreach(Wall wall in collector.OfClass(typeof(Wall)).WherePasses(nearby)) {
+                string typeId = ReadOptional(() => wall.WallType?.UniqueId);
+                if(!rules.HasWallType(typeId) || concrete.Contains(typeId) || !ReadOptional(() => ExistsOnPhase(wall, phaseId))
+                    || analysis.GetBounds(wall) is not { } bounds) {
+                    continue;
+                }
+                foreach(var item in index.Within(bounds, margin)) {
+                    if(bounds.Overlaps(item.Bounds.Min, item.Bounds.Max, _lengthEpsilon)) {
+                        pairs.Add((item.Id, wall));
+                    }
+                }
+            }
+        }
+        return pairs.ToLookup(pair => pair.Opening, pair => pair.Wall);
+    }
+
+    // Читает настроенные параметры перемычки без вычисления опирания и креплений.
+    private ManagerLintelSnapshot ReadLintel(FamilyInstance instance, ManagerFamilySnapshot element,
+        IReadOnlyDictionary<string, string> parameters, IGeometryReadContext analysis,
+        Func<ElementId, string> getElementKey) {
+        double? Length(string key) => ReadOptional(() => paramService.ReadLengthMm(instance, null, parameters[key]));
+        int? Flag(string key) => ReadOptional(() => paramService.ReadYesNo(instance, parameters[key])) switch {
+            true => 1,
+            false => 0,
+            _ => null
+        };
+
+        return new ManagerLintelSnapshot(element,
+            Length(nameof(LintelFamilyConfig.LintelWidth)), Length(nameof(LintelFamilyConfig.LintelThickness)),
+            Length(nameof(LintelFamilyConfig.LintelLeftOffset)), Length(nameof(LintelFamilyConfig.LintelRightOffset)),
+            Flag(nameof(LintelFamilyConfig.LintelLeftCorner)), Flag(nameof(LintelFamilyConfig.LintelRightCorner)),
+            Flag(nameof(LintelFamilyConfig.LintelLeftWelding)), Flag(nameof(LintelFamilyConfig.LintelRightWelding)),
+            placements.ReadLintelGeometry(analysis, instance), ReadOptional(() => getElementKey(instance.LevelId)),
+            ReadOptional(() => getElementKey(instance.CreatedPhaseId)));
+    }
+
+    // Читает стены и экземпляры настроенных конструкций в одном проходе по допустимым категориям.
+    private int ReadProjectStructures(ManagerConfigSnapshot config, ElementId phaseId,
+        StructureCatalog catalog, IGeometryReadContext geometry, IReadOnlyCollection<ElementId> changed) {
+        var concrete = new HashSet<string>(config.ReinforcedConcreteTypes.Select(type => type.UniqueId));
+        concrete.Remove(null);
+        var steel = new HashSet<string>(config.SteelTypes.Select(type => type.UniqueId));
+        steel.Remove(null);
+        var concreteCategories = new HashSet<string>(
+            config.ReinforcedConcreteTypes.Select(type => type.Settings.Category));
+        var selectedCategories = new HashSet<string>(concreteCategories);
+        selectedCategories.UnionWith(config.SteelTypes.Select(type => type.Settings.Category));
+        var placementRules = PlacementRuleLookup.For(config);
+        var categories = systemPluginConfig.ReinforcedConcreteCategories.Union(systemPluginConfig.SteelCategories)
+            .Where(category => category is BuiltInCategory.OST_Floors or BuiltInCategory.OST_StructuralFraming
+                or BuiltInCategory.OST_Walls
+                || selectedCategories.Contains(category.ToString()));
+        using var filter = new ElementMulticategoryFilter(categories.ToList());
+        var remaining = changed?.Where(id => _document.GetElement(id) is not null).ToList();
+        if(remaining?.Count == 0) {
+            return 0;
+        }
+        using var collector = remaining is null ? new FilteredElementCollector(_document)
+            : new FilteredElementCollector(_document, remaining);
+        var typeKeys = new Dictionary<ElementId, string>();
+        int unreadableCount = 0;
+        foreach(var element in collector.WherePasses(filter).WhereElementIsNotElementType()) {
+            bool possibleUpper = true;
+            bool possibleSide = selectedCategories.Count > 0;
+            try {
+                var category = element.Category.GetBuiltInCategory();
+                bool upperCategory = category is BuiltInCategory.OST_Floors or BuiltInCategory.OST_StructuralFraming;
+                possibleUpper = upperCategory || concreteCategories.Contains(category.ToString());
+                possibleSide = category == BuiltInCategory.OST_Walls || selectedCategories.Contains(category.ToString());
+                var typeId = element.GetTypeId();
+                if(!typeKeys.TryGetValue(typeId, out string typeKey)) {
+                    typeKey = typeId == ElementId.InvalidElementId ? null : _document.GetElement(typeId)?.UniqueId;
+                    typeKeys.Add(typeId, typeKey);
+                }
+                bool isConcrete = concrete.Contains(typeKey);
+                bool isSteel = steel.Contains(typeKey);
+                bool isWall = element is Wall;
+                bool isMasonry = isWall && !isConcrete && !isSteel && placementRules.HasWallType(typeKey);
+                possibleUpper = upperCategory || isConcrete || (possibleUpper && typeKey is null);
+                possibleSide = isConcrete || isSteel || isMasonry || (possibleSide && typeKey is null);
+                if(!possibleUpper && !possibleSide && !isWall) {
+                    continue;
+                }
+                if(!ExistsOnPhase(element, phaseId)) {
+                    continue;
+                }
+                if(typeKey is null) {
+                    catalog.UpperIncomplete |= possibleUpper;
+                    catalog.SidesIncomplete |= possibleSide;
+                } else {
+                    var bounds = ReadOptional(() => geometry.GetOwnerEnvelope(element));
+                    geometry.SessionCache?.Inputs.TrackStructure(element, bounds, geometry);
+                    var candidate = new StructureCandidate(element.Id.GetIdValue(), element.UniqueId, category,
+                        isConcrete, isSteel, bounds);
+                    if(possibleUpper) {
+                        catalog.Upper.Add(candidate);
+                    }
+                    if(possibleSide) {
+                        catalog.Sides.Add(candidate);
+                    }
+                    if(isWall) {
+                        catalog.EndWalls.Add(candidate);
+                    }
+                }
+            } catch(Exception exception) when(IsElementReadException(exception)) {
+                catalog.UpperIncomplete |= possibleUpper;
+                catalog.SidesIncomplete |= possibleSide;
+                unreadableCount++;
+            }
+        }
+        return unreadableCount;
+    }
+
+    // Стадию New или Existing Revit определяет независимо от фильтра стадий активного вида.
+    private static bool ExistsOnPhase(Element element, ElementId phaseId) {
+        return element.GetPhaseStatus(phaseId) is ElementOnPhaseStatus.Existing or ElementOnPhaseStatus.New;
+    }
+
+    // Различает неназначенную стадию и недоступные сведения о ней.
+    private static ManagerElementPhases ReadPhases(Element element, IReadOnlyDictionary<ElementId, string> names) {
+        string Name(ElementId id) => id is null ? null : id == ElementId.InvalidElementId ? string.Empty
+            : names.TryGetValue(id, out string name) ? name : null;
+
+        var created = ReadOptional(() => element.CreatedPhaseId);
+        var demolished = ReadOptional(() => element.DemolishedPhaseId);
+        return new ManagerElementPhases(Name(created), Name(demolished),
+            created?.GetIdValue(), demolished?.GetIdValue());
+    }
+}
