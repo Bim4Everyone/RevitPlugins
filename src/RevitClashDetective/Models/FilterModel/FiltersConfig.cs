@@ -24,16 +24,6 @@ internal class FiltersConfig : ProjectConfig {
     public string RevitVersion { get; set; }
 
     /// <summary>
-    /// Устаревшие поисковые наборы. Читаются только для миграции конфигов,
-    /// сохраненных версиями плагина до перехода на Bim4Everyone.RevitFiltration.
-    /// <para/>
-    /// При сохранении сюда записывается заглушка <see cref="LegacyConfigPoison"/>,
-    /// чтобы старые версии плагина не смогли открыть и перезаписать новый конфиг.
-    /// </summary>
-    [JsonConverter(typeof(LegacyFiltersJsonConverter))]
-    public List<Filter> Filters { get; set; } = [];
-
-    /// <summary>
     /// Поисковые наборы на основе Bim4Everyone.RevitFiltration
     /// </summary>
     public List<FilterSettings> FilterSettings { get; set; } = [];
@@ -44,11 +34,12 @@ internal class FiltersConfig : ProjectConfig {
     [JsonIgnore]
     public override IConfigSerializer Serializer { get; set; }
 
-    public static FiltersConfig GetFiltersConfig(string revitFileName, Document document) {
+    public static FiltersConfig GetFiltersConfig(
+        string revitFileName, Document document, string legacyFormatMessage) {
         return document is null
             ? throw new ArgumentNullException(nameof(document))
             : new ProjectConfigBuilder()
-            .SetSerializer(new RevitClashConfigSerializer(new RevitClashesSerializationBinder(), document))
+            .SetSerializer(new FiltersConfigSerializer(document, legacyFormatMessage))
             .SetPluginName(nameof(RevitClashDetective))
             .SetRelativePath(revitFileName)
             .SetRevitVersion(ModuleEnvironment.RevitVersion)

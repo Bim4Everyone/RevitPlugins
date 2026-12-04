@@ -4,9 +4,7 @@ using System.Collections.Generic;
 using Autodesk.Revit.DB;
 
 using dosymep.Bim4Everyone;
-using dosymep.Bim4Everyone.SystemParams;
 
-using RevitClashDetective.Models.Interfaces;
 
 namespace RevitClashDetective.Models.Value;
 internal abstract class ParamValue : IComparable<ParamValue>, IEquatable<ParamValue> {
@@ -53,8 +51,6 @@ internal abstract class ParamValue : IComparable<ParamValue>, IEquatable<ParamVa
         }
     }
 
-    public abstract FilterRule GetFilterRule(IVisiter visiter, Document doc, RevitParam param);
-
     public abstract void SetParamValue(Element element, string paramName);
 
     public virtual int CompareTo(ParamValue other) {
@@ -74,13 +70,6 @@ internal abstract class ParamValue : IComparable<ParamValue>, IEquatable<ParamVa
         return -1937169414 + EqualityComparer<string>.Default.GetHashCode(DisplayValue);
     }
 
-    private protected ElementId GetParamId(Document doc, RevitParam revitParam) {
-        var paramId = ElementId.InvalidElementId;
-        paramId = revitParam is SystemParam systemParam
-            ? new ElementId(systemParam.SystemParamId)
-            : revitParam.GetRevitParamElement(doc)?.Id ?? ElementId.InvalidElementId;
-        return paramId;
-    }
 }
 
 internal abstract class ParamValue<T> : ParamValue, IComparable<ParamValue<T>> where T : IComparable {

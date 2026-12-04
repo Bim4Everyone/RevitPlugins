@@ -36,9 +36,14 @@ internal sealed class SearchSetsRevitService : ISearchSetsRevitService {
     }
 
     public FiltersConfig Load(string fileName) {
+        var serializer = new FiltersConfigSerializer(
+            _revitRepository.Doc,
+            _localizationService.GetLocalizedString("SearchSetsPage.Error.LegacyFormat"));
+        var config = serializer.Deserialize<FiltersConfig>(File.ReadAllText(fileName));
+        config.Serializer = serializer;
         _revitRepository.CommonConfig.LastRunPath = Path.GetDirectoryName(fileName);
         _revitRepository.CommonConfig.SaveProjectConfig();
-        return new ConfigLoader(_revitRepository.Doc).Load<FiltersConfig>(fileName);
+        return config;
     }
 
     public void SaveProject(ICollection<FilterSettings> filters) {
@@ -129,13 +134,13 @@ internal sealed class SearchSetsRevitService : ISearchSetsRevitService {
     private FiltersConfig CreateFiltersConfig(ICollection<FilterSettings> filters) {
         var config = GetFiltersConfig();
         config.FilterSettings = filters.ToList();
-        config.Filters = LegacyConfigPoison.Create(_revitRepository);
         config.RevitVersion = ModuleEnvironment.RevitVersion;
         return config;
     }
 
     private FiltersConfig GetFiltersConfig() {
         string path = Path.Combine(_revitRepository.GetObjectName(), _revitRepository.GetDocumentName());
-        return FiltersConfig.GetFiltersConfig(path, _revitRepository.Doc);
+        return FiltersConfig.GetFiltersConfig(
+            path, _revitRepository.Doc, _localizationService.GetLocalizedString("SearchSetsPage.Error.LegacyFormat"));
     }
 }

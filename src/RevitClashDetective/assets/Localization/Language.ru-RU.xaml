@@ -250,6 +250,8 @@
 
     <system:String
         x:Key="ConfigLoader.InvalidFile">Неверный файл конфигурации.</system:String>
+    <system:String
+        x:Key="SearchSetsPage.Error.LegacyFormat">Файл использует старый формат поисковых наборов. Экспортируйте наборы из версии с RevitFiltration.</system:String>
 
     <system:String
         x:Key="ClashStatus.Active">Активно</system:String>

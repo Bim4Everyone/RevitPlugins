@@ -38,14 +38,11 @@ internal class FiltersViewModel : BaseViewModel {
     private readonly ILocalizationService _localization;
     private readonly ILogicalFilterProviderFactory _filterProviderFactory;
     private readonly IFilterContextParser _filterContextParser;
-    private readonly ILogicalFilterFactory _filterFactory;
     private readonly IContentDialogService _contentDialogService;
     private readonly IModelessRevitOperations _operations;
     private readonly ClashDetectiveSession _session;
     private readonly ISearchSetsRevitService _searchSetsRevitService;
-    private FiltersConfig _config;
     private DataProvider _dataProvider;
-    private LegacyFilterConverter _legacyFilterConverter;
     private ObservableCollection<FilterViewModel> _filters;
     private string _errorText;
     private FilterViewModel _selectedFilter;
@@ -64,7 +61,6 @@ internal class FiltersViewModel : BaseViewModel {
         IMessageBoxService messageBoxService,
         ILogicalFilterProviderFactory filterProviderFactory,
         IFilterContextParser filterContextParser,
-        ILogicalFilterFactory filterFactory,
         IContentDialogService contentDialogService,
         IModelessRevitOperations operations,
         ClashDetectiveSession session,
@@ -79,7 +75,6 @@ internal class FiltersViewModel : BaseViewModel {
         _filterProviderFactory = filterProviderFactory
                                  ?? throw new ArgumentNullException(nameof(filterProviderFactory));
         _filterContextParser = filterContextParser ?? throw new ArgumentNullException(nameof(filterContextParser));
-        _filterFactory = filterFactory ?? throw new ArgumentNullException(nameof(filterFactory));
         _contentDialogService = contentDialogService ?? throw new ArgumentNullException(nameof(contentDialogService));
         _operations = operations ?? throw new ArgumentNullException(nameof(operations));
         _session = session ?? throw new ArgumentNullException(nameof(session));
@@ -173,11 +168,8 @@ internal class FiltersViewModel : BaseViewModel {
         try {
             var initialization = await _operations.RunAsync(
                 () => _searchSetsRevitService.GetInitializationData(), CancellationToken.None);
-            _config = initialization.Config;
             _dataProvider = initialization.DataProvider;
-            _legacyFilterConverter = new LegacyFilterConverter(
-                _filterFactory, _filterProviderFactory, _dataProvider);
-            InitializeFilters();
+            SetFilters(InitializeFilters(initialization.Config));
             SelectedFilter = Filters.FirstOrDefault();
             HasUnsavedChanges = false;
             _initFailed = false;
@@ -194,14 +186,8 @@ internal class FiltersViewModel : BaseViewModel {
         }
     }
 
-    private void InitializeFilters() {
-        SetFilters(InitializeFilters(_config));
-    }
-
     private IEnumerable<FilterViewModel> InitializeFilters(FiltersConfig config) {
-        var filters = (config.FilterSettings.Count > 0
-                ? CreateFilters(config.FilterSettings)
-                : CreateFilters(config.Filters))
+        var filters = CreateFilters(config.FilterSettings)
             .OrderBy(item => item.Name)
             .ToArray();
 
@@ -230,15 +216,6 @@ internal class FiltersViewModel : BaseViewModel {
                 ? _filterProviderFactory.Create(_dataProvider, context!)
                 : _filterProviderFactory.Create(_dataProvider);
             yield return new FilterViewModel(settings.Name, provider, _filterContextParser);
-        }
-    }
-
-    private IEnumerable<FilterViewModel> CreateFilters(ICollection<Filter> legacyFilters) {
-        foreach(var legacyFilter in legacyFilters) {
-            yield return new FilterViewModel(
-                legacyFilter.Name,
-                _legacyFilterConverter.Convert(legacyFilter),
-                _filterContextParser);
         }
     }
 
@@ -497,10 +474,6 @@ internal class FiltersViewModel : BaseViewModel {
             if(_session.IsDisposed) {
                 return;
             }
-            new ConfigLoaderService(
-                _revitRepository, _localization, OpenFileDialogService, MessageBoxService)
-                .CheckConfig(config);
-
             var newFilters = InitializeFilters(config).ToList();
             var nameResolver = new NameResolver<FilterViewModel>(Filters, newFilters);
             SetFilters(nameResolver.GetCollection());

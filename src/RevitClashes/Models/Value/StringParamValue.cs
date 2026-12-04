@@ -1,10 +1,8 @@
 
 using Autodesk.Revit.DB;
 
-using dosymep.Bim4Everyone;
 using dosymep.Revit;
 
-using RevitClashDetective.Models.Interfaces;
 
 namespace RevitClashDetective.Models.Value;
 internal class StringParamValue : ParamValue<string> {
@@ -18,11 +16,6 @@ internal class StringParamValue : ParamValue<string> {
 
     public StringParamValue(string value) : base(value) {
 
-    }
-
-    public override FilterRule GetFilterRule(IVisiter visiter, Document doc, RevitParam param) {
-        var paramId = GetParamId(doc, param);
-        return !paramId.IsNotNull() ? null : visiter.Create(paramId, TValue);
     }
 
     public override void SetParamValue(Element element, string paramName) {

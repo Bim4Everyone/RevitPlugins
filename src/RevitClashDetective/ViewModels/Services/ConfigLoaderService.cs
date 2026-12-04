@@ -4,7 +4,6 @@ using dosymep.Bim4Everyone.ProjectConfigs;
 using dosymep.SimpleServices;
 
 using RevitClashDetective.Models;
-using RevitClashDetective.Models.FilterModel;
 
 namespace RevitClashDetective.ViewModels.Services;
 internal class ConfigLoaderService {
@@ -40,15 +39,6 @@ internal class ConfigLoaderService {
             var configLoader = new ConfigLoader(_revitRepository.Doc);
             return configLoader.Load<T>(OpenFileDialogService.File.FullName);
         } catch(pyRevitLabs.Json.JsonSerializationException) {
-            ShowError();
-            throw new OperationCanceledException();
-        }
-    }
-
-    public void CheckConfig(FiltersConfig filtersConfig) {
-        if(filtersConfig.FilterSettings.Count == 0
-            && filtersConfig.Filters.Count == 0
-            && string.IsNullOrEmpty(filtersConfig.RevitVersion)) {
             ShowError();
             throw new OperationCanceledException();
         }

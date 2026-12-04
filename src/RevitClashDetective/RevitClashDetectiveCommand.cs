@@ -153,9 +153,6 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
         kernel.Bind<DataProvider>()
             .ToMethod(c => new FilterDataProvider(c.Kernel.Get<RevitRepository>()).CreateDataProvider())
             .InSingletonScope();
-        kernel.Bind<LegacyFilterConverter>()
-            .ToSelf()
-            .InSingletonScope();
         kernel.Bind<FilterContextsProvider>()
             .ToSelf()
             .InSingletonScope();
@@ -164,7 +161,9 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
             .ToMethod(c => {
                 var repo = c.Kernel.Get<RevitRepository>();
                 string path = Path.Combine(repo.GetObjectName(), repo.GetDocumentName());
-                return FiltersConfig.GetFiltersConfig(path, repo.Doc);
+                var localization = c.Kernel.Get<ILocalizationService>();
+                return FiltersConfig.GetFiltersConfig(
+                    path, repo.Doc, localization.GetLocalizedString("SearchSetsPage.Error.LegacyFormat"));
             });
         kernel.Bind<ChecksConfig>()
             .ToMethod(c => {

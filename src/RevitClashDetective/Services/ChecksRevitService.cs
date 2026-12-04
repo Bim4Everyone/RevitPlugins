@@ -21,16 +21,19 @@ internal sealed class ChecksRevitService : IChecksRevitService {
     private readonly RevitRepository _revitRepository;
     private readonly FilterContextsProvider _filterContextsProvider;
     private readonly IProgressDialogFactory _progressDialogFactory;
+    private readonly ILocalizationService _localizationService;
 
     public ChecksRevitService(
         RevitRepository revitRepository,
         FilterContextsProvider filterContextsProvider,
-        IProgressDialogFactory progressDialogFactory) {
+        IProgressDialogFactory progressDialogFactory,
+        ILocalizationService localizationService) {
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
         _filterContextsProvider = filterContextsProvider
             ?? throw new ArgumentNullException(nameof(filterContextsProvider));
         _progressDialogFactory = progressDialogFactory
             ?? throw new ArgumentNullException(nameof(progressDialogFactory));
+        _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
     }
 
     public string RevitVersion => ModuleEnvironment.RevitVersion;
@@ -64,7 +67,8 @@ internal sealed class ChecksRevitService : IChecksRevitService {
         string path = System.IO.Path.Combine(
             _revitRepository.GetObjectName(),
             _revitRepository.GetDocumentName());
-        _filterContextsProvider.Reload(FiltersConfig.GetFiltersConfig(path, _revitRepository.Doc));
+        _filterContextsProvider.Reload(FiltersConfig.GetFiltersConfig(
+            path, _revitRepository.Doc, _localizationService.GetLocalizedString("SearchSetsPage.Error.LegacyFormat")));
         return _filterContextsProvider.GetFilterContexts()
             .Select(item => new FilterProviderViewModel(item))
             .ToArray();
