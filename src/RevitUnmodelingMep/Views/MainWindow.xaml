@@ -442,10 +442,18 @@
                                                                     </i:EventTrigger>
                                                                 </i:Interaction.Triggers>
                                                             </ui:TextBox>
-                                                            <CheckBox
-                                                                Margin="0 6 0 0"
-                                                                Content="{DynamicResource MainWindow.RoundUpTotal}"
-                                                                IsChecked="{Binding RoundUpTotal, Mode=TwoWay}" />
+                                                            <TextBlock
+                                                                Style="{StaticResource FieldLabel}"
+                                                                TextWrapping="Wrap"
+                                                                Text="{DynamicResource MainWindow.RoundingDescription}" />
+                                                            <ComboBox
+                                                                Width="160"
+                                                                MinHeight="32"
+                                                                HorizontalAlignment="Left"
+                                                                ItemsSource="{Binding DataContext.RoundingOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                DisplayMemberPath="Value"
+                                                                SelectedValuePath="Key"
+                                                                SelectedValue="{Binding NumberRounding, Mode=TwoWay}" />
 
                                                             <TextBlock
                                                                 Style="{StaticResource FieldLabel}"
@@ -466,10 +474,18 @@
                                                                     </i:EventTrigger>
                                                                 </i:Interaction.Triggers>
                                                             </ui:TextBox>
-                                                            <CheckBox
-                                                                Margin="0 6 0 0"
-                                                                Content="{DynamicResource MainWindow.RoundUpNoteTotal}"
-                                                                IsChecked="{Binding RoundUpNoteTotal, Mode=TwoWay}" />
+                                                            <TextBlock
+                                                                Style="{StaticResource FieldLabel}"
+                                                                TextWrapping="Wrap"
+                                                                Text="{DynamicResource MainWindow.RoundingDescription}" />
+                                                            <ComboBox
+                                                                Width="160"
+                                                                MinHeight="32"
+                                                                HorizontalAlignment="Left"
+                                                                ItemsSource="{Binding DataContext.RoundingOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                DisplayMemberPath="Value"
+                                                                SelectedValuePath="Key"
+                                                                SelectedValue="{Binding NoteRounding, Mode=TwoWay}" />
 
                                                             <TextBlock
                                                                 Style="{StaticResource FieldLabel}"

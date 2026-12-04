@@ -12,7 +12,8 @@ internal sealed class NoteGenerator {
     public string Create(
         string noteTemplate,
         IReadOnlyCollection<CalculationElementBase> calculationElements,
-        double noteValue) {
+        double noteValue,
+        RoundingPrecision precision) {
 
         string template = noteTemplate ?? string.Empty;
         if(string.IsNullOrEmpty(template)) {
@@ -23,7 +24,7 @@ internal sealed class NoteGenerator {
             return value.ToString("0.##", CultureInfo.InvariantCulture);
         }
 
-        NoteElement noteElement = BuildNoteElement(calculationElements, noteValue);
+        NoteElement noteElement = BuildNoteElement(calculationElements, noteValue, precision);
         IReadOnlyList<string> tokenNames = NoteElement.GetTokenNames();
         Dictionary<string, string> tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach(string tokenName in tokenNames) {
@@ -47,7 +48,8 @@ internal sealed class NoteGenerator {
 
     private static NoteElement BuildNoteElement(
         IReadOnlyCollection<CalculationElementBase> calculationElements,
-        double noteValue) {
+        double noteValue,
+        RoundingPrecision precision) {
 
         double stock = ResolveProjectStock(calculationElements);
         var areas = calculationElements.Select(r => GetDoublePropertyValue(r, "Area_m2") ?? 0).ToList();
@@ -55,13 +57,13 @@ internal sealed class NoteGenerator {
         var lengthsM = calculationElements.Select(r => GetDoublePropertyValue(r, "Length_m") ?? 0).ToList();
 
         return new NoteElement {
-            SumArea_m2 = CalculationTotals.SumAndRoundUp(areas),
-            SumLength_mm = CalculationTotals.SumAndRoundUp(lengthsMm),
-            SumLength_m = CalculationTotals.SumAndRoundUp(lengthsM),
+            SumArea_m2 = CalculationTotals.SumAndRoundUp(areas, precision),
+            SumLength_mm = CalculationTotals.SumAndRoundUp(lengthsMm, precision),
+            SumLength_m = CalculationTotals.SumAndRoundUp(lengthsM, precision),
             Count = calculationElements.Count,
-            SumAreaWithStock_m2 = CalculationTotals.SumAndRoundUp(areas.Select(value => value * stock)),
-            SumLengthWithStock_mm = CalculationTotals.SumAndRoundUp(lengthsMm.Select(value => value * stock)),
-            SumLengthWithStock_m = CalculationTotals.SumAndRoundUp(lengthsM.Select(value => value * stock)),
+            SumAreaWithStock_m2 = CalculationTotals.SumAndRoundUp(areas.Select(value => value * stock), precision),
+            SumLengthWithStock_mm = CalculationTotals.SumAndRoundUp(lengthsMm.Select(value => value * stock), precision),
+            SumLengthWithStock_m = CalculationTotals.SumAndRoundUp(lengthsM.Select(value => value * stock), precision),
             NoteValue = noteValue
         };
     }

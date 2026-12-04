@@ -239,8 +239,8 @@ internal sealed class ConsumableTemplateManager {
                || !StringEquals(current.NoteValue, templateConfig.NoteValue)
                || !StringEquals(current.NoteFormat, templateConfig.NoteFormat)
                || current.CalculateCode != templateConfig.CalculateCode
-               || current.RoundUpTotal != templateConfig.RoundUpTotal
-               || current.RoundUpNoteTotal != templateConfig.RoundUpNoteTotal;
+               || current.NumberRounding != templateConfig.NumberRounding
+               || current.NoteRounding != templateConfig.NoteRounding;
     }
 
     /// <summary>
@@ -268,8 +268,8 @@ internal sealed class ConsumableTemplateManager {
         item.Formula = template.ValueFormula;
         item.NoteValue = template.NoteValue;
         item.Note = template.NoteFormat;
-        item.RoundUpTotal = template.RoundUpTotal;
-        item.RoundUpNoteTotal = template.RoundUpNoteTotal;
+        item.NumberRounding = template.NumberRounding;
+        item.NoteRounding = template.NoteRounding;
         item.SelectedCategory = _resolveCategoryOption?.Invoke(template.Category);
         item.CategoryId = item.SelectedCategory?.Id.ToString() ?? template.Category;
         item.AssignedElementIds = assignedElementIds;

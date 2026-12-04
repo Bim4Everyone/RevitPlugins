@@ -35,9 +35,9 @@
     <system:String x:Key="MainWindow.Unit">Unit</system:String>
     <system:String x:Key="MainWindow.Creator">Manufacturer</system:String>
     <system:String x:Key="MainWindow.Formula">Number formula</system:String>
-    <system:String x:Key="MainWindow.RoundUpTotal">Round total up to the nearest integer</system:String>
+    <system:String x:Key="MainWindow.RoundingDescription">Rounding increment. Values without rounding are still truncated to two decimal places.</system:String>
+    <system:String x:Key="MainWindow.RoundingNone">No rounding</system:String>
     <system:String x:Key="MainWindow.NoteValueFormula">Formula for notes (NoteValue)</system:String>
-    <system:String x:Key="MainWindow.RoundUpNoteTotal">Round note total up to the nearest integer</system:String>
     <system:String x:Key="MainWindow.Note">Note format</system:String>
 
     <system:String x:Key="MainViewModel.SavePropertyDefault">default</system:String>

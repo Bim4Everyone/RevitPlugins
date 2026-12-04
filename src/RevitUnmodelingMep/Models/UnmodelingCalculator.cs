@@ -79,10 +79,10 @@ internal class UnmodelingCalculator {
         NewRowElement baseRow = draftRows[0];
         double totalNumber = CalculationTotals.SumAndRoundUp(
             draftRows.Select(r => r.Number),
-            config.RoundUpTotal);
+            config.NumberRounding);
         double totalNoteValue = CalculationTotals.SumAndRoundUp(
             draftRows.Select(r => r.NoteValue),
-            config.RoundUpNoteTotal);
+            config.NoteRounding);
 
         string finalDescription = $"{baseRow.Description}_{baseRow.Element.Id.ToString()}";
 
@@ -106,7 +106,7 @@ internal class UnmodelingCalculator {
             Function = baseRow.Function,
             Description = baseRow.Description,
             Mass = baseRow.Mass,
-            Note = _noteGenerator.Create(config.Note, calculationElements, totalNoteValue)
+            Note = _noteGenerator.Create(config.Note, calculationElements, totalNoteValue, config.NoteRounding)
         };
     }
 }

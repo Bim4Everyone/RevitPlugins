@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using dosymep.WPF.ViewModels;
 
 using RevitUnmodelingMep.Models;
+using RevitUnmodelingMep.Models.Unmodeling;
 
 namespace RevitUnmodelingMep.ViewModels;
 
@@ -21,8 +22,8 @@ internal class ConsumableTypeItem : BaseViewModel {
     private string _noteValue;
     private string _note;
     private bool _calculateCode;
-    private bool _roundUpTotal;
-    private bool _roundUpNoteTotal;
+    private RoundingPrecision _numberRounding = RoundingPrecision.Hundredths;
+    private RoundingPrecision _noteRounding = RoundingPrecision.Hundredths;
     private bool _isTemplateDifferenceVisible;
     private CategoryOption _selectedCategory;
 
@@ -95,14 +96,14 @@ internal class ConsumableTypeItem : BaseViewModel {
         set => RaiseAndSetIfChanged(ref _calculateCode, value);
     }
 
-    public bool RoundUpTotal {
-        get => _roundUpTotal;
-        set => RaiseAndSetIfChanged(ref _roundUpTotal, value);
+    public RoundingPrecision NumberRounding {
+        get => _numberRounding;
+        set => RaiseAndSetIfChanged(ref _numberRounding, value);
     }
 
-    public bool RoundUpNoteTotal {
-        get => _roundUpNoteTotal;
-        set => RaiseAndSetIfChanged(ref _roundUpNoteTotal, value);
+    public RoundingPrecision NoteRounding {
+        get => _noteRounding;
+        set => RaiseAndSetIfChanged(ref _noteRounding, value);
     }
 
     public bool IsTemplateDifferenceVisible {
@@ -139,8 +140,8 @@ internal class ConsumableTypeItem : BaseViewModel {
             NoteValue = config.NoteValue,
             Note = config.NoteFormat,
             CalculateCode = config.CalculateCode,
-            RoundUpTotal = config.RoundUpTotal,
-            RoundUpNoteTotal = config.RoundUpNoteTotal,
+            NumberRounding = config.NumberRounding,
+            NoteRounding = config.NoteRounding,
             AssignedElementIds = config.AssignedElementIds != null
                 ? new List<int>(config.AssignedElementIds)
                 : new List<int>(),
@@ -166,8 +167,8 @@ internal class ConsumableTypeItem : BaseViewModel {
             NoteValue = NoteValue ?? string.Empty,
             NoteFormat = Note ?? string.Empty,
             CalculateCode = CalculateCode,
-            RoundUpTotal = RoundUpTotal,
-            RoundUpNoteTotal = RoundUpNoteTotal,
+            NumberRounding = NumberRounding,
+            NoteRounding = NoteRounding,
             AssignedElementIds = AssignedElementIds != null
                 ? new List<int>(AssignedElementIds)
                 : new List<int>(),

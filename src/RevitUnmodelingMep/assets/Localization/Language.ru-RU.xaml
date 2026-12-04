@@ -35,9 +35,9 @@
     <system:String x:Key="MainWindow.Unit">Ед. изм.</system:String>
     <system:String x:Key="MainWindow.Creator">Производитель</system:String>
     <system:String x:Key="MainWindow.Formula">Формула числа</system:String>
-    <system:String x:Key="MainWindow.RoundUpTotal">Округлять итог вверх до ближайшего целого</system:String>
+    <system:String x:Key="MainWindow.RoundingDescription">Кратность округления. Значение без округления всё равно будет обрезано до двух знаков после запятой.</system:String>
+    <system:String x:Key="MainWindow.RoundingNone">Без округления</system:String>
     <system:String x:Key="MainWindow.NoteValueFormula">Формула для примечаний(NoteValue)</system:String>
-    <system:String x:Key="MainWindow.RoundUpNoteTotal">Округлять итог для примечаний вверх до ближайшего целого</system:String>
     <system:String x:Key="MainWindow.Note">Формат примечания</system:String>
 
     <system:String x:Key="MainViewModel.SavePropertyDefault">по умолчанию</system:String>

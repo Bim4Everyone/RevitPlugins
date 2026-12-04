@@ -16,16 +16,16 @@ internal enum RoundingPrecision {
 }
 
 /// <summary>
-/// Суммирует исходные значения и округляет только итог вверх с заданной точностью.
+/// Суммирует исходные значения и округляет итог вверх с заданной точностью.
+/// В режиме без округления обрезает итог до двух знаков после запятой.
 /// </summary>
 internal static class CalculationTotals {
-    public static double SumAndRoundUp(IEnumerable<double> values, bool roundToInteger = false) {
-        return SumAndRoundUp(values, roundToInteger ? RoundingPrecision.Units : RoundingPrecision.Hundredths);
-    }
-
     public static double SumAndRoundUp(IEnumerable<double> values, RoundingPrecision precision) {
+        // Переводим значения в decimal, чтобы погрешность double у границы сотой
+        // не дала лишнюю сотую при округлении вверх или не потеряла ее при обрезании.
+        decimal total = values.Sum(value => (decimal) value);
         if(precision == RoundingPrecision.None) {
-            return values.Sum();
+            return (double) (Math.Truncate(total * 100m) / 100m);
         }
 
         decimal step = precision switch {
@@ -34,7 +34,6 @@ internal static class CalculationTotals {
             RoundingPrecision.Tens => 10m,
             _ => 0.01m
         };
-        decimal total = values.Sum(value => (decimal) value);
         return (double) (Math.Ceiling(total / step) * step);
     }
 }

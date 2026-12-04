@@ -15,6 +15,7 @@ using dosymep.WPF.ViewModels;
 using pyRevitLabs.Json;
 
 using RevitUnmodelingMep.Models;
+using RevitUnmodelingMep.Models.Unmodeling;
 
 namespace RevitUnmodelingMep.ViewModels;
 
@@ -62,6 +63,13 @@ internal class MainViewModel : BaseViewModel {
         _categoryOptionsProvider = new CategoryOptionsProvider(_revitRepository.Document, _localizationService);
         _categoryAssignmentBuilder = new CategoryAssignmentBuilder(_revitRepository);
         _categoryOptions = _categoryOptionsProvider.CreateCategoryOptions();
+        RoundingOptions = new List<KeyValuePair<RoundingPrecision, string>> {
+            new(RoundingPrecision.None, _localizationService.GetLocalizedString("MainWindow.RoundingNone")),
+            new(RoundingPrecision.Hundredths, "0.01"),
+            new(RoundingPrecision.Tenths, "0.1"),
+            new(RoundingPrecision.Units, "1"),
+            new(RoundingPrecision.Tens, "10")
+        };
         _consumableTemplateManager = new ConsumableTemplateManager(
             _revitRepository.VisSettingsStorage,
             ResolveCategoryOption);
@@ -160,6 +168,11 @@ internal class MainViewModel : BaseViewModel {
     }
 
     public IReadOnlyList<CategoryOption> CategoryOptions => _categoryOptions;
+
+    /// <summary>
+    /// Предоставляет варианты кратности округления количества и примечания.
+    /// </summary>
+    public IReadOnlyList<KeyValuePair<RoundingPrecision, string>> RoundingOptions { get; }
     public bool IsViewLoaded => _isViewLoaded;
 
     /// <summary>
