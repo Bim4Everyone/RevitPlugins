@@ -133,8 +133,6 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         set => RaiseAndSetIfChanged(ref _showImaginaryClashes, value);
     }
 
-    public ICommand SaveCommand { get; private set; }
-
     public ICommand SaveAsCommand { get; private set; }
 
     public ICommand ShowImaginaryClashesChangedCommand { get; private set; }
@@ -210,6 +208,14 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         SetIntersectionPercentage(GuiClashes);
     }
 
+    public void ApplyMergedClashes(IEnumerable<ClashViewModel> clashes) {
+        var mergedClashes = clashes.ToList();
+        if(!_allClashes.SequenceEqual(mergedClashes)) {
+            HasUnsavedChanges = true;
+        }
+        ResetClashes(mergedClashes);
+    }
+
     /// <summary>
     /// Обновляет значения дополнительных параметров элементов после изменения списка параметров в настройках
     /// </summary>
@@ -223,7 +229,6 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
         Name = name ?? throw new ArgumentNullException(nameof(name));
 
-        SaveCommand = RelayCommand.Create(Save);
         SaveAsCommand = RelayCommand.Create(SaveAs);
         ShowImaginaryClashesChangedCommand = RelayCommand.Create(ShowImaginaryClashesChanged);
         PickFirstElementsCommand = RelayCommand.Create(
@@ -235,7 +240,7 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         SelectClashesCommand = RelayCommand.Create<IList>(SelectClashes);
     }
 
-    private void Save() {
+    public void Save() {
         GetUpdatedConfig().SaveProjectConfig();
         HasUnsavedChanges = false;
     }
@@ -244,7 +249,6 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         var config = GetUpdatedConfig();
         var saver = new ConfigSaverService(_revitRepository, SaveFileDialogService);
         saver.Save(config);
-        HasUnsavedChanges = false;
     }
 
     private void InitializeClashes(IEnumerable<ClashModel> clashModels) {

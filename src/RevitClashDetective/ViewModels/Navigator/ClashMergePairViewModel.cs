@@ -25,7 +25,6 @@ internal class ClashMergePairViewModel : BaseViewModel, ICommentable {
     private bool _importingStatusSelected;
     private bool _existingCommentsSelected;
     private bool _importingCommentsSelected;
-    private int _mergedCommentsCount;
     private bool _importingClashSelected;
     private bool _existingClashSelected;
     private bool _visited;
@@ -48,7 +47,6 @@ internal class ClashMergePairViewModel : BaseViewModel, ICommentable {
             new ClashStatusViewModel(localizationService, ClashStatus.Solved),
         ]);
 
-        SetMergedCommentsCommand = RelayCommand.Create(SetMergedComments);
         AddCommentCommand = RelayCommand.Create(() => { }, () => false);
         RemoveCommentCommand = RelayCommand.Create(() => { }, () => false);
 
@@ -66,7 +64,6 @@ internal class ClashMergePairViewModel : BaseViewModel, ICommentable {
 
     public ClashViewModel Existing { get; }
     public ClashViewModel Importing { get; }
-    public ICommand SetMergedCommentsCommand { get; }
     public ICommand AddCommentCommand { get; }
     public ICommand RemoveCommentCommand { get; }
 
@@ -177,11 +174,6 @@ internal class ClashMergePairViewModel : BaseViewModel, ICommentable {
 
     public ObservableCollection<ClashCommentViewModel> Comments { get; } = [];
 
-    public int MergedCommentsCount {
-        get => _mergedCommentsCount;
-        private set => RaiseAndSetIfChanged(ref _mergedCommentsCount, value);
-    }
-
     public ClashViewModel GetResultClash() {
         Existing.ClashName = ClashName;
         Existing.ClashStatus = ClashStatus;
@@ -206,6 +198,8 @@ internal class ClashMergePairViewModel : BaseViewModel, ICommentable {
             SetMergedComments(Importing.Comments);
             return;
         }
+
+        SetMergedComments([]);
     }
 
     private void SetMergedComments(ICollection<ClashCommentViewModel> comments) {
@@ -214,13 +208,12 @@ internal class ClashMergePairViewModel : BaseViewModel, ICommentable {
             Comments.Add(c);
         }
 
-        MergedCommentsCount = comments.Count;
     }
 
     private void OnSelectedCommentsChanged(object sender, PropertyChangedEventArgs e) {
         if(e.PropertyName == nameof(ImportingCommentsSelected)
            || e.PropertyName == nameof(ExistingCommentsSelected)) {
-            SetMergedCommentsCommand.Execute(null);
+            SetMergedComments();
         }
     }
 }

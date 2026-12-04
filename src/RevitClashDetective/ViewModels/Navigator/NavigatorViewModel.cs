@@ -93,6 +93,7 @@ internal class NavigatorViewModel : BaseViewModel, IDisposable {
 
         OpenClashDetectorCommand = RelayCommand.Create(OpenClashDetector, CanOpenClashDetector);
         LoadCommand = RelayCommand.CreateAsync(LoadAsync);
+        SaveAllReportsCommand = RelayCommand.Create(SaveAllReports, () => Reports.Count > 0);
         DeleteCommand = RelayCommand.CreateAsync(DeleteAsync, CanDelete);
         OpenReportsFolderCommand = RelayCommand.Create(OpenReportsFolder);
         SelectClashCommand = RelayCommand.Create<IClashViewModel>(SelectClash, CanSelectClash);
@@ -180,6 +181,7 @@ internal class NavigatorViewModel : BaseViewModel, IDisposable {
     public ClashListViewModel ClashList { get; }
     public ICommand OpenClashDetectorCommand { get; }
     public ICommand LoadCommand { get; }
+    public ICommand SaveAllReportsCommand { get; }
     public ICommand DeleteCommand { get; }
     public ICommand OpenReportsFolderCommand { get; }
     public IOpenFileDialogService OpenFileDialogService { get; }
@@ -349,6 +351,26 @@ internal class NavigatorViewModel : BaseViewModel, IDisposable {
         Reports = new ObservableCollection<ReportViewModel>(reports.OrderBy(r => r.Name));
         SelectedReport = null;
         SelectedReport = Reports.FirstOrDefault();
+    }
+
+    private void SaveAllReports() {
+        var errors = new List<string>();
+        foreach(var report in Reports) {
+            try {
+                report.Save();
+            } catch(Exception exception) {
+                errors.Add($"{report.Name}: {exception.Message}");
+            }
+        }
+
+        if(errors.Count > 0) {
+            MessageBoxService.Show(
+                string.Join(Environment.NewLine, errors),
+                _localizationService.GetLocalizedString("Navigator.Title"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Error,
+                MessageBoxResult.OK);
+        }
     }
 
     public bool SelectReport(string reportName) {

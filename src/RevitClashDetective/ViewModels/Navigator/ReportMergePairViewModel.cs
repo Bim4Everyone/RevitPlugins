@@ -60,7 +60,7 @@ internal class ReportMergePairViewModel : BaseViewModel {
         resultClashes.AddRange(Items.SelectMany(c => c.Items).Select(c => c.GetResultClash()));
 
         var resultReport = _reportsMergePair.Existing;
-        resultReport.ResetClashes(resultClashes);
+        resultReport.ApplyMergedClashes(resultClashes);
         return resultReport;
     }
 }

@@ -427,9 +427,10 @@
                                 Margin="0 4 0 0"
                                 HorizontalAlignment="Left">
                                 <ui:Button
+                                    x:Name="_resultCommentsButton"
                                     Icon="{ui:SymbolIcon Symbol=Comment16}"
                                     ToolTip="{me:LocalizationSource ReportsMergeDialog.ShowComments}"
-                                    Content="{Binding MergedCommentsCount}">
+                                    Content="{Binding Comments.Count}">
                                     <i:Interaction.Triggers>
                                         <i:EventTrigger
                                             EventName="Click">
@@ -444,7 +445,7 @@
                                     x:Name="_resultCommentsFlyout"
                                     Placement="Bottom">
                                     <ContentPresenter
-                                        Content="{Binding Comments}"
+                                        Content="{Binding DataContext.Comments, ElementName=_resultCommentsButton}"
                                         ContentTemplate="{StaticResource ReadOnlyCommentsTemplate}" />
                                 </ui:Flyout>
                             </Grid>
