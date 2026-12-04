@@ -471,7 +471,6 @@ They may contain categories or parameters that are not available in this file.</
         x:Key="NavigatorPage.Columns">List columns</system:String>
     <system:String x:Key="NavigatorPage.Search">Search all properties</system:String>
     <system:String x:Key="NavigatorPage.Filter">Filter by properties</system:String>
-    <system:String x:Key="NavigatorPage.AddFilter">Filter</system:String>
     <system:String x:Key="NavigatorPage.ClearFilter">Clear filter</system:String>
     <system:String x:Key="FilterDialog.Title">Clash filter</system:String>
     <system:String x:Key="FilterDialog.Description">Rules compare clash and element property values as case-insensitive text.</system:String>
@@ -482,15 +481,12 @@ They may contain categories or parameters that are not available in this file.</
     <system:String x:Key="FilterDialog.AddRule">Add rule</system:String>
     <system:String x:Key="FilterDialog.RemoveRule">Remove rule</system:String>
     <system:String x:Key="FilterDialog.Reset">Reset</system:String>
-    <system:String x:Key="FilterDialog.And">and</system:String>
-    <system:String x:Key="FilterDialog.Or">or</system:String>
     <system:String x:Key="ClashFilterOperator.Contains">contains</system:String>
     <system:String x:Key="ClashFilterOperator.NotContains">does not contain</system:String>
     <system:String x:Key="ClashFilterOperator.Equals">equals</system:String>
     <system:String x:Key="ClashFilterOperator.NotEquals">does not equal</system:String>
     <system:String x:Key="ClashFilterOperator.StartsWith">starts with</system:String>
     <system:String x:Key="NavigatorPage.Grouping">Grouping</system:String>
-    <system:String x:Key="NavigatorPage.AddGrouping">Grouping</system:String>
     <system:String x:Key="NavigatorPage.ClearGrouping">Clear grouping</system:String>
     <system:String x:Key="GroupingDialog.Title">Grouping</system:String>
     <system:String x:Key="GroupingDialog.Description">Grouping levels from outermost to innermost, as in Parameter Checker.</system:String>

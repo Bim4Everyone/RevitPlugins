@@ -25,11 +25,11 @@ using RevitClashDetective.Services.RevitViewSettings;
 using RevitClashDetective.ViewModels.Common;
 using RevitClashDetective.ViewModels.Navigator.ClashList;
 using RevitClashDetective.ViewModels.Settings;
+using RevitClashDetective.Views.Common;
 using RevitClashDetective.Views.Navigator;
 
 using Wpf.Ui;
 using Wpf.Ui.Controls;
-using Wpf.Ui.Extensions;
 
 namespace RevitClashDetective.ViewModels.Navigator;
 
@@ -45,8 +45,8 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
     private ReportViewModel _selectedFile;
     private ObservableCollection<ReportViewModel> _reports;
     private bool _isDetailsPanelExpanded = true;
-    private GridLength _listColumnWidth = new(490);
-    private GridLength _detailsColumnWidth = new(1, GridUnitType.Star);
+    private GridLength _listColumnWidth = new(3, GridUnitType.Star);
+    private GridLength _detailsColumnWidth = new(2, GridUnitType.Star);
     private GridLength _savedListWidth;
     private GridLength _savedDetailsWidth;
 
@@ -74,6 +74,9 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
         _contentDialogService = contentDialogService
             ?? throw new ArgumentNullException(nameof(contentDialogService));
         _settingsConfig = settingsConfig ?? throw new ArgumentNullException(nameof(settingsConfig));
+        if(!_settingsConfig.IsDetailsPanelExpanded) {
+            SetDetailsPanelExpanded(false);
+        }
         _filterContextsProvider = filterContextsProvider
             ?? throw new ArgumentNullException(nameof(filterContextsProvider));
         ClashList = clashList ?? throw new ArgumentNullException(nameof(clashList));
@@ -162,17 +165,23 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
     }
 
     private void ToggleDetailsPanel() {
-        if(IsDetailsPanelExpanded) {
+        SetDetailsPanelExpanded(!IsDetailsPanelExpanded);
+        _settingsConfig.IsDetailsPanelExpanded = IsDetailsPanelExpanded;
+        _settingsConfig.SaveProjectConfig();
+    }
+
+    private void SetDetailsPanelExpanded(bool expanded) {
+        if(!expanded) {
             _savedListWidth = ListColumnWidth;
             _savedDetailsWidth = DetailsColumnWidth;
             ListColumnWidth = new GridLength(1, GridUnitType.Star);
-            DetailsColumnWidth = GridLength.Auto;
+            DetailsColumnWidth = new GridLength(0);
         } else {
             ListColumnWidth = _savedListWidth;
             DetailsColumnWidth = _savedDetailsWidth;
         }
 
-        IsDetailsPanelExpanded = !IsDetailsPanelExpanded;
+        IsDetailsPanelExpanded = expanded;
     }
 
     private async Task RenameClashAsync(IClashViewModel clash) {
@@ -503,19 +512,28 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
     }
 
     private async Task DeleteAsync() {
-        var result = await _contentDialogService.ShowSimpleDialogAsync(new SimpleContentDialogCreateOptions() {
-            Title = _localizationService.GetLocalizedString("Navigator.DeleteTitle"),
-            Content = _localizationService.GetLocalizedString("Navigator.DeleteReportPrompt", SelectedReport.Name),
-            PrimaryButtonText = _localizationService.GetLocalizedString("Delete"),
-            CloseButtonText = _localizationService.GetLocalizedString("Cancel")
-        });
-        if(result != ContentDialogResult.Primary) {
+        var report = SelectedReport;
+        if(report is null) {
             return;
         }
 
-        DeleteConfig(SelectedReport.GetUpdatedConfig());
-        Reports.Remove(SelectedReport);
-        SelectedReport = Reports.FirstOrDefault();
+        var dialog = new CompactContentDialog(_contentDialogService.GetDialogHost()) {
+            Title = _localizationService.GetLocalizedString("Navigator.DeleteTitle"),
+            Content = _localizationService.GetLocalizedString("Navigator.DeleteReportPrompt", report.Name),
+            PrimaryButtonText = _localizationService.GetLocalizedString("Delete"),
+            CloseButtonText = _localizationService.GetLocalizedString("Cancel")
+        };
+        if(await dialog.ShowAsync() != ContentDialogResult.Primary
+           || !Reports.Any(existing => ReferenceEquals(existing, report))) {
+            return;
+        }
+
+        bool wasSelected = ReferenceEquals(SelectedReport, report);
+        DeleteConfig(report.GetUpdatedConfig());
+        Reports.Remove(report);
+        if(wasSelected) {
+            SelectedReport = Reports.FirstOrDefault();
+        }
     }
 
     private void DeleteConfig(ClashesConfig config) {

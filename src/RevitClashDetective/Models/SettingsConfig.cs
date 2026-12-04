@@ -52,6 +52,10 @@ internal class SettingsConfig : ProjectConfig {
     /// </summary>
     public string[] ParamNames { get; set; } = [];
 
+    public bool IsDetailsPanelExpanded { get; set; } = true;
+
+    public string[] VisibleClashColumnKeys { get; set; }
+
 
     public static SettingsConfig GetSettingsConfig(IConfigSerializer serializer) {
         return new dosymep.Bim4Everyone.ProjectConfigs.ProjectConfigBuilder()

@@ -51,12 +51,6 @@ internal class ClashFilterViewModel : BaseViewModel {
         return MatchAll || !hasActiveRule;
     }
 
-    public string GetSummary() {
-        string conjunction = _localization.GetLocalizedString(MatchAll ? "FilterDialog.And" : "FilterDialog.Or");
-        return string.Join($" {conjunction} ", Rules.Where(rule => rule.IsActive)
-            .Select(rule => $"{rule.SelectedProperty.DisplayName} {rule.SelectedOperator.Name} «{rule.Value}»"));
-    }
-
     public ClashFilterViewModel Copy() {
         var copy = new ClashFilterViewModel(_properties, _localization) { MatchAll = MatchAll };
         foreach(var rule in Rules) {

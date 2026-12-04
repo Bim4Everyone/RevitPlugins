@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Collections.Specialized;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -46,12 +45,6 @@ internal class ClashColumnsBehavior : Behavior<DataGrid> {
 
     private static void OnVisibleColumnKeysChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
         var behavior = (ClashColumnsBehavior) d;
-        if(e.OldValue is INotifyCollectionChanged oldKeys) {
-            oldKeys.CollectionChanged -= behavior.OnKeysCollectionChanged;
-        }
-        if(e.NewValue is INotifyCollectionChanged newKeys) {
-            newKeys.CollectionChanged += behavior.OnKeysCollectionChanged;
-        }
         behavior.UpdateVisibility();
     }
 
@@ -59,10 +52,6 @@ internal class ClashColumnsBehavior : Behavior<DataGrid> {
         var behavior = (ClashColumnsBehavior) d;
         behavior.RebuildParamColumns();
         behavior.UpdateVisibility();
-    }
-
-    private void OnKeysCollectionChanged(object sender, NotifyCollectionChangedEventArgs e) {
-        UpdateVisibility();
     }
 
     private void RebuildParamColumns() {
@@ -94,11 +83,23 @@ internal class ClashColumnsBehavior : Behavior<DataGrid> {
             return;
         }
 
-        var keys = (VisibleColumnKeys ?? []).ToHashSet();
+        var keys = (VisibleColumnKeys ?? []).ToArray();
+        var keyedColumns = new Dictionary<string, DataGridColumn>();
+        int unkeyedColumns = 0;
         foreach(var column in AssociatedObject.Columns) {
             string key = ClashColumn.GetKey(column);
-            if(key is not null) {
-                column.Visibility = keys.Contains(key) ? Visibility.Visible : Visibility.Collapsed;
+            if(key is null) {
+                unkeyedColumns++;
+                continue;
+            }
+            keyedColumns.Add(key, column);
+            column.Visibility = keys.Contains(key) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        int position = unkeyedColumns;
+        foreach(string key in keys) {
+            if(keyedColumns.TryGetValue(key, out var column)) {
+                column.DisplayIndex = position++;
             }
         }
     }

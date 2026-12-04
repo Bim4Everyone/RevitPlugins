@@ -14,7 +14,7 @@ internal class ColumnsSelectionViewModel : BaseViewModel {
 
     public ColumnsSelectionViewModel(
         IReadOnlyList<ClashPropertyViewModel> properties,
-        ICollection<string> visibleKeys) {
+        IReadOnlyCollection<string> visibleKeys) {
         if(properties is null) {
             throw new ArgumentNullException(nameof(properties));
         }

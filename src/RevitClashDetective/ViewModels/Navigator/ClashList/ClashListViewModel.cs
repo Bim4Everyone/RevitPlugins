@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -29,6 +28,7 @@ internal class ClashListViewModel : BaseViewModel {
     private readonly ILocalizationService _localization;
     private readonly IContentDialogService _contentDialogService;
     private readonly ClashPropertiesProvider _propertiesProvider;
+    private readonly SettingsConfig _settingsConfig;
     private readonly string[] _defaultColumnKeys = [
         nameof(IClashViewModel.ClashName),
         nameof(IClashViewModel.ClashStatus),
@@ -36,6 +36,7 @@ internal class ClashListViewModel : BaseViewModel {
     ];
     private IReadOnlyList<ClashPropertyViewModel> _properties;
     private readonly DelayAction _searchDelay;
+    private string[] _visibleColumnKeys = [];
     private string _searchText;
     private int _visibleClashesCount;
 
@@ -52,9 +53,10 @@ internal class ClashListViewModel : BaseViewModel {
         _contentDialogService = contentDialogService
             ?? throw new ArgumentNullException(nameof(contentDialogService));
         _propertiesProvider = propertiesProvider ?? throw new ArgumentNullException(nameof(propertiesProvider));
-        VisibleColumnKeys = [.. _defaultColumnKeys];
+        _settingsConfig = settingsConfig;
         OpenColumnsDialogCommand = RelayCommand.CreateAsync(OpenColumnsDialogAsync);
         ResetProperties(settingsConfig.ParamNames);
+        SetVisibleColumns(settingsConfig.VisibleClashColumnKeys ?? _defaultColumnKeys);
         Filter = new ClashFilterViewModel(Properties, _localization);
         Clashes.Filter += (_, e) => e.Accepted = e.Item is IClashViewModel clash
             && MatchesSearch(clash) && Filter.IsMatch(clash);
@@ -72,14 +74,27 @@ internal class ClashListViewModel : BaseViewModel {
     public ICommand OpenGroupingDialogCommand { get; }
     public ICommand ClearGroupingCommand { get; }
     public IReadOnlyList<ClashPropertyViewModel> GroupingProperties { get; private set; } = [];
-    public bool HasGrouping => GroupingProperties.Count > 0;
+    public int GroupingCount => GroupingProperties.Count;
+    public bool HasGrouping => GroupingCount > 0;
     public bool HasListOptions => HasFilter || HasGrouping;
-    public string GroupingSummary => string.Join(" › ", GroupingProperties.Select(property => property.DisplayName));
     public CollectionViewSource Clashes { get; } = new();
     public ClashFilterViewModel Filter { get; private set; }
     public bool HasFilter => !Filter.IsEmpty;
     public int ActiveRuleCount => Filter.ActiveRuleCount;
-    public string FilterSummary => Filter.GetSummary();
+    public IReadOnlyList<string> VisibleColumnKeys => _visibleColumnKeys;
+    public int VisibleColumnCount => _visibleColumnKeys.Length;
+    public bool HasCustomColumns => !_visibleColumnKeys.SequenceEqual(_defaultColumnKeys);
+
+    public IReadOnlyList<ClashPropertyViewModel> Properties {
+        get => _properties;
+        private set {
+            RaiseAndSetIfChanged(ref _properties, value);
+            RaisePropertyChanged(nameof(ElementParamProperties));
+        }
+    }
+
+    public IReadOnlyList<ClashPropertyViewModel> ElementParamProperties =>
+        Properties?.Where(p => p.IsElementParam).ToArray() ?? [];
 
     public int VisibleClashesCount {
         get => _visibleClashesCount;
@@ -199,7 +214,7 @@ internal class ClashListViewModel : BaseViewModel {
         GroupingProperties = properties;
         RaisePropertyChanged(nameof(GroupingProperties));
         RaisePropertyChanged(nameof(HasGrouping));
-        RaisePropertyChanged(nameof(GroupingSummary));
+        RaisePropertyChanged(nameof(GroupingCount));
         RaisePropertyChanged(nameof(HasListOptions));
         RefreshView();
     }
@@ -243,25 +258,8 @@ internal class ClashListViewModel : BaseViewModel {
         RaisePropertyChanged(nameof(HasFilter));
         RaisePropertyChanged(nameof(HasListOptions));
         RaisePropertyChanged(nameof(ActiveRuleCount));
-        RaisePropertyChanged(nameof(FilterSummary));
         RefreshView();
     }
-
-    /// <summary>
-    /// Все свойства коллизий, доступные для столбцов, фильтра и группировки
-    /// </summary>
-    public IReadOnlyList<ClashPropertyViewModel> Properties {
-        get => _properties;
-        private set {
-            RaiseAndSetIfChanged(ref _properties, value);
-            RaisePropertyChanged(nameof(ElementParamProperties));
-        }
-    }
-
-    public IReadOnlyList<ClashPropertyViewModel> ElementParamProperties =>
-        Properties?.Where(p => p.IsElementParam).ToArray() ?? [];
-
-    public ObservableCollection<string> VisibleColumnKeys { get; }
 
     /// <summary>
     /// Пересоздает свойства коллизий по новому списку дополнительных параметров
@@ -278,10 +276,7 @@ internal class ClashListViewModel : BaseViewModel {
         }
 
         Properties = _propertiesProvider.GetProperties(paramNames);
-        var keys = Properties.Select(p => p.Key).ToHashSet();
-        foreach(string key in VisibleColumnKeys.Where(k => !keys.Contains(k)).ToArray()) {
-            VisibleColumnKeys.Remove(key);
-        }
+        SetVisibleColumns(VisibleColumnKeys);
 
         if(Filter is not null) {
             GroupingProperties = GroupingProperties
@@ -289,7 +284,7 @@ internal class ClashListViewModel : BaseViewModel {
                 .Where(property => property is not null).ToArray();
             RaisePropertyChanged(nameof(GroupingProperties));
             RaisePropertyChanged(nameof(HasGrouping));
-            RaisePropertyChanged(nameof(GroupingSummary));
+            RaisePropertyChanged(nameof(GroupingCount));
             Filter.RemoveRulesWithout(Properties);
             SetFilter(Filter);
         }
@@ -321,13 +316,24 @@ internal class ClashListViewModel : BaseViewModel {
             SetVisibleColumns(vm.GetSelectedKeys());
         } else if(result == ContentDialogResult.Secondary) {
             SetVisibleColumns(_defaultColumnKeys);
+        } else {
+            return;
         }
+
+        _settingsConfig.VisibleClashColumnKeys = _visibleColumnKeys;
+        _settingsConfig.SaveProjectConfig();
     }
 
-    private void SetVisibleColumns(ICollection<string> keys) {
-        VisibleColumnKeys.Clear();
-        foreach(string key in keys) {
-            VisibleColumnKeys.Add(key);
+    private void SetVisibleColumns(IEnumerable<string> keys) {
+        var available = Properties.Select(property => property.Key).ToHashSet();
+        var ordered = keys.Where(available.Contains).Distinct().ToList();
+        string mandatoryColumn = nameof(IClashViewModel.ClashName);
+        if(!ordered.Contains(mandatoryColumn)) {
+            ordered.Insert(0, mandatoryColumn);
         }
+        _visibleColumnKeys = ordered.ToArray();
+        RaisePropertyChanged(nameof(VisibleColumnKeys));
+        RaisePropertyChanged(nameof(VisibleColumnCount));
+        RaisePropertyChanged(nameof(HasCustomColumns));
     }
 }

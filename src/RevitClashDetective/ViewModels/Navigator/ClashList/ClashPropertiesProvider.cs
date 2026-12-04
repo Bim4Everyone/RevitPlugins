@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using dosymep.SimpleServices;
 
@@ -44,8 +45,10 @@ internal class ClashPropertiesProvider {
             Create(ClashPropertyGroup.Clash,
                 nameof(IClashViewModel.SecondElementIntersectionPercentage),
                 c => c.SecondElementIntersectionPercentage,
-                false),
+                false)
+        ];
 
+        List<ClashPropertyViewModel> firstElement = [
             Create(ClashPropertyGroup.FirstElement,
                 nameof(IClashViewModel.FirstId),
                 c => c.FirstIdValue,
@@ -67,8 +70,8 @@ internal class ClashPropertiesProvider {
                 c => c.FirstElementVolume,
                 false)
         ];
-        properties.AddRange(CreateParams(ClashPropertyGroup.FirstElement, paramNames));
-        properties.AddRange([
+        firstElement.AddRange(CreateParams(ClashPropertyGroup.FirstElement, paramNames));
+        List<ClashPropertyViewModel> secondElement = [
             Create(ClashPropertyGroup.SecondElement,
                 nameof(IClashViewModel.SecondId),
                 c => c.SecondIdValue,
@@ -95,8 +98,12 @@ internal class ClashPropertiesProvider {
                 nameof(IClashViewModel.SecondElementVolume),
                 c => c.SecondElementVolume,
                 false)
-        ]);
-        properties.AddRange(CreateParams(ClashPropertyGroup.SecondElement, paramNames));
+        ];
+        secondElement.AddRange(CreateParams(ClashPropertyGroup.SecondElement, paramNames));
+        foreach(var pair in firstElement.Zip(secondElement, (first, second) => (First: first, Second: second))) {
+            properties.Add(pair.First);
+            properties.Add(pair.Second);
+        }
         return properties;
     }
 
