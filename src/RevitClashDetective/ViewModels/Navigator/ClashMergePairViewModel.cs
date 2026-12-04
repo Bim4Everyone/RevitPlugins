@@ -177,7 +177,9 @@ internal class ClashMergePairViewModel : BaseViewModel, ICommentable {
     public ClashViewModel GetResultClash() {
         Existing.ClashName = ClashName;
         Existing.ClashStatus = ClashStatus;
-        Existing.ResetComments(Comments);
+        if(!Existing.Comments.SequenceEqual(Comments, _commentsComparer)) {
+            Existing.ResetComments(Comments);
+        }
 
         return Existing;
     }

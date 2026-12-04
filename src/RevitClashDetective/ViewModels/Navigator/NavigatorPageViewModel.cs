@@ -444,6 +444,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
         var existingByName = Reports.ToDictionary(r => r.Name);
         var newReportsList = new List<ReportViewModel>();
         var conflictNames = new List<string>();
+        var comparer = new ClashIdDocComparer();
         ReportViewModel newSelectedReport = SelectedReport;
 
         foreach(var existing in Reports) {
@@ -452,6 +453,10 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
                     newReportsList.Add(existing);
                     conflictNames.Add(existing.Name);
                 } else {
+                    if(existing.SelectedGuiClash is ClashViewModel previouslySelected) {
+                        loaded.SelectedGuiClash = loaded.GuiClashes.OfType<ClashViewModel>()
+                            .FirstOrDefault(clash => comparer.Equals(clash, previouslySelected));
+                    }
                     newReportsList.Add(loaded);
                     if(ReferenceEquals(SelectedReport, existing)) {
                         newSelectedReport = loaded;

@@ -173,6 +173,14 @@ internal class SearchSetsPageViewModel : BaseViewModel {
             HasUnsavedChanges = false;
             _initFailed = false;
             IsInitialized = true;
+            if(initialization.Config.HasRetiredSearchSets) {
+                MessageBoxService.Show(
+                    _localization.GetLocalizedString("SearchSetsPage.Error.LegacyFormat"),
+                    _localization.GetLocalizedString("BIM"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning,
+                    MessageBoxResult.OK);
+            }
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
             _initFailed = true;
@@ -472,7 +480,14 @@ internal class SearchSetsPageViewModel : BaseViewModel {
             SetFilters(nameResolver.GetCollection());
             SelectedFilter = Filters.FirstOrDefault();
             HasUnsavedChanges = true;
-        } catch(pyRevitLabs.Json.JsonSerializationException) {
+        } catch(RetiredSearchSetsException exception) {
+            MessageBoxService.Show(
+                exception.Message,
+                _localization.GetLocalizedString("BIM"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning,
+                MessageBoxResult.OK);
+        } catch(pyRevitLabs.Json.JsonException) {
             MessageBoxService.Show(
                 _localization.GetLocalizedString("ConfigLoader.InvalidFile"),
                 _localization.GetLocalizedString("BIM"),

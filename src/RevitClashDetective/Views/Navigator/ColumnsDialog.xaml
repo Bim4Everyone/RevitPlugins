@@ -78,10 +78,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition
                         Width="1.4*" />
-                    <ColumnDefinition
-                        Width="*" />
-                    <ColumnDefinition
-                        Width="*" />
+                    <ColumnDefinition Width="2*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel
                     Grid.Column="0">
@@ -94,35 +91,36 @@
                 </StackPanel>
                 <StackPanel
                     Grid.Column="1">
-                    <ui:TextBlock
-                        Style="{StaticResource SectionHeader}"
-                        Text="{me:LocalizationSource ClashPropertyGroup.FirstElement}" />
+                    <UniformGrid Columns="2">
+                        <ui:TextBlock
+                            Style="{StaticResource SectionHeader}"
+                            Text="{me:LocalizationSource ClashPropertyGroup.FirstElement}" />
+                        <ui:TextBlock
+                            Style="{StaticResource SectionHeader}"
+                            Text="{me:LocalizationSource ClashPropertyGroup.SecondElement}" />
+                    </UniformGrid>
                     <ItemsControl
-                        ItemsSource="{Binding FirstElementColumns}"
-                        ItemTemplate="{StaticResource ColumnCheckBox}" />
-                    <ui:TextBlock
-                        Style="{StaticResource ExtraHeader}"
-                        Visibility="{Binding HasElementParams, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Text="{me:LocalizationSource ColumnsDialog.Extra}" />
-                    <ItemsControl
-                        ItemsSource="{Binding FirstElementParamColumns}"
-                        ItemTemplate="{StaticResource ColumnCheckBox}" />
-                </StackPanel>
-                <StackPanel
-                    Grid.Column="2">
-                    <ui:TextBlock
-                        Style="{StaticResource SectionHeader}"
-                        Text="{me:LocalizationSource ClashPropertyGroup.SecondElement}" />
-                    <ItemsControl
-                        ItemsSource="{Binding SecondElementColumns}"
-                        ItemTemplate="{StaticResource ColumnCheckBox}" />
+                        ItemsSource="{Binding ElementColumns}"
+                        ItemTemplate="{StaticResource ColumnCheckBox}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="2" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
                     <ui:TextBlock
                         Style="{StaticResource ExtraHeader}"
                         Visibility="{Binding HasElementParams, Converter={StaticResource BoolToVisibilityConverter}}"
                         Text="{me:LocalizationSource ColumnsDialog.Extra}" />
                     <ItemsControl
-                        ItemsSource="{Binding SecondElementParamColumns}"
-                        ItemTemplate="{StaticResource ColumnCheckBox}" />
+                        ItemsSource="{Binding ElementParamColumns}"
+                        ItemTemplate="{StaticResource ColumnCheckBox}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="2" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
                 </StackPanel>
             </Grid>
         </ScrollViewer>

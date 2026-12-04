@@ -19,6 +19,7 @@ using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.Interfaces;
 using RevitClashDetective.Services;
+using RevitClashDetective.Services.ReportsMerging;
 using RevitClashDetective.ViewModels.Checks;
 using RevitClashDetective.ViewModels.Services;
 
@@ -215,9 +216,11 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
 
     public void ApplyMergedClashes(IEnumerable<ClashViewModel> clashes) {
         var mergedClashes = clashes.ToList();
-        if(!_allClashes.SequenceEqual(mergedClashes)) {
-            HasUnsavedChanges = true;
+        var previousClashes = new HashSet<ClashViewModel>(_allClashes, new ClashIdDocComparer());
+        if(_allClashes.Count == mergedClashes.Count && previousClashes.SetEquals(mergedClashes)) {
+            return;
         }
+        HasUnsavedChanges = true;
         ResetClashes(mergedClashes);
     }
 

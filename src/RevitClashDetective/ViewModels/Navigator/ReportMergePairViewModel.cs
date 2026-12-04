@@ -56,7 +56,7 @@ internal class ReportMergePairViewModel : BaseViewModel {
         List<ClashViewModel> resultClashes = [
             .._reportsMergePair.ExistingOuterClashes, .._reportsMergePair.ImportingOuterClashes
         ];
-        resultClashes.AddRange(_reportsMergePair.IntersectionClashes.Unchanged.Select(c => c.GetResultClash()));
+        resultClashes.AddRange(_reportsMergePair.IntersectionClashes.Unchanged.Select(pair => pair.Existing));
         resultClashes.AddRange(Items.SelectMany(c => c.Items).Select(c => c.GetResultClash()));
 
         var resultReport = _reportsMergePair.Existing;

@@ -29,6 +29,9 @@ internal class FiltersConfig : ProjectConfig {
     public List<FilterSettings> FilterSettings { get; set; } = [];
 
     [JsonIgnore]
+    public bool HasRetiredSearchSets { get; set; }
+
+    [JsonIgnore]
     public override string ProjectConfigPath { get; set; }
 
     [JsonIgnore]
@@ -39,7 +42,7 @@ internal class FiltersConfig : ProjectConfig {
         return document is null
             ? throw new ArgumentNullException(nameof(document))
             : new ProjectConfigBuilder()
-            .SetSerializer(new FiltersConfigSerializer(document, legacyFormatMessage))
+            .SetSerializer(new FiltersConfigSerializer(document, legacyFormatMessage, allowRetiredProject: true))
             .SetPluginName(nameof(RevitClashDetective))
             .SetRelativePath(revitFileName)
             .SetRevitVersion(ModuleEnvironment.RevitVersion)

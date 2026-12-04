@@ -27,24 +27,19 @@ internal class ColumnsSelectionViewModel : BaseViewModel {
                 ? new SelectableColumnViewModel(p, true, false)
                 : new SelectableColumnViewModel(p, visibleKeys.Contains(p.Key), true))
             .ToArray();
-        ClashColumns = Get(ClashPropertyGroup.Clash, false);
-        FirstElementColumns = Get(ClashPropertyGroup.FirstElement, false);
-        FirstElementParamColumns = Get(ClashPropertyGroup.FirstElement, true);
-        SecondElementColumns = Get(ClashPropertyGroup.SecondElement, false);
-        SecondElementParamColumns = Get(ClashPropertyGroup.SecondElement, true);
+        ClashColumns = _allColumns.Where(column => column.Property.Group == ClashPropertyGroup.Clash).ToArray();
+        var elementColumns = _allColumns.Where(column => column.Property.Group != ClashPropertyGroup.Clash);
+        ElementColumns = elementColumns.Where(column => !column.Property.IsElementParam).ToArray();
+        ElementParamColumns = elementColumns.Where(column => column.Property.IsElementParam).ToArray();
     }
 
     public IReadOnlyList<SelectableColumnViewModel> ClashColumns { get; }
 
-    public IReadOnlyList<SelectableColumnViewModel> FirstElementColumns { get; }
+    public IReadOnlyList<SelectableColumnViewModel> ElementColumns { get; }
 
-    public IReadOnlyList<SelectableColumnViewModel> FirstElementParamColumns { get; }
+    public IReadOnlyList<SelectableColumnViewModel> ElementParamColumns { get; }
 
-    public IReadOnlyList<SelectableColumnViewModel> SecondElementColumns { get; }
-
-    public IReadOnlyList<SelectableColumnViewModel> SecondElementParamColumns { get; }
-
-    public bool HasElementParams => FirstElementParamColumns.Count > 0;
+    public bool HasElementParams => ElementParamColumns.Count > 0;
 
     /// <summary>
     /// Ключи выбранных столбцов в порядке свойств коллизии
@@ -53,9 +48,4 @@ internal class ColumnsSelectionViewModel : BaseViewModel {
         return _allColumns.Where(c => c.IsSelected).Select(c => c.Property.Key).ToArray();
     }
 
-    private IReadOnlyList<SelectableColumnViewModel> Get(ClashPropertyGroup group, bool isElementParam) {
-        return _allColumns
-            .Where(c => c.Property.Group == group && c.Property.IsElementParam == isElementParam)
-            .ToArray();
-    }
 }
