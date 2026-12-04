@@ -245,6 +245,7 @@ internal class RevitRepository {
             .Where(e => e != null)
             .Where(e => e.IsFromDocument(Doc))
             .Select(e => e.Id)
+            .Distinct()
             .ToArray();
         if(elements.Length == 0) {
             return;
@@ -265,13 +266,16 @@ internal class RevitRepository {
             .Where(item => item.DocInfo != null && item.Element != null)
             .ToArray();
         var references = new List<Reference>();
+        var selected = new HashSet<(ElementId LinkId, ElementId ElementId)>();
         foreach(var elInfo in elementsInfo) {
             if(elInfo.Element.IsFromDocument(Doc)) {
-                references.Add(new Reference(elInfo.Element));
+                if(selected.Add((ElementId.InvalidElementId, elInfo.Element.Id))) {
+                    references.Add(new Reference(elInfo.Element));
+                }
             } else {
-                var link = links.FirstOrDefault(l => l.GetLinkDocument().Equals(elInfo.DocInfo.Doc)
+                var link = links.FirstOrDefault(l => Equals(l.GetLinkDocument(), elInfo.DocInfo.Doc)
                     && l.GetTransform().AlmostEqual(elInfo.DocInfo.Transform));
-                if(link != null) {
+                if(link != null && selected.Add((link.Id, elInfo.Element.Id))) {
                     references.Add(new Reference(elInfo.Element).CreateLinkReference(link));
                 }
             }

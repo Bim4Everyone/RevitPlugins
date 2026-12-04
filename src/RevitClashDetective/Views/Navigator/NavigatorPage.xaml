@@ -451,17 +451,20 @@
                                 Icon="{ui:SymbolIcon Symbol=CursorClick20}"
                                 Content="1"
                                 ToolTip="{me:LocalizationSource NavigatorPage.PickFirst}"
-                                Command="{Binding SelectedReport.PickFirstElementsCommand}" />
+                                Command="{Binding SelectedReport.PickFirstElementsCommand}"
+                                CommandParameter="{Binding SelectedItems, ElementName=_clashesGrid}" />
                             <ui:Button
                                 Margin="2 0 0 0"
                                 Content="2"
                                 ToolTip="{me:LocalizationSource NavigatorPage.PickSecond}"
-                                Command="{Binding SelectedReport.PickSecondElementsCommand}" />
+                                Command="{Binding SelectedReport.PickSecondElementsCommand}"
+                                CommandParameter="{Binding SelectedItems, ElementName=_clashesGrid}" />
                             <ui:Button
                                 Margin="2 0 0 0"
                                 Content="1 + 2"
                                 ToolTip="{me:LocalizationSource NavigatorPage.PickBoth}"
-                                Command="{Binding SelectedReport.PickBothElementsCommand}" />
+                                Command="{Binding SelectedReport.PickBothElementsCommand}"
+                                CommandParameter="{Binding SelectedItems, ElementName=_clashesGrid}" />
                             <ui:Button
                                 Margin="8 0 0 0"
                                 Appearance="Primary"
@@ -1158,6 +1161,7 @@
                                             Content="{ui:SymbolIcon Symbol=Cursor20}"
                                             ToolTip="{me:LocalizationSource Details.Element1}"
                                             Command="{Binding DataContext.SelectedReport.PickFirstElementsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                            CommandParameter="{Binding SelectedItems, ElementName=_clashesGrid}"
                                             Margin="8 0 0 0"
                                             Appearance="Secondary" />
                                     </StackPanel>
@@ -1175,6 +1179,7 @@
                                             Content="{ui:SymbolIcon Symbol=Cursor20}"
                                             ToolTip="{me:LocalizationSource Details.Element2}"
                                             Command="{Binding DataContext.SelectedReport.PickSecondElementsCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                            CommandParameter="{Binding SelectedItems, ElementName=_clashesGrid}"
                                             Margin="8 0 0 0"
                                             Appearance="Secondary" />
                                     </StackPanel>

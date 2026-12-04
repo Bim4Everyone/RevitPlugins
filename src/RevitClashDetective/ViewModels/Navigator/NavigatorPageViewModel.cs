@@ -40,6 +40,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
     private readonly SettingsConfig _settingsConfig;
     private readonly FilterContextsProvider _filterContextsProvider;
     private readonly ClashDetectiveSession _session;
+    private readonly IModelessRevitOperations _operations;
     private readonly string _reportsDirectory;
     private ReportViewModel _selectedFile;
     private ObservableCollection<ReportViewModel> _reports;
@@ -60,6 +61,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
         FilterContextsProvider filterContextsProvider,
         ClashListViewModel clashList,
         ClashDetectiveSession session,
+        IModelessRevitOperations operations,
         string reportName = null) {
 
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
@@ -76,6 +78,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
             ?? throw new ArgumentNullException(nameof(filterContextsProvider));
         ClashList = clashList ?? throw new ArgumentNullException(nameof(clashList));
         _session = session ?? throw new ArgumentNullException(nameof(session));
+        _operations = operations ?? throw new ArgumentNullException(nameof(operations));
         _reportsDirectory = GetReportsDirectory();
         Reports = [];
         EditableClashStatuses = [
@@ -223,7 +226,17 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
     }
 
     private void UpdateClashSource() {
-        ClashList.SetSource(SelectedReport?.GuiClashes ?? []);
+        var report = SelectedReport;
+        var previousSelection = report?.SelectedGuiClash;
+        ClashList.SetSource(report?.GuiClashes ?? []);
+        if(report is null) {
+            return;
+        }
+
+        var view = ClashList.Clashes.View;
+        report.SelectedGuiClash = previousSelection is not null && view?.Contains(previousSelection) == true
+            ? previousSelection
+            : view?.OfType<IClashViewModel>().FirstOrDefault();
     }
 
     private void OnSelectedReportClashesChanged(object sender, EventArgs e) {
@@ -286,6 +299,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
                 _settingsConfig,
                 _filterContextsProvider,
                 _session,
+                _operations,
                 r.Clashes?.ToArray() ?? []))
             .ToArray();
     }
