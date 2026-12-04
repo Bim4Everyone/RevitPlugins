@@ -21,6 +21,8 @@
     <system:String
         x:Key="ChecksPage.Error.OperationPending">Другая операция Revit уже поставлена в очередь или выполняется.</system:String>
     <system:String
+        x:Key="ChecksPage.Error.RequestRejected">Revit не принял операцию в очередь. Повторите попытку.</system:String>
+    <system:String
         x:Key="PageMenu.SaveChangesPrompt">Сохраните изменения</system:String>
     <system:String
         x:Key="PageMenu.Retry">Повторить</system:String>

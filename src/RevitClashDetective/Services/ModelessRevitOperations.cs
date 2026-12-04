@@ -13,10 +13,11 @@ namespace RevitClashDetective.Services;
 
 internal sealed class ModelessRevitOperations : IModelessRevitOperations, IDisposable {
     private readonly Func<bool> _isDocumentContextValid;
-    private readonly Action<Action> _raise;
+    private readonly Func<Action, ExternalEventRequest> _raise;
     private readonly Action _dispose;
     private readonly string _documentUnavailableMessage;
     private readonly string _operationPendingMessage;
+    private readonly string _requestRejectedMessage;
     private PendingOperation _pending;
     private int _disposed;
 
@@ -37,24 +38,24 @@ internal sealed class ModelessRevitOperations : IModelessRevitOperations, IDispo
         _operationPendingMessage = localizationService?.GetLocalizedString(
             "ChecksPage.Error.OperationPending")
             ?? "Another Revit operation is already queued or running.";
+        _requestRejectedMessage = localizationService?.GetLocalizedString(
+            "ChecksPage.Error.RequestRejected")
+            ?? "Revit did not queue the operation. Try again.";
         Document document = revitRepository.Doc
             ?? throw new InvalidOperationException(_documentUnavailableMessage);
         var handler = new ExternalEventHandler();
         ExternalEvent externalEvent = ExternalEvent.Create(handler);
         _isDocumentContextValid = () => IsDocumentContextValid(uiApplication, document);
-        _raise = callback => {
-            handler.Callback = callback;
-            externalEvent.Raise();
-        };
+        _raise = callback => handler.Request(externalEvent, callback);
         _dispose = () => {
-            handler.Callback = null;
+            handler.Clear();
             externalEvent.Dispose();
         };
     }
 
     internal ModelessRevitOperations(
         Func<bool> isDocumentContextValid,
-        Action<Action> raise,
+        Func<Action, ExternalEventRequest> raise,
         Action dispose) {
         _isDocumentContextValid = isDocumentContextValid
             ?? throw new ArgumentNullException(nameof(isDocumentContextValid));
@@ -62,6 +63,7 @@ internal sealed class ModelessRevitOperations : IModelessRevitOperations, IDispo
         _dispose = dispose ?? throw new ArgumentNullException(nameof(dispose));
         _documentUnavailableMessage = "The operation document is closed or is no longer active.";
         _operationPendingMessage = "Another Revit operation is already queued or running.";
+        _requestRejectedMessage = "Revit did not queue the operation. Try again.";
     }
 
     public bool IsBusy => Volatile.Read(ref _pending) is not null;
@@ -86,12 +88,17 @@ internal sealed class ModelessRevitOperations : IModelessRevitOperations, IDispo
         }
 
         try {
-            _raise(() => Execute(pending));
-        } catch(Exception ex) {
-            if(Interlocked.CompareExchange(ref _pending, null, pending) == pending) {
-                pending.SetException(ex);
+            if(_disposed != 0) {
+                throw new ObjectDisposedException(nameof(ModelessRevitOperations));
             }
-            pending.Dispose();
+            var request = _raise(() => Execute(pending));
+            if(request != ExternalEventRequest.Accepted) {
+                throw new InvalidOperationException(_requestRejectedMessage);
+            }
+        } catch {
+            if(Interlocked.CompareExchange(ref _pending, null, pending) == pending) {
+                pending.Dispose();
+            }
             throw;
         }
 
@@ -142,12 +149,32 @@ internal sealed class ModelessRevitOperations : IModelessRevitOperations, IDispo
     }
 
     private sealed class ExternalEventHandler : IExternalEventHandler {
-        public Action Callback { get; set; }
+        private Action _callback;
+
+        public ExternalEventRequest Request(ExternalEvent externalEvent, Action callback) {
+            if(Interlocked.CompareExchange(ref _callback, callback, null) is not null) {
+                return ExternalEventRequest.Pending;
+            }
+
+            try {
+                var result = externalEvent.Raise();
+                if(result == ExternalEventRequest.Accepted) {
+                    return result;
+                }
+                Interlocked.CompareExchange(ref _callback, null, callback);
+                return result;
+            } catch {
+                Interlocked.CompareExchange(ref _callback, null, callback);
+                throw;
+            }
+        }
+
+        public void Clear() {
+            Interlocked.Exchange(ref _callback, null);
+        }
 
         public void Execute(UIApplication app) {
-            Action callback = Callback;
-            Callback = null;
-            callback?.Invoke();
+            Interlocked.Exchange(ref _callback, null)?.Invoke();
         }
 
         public string GetName() {

@@ -21,6 +21,8 @@
     <system:String
         x:Key="ChecksPage.Error.OperationPending">Another Revit operation is already queued or running.</system:String>
     <system:String
+        x:Key="ChecksPage.Error.RequestRejected">Revit did not queue the operation. Try again.</system:String>
+    <system:String
         x:Key="PageMenu.SaveChangesPrompt">Save changes</system:String>
     <system:String
         x:Key="PageMenu.Retry">Retry</system:String>
