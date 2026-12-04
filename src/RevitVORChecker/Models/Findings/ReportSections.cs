@@ -23,6 +23,7 @@ internal static class ReportSections {
     public const string Purpose = "S14b";
     public const string MaterialType = "S15";
     public const string Size = "S16";
+    public const string Height = "S16b";
     public const string Reinforcement = "S17";
     public const string AtsNumber = "S18";
     public const string AdditionalSorting = "S19";
@@ -63,7 +64,8 @@ internal static class ReportSections {
             [Location] = "Заполнение параметров ФОП_ТИП_Местоположение",
             [Purpose] = "Заполнение параметров ФОП_ТИП_Назначение",
             [MaterialType] = "Заполнение параметров ФОП_ТИП_ТИП материала",
-            [Size] = "Заполнение параметров ФОП_Размер",
+            [Size] = "Заполнение параметров ФОП_РАЗМ_Толщина_ДЕ",
+            [Height] = "Заполнение параметров ФОП_РАЗМ_Высота_ДЕ",
             [Reinforcement] = "Заполнение параметров ФОП_ТИП_Армирования",
             [AtsNumber] = "Заполнение параметров ФОП_Номер АТС",
             [AdditionalSorting] = "Заполнение параметров ФОП_ТИП_Доп. Сортировка",

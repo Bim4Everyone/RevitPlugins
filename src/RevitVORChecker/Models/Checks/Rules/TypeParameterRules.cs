@@ -150,7 +150,7 @@ internal static class TypeParameterRules {
             }
         }
 
-        problems.AddFindings(findings, ReportSections.Size, context.FileName);
+        problems.AddFindings(findings, ReportSections.Height, context.FileName);
     }
 
     /// <summary>
