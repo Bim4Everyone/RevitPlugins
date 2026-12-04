@@ -45,14 +45,6 @@
             AttachableService="{Binding MessageBoxService}" />
         <wpfbehaviors:WpfAttachServiceBehavior
             AttachableService="{Binding ProgressDialogFactory}" />
-        <wpfbehaviors:WpfAttachServiceBehavior
-            AttachableService="{Binding ChecksOpenFileDialogService}" />
-        <wpfbehaviors:WpfAttachServiceBehavior
-            AttachableService="{Binding ChecksSaveFileDialogService}" />
-        <wpfbehaviors:WpfAttachServiceBehavior
-            AttachableService="{Binding SearchSetsOpenFileDialogService}" />
-        <wpfbehaviors:WpfAttachServiceBehavior
-            AttachableService="{Binding SearchSetsSaveFileDialogService}" />
     </i:Interaction.Behaviors>
     <Grid>
         <Grid.RowDefinitions>

@@ -116,9 +116,9 @@ public class GetClashesCommand : BasePluginCommand {
             .ToSelf()
             .InSingletonScope()
             .WithConstructorArgument("openFileDialogService",
-                c => c.Kernel.Get<MainWindowViewModel>().ChecksOpenFileDialogService)
+                c => c.Kernel.Get<MainWindowViewModel>().OpenFileDialogService)
             .WithConstructorArgument("saveFileDialogService",
-                c => c.Kernel.Get<MainWindowViewModel>().ChecksSaveFileDialogService)
+                c => c.Kernel.Get<MainWindowViewModel>().SaveFileDialogService)
             .WithConstructorArgument("messageBoxService",
                 c => c.Kernel.Get<MainWindowViewModel>().MessageBoxService);
         kernel.Bind<ChecksPage>()
@@ -129,9 +129,9 @@ public class GetClashesCommand : BasePluginCommand {
             .ToSelf()
             .InSingletonScope()
             .WithConstructorArgument("openFileDialogService",
-                c => c.Kernel.Get<MainWindowViewModel>().SearchSetsOpenFileDialogService)
+                c => c.Kernel.Get<MainWindowViewModel>().OpenFileDialogService)
             .WithConstructorArgument("saveFileDialogService",
-                c => c.Kernel.Get<MainWindowViewModel>().SearchSetsSaveFileDialogService)
+                c => c.Kernel.Get<MainWindowViewModel>().SaveFileDialogService)
             .WithConstructorArgument("messageBoxService",
                 c => c.Kernel.Get<MainWindowViewModel>().MessageBoxService);
         kernel.Bind<SearchSetsPage>()
@@ -154,8 +154,7 @@ public class GetClashesCommand : BasePluginCommand {
         kernel.UseWpfUIThemeUpdater();
         kernel.BindMainWindow<MainWindowViewModel, MainWindow>();
 
-        kernel.UseWpfOpenFileDialog<MainWindowViewModel>(
-            filter: "NavisClashReport (*.xml)|*.xml|PluginClashReport (*.json)|*.json");
+        kernel.UseWpfOpenFileDialog<MainWindowViewModel>();
         kernel.UseWpfSaveFileDialog<MainWindowViewModel>();
         kernel.UseWpfUIMessageBox<MainWindowViewModel>();
         kernel.UseWpfUIProgressDialog<MainWindowViewModel>();

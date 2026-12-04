@@ -284,12 +284,14 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
 
     private async Task LoadAsync() {
         string path = _revitRepository.GetFileDialogPath();
+        OpenFileDialogService.Filter = "NavisClashReport (*.xml)|*.xml|PluginClashReport (*.json)|*.json";
         if(!OpenFileDialogService.ShowDialog(path)) {
             return;
         }
 
+        var file = OpenFileDialogService.File;
         var existingReportsSet = new ReportSet(Reports);
-        var importingReports = GetReports(OpenFileDialogService.File.FullName);
+        var importingReports = GetReports(file.FullName);
         var importingReportsSet = new ReportSet(importingReports);
         var reportsIntersection = existingReportsSet.Intersect(importingReportsSet);
         var namesResolver = new ReportsIntersectionResolver();
@@ -320,7 +322,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
             SetReports(Reports.Union(importingReports));
         }
 
-        _revitRepository.CommonConfig.LastRunPath = OpenFileDialogService.File.DirectoryName;
+        _revitRepository.CommonConfig.LastRunPath = file.DirectoryName;
         _revitRepository.CommonConfig.SaveProjectConfig();
     }
 
