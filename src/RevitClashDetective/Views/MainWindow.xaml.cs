@@ -1,5 +1,4 @@
 using System;
-using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -22,9 +21,9 @@ using Wpf.Ui.Controls;
 namespace RevitClashDetective.Views;
 
 internal partial class MainWindow : IDisposable {
-    private IKernel _kernel;
+    private readonly IKernel _kernel;
     private readonly ClashDetectiveSession _session;
-    private int _disposed;
+    private bool _disposed;
 
     public MainWindow(
         IKernel kernel,
@@ -53,32 +52,27 @@ internal partial class MainWindow : IDisposable {
         _session.SearchSetsRequested += OnSearchSetsRequested;
         _session.ReportRequested += OnReportRequested;
         _session.ChecksRequested += OnChecksRequested;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => {
+            if(!_disposed) {
+                _rootNavigationView.Navigate(typeof(NavigatorPage));
+            }
+        });
     }
 
     public override string PluginName => nameof(RevitClashDetective);
 
     public override string ProjectConfigName => nameof(MainWindow);
 
-    internal void NavigateToNavigator(Action onNavigated = null) {
-        Dispatcher.BeginInvoke(
-            DispatcherPriority.Loaded,
-            () => {
-                if(_disposed == 0) {
-                    _rootNavigationView.Navigate(typeof(NavigatorPage));
-                    onNavigated?.Invoke();
-                }
-            });
-    }
-
     private void OnReportRequested(object sender, ReportRequestedEventArgs e) {
-        if(_disposed != 0) {
+        if(_disposed) {
             return;
         }
-        NavigateToNavigator();
+        _rootNavigationView.Navigate(typeof(NavigatorPage));
+        _kernel.Get<NavigatorPageViewModel>().SelectReport(e.ReportName);
     }
 
     private void OnSearchSetPreviewRequested(object sender, SearchSetPreviewRequestedEventArgs e) {
-        if(_disposed != 0) {
+        if(_disposed) {
             return;
         }
         var page = _kernel.Get<SearchSetPreviewPage>();
@@ -87,26 +81,28 @@ internal partial class MainWindow : IDisposable {
     }
 
     private void OnSearchSetsRequested(object sender, EventArgs e) {
-        if(_disposed == 0) {
+        if(!_disposed) {
             _rootNavigationView.Navigate(typeof(SearchSetsPage));
         }
     }
 
     private void OnChecksRequested(object sender, EventArgs e) {
-        if(_disposed == 0) {
+        if(!_disposed) {
             _rootNavigationView.Navigate(typeof(ChecksPage));
         }
     }
 
     public void Dispose() {
-        if(Interlocked.Exchange(ref _disposed, 1) == 0) {
-            _session.SearchSetPreviewRequested -= OnSearchSetPreviewRequested;
-            _session.SearchSetsRequested -= OnSearchSetsRequested;
-            _session.ReportRequested -= OnReportRequested;
-            _session.ChecksRequested -= OnChecksRequested;
-            (DataContext as IDisposable)?.Dispose();
-            Interlocked.Exchange(ref _kernel, null)?.Dispose();
+        if(_disposed) {
+            return;
         }
+
+        _disposed = true;
+        _session.SearchSetPreviewRequested -= OnSearchSetPreviewRequested;
+        _session.SearchSetsRequested -= OnSearchSetsRequested;
+        _session.ReportRequested -= OnReportRequested;
+        _session.ChecksRequested -= OnChecksRequested;
+        _kernel?.Dispose();
     }
 
     private void RootNavigationView_OnNavigated(NavigationView sender, NavigatedEventArgs e) {

@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows.Data;
 using System.Windows.Input;
 
@@ -13,14 +11,11 @@ using dosymep.WPF.Commands;
 
 using RevitClashDetective.Models;
 using RevitClashDetective.Models.Clashes;
-using RevitClashDetective.Services;
 
 namespace RevitClashDetective.ViewModels.SearchSet;
 
 internal class GridControlViewModel {
     private readonly RevitRepository _revitRepository;
-    private readonly IModelessRevitOperations _operations;
-    private readonly ISearchSetsRevitService _searchSetsRevitService;
 
     public GridControlViewModel(RevitRepository revitRepository, IEnumerable<ElementModel> elements) {
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
@@ -32,29 +27,12 @@ internal class GridControlViewModel {
         SelectCommand = RelayCommand.Create<SearchSetRow>(SelectElement, row => row is not null);
     }
 
-    public GridControlViewModel(
-        RevitRepository revitRepository,
-        IEnumerable<SearchSetRow> rows,
-        IModelessRevitOperations operations,
-        ISearchSetsRevitService searchSetsRevitService) {
-        _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
-        _operations = operations ?? throw new ArgumentNullException(nameof(operations));
-        _searchSetsRevitService = searchSetsRevitService
-                                  ?? throw new ArgumentNullException(nameof(searchSetsRevitService));
-        if(rows is null) {
-            throw new ArgumentNullException(nameof(rows));
-        }
-
-        Rows = new ListCollectionView(rows.ToArray());
-        SelectCommand = RelayCommand.CreateAsync<SearchSetRow>(SelectElementAsync, row => row is not null);
-    }
-
     public ListCollectionView Rows { get; }
 
     public ICommand SelectCommand { get; }
 
-    public static SearchSetRow CreateRow(RevitRepository revitRepository, ElementModel model) {
-        var element = model.GetElement(revitRepository.DocInfos);
+    private SearchSetRow CreateRow(ElementModel model) {
+        var element = model.GetElement(_revitRepository.DocInfos);
         if(element is null) {
             return null;
         }
@@ -71,26 +49,8 @@ internal class GridControlViewModel {
             element.Name);
     }
 
-    private SearchSetRow CreateRow(ElementModel model) {
-        return CreateRow(_revitRepository, model);
-    }
-
     private void SelectElement(SearchSetRow row) {
         _revitRepository.SelectAndShowElement([row.Element]);
     }
 
-    private async Task SelectElementAsync(SearchSetRow row) {
-        if(_operations.IsDisposed) {
-            return;
-        }
-
-        try {
-            await _operations.RunAsync(() => {
-                _searchSetsRevitService.SelectAndShowElement([row.Element]);
-                return true;
-            }, CancellationToken.None);
-        } catch(OperationCanceledException) {
-        } catch(ObjectDisposedException) {
-        }
-    }
 }

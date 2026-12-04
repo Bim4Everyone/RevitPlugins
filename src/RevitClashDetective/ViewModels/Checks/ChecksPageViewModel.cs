@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Data;
@@ -36,7 +35,6 @@ internal class ChecksPageViewModel : BaseViewModel {
     private readonly ILocalizationService _localization;
     private readonly IContentDialogService _contentDialogService;
     private readonly SettingsConfig _settingsConfig;
-    private readonly IModelessRevitOperations _operations;
     private readonly ClashDetectiveSession _session;
     private readonly IChecksRevitService _checksRevitService;
     private bool _canCancel = true;
@@ -47,7 +45,7 @@ internal class ChecksPageViewModel : BaseViewModel {
     private bool _hasUnsavedChanges;
     private bool _initialized;
     private bool _initFailed;
-    private int _operationPending;
+    private bool _operationPending;
     private ChecksInitializationData _initializationData;
     private bool _filtersRefreshPending;
 
@@ -61,7 +59,6 @@ internal class ChecksPageViewModel : BaseViewModel {
         SettingsConfig settingsConfig,
         ChecksConfig checksConfig,
         FilterContextsProvider filterContextsProvider,
-        IModelessRevitOperations operations,
         ClashDetectiveSession session,
         IChecksRevitService checksRevitService) {
 
@@ -75,13 +72,8 @@ internal class ChecksPageViewModel : BaseViewModel {
         _contentDialogService = contentDialogService ?? throw new ArgumentNullException(nameof(contentDialogService));
         _settingsConfig = settingsConfig ?? throw new ArgumentNullException(nameof(settingsConfig));
         _checksConfig = checksConfig ?? throw new ArgumentNullException(nameof(checksConfig));
-        _operations = operations ?? throw new ArgumentNullException(nameof(operations));
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _checksRevitService = checksRevitService ?? throw new ArgumentNullException(nameof(checksRevitService));
-        if(_operations is ModelessRevitOperations modelessOperations) {
-            _session.OwnOperations(modelessOperations);
-        }
-
         SetAllChecks([]);
         CanCancel = false;
 
@@ -89,12 +81,12 @@ internal class ChecksPageViewModel : BaseViewModel {
         RenameCheckCommand = RelayCommand.CreateAsync(RenameCheck, CanRenameCheck);
         CopyCheckCommand = RelayCommand.CreateAsync(CopyCheck, CanCopyCheck);
         RemoveCheckCommand = RelayCommand.Create<IList>(RemoveCheck, CanRemove);
-        FindClashesCommand = RelayCommand.CreateAsync(FindClashes, CanFindClashes);
-        InitializeCommand = RelayCommand.CreateAsync(InitializeAsync, CanInitialize);
+        FindClashesCommand = RelayCommand.Create(FindClashes, CanFindClashes);
+        InitializeCommand = RelayCommand.Create(Initialize, CanInitialize);
 
         SaveClashesCommand = RelayCommand.Create(SaveConfig);
-        SaveAsClashesCommand = RelayCommand.CreateAsync(SaveAsConfig);
-        LoadClashCommand = RelayCommand.CreateAsync(LoadConfig);
+        SaveAsClashesCommand = RelayCommand.Create(SaveAsConfig);
+        LoadClashCommand = RelayCommand.Create(LoadConfig);
 
         PropertyChanged += ChecksFilterPropertyChanged;
         if(_session is not null) {
@@ -156,28 +148,21 @@ internal class ChecksPageViewModel : BaseViewModel {
     }
 
     private bool CanInitialize() {
-        return !_initialized && _operationPending == 0;
+        return !_initialized && !_operationPending;
     }
 
     private bool CanEditChecks() {
-        return _initialized && _operationPending == 0;
+        return _initialized && !_operationPending;
     }
 
-    private async Task InitializeAsync() {
+    private void Initialize() {
         if(!TryBeginOperation()) {
             return;
         }
 
         try {
-            var initialization = await _operations.RunAsync(() => {
-                ChecksConfig config = _checksRevitService.GetChecksConfig();
-                return new {
-                    Config = config,
-                    Data = _checksRevitService.GetInitializationData(config)
-                };
-            }, CancellationToken.None);
-            _checksConfig = initialization.Config;
-            _initializationData = initialization.Data;
+            _checksConfig = _checksRevitService.GetChecksConfig();
+            _initializationData = _checksRevitService.GetInitializationData(_checksConfig);
             if(_checksConfig.Checks.Count > 0) {
                 InitializeChecks();
             } else {
@@ -189,9 +174,6 @@ internal class ChecksPageViewModel : BaseViewModel {
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
             _initFailed = true;
-            if(_session.IsDisposed) {
-                return;
-            }
             ErrorText = ex.Message;
         } finally {
             EndOperation();
@@ -379,7 +361,7 @@ internal class ChecksPageViewModel : BaseViewModel {
         return CanEditChecks() && selectedItems?.OfType<CheckViewModel>().Any(AllChecks.Contains) == true;
     }
 
-    private async Task FindClashes() {
+    private void FindClashes() {
         if(!TryBeginOperation()) {
             return;
         }
@@ -388,15 +370,8 @@ internal class ChecksPageViewModel : BaseViewModel {
             CheckViewModel[] selectedChecks = AllChecks.Where(item => item.IsSelected).ToArray();
             string[] reportNames = selectedChecks.Select(check => check.ReportName).ToArray();
             SaveProjectCore();
-            await _operations.RunAsync(() => {
-                foreach(var check in selectedChecks) {
-                    _checksRevitService.RunCheck(check);
-                }
-                return true;
-            }, CancellationToken.None);
-
-            if(_session.IsDisposed) {
-                return;
+            foreach(var check in selectedChecks) {
+                _checksRevitService.RunCheck(check);
             }
             foreach(var check in selectedChecks) {
                 check.HasReport = true;
@@ -404,20 +379,17 @@ internal class ChecksPageViewModel : BaseViewModel {
             _session.NotifyReportsSaved(reportNames);
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
-            if(_session.IsDisposed) {
-                return;
-            }
             ErrorText = ex.Message;
         } finally {
             EndOperation();
         }
     }
 
-    private async void OnFiltersSaved(object sender, EventArgs e) {
-        await RefreshFilterProvidersAsync();
+    private void OnFiltersSaved(object sender, EventArgs e) {
+        RefreshFilterProviders();
     }
 
-    private async Task RefreshFilterProvidersAsync() {
+    private void RefreshFilterProviders() {
         if(!_initialized) {
             _filtersRefreshPending = true;
             return;
@@ -427,19 +399,12 @@ internal class ChecksPageViewModel : BaseViewModel {
             return;
         }
         try {
-            var providers = await _operations.RunAsync(
-                () => _checksRevitService.GetFilterProviders(), CancellationToken.None);
-            if(_session.IsDisposed) {
-                return;
-            }
+            var providers = _checksRevitService.GetFilterProviders();
             foreach(var check in AllChecks) {
                 check.RefreshFilterProviders(providers);
             }
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
-            if(_session.IsDisposed) {
-                return;
-            }
             ErrorText = ex.Message;
         } finally {
             EndOperation();
@@ -471,7 +436,7 @@ internal class ChecksPageViewModel : BaseViewModel {
         HasUnsavedChanges = false;
     }
 
-    private async Task SaveAsConfig() {
+    private void SaveAsConfig() {
         if(!CanEditChecks()) {
             return;
         }
@@ -489,25 +454,16 @@ internal class ChecksPageViewModel : BaseViewModel {
 
             RenewConfig();
             string fileName = SaveFileDialogService.File.FullName;
-            await _operations.RunAsync(() => {
-                _checksRevitService.Export(_checksConfig, fileName);
-                return true;
-            }, CancellationToken.None);
-            if(_session.IsDisposed) {
-                return;
-            }
+            _checksRevitService.Export(_checksConfig, fileName);
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
-            if(_session.IsDisposed) {
-                return;
-            }
             ErrorText = ex.Message;
         } finally {
             EndOperation();
         }
     }
 
-    private async Task LoadConfig() {
+    private void LoadConfig() {
         if(!CanEditChecks()) {
             return;
         }
@@ -525,21 +481,10 @@ internal class ChecksPageViewModel : BaseViewModel {
             ChecksConfig config;
             string[] existingReportNames;
             try {
-                var import = await _operations.RunAsync(() => {
-                    ChecksConfig importedConfig = _checksRevitService.Load(fileName);
-                    return new {
-                        Config = importedConfig,
-                        ReportNames = _checksRevitService.GetExistingReportNames(importedConfig)
-                    };
-                }, CancellationToken.None);
-                config = import.Config;
-                existingReportNames = import.ReportNames;
+                config = _checksRevitService.Load(fileName);
+                existingReportNames = _checksRevitService.GetExistingReportNames(config);
             } catch(pyRevitLabs.Json.JsonSerializationException) {
                 ShowConfigError();
-                return;
-            }
-
-            if(_session.IsDisposed) {
                 return;
             }
 
@@ -553,9 +498,6 @@ internal class ChecksPageViewModel : BaseViewModel {
             HasUnsavedChanges = true;
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
-            if(_session.IsDisposed) {
-                return;
-            }
             ErrorText = ex.Message;
         } finally {
             EndOperation();
@@ -622,19 +564,20 @@ internal class ChecksPageViewModel : BaseViewModel {
     }
 
     private bool TryBeginOperation() {
-        if(Interlocked.CompareExchange(ref _operationPending, 1, 0) != 0) {
+        if(_operationPending) {
             return false;
         }
+        _operationPending = true;
         CanCancel = false;
         return true;
     }
 
     private void EndOperation() {
-        Interlocked.Exchange(ref _operationPending, 0);
+        _operationPending = false;
         CanCancel = _initialized || _initFailed;
         if(_filtersRefreshPending && _initialized) {
             _filtersRefreshPending = false;
-            _ = RefreshFilterProvidersAsync();
+            RefreshFilterProviders();
         }
     }
 

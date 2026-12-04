@@ -11,7 +11,6 @@ using dosymep.WPF.ViewModels;
 using RevitClashDetective.Models;
 using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.Filtration;
-using RevitClashDetective.Services;
 
 namespace RevitClashDetective.ViewModels.SearchSet;
 internal class SearchSetViewModel : BaseViewModel {
@@ -25,19 +24,6 @@ internal class SearchSetViewModel : BaseViewModel {
         FilterContext = filterContext ?? throw new ArgumentNullException(nameof(filterContext));
         Inverted = inverted;
         InitializeGrid();
-    }
-
-    public SearchSetViewModel(
-        RevitRepository revitRepository,
-        ILogicalFilterContext filterContext,
-        bool inverted,
-        IEnumerable<SearchSetRow> rows,
-        IModelessRevitOperations operations,
-        ISearchSetsRevitService searchSetsRevitService) {
-        _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
-        FilterContext = filterContext ?? throw new ArgumentNullException(nameof(filterContext));
-        Inverted = inverted;
-        Grid = new GridControlViewModel(_revitRepository, rows, operations, searchSetsRevitService);
     }
 
     public ILogicalFilterContext FilterContext { get; }
@@ -63,24 +49,6 @@ internal class SearchSetViewModel : BaseViewModel {
         return FilterContext.SelectedCategories;
     }
 
-    public static SearchSetRow[] PrepareRows(
-        RevitRepository revitRepository,
-        ILogicalFilterContext filterContext,
-        bool inverted) {
-        if(revitRepository is null) {
-            throw new ArgumentNullException(nameof(revitRepository));
-        }
-        if(filterContext is null) {
-            throw new ArgumentNullException(nameof(filterContext));
-        }
-
-        return revitRepository.DocInfos
-            .SelectMany(docInfo => FindElements(revitRepository, filterContext, inverted, docInfo))
-            .Select(element => GridControlViewModel.CreateRow(revitRepository, element))
-            .Where(row => row is not null)
-            .ToArray();
-    }
-
     private void InitializeGrid() {
         foreach(var docInfo in _revitRepository.DocInfos) {
             _elements.AddRange(FindElements(docInfo));
@@ -90,29 +58,17 @@ internal class SearchSetViewModel : BaseViewModel {
     }
 
     private IEnumerable<ElementModel> FindElements(DocInfo docInfo) {
-        return FindElements(_revitRepository, FilterContext, Inverted, docInfo);
-    }
-
-    private static IEnumerable<ElementModel> FindElements(
-        RevitRepository revitRepository,
-        ILogicalFilterContext filterContext,
-        bool inverted,
-        DocInfo docInfo) {
-        var categories = filterContext.SelectedCategories.ToList();
+        var categories = FilterContext.SelectedCategories.ToList();
         return new FilteredElementCollector(docInfo.Doc)
             .WherePasses(new ElementMulticategoryFilter(categories))
             .WhereElementIsNotElementType()
-            .WherePasses(filterContext.GetFilter().Build(docInfo.Doc, GetFilterBuildOptions(inverted)))
+            .WherePasses(FilterContext.GetFilter().Build(docInfo.Doc, GetFilterBuildOptions()))
             .Where(item => item != null && item.IsValidObject)
             .ToArray()
             .Select(e => new ElementModel(e, docInfo.Transform));
     }
 
     private Bim4Everyone.RevitFiltration.Options GetFilterBuildOptions() {
-        return GetFilterBuildOptions(Inverted);
-    }
-
-    private static Bim4Everyone.RevitFiltration.Options GetFilterBuildOptions(bool inverted) {
-        return inverted ? FilterBuildOptions.CreateInverted() : FilterBuildOptions.Create();
+        return Inverted ? FilterBuildOptions.CreateInverted() : FilterBuildOptions.Create();
     }
 }

@@ -1,12 +1,9 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Windows.Controls;
 
 using Autodesk.Revit.Attributes;
-using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 
 using Bim4Everyone.RevitFiltration.Controls;
@@ -46,85 +43,18 @@ namespace RevitClashDetective;
 
 [Transaction(TransactionMode.Manual)]
 public class GetClashesCommand : BasePluginCommand {
-    private static readonly Dictionary<Document, MainWindow> _openWindows =
-        new(new DocumentReferenceComparer());
-
     public GetClashesCommand() {
         PluginName = "Диспетчер коллизий";
     }
 
     protected override void Execute(UIApplication uiApplication) {
-        Document document = uiApplication.ActiveUIDocument.Document;
-        ShowOrActivate(document, () => CreateWindow(uiApplication));
-    }
-
-    private static MainWindow ShowOrActivate(Document document, Func<MainWindow> windowFactory) {
-        if(document is null) {
-            throw new ArgumentNullException(nameof(document));
-        }
-        if(windowFactory is null) {
-            throw new ArgumentNullException(nameof(windowFactory));
-        }
-
-        if(_openWindows.TryGetValue(document, out MainWindow existingWindow)) {
-            existingWindow.Activate();
-            return existingWindow;
-        }
-
-        MainWindow window = windowFactory();
-        _openWindows.Add(document, window);
-        window.Closed += (sender, args) => {
-            if(_openWindows.TryGetValue(document, out MainWindow openWindow)
-               && ReferenceEquals(openWindow, window)) {
-                _openWindows.Remove(document);
-            }
-        };
-
-        try {
-            window.Show();
-            return window;
-        } catch {
-            _openWindows.Remove(document);
-            window.Dispose();
-            throw;
-        }
-    }
-
-    private MainWindow CreateWindow(UIApplication uiApplication) {
         IKernel kernel = uiApplication.CreatePlatformServices();
-        try {
-            ConfigureKernel(kernel);
-            kernel.Get<ClashDetectiveSession>()
-                .OwnOperations(kernel.Get<ModelessRevitOperations>());
-        } catch {
-            kernel.Dispose();
-            throw;
-        }
-
-        return CreateShell(kernel);
-    }
-
-    private MainWindow CreateShell(IKernel kernel) {
-        MainWindow window = null;
-        try {
-            window = kernel.Get<MainWindow>();
-            window.NavigateToNavigator();
-            return window;
-        } catch {
-            if(window is null) {
-                kernel.Dispose();
-            } else {
-                window.Dispose();
-            }
-            throw;
-        }
-    }
-
-    private void ConfigureKernel(IKernel kernel) {
         BindRevitServices(kernel);
         BindConfigurations(kernel);
         BindPages(kernel);
         BindShell(kernel);
+
+        kernel.Get<MainWindow>().Show();
     }
 
     private void BindRevitServices(IKernel kernel) {
@@ -137,11 +67,8 @@ public class GetClashesCommand : BasePluginCommand {
         kernel.Bind<ParameterFilterProvider>()
             .ToSelf()
             .InSingletonScope();
-        kernel.Bind<ModelessRevitOperations>()
-            .ToSelf()
-            .InSingletonScope();
-        kernel.Bind<IModelessRevitOperations>()
-            .ToMethod(c => c.Kernel.Get<ModelessRevitOperations>());
+        // initialize the clash view while the Revit command is active
+        kernel.Get<RevitRepository>();
         kernel.Bind<IChecksRevitService>()
             .To<ChecksRevitService>()
             .InSingletonScope()

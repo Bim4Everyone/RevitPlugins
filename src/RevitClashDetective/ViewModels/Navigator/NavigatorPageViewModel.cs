@@ -8,7 +8,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
-using System.Windows.Threading;
 
 using dosymep.Bim4Everyone;
 using dosymep.SimpleServices;
@@ -40,7 +39,6 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
     private readonly SettingsConfig _settingsConfig;
     private readonly FilterContextsProvider _filterContextsProvider;
     private readonly ClashDetectiveSession _session;
-    private readonly IModelessRevitOperations _operations;
     private readonly string _reportsDirectory;
     private ReportViewModel _selectedFile;
     private ObservableCollection<ReportViewModel> _reports;
@@ -61,7 +59,6 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
         FilterContextsProvider filterContextsProvider,
         ClashListViewModel clashList,
         ClashDetectiveSession session,
-        IModelessRevitOperations operations,
         string reportName = null) {
 
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
@@ -81,7 +78,6 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
             ?? throw new ArgumentNullException(nameof(filterContextsProvider));
         ClashList = clashList ?? throw new ArgumentNullException(nameof(clashList));
         _session = session ?? throw new ArgumentNullException(nameof(session));
-        _operations = operations ?? throw new ArgumentNullException(nameof(operations));
         _reportsDirectory = GetReportsDirectory();
         Reports = [];
         EditableClashStatuses = [
@@ -94,7 +90,6 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
 
         if(_session is not null) {
             _session.ReportsSaved += OnReportsSaved;
-            _session.ReportRequested += OnReportRequested;
         }
 
         OpenClashDetectorCommand = RelayCommand.Create(OpenClashDetector, CanOpenClashDetector);
@@ -308,7 +303,6 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
                 _settingsConfig,
                 _filterContextsProvider,
                 _session,
-                _operations,
                 r.Clashes?.ToArray() ?? []))
             .ToArray();
     }
@@ -492,27 +486,9 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
         RefreshSavedReports(e.ReportNames);
     }
 
-    private void OnReportRequested(object sender, ReportRequestedEventArgs e) {
-        var dispatcher = Application.Current?.Dispatcher;
-        if(dispatcher is null) {
-            if(_session.IsDisposed) {
-                return;
-            }
-            SelectReport(e.ReportName);
-        } else {
-            dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => {
-                if(_session.IsDisposed) {
-                    return;
-                }
-                SelectReport(e.ReportName);
-            });
-        }
-    }
-
     public void Dispose() {
         if(_session is not null) {
             _session.ReportsSaved -= OnReportsSaved;
-            _session.ReportRequested -= OnReportRequested;
         }
     }
 

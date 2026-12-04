@@ -4,12 +4,9 @@ using dosymep.SimpleServices;
 using dosymep.WPF.ViewModels;
 using dosymep.WpfCore.SimpleServices;
 
-using RevitClashDetective.Services;
-
 namespace RevitClashDetective.ViewModels;
 
-internal class MainWindowViewModel : BaseViewModel, IDisposable {
-    private readonly ClashDetectiveSession _session;
+internal class MainWindowViewModel : BaseViewModel {
     private string _searchSetPreviewName;
     private bool _isSearchSetPreview;
 
@@ -17,8 +14,7 @@ internal class MainWindowViewModel : BaseViewModel, IDisposable {
         IOpenFileDialogService openFileDialogService,
         ISaveFileDialogService saveFileDialogService,
         IMessageBoxService messageBoxService,
-        IProgressDialogFactory progressDialogFactory,
-        ClashDetectiveSession session) {
+        IProgressDialogFactory progressDialogFactory) {
         OpenFileDialogService = openFileDialogService
             ?? throw new ArgumentNullException(nameof(openFileDialogService));
         SaveFileDialogService = saveFileDialogService
@@ -26,11 +22,6 @@ internal class MainWindowViewModel : BaseViewModel, IDisposable {
         MessageBoxService = messageBoxService ?? throw new ArgumentNullException(nameof(messageBoxService));
         ProgressDialogFactory = progressDialogFactory
             ?? throw new ArgumentNullException(nameof(progressDialogFactory));
-        _session = session ?? throw new ArgumentNullException(nameof(session));
-        _session.SearchSetPreviewRequested += OnSearchSetPreviewRequested;
-        _session.SearchSetsRequested += OnOtherPageRequested;
-        _session.ReportRequested += OnOtherPageRequested;
-        _session.ChecksRequested += OnOtherPageRequested;
         ChecksOpenFileDialogService = new WpfOpenFileDialogService {
             Filter = "ClashConfig |*.json"
         };
@@ -75,20 +66,5 @@ internal class MainWindowViewModel : BaseViewModel, IDisposable {
     public bool IsSearchSetPreview {
         get => _isSearchSetPreview;
         private set => RaiseAndSetIfChanged(ref _isSearchSetPreview, value);
-    }
-
-    public void Dispose() {
-        _session.SearchSetPreviewRequested -= OnSearchSetPreviewRequested;
-        _session.SearchSetsRequested -= OnOtherPageRequested;
-        _session.ReportRequested -= OnOtherPageRequested;
-        _session.ChecksRequested -= OnOtherPageRequested;
-    }
-
-    private void OnSearchSetPreviewRequested(object sender, SearchSetPreviewRequestedEventArgs e) {
-        SetSearchSetPreview(e.Preview.Name);
-    }
-
-    private void OnOtherPageRequested(object sender, EventArgs e) {
-        IsSearchSetPreview = false;
     }
 }

@@ -55,9 +55,7 @@ internal sealed class ChecksRevitService : IChecksRevitService {
             .Select(item => new FileViewModel(item.GetLinkDocument(), item.GetTransform()))
             .ToList();
         files.Add(new FileViewModel(_revitRepository.Doc, Transform.Identity));
-        FilterProviderViewModel[] providers = _filterContextsProvider.GetFilterContexts()
-            .Select(item => new FilterProviderViewModel(item))
-            .ToArray();
+        FilterProviderViewModel[] providers = GetFilterProviders();
         string documentName = _revitRepository.GetDocumentName();
         string[] reportNames = GetExistingReportNames(checksConfig);
         return new ChecksInitializationData(documentName, files, providers, reportNames);

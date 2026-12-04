@@ -5,8 +5,6 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows.Input;
 
 using dosymep.Revit.Geometry;
@@ -47,7 +45,6 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
     private readonly SettingsConfig _settingsConfig;
     private readonly FilterContextsProvider _filterContextsProvider;
     private readonly ClashDetectiveSession _session;
-    private readonly IModelessRevitOperations _operations;
 
     public ReportViewModel(RevitRepository revitRepository,
         string name,
@@ -59,7 +56,6 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         SettingsConfig settingsConfig,
         FilterContextsProvider filterContextsProvider,
         ClashDetectiveSession session,
-        IModelessRevitOperations operations,
         ICollection<ClashModel> clashes) {
 
         _localization = localization ?? throw new ArgumentNullException(nameof(localization));
@@ -71,7 +67,6 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         _filterContextsProvider = filterContextsProvider
             ?? throw new ArgumentNullException(nameof(filterContextsProvider));
         _session = session ?? throw new ArgumentNullException(nameof(session));
-        _operations = operations ?? throw new ArgumentNullException(nameof(operations));
 
         ClashStatuses = new ReadOnlyCollection<ClashStatusViewModel>([
             new ClashStatusViewModel(_localization, ClashStatus.Active),
@@ -239,12 +234,12 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
 
         SaveAsCommand = RelayCommand.Create(SaveAs);
         ShowImaginaryClashesChangedCommand = RelayCommand.Create(ShowImaginaryClashesChanged);
-        PickFirstElementsCommand = RelayCommand.CreateAsync<IList>(
-            rows => PickElementsAsync(rows, clash => [clash.GetFirstElement()]), CanPickElements);
-        PickSecondElementsCommand = RelayCommand.CreateAsync<IList>(
-            rows => PickElementsAsync(rows, clash => [clash.GetSecondElement()]), CanPickElements);
-        PickBothElementsCommand = RelayCommand.CreateAsync<IList>(
-            rows => PickElementsAsync(rows, clash => clash.GetElements()), CanPickElements);
+        PickFirstElementsCommand = RelayCommand.Create<IList>(
+            rows => PickElements(rows, clash => [clash.GetFirstElement()]), CanPickElements);
+        PickSecondElementsCommand = RelayCommand.Create<IList>(
+            rows => PickElements(rows, clash => [clash.GetSecondElement()]), CanPickElements);
+        PickBothElementsCommand = RelayCommand.Create<IList>(
+            rows => PickElements(rows, clash => clash.GetElements()), CanPickElements);
         SelectClashesCommand = RelayCommand.Create<IList>(SelectClashes);
     }
 
@@ -411,7 +406,7 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         }
     }
 
-    private async Task PickElementsAsync(
+    private void PickElements(
         IList rows, Func<IClashViewModel, IEnumerable<ElementModel>> getElements) {
         List<ElementModel> elements = [];
         foreach(var clash in rows.OfType<IClashViewModel>().ToArray()) {
@@ -425,10 +420,7 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
             return;
         }
 
-        await _operations.RunAsync(() => {
-            _revitRepository.SelectElements(elements);
-            return true;
-        }, CancellationToken.None);
+        _revitRepository.SelectElements(elements);
     }
 
     private bool CanPickElements(IList rows) {

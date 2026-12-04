@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
 
 using RevitClashDetective.ViewModels.SearchSet;
 
 namespace RevitClashDetective.Services;
 
-internal class ClashDetectiveSession : IDisposable {
+internal class ClashDetectiveSession {
     public event EventHandler<ReportRequestedEventArgs> ReportRequested;
     public event EventHandler FiltersSaved;
     public event EventHandler<ReportsSavedEventArgs> ReportsSaved;
@@ -14,55 +13,27 @@ internal class ClashDetectiveSession : IDisposable {
     public event EventHandler SearchSetsRequested;
     public event EventHandler ChecksRequested;
 
-    private ModelessRevitOperations _operations;
-    private int _disposed;
-
-    public bool IsDisposed => _disposed != 0;
-
     public void RequestReport(string reportName) {
-        if(IsDisposed) { return; }
         ReportRequested?.Invoke(this, new ReportRequestedEventArgs(reportName));
     }
 
     public void NotifyFiltersSaved() {
-        if(IsDisposed) { return; }
         FiltersSaved?.Invoke(this, EventArgs.Empty);
     }
 
     public void NotifyReportsSaved(IReadOnlyList<string> reportNames) {
-        if(IsDisposed) { return; }
         ReportsSaved?.Invoke(this, new ReportsSavedEventArgs(reportNames));
     }
 
     public void RequestSearchSetPreview(SearchSetPreviewPageViewModel preview) {
-        if(IsDisposed) { return; }
         SearchSetPreviewRequested?.Invoke(this, new SearchSetPreviewRequestedEventArgs(preview));
     }
 
     public void RequestSearchSets() {
-        if(IsDisposed) { return; }
         SearchSetsRequested?.Invoke(this, EventArgs.Empty);
     }
 
     public void RequestChecks() {
-        if(IsDisposed) { return; }
         ChecksRequested?.Invoke(this, EventArgs.Empty);
-    }
-
-    internal void OwnOperations(ModelessRevitOperations operations) {
-        if(operations is null) {
-            throw new ArgumentNullException(nameof(operations));
-        }
-        if(_operations is not null && !ReferenceEquals(_operations, operations)) {
-            throw new InvalidOperationException("The session already owns a Revit operations adapter.");
-        }
-        _operations = operations;
-    }
-
-    public void Dispose() {
-        if(Interlocked.Exchange(ref _disposed, 1) != 0) {
-            return;
-        }
-        _operations?.Dispose();
     }
 }
