@@ -12,26 +12,18 @@ namespace RevitClashDetective.Models.Filtration;
 /// Предоставляет контексты фильтров поисковых наборов из конфига.
 /// </summary>
 internal class FilterContextsProvider {
-    private FiltersConfig _config;
     private readonly IFilterContextParser _filterContextParser;
 
-    public FilterContextsProvider(
-        FiltersConfig config,
-        IFilterContextParser filterContextParser) {
-        _config = config ?? throw new ArgumentNullException(nameof(config));
+    public FilterContextsProvider(IFilterContextParser filterContextParser) {
         _filterContextParser = filterContextParser ?? throw new ArgumentNullException(nameof(filterContextParser));
-    }
-
-    public void Reload(FiltersConfig config) {
-        _config = config ?? throw new ArgumentNullException(nameof(config));
     }
 
     /// <summary>
     /// Возвращает названия поисковых наборов и их контексты фильтров.
     /// Наборы, которые не удалось прочитать, пропускаются.
     /// </summary>
-    public ICollection<NamedFilterContext> GetFilterContexts() {
-        return GetFilterContexts(_config.FilterSettings).ToArray();
+    public ICollection<NamedFilterContext> GetFilterContexts(FiltersConfig config) {
+        return GetFilterContexts(config.FilterSettings).ToArray();
     }
 
     private IEnumerable<NamedFilterContext> GetFilterContexts(ICollection<FilterSettings> filterSettings) {

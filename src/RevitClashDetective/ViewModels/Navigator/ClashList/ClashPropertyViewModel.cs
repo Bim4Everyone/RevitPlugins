@@ -11,7 +11,6 @@ internal class ClashPropertyViewModel : IEquatable<ClashPropertyViewModel> {
 
     /// <param name="key">Уникальный ключ свойства, совпадает с ключом столбца списка</param>
     /// <param name="displayName">Название свойства для пользователя</param>
-    /// <param name="groupName">Название группы свойства для пользователя</param>
     /// <param name="group">Группа свойства</param>
     /// <param name="propertyPath">Путь привязки к свойству <see cref="IClashViewModel"/></param>
     /// <param name="getValue">Получение значения свойства</param>
@@ -20,7 +19,6 @@ internal class ClashPropertyViewModel : IEquatable<ClashPropertyViewModel> {
     public ClashPropertyViewModel(
         string key,
         string displayName,
-        string groupName,
         ClashPropertyGroup group,
         string propertyPath,
         Func<IClashViewModel, object> getValue,
@@ -35,7 +33,6 @@ internal class ClashPropertyViewModel : IEquatable<ClashPropertyViewModel> {
 
         Key = key;
         DisplayName = displayName;
-        GroupName = groupName;
         Group = group;
         PropertyPath = propertyPath;
         _getValue = getValue ?? throw new ArgumentNullException(nameof(getValue));
@@ -46,8 +43,6 @@ internal class ClashPropertyViewModel : IEquatable<ClashPropertyViewModel> {
     public string Key { get; }
 
     public string DisplayName { get; }
-
-    public string GroupName { get; }
 
     public ClashPropertyGroup Group { get; }
 

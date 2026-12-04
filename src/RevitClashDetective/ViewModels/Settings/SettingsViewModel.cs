@@ -46,18 +46,12 @@ internal class SettingsViewModel : BaseViewModel {
         SecondElementVisibilitySettings.PropertyChanged += OnSettingsChanged;
         PropertyChanged += OnSettingsChanged;
 
-        LoadViewCommand = RelayCommand.Create(LoadView);
-        AcceptViewCommand = RelayCommand.Create(AcceptView, () => CanSave);
         AddParamCommand = RelayCommand.Create(AddParam);
         RemoveParamCommand = RelayCommand.Create<ParamViewModel>(RemoveParam, CanRemoveParam);
         MoveParamUpCommand = RelayCommand.Create<ParamViewModel>(MoveParamUp, CanMoveParamUp);
         MoveParamDownCommand = RelayCommand.Create<ParamViewModel>(MoveParamDown, CanMoveParamDown);
     }
 
-
-    public ICommand LoadViewCommand { get; }
-
-    public ICommand AcceptViewCommand { get; }
 
     public ICommand MoveParamUpCommand { get; }
 
@@ -113,12 +107,12 @@ internal class SettingsViewModel : BaseViewModel {
     }
 
 
-    private void LoadView() {
+    public void LoadView() {
         LoadConfig();
         UpdateValidation();
     }
 
-    private void AcceptView() {
+    public void AcceptView() {
         SaveConfig();
     }
 

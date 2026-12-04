@@ -23,8 +23,6 @@ namespace RevitClashDetective.ViewModels.Navigator.ClashList;
 /// Вью модель отображения списка коллизий: столбцы, поиск, фильтр и группировка
 /// </summary>
 internal class ClashListViewModel : BaseViewModel {
-    private const int _chunkSize = 1000;
-    private readonly ClashChunk _wholeGroup = new(0, 0);
     private readonly ILocalizationService _localization;
     private readonly IContentDialogService _contentDialogService;
     private readonly ClashPropertiesProvider _propertiesProvider;
@@ -116,7 +114,7 @@ internal class ClashListViewModel : BaseViewModel {
     public void SetSource(ICollection<IClashViewModel> clashes) {
         CommitEdit();
         using(Clashes.DeferRefresh()) {
-            UpdateGroups(clashes);
+            UpdateGroups();
             Clashes.Source = clashes;
         }
         UpdateVisibleCount();
@@ -124,7 +122,7 @@ internal class ClashListViewModel : BaseViewModel {
 
     public void RefreshView() {
         CommitEdit();
-        if(Clashes.Source is IEnumerable<IClashViewModel> source && !UpdateGroups(source)) {
+        if(!UpdateGroups()) {
             Clashes.View?.Refresh();
         }
         UpdateVisibleCount();
@@ -136,42 +134,8 @@ internal class ClashListViewModel : BaseViewModel {
         }
     }
 
-    private bool UpdateGroups(IEnumerable<IClashViewModel> clashes) {
-        bool hasChunks = false;
-        foreach(var clash in clashes) {
-            clash.Chunk = _wholeGroup;
-        }
-
-        if(HasGrouping) {
-            IEnumerable<IEnumerable<IClashViewModel>> groups = [
-                clashes.Where(clash => MatchesSearch(clash) && Filter.IsMatch(clash))
-            ];
-            foreach(var property in GroupingProperties) {
-                groups = groups.SelectMany(group => group.GroupBy(property.GetText));
-            }
-
-            foreach(var group in groups) {
-                var rows = group.ToArray();
-                if(rows.Length <= _chunkSize) {
-                    continue;
-                }
-
-                hasChunks = true;
-                for(int start = 0; start < rows.Length; start += _chunkSize) {
-                    int end = Math.Min(start + _chunkSize, rows.Length);
-                    var chunk = new ClashChunk(start + 1, end);
-                    for(int index = start; index < end; index++) {
-                        rows[index].Chunk = chunk;
-                    }
-                }
-            }
-        }
-
-        var paths = GroupingProperties.Select(property => property.PropertyPath).ToList();
-        if(hasChunks) {
-            paths.Add(nameof(IClashViewModel.Chunk));
-        }
-
+    private bool UpdateGroups() {
+        var paths = GroupingProperties.Select(property => property.PropertyPath).ToArray();
         var existingPaths = Clashes.GroupDescriptions.OfType<PropertyGroupDescription>()
             .Select(group => group.PropertyName);
         if(paths.SequenceEqual(existingPaths)) {
@@ -182,10 +146,8 @@ internal class ClashListViewModel : BaseViewModel {
             Clashes.GroupDescriptions.Clear();
             foreach(string path in paths) {
                 var group = new PropertyGroupDescription(path);
-                if(path != nameof(IClashViewModel.Chunk)) {
-                    group.SortDescriptions.Add(
-                        new SortDescription(nameof(CollectionViewGroup.Name), ListSortDirection.Ascending));
-                }
+                group.SortDescriptions.Add(
+                    new SortDescription(nameof(CollectionViewGroup.Name), ListSortDirection.Ascending));
                 Clashes.GroupDescriptions.Add(group);
             }
         }

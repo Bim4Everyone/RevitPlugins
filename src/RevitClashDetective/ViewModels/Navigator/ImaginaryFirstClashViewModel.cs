@@ -15,7 +15,6 @@ using RevitClashDetective.Models;
 using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.Extensions;
 
-using RevitClashDetective.ViewModels.Navigator.ClashList;
 
 namespace RevitClashDetective.ViewModels.Navigator;
 
@@ -83,7 +82,6 @@ internal class ImaginaryFirstClashViewModel
     public bool HasFirstElement => FirstId != ElementId.InvalidElementId;
     public bool HasSecondElement => SecondId != ElementId.InvalidElementId;
 
-    public ClashChunk Chunk { get; set; }
 
     public string ClashStatusName { get; }
 

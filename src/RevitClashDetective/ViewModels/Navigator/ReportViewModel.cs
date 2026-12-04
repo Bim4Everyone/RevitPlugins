@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.IO;
 using System.Linq;
 using System.Windows.Input;
 
@@ -14,14 +13,10 @@ using dosymep.WPF.ViewModels;
 
 using RevitClashDetective.Models;
 using RevitClashDetective.Models.Clashes;
-using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.Interfaces;
 using RevitClashDetective.Services;
 using RevitClashDetective.Services.ReportsMerging;
-using RevitClashDetective.ViewModels.Checks;
 using RevitClashDetective.ViewModels.Services;
-
-using Wpf.Ui;
 
 namespace RevitClashDetective.ViewModels.Navigator;
 internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportViewModel> {
@@ -41,39 +36,21 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
     private ImaginaryFirstClashViewModel[] _imaginaryFirstClashes;
     private ImaginarySecondClashViewModel[] _imaginarySecondClashes;
     private readonly ILocalizationService _localization;
-    private readonly IContentDialogService _contentDialogService;
     private readonly SettingsConfig _settingsConfig;
-    private readonly FilterContextsProvider _filterContextsProvider;
-    private readonly ClashDetectiveSession _session;
+    private readonly IChecksRevitService _checksRevitService;
 
     public ReportViewModel(RevitRepository revitRepository,
         string name,
         ILocalizationService localization,
-        IOpenFileDialogService openFileDialogService,
         ISaveFileDialogService saveFileDialogService,
-        IMessageBoxService messageBoxService,
-        IContentDialogService contentDialogService,
         SettingsConfig settingsConfig,
-        FilterContextsProvider filterContextsProvider,
-        ClashDetectiveSession session,
+        IChecksRevitService checksRevitService,
         ICollection<ClashModel> clashes) {
 
         _localization = localization ?? throw new ArgumentNullException(nameof(localization));
-        OpenFileDialogService = openFileDialogService ?? throw new ArgumentNullException(nameof(openFileDialogService));
         SaveFileDialogService = saveFileDialogService ?? throw new ArgumentNullException(nameof(saveFileDialogService));
-        MessageBoxService = messageBoxService ?? throw new ArgumentNullException(nameof(messageBoxService));
-        _contentDialogService = contentDialogService ?? throw new ArgumentNullException(nameof(contentDialogService));
         _settingsConfig = settingsConfig ?? throw new ArgumentNullException(nameof(settingsConfig));
-        _filterContextsProvider = filterContextsProvider
-            ?? throw new ArgumentNullException(nameof(filterContextsProvider));
-        _session = session ?? throw new ArgumentNullException(nameof(session));
-
-        ClashStatuses = new ReadOnlyCollection<ClashStatusViewModel>([
-            new ClashStatusViewModel(_localization, ClashStatus.Active),
-            new ClashStatusViewModel(_localization, ClashStatus.Analized),
-            new ClashStatusViewModel(_localization, ClashStatus.Solved),
-            new ClashStatusViewModel(_localization, ClashStatus.Imaginary),
-        ]);
+        _checksRevitService = checksRevitService ?? throw new ArgumentNullException(nameof(checksRevitService));
 
         Initialize(revitRepository, name);
         if(clashes is null) {
@@ -83,8 +60,6 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         InitializeClashes(clashes);
     }
 
-
-    public IReadOnlyCollection<ClashStatusViewModel> ClashStatuses { get; }
 
     public string Name {
         get => _name;
@@ -146,11 +121,7 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
 
     public ICommand SelectClashesCommand { get; private set; }
 
-    public IOpenFileDialogService OpenFileDialogService { get; }
-
     public ISaveFileDialogService SaveFileDialogService { get; }
-
-    public IMessageBoxService MessageBoxService { get; }
 
     private ObservableCollection<ClashViewModel> Clashes {
         get => _clashes;
@@ -312,41 +283,17 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         SetIntersectionPercentage(GuiClashes);
     }
 
-    private CheckViewModel GetCheckViewModel() {
-        string path = Path.Combine(_revitRepository.GetObjectName(), _revitRepository.GetDocumentName());
-        var checks = ChecksConfig.GetChecksConfig(path, _revitRepository.Doc);
-
-        return checks.Checks
-            .Select(c => new CheckViewModel(_revitRepository,
-            _localization,
-            OpenFileDialogService,
-            SaveFileDialogService,
-            MessageBoxService,
-            _settingsConfig,
-            _filterContextsProvider,
-            _contentDialogService,
-            c,
-            _session))
-            .FirstOrDefault(c => c.ReportName.Equals(Name));
-    }
-
     private void FindImaginaryClashes() {
         if(_imaginaryFirstClashes is null || _imaginarySecondClashes is null) {
-            var checkViewModel = GetCheckViewModel();
-            if(checkViewModel is not null) {
-                (var firstProviders, var secondProviders) = checkViewModel.GetProviders();
-                _imaginaryFirstClashes = FilterElements(Clashes, GetElementViewModels(firstProviders))
-                    .Select(e => new ImaginaryFirstClashViewModel(_revitRepository, e, _localization))
-                    .ToArray();
-                _imaginarySecondClashes = FilterElements(Clashes, GetElementViewModels(secondProviders))
-                    .Select(e => new ImaginarySecondClashViewModel(_revitRepository, e, _localization))
-                    .ToArray();
-                SetAdditionalParamValues(_imaginaryFirstClashes);
-                SetAdditionalParamValues(_imaginarySecondClashes);
-            } else {
-                _imaginaryFirstClashes = [];
-                _imaginarySecondClashes = [];
-            }
+            (var firstProviders, var secondProviders) = _checksRevitService.GetReportProviders(Name);
+            _imaginaryFirstClashes = FilterElements(Clashes, GetElementViewModels(firstProviders))
+                .Select(e => new ImaginaryFirstClashViewModel(_revitRepository, e, _localization))
+                .ToArray();
+            _imaginarySecondClashes = FilterElements(Clashes, GetElementViewModels(secondProviders))
+                .Select(e => new ImaginarySecondClashViewModel(_revitRepository, e, _localization))
+                .ToArray();
+            SetAdditionalParamValues(_imaginaryFirstClashes);
+            SetAdditionalParamValues(_imaginarySecondClashes);
         }
     }
 

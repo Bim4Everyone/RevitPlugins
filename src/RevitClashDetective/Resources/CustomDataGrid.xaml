@@ -292,17 +292,6 @@
         </Setter>
     </Style>
     <Style
-        x:Key="ClashGroupPlainStyle"
-        TargetType="GroupItem">
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="GroupItem">
-                    <ItemsPresenter />
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-    <Style
         x:Key="ClashGroupCardLevel0"
         TargetType="GroupItem"
         BasedOn="{StaticResource ClashGroupCardStyle}">

@@ -15,10 +15,8 @@ using dosymep.WPF.Commands;
 using dosymep.WPF.ViewModels;
 
 using RevitClashDetective.Models;
-using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Services;
 using RevitClashDetective.ViewModels.Common;
-using RevitClashDetective.ViewModels.Services;
 using RevitClashDetective.Views.Common;
 
 using Wpf.Ui;
@@ -30,11 +28,8 @@ internal class ChecksPageViewModel : BaseViewModel {
     private string _errorText;
 
     private ChecksConfig _checksConfig;
-    private readonly FilterContextsProvider _filterContextsProvider;
-    private readonly RevitRepository _revitRepository;
     private readonly ILocalizationService _localization;
     private readonly IContentDialogService _contentDialogService;
-    private readonly SettingsConfig _settingsConfig;
     private readonly ClashDetectiveSession _session;
     private readonly IChecksRevitService _checksRevitService;
     private bool _canCancel = true;
@@ -47,31 +42,23 @@ internal class ChecksPageViewModel : BaseViewModel {
     private bool _initFailed;
     private bool _operationPending;
     private ChecksInitializationData _initializationData;
+    private FilterProviderViewModel[] _availableProviders = [];
     private bool _filtersRefreshPending;
 
     public ChecksPageViewModel(
-        RevitRepository revitRepository,
         ILocalizationService localizationService,
         IOpenFileDialogService openFileDialogService,
         ISaveFileDialogService saveFileDialogService,
         IMessageBoxService messageBoxService,
         IContentDialogService contentDialogService,
-        SettingsConfig settingsConfig,
-        ChecksConfig checksConfig,
-        FilterContextsProvider filterContextsProvider,
         ClashDetectiveSession session,
         IChecksRevitService checksRevitService) {
 
-        _filterContextsProvider = filterContextsProvider
-            ?? throw new ArgumentNullException(nameof(filterContextsProvider));
-        _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
         _localization = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
         OpenFileDialogService = openFileDialogService ?? throw new ArgumentNullException(nameof(openFileDialogService));
         SaveFileDialogService = saveFileDialogService ?? throw new ArgumentNullException(nameof(saveFileDialogService));
         MessageBoxService = messageBoxService ?? throw new ArgumentNullException(nameof(messageBoxService));
         _contentDialogService = contentDialogService ?? throw new ArgumentNullException(nameof(contentDialogService));
-        _settingsConfig = settingsConfig ?? throw new ArgumentNullException(nameof(settingsConfig));
-        _checksConfig = checksConfig ?? throw new ArgumentNullException(nameof(checksConfig));
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _checksRevitService = checksRevitService ?? throw new ArgumentNullException(nameof(checksRevitService));
         SetAllChecks([]);
@@ -89,9 +76,7 @@ internal class ChecksPageViewModel : BaseViewModel {
         LoadClashCommand = RelayCommand.Create(LoadConfig);
 
         PropertyChanged += ChecksFilterPropertyChanged;
-        if(_session is not null) {
-            _session.FiltersSaved += OnFiltersSaved;
-        }
+        _session.FiltersSaved += OnFiltersSaved;
     }
 
     public bool CanCancel {
@@ -163,6 +148,7 @@ internal class ChecksPageViewModel : BaseViewModel {
         try {
             _checksConfig = _checksRevitService.GetChecksConfig();
             _initializationData = _checksRevitService.GetInitializationData(_checksConfig);
+            _availableProviders = _checksRevitService.GetFilterProviders();
             if(_checksConfig.Checks.Count > 0) {
                 InitializeChecks();
             } else {
@@ -191,17 +177,12 @@ internal class ChecksPageViewModel : BaseViewModel {
     }
 
     private CheckViewModel CreateCheck(Check check = null) {
-        return new CheckViewModel(_revitRepository,
-            _localization,
-            OpenFileDialogService,
-            SaveFileDialogService,
-            MessageBoxService,
-            _settingsConfig,
-            _filterContextsProvider,
+        return new CheckViewModel(_localization,
             _contentDialogService,
-            check,
             _session,
-            _initializationData);
+            _initializationData,
+            _availableProviders,
+            check);
     }
 
     private void ChecksFilterPropertyChanged(object sender, PropertyChangedEventArgs e) {
@@ -366,22 +347,28 @@ internal class ChecksPageViewModel : BaseViewModel {
             return;
         }
 
+        var savedReportNames = new List<string>();
         try {
             CheckViewModel[] selectedChecks = AllChecks.Where(item => item.IsSelected).ToArray();
-            string[] reportNames = selectedChecks.Select(check => check.ReportName).ToArray();
             SaveProjectCore();
             foreach(var check in selectedChecks) {
                 _checksRevitService.RunCheck(check);
-            }
-            foreach(var check in selectedChecks) {
+                savedReportNames.Add(check.ReportName);
                 check.HasReport = true;
             }
-            _session.NotifyReportsSaved(reportNames);
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
             ErrorText = ex.Message;
         } finally {
-            EndOperation();
+            try {
+                if(savedReportNames.Count > 0) {
+                    _session.NotifyReportsSaved(savedReportNames);
+                }
+            } catch(Exception ex) {
+                ErrorText ??= ex.Message;
+            } finally {
+                EndOperation();
+            }
         }
     }
 
@@ -399,9 +386,9 @@ internal class ChecksPageViewModel : BaseViewModel {
             return;
         }
         try {
-            var providers = _checksRevitService.GetFilterProviders();
+            _availableProviders = _checksRevitService.GetFilterProviders();
             foreach(var check in AllChecks) {
-                check.RefreshFilterProviders(providers);
+                check.RefreshFilterProviders(_availableProviders);
             }
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
@@ -488,12 +475,10 @@ internal class ChecksPageViewModel : BaseViewModel {
                 return;
             }
 
-            var configLoader = new ConfigLoaderService(
-                _revitRepository,
-                _localization,
-                OpenFileDialogService,
-                MessageBoxService);
-            configLoader.CheckConfig(config);
+            if(config.Checks.Count == 0 && string.IsNullOrEmpty(config.RevitVersion)) {
+                ShowConfigError();
+                return;
+            }
             ReplaceChecks(config, existingReportNames);
             HasUnsavedChanges = true;
         } catch(OperationCanceledException) {
@@ -582,8 +567,6 @@ internal class ChecksPageViewModel : BaseViewModel {
     }
 
     public void Dispose() {
-        if(_session is not null) {
-            _session.FiltersSaved -= OnFiltersSaved;
-        }
+        _session.FiltersSaved -= OnFiltersSaved;
     }
 }

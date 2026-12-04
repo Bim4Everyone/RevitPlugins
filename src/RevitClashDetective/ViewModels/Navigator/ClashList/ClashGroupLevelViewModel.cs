@@ -10,7 +10,6 @@ internal class ClashGroupLevelViewModel : BaseViewModel {
 
     public ClashGroupLevelViewModel(IReadOnlyList<ClashPropertyViewModel> available, ClashPropertyViewModel selected) {
         PropertyOptions = new CollectionViewSource { Source = available };
-        PropertyOptions.GroupDescriptions.Clear();
         _selectedProperty = selected;
     }
 

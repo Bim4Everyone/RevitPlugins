@@ -13,6 +13,7 @@ using RevitClashDetective.Models.ClashDetection;
 using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.FilterModel;
 using RevitClashDetective.Models.Filtration;
+using RevitClashDetective.Models.Interfaces;
 using RevitClashDetective.ViewModels.Checks;
 
 namespace RevitClashDetective.Services;
@@ -51,23 +52,18 @@ internal sealed class ChecksRevitService : IChecksRevitService {
             throw new ArgumentNullException(nameof(checksConfig));
         }
 
-        List<FileViewModel> files = _revitRepository.GetRevitLinkInstances()
-            .Select(item => new FileViewModel(item.GetLinkDocument(), item.GetTransform()))
-            .ToList();
-        files.Add(new FileViewModel(_revitRepository.Doc, Transform.Identity));
-        FilterProviderViewModel[] providers = GetFilterProviders();
         string documentName = _revitRepository.GetDocumentName();
         string[] reportNames = GetExistingReportNames(checksConfig);
-        return new ChecksInitializationData(documentName, files, providers, reportNames);
+        return new ChecksInitializationData(documentName, GetFiles(), reportNames);
     }
 
     public FilterProviderViewModel[] GetFilterProviders() {
         string path = System.IO.Path.Combine(
             _revitRepository.GetObjectName(),
             _revitRepository.GetDocumentName());
-        _filterContextsProvider.Reload(FiltersConfig.GetFiltersConfig(
-            path, _revitRepository.Doc, _localizationService.GetLocalizedString("SearchSetsPage.Error.LegacyFormat")));
-        return _filterContextsProvider.GetFilterContexts()
+        var config = FiltersConfig.GetFiltersConfig(
+            path, _revitRepository.Doc, _localizationService.GetLocalizedString("SearchSetsPage.Error.LegacyFormat"));
+        return _filterContextsProvider.GetFilterContexts(config)
             .Select(item => new FilterProviderViewModel(item))
             .ToArray();
     }
@@ -105,13 +101,55 @@ internal sealed class ChecksRevitService : IChecksRevitService {
 
     public void RunCheck(CheckViewModel check) {
         var config = ClashesConfig.GetClashesConfig(_revitRepository.GetObjectName(), check.ReportName);
-        var oldClashes = ClashesConfig.GetClashesConfig(
-            _revitRepository.GetObjectName(),
-            $"{_revitRepository.GetDocumentName()}_{check.Name}").Clashes;
-        (var mainProviders, var otherProviders) = check.GetProviders();
+        var firstFiles = check.FirstSelection.SelectedFiles;
+        var first = CreateProviders(firstFiles, check.FirstSelection.SelectedProviders);
+        var second = CreateProviders(check.SecondSelection.SelectedFiles, check.SecondSelection.SelectedProviders);
+        (var mainProviders, var otherProviders) = OrderProviders(firstFiles, first, second);
         var detector = new ClashDetector(_revitRepository, mainProviders, otherProviders);
         var newClashes = detector.FindClashes(_progressDialogFactory);
-        config.Clashes = ClashesMarker.MarkSolvedClashes(newClashes, oldClashes).ToList();
+        config.Clashes = ClashesMarker.MarkSolvedClashes(newClashes, config.Clashes).ToList();
         config.SaveProjectConfig();
+    }
+
+    public (List<IProvider> Main, List<IProvider> Other) GetReportProviders(string reportName) {
+        string documentName = _revitRepository.GetDocumentName();
+        var check = GetChecksConfig().Checks.FirstOrDefault(item => $"{documentName}_{item.Name}" == reportName);
+        if(check is null) {
+            return ([], []);
+        }
+
+        var files = GetFiles().ToArray();
+        var filters = GetFilterProviders();
+        var firstFiles = files.Where(file => check.FirstSelection.Files.Contains(
+            file.Name, StringComparer.CurrentCultureIgnoreCase)).ToArray();
+        var secondFiles = files.Where(file => check.SecondSelection.Files.Contains(
+            file.Name, StringComparer.CurrentCultureIgnoreCase));
+        var first = CreateProviders(firstFiles, filters.Where(filter => check.FirstSelection.Filters.Contains(
+            filter.Name, StringComparer.CurrentCultureIgnoreCase)));
+        var second = CreateProviders(secondFiles, filters.Where(filter => check.SecondSelection.Filters.Contains(
+            filter.Name, StringComparer.CurrentCultureIgnoreCase)));
+        return OrderProviders(firstFiles, first, second);
+    }
+
+    private IEnumerable<FileViewModel> GetFiles() {
+        return _revitRepository.GetRevitLinkInstances()
+            .Select(item => new FileViewModel(item.GetLinkDocument(), item.GetTransform()))
+            .Append(new FileViewModel(_revitRepository.Doc, Transform.Identity));
+    }
+
+    private List<IProvider> CreateProviders(
+        IEnumerable<FileViewModel> files,
+        IEnumerable<FilterProviderViewModel> filters) {
+        var selectedFilters = filters.ToArray();
+        return files.SelectMany(file => selectedFilters.Select(filter => filter.GetProvider(file.Doc, file.Transform)))
+            .ToList();
+    }
+
+    private (List<IProvider> Main, List<IProvider> Other) OrderProviders(
+        IEnumerable<FileViewModel> firstFiles,
+        List<IProvider> first,
+        List<IProvider> second) {
+        string documentName = _revitRepository.GetDocumentName();
+        return firstFiles.Any(file => file.Name == documentName) ? (first, second) : (second, first);
     }
 }

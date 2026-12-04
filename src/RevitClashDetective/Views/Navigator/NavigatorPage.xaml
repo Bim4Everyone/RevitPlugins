@@ -463,34 +463,10 @@
                                 ElementParamProperties="{Binding ClashList.ElementParamProperties}" />
                         </i:Interaction.Behaviors>
                         <ui:DataGrid.GroupStyle>
-                            <GroupStyle>
-                                <GroupStyle.ContainerStyleSelector>
-                                    <res:ClashGroupStyleSelector
-                                        CardStyle="{StaticResource ClashGroupCardLevel0}"
-                                        PlainStyle="{StaticResource ClashGroupPlainStyle}" />
-                                </GroupStyle.ContainerStyleSelector>
-                            </GroupStyle>
-                            <GroupStyle>
-                                <GroupStyle.ContainerStyleSelector>
-                                    <res:ClashGroupStyleSelector
-                                        CardStyle="{StaticResource ClashGroupCardLevel1}"
-                                        PlainStyle="{StaticResource ClashGroupPlainStyle}" />
-                                </GroupStyle.ContainerStyleSelector>
-                            </GroupStyle>
-                            <GroupStyle>
-                                <GroupStyle.ContainerStyleSelector>
-                                    <res:ClashGroupStyleSelector
-                                        CardStyle="{StaticResource ClashGroupCardLevel2}"
-                                        PlainStyle="{StaticResource ClashGroupPlainStyle}" />
-                                </GroupStyle.ContainerStyleSelector>
-                            </GroupStyle>
-                            <GroupStyle>
-                                <GroupStyle.ContainerStyleSelector>
-                                    <res:ClashGroupStyleSelector
-                                        CardStyle="{StaticResource ClashGroupCardLevel3}"
-                                        PlainStyle="{StaticResource ClashGroupPlainStyle}" />
-                                </GroupStyle.ContainerStyleSelector>
-                            </GroupStyle>
+                            <GroupStyle ContainerStyle="{StaticResource ClashGroupCardLevel0}" />
+                            <GroupStyle ContainerStyle="{StaticResource ClashGroupCardLevel1}" />
+                            <GroupStyle ContainerStyle="{StaticResource ClashGroupCardLevel2}" />
+                            <GroupStyle ContainerStyle="{StaticResource ClashGroupCardLevel3}" />
                         </ui:DataGrid.GroupStyle>
                         <ui:DataGrid.RowStyle>
                             <Style

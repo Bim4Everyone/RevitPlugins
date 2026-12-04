@@ -8,21 +8,14 @@ using dosymep.WPF.Commands;
 using dosymep.WPF.ViewModels;
 
 using RevitClashDetective.Models;
-using RevitClashDetective.Models.Clashes;
-using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.Interfaces;
 using RevitClashDetective.Services;
-using RevitClashDetective.Views;
 
 using Wpf.Ui;
 
 namespace RevitClashDetective.ViewModels.Checks;
 internal class CheckViewModel : BaseViewModel, INamedEntity {
-    private readonly RevitRepository _revitRepository;
     private readonly ILocalizationService _localizationService;
-    private readonly SettingsConfig _settingsConfig;
-    private readonly FilterContextsProvider _filterContextsProvider;
-    private readonly IContentDialogService _contentDialogService;
     private readonly ClashDetectiveSession _session;
     private readonly string _documentName;
     private string _name;
@@ -32,36 +25,27 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
     private SelectionViewModel _firstSelection;
     private SelectionViewModel _secondSelection;
 
-    public CheckViewModel(RevitRepository revitRepository,
+    public CheckViewModel(
         ILocalizationService localizationService,
-        IOpenFileDialogService openFileDialogService,
-        ISaveFileDialogService saveFileDialogService,
-        IMessageBoxService messageBoxService,
-        SettingsConfig settingsConfig,
-        FilterContextsProvider filterContextsProvider,
         IContentDialogService contentDialogService,
-        Check check = null,
-        ClashDetectiveSession session = null,
-        ChecksInitializationData initializationData = null) {
-
-        _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
+        ClashDetectiveSession session,
+        ChecksInitializationData initializationData,
+        IReadOnlyList<FilterProviderViewModel> providers,
+        Check check = null) {
         _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
-        OpenFileDialogService = openFileDialogService ?? throw new ArgumentNullException(nameof(openFileDialogService));
-        SaveFileDialogService = saveFileDialogService ?? throw new ArgumentNullException(nameof(saveFileDialogService));
-        MessageBoxService = messageBoxService ?? throw new ArgumentNullException(nameof(messageBoxService));
-        _settingsConfig = settingsConfig ?? throw new ArgumentNullException(nameof(settingsConfig));
-        _filterContextsProvider = filterContextsProvider
-                                  ?? throw new ArgumentNullException(nameof(filterContextsProvider));
-        _contentDialogService = contentDialogService ?? throw new ArgumentNullException(nameof(contentDialogService));
         _session = session ?? throw new ArgumentNullException(nameof(session));
-        _documentName = initializationData?.DocumentName;
+        _documentName = initializationData.DocumentName;
         Name = check?.Name ?? _localizationService.GetLocalizedString("MainWindow.CheckDefaultName");
 
-        if(check == null) {
-            InitializeSelections(initializationData: initializationData);
-            HasReport = false;
-        } else {
-            InitializeFilterProviders(check, initializationData);
+        FirstSelection = new SelectionViewModel(localizationService,
+            contentDialogService, initializationData.Files, providers, check?.FirstSelection);
+        SecondSelection = new SelectionViewModel(localizationService,
+            contentDialogService, initializationData.Files, providers, check?.SecondSelection);
+        FirstSelection.PersistedSettingsChanged += OnPersistedSettingsChanged;
+        SecondSelection.PersistedSettingsChanged += OnPersistedSettingsChanged;
+        if(check is not null) {
+            UpdateValidationError();
+            HasReport = initializationData.ExistingReportNames.Contains(ReportName);
         }
 
         ShowClashesCommand = RelayCommand.Create(ShowClashes, CanShowClashes);
@@ -111,75 +95,12 @@ internal class CheckViewModel : BaseViewModel, INamedEntity {
         set => RaiseAndSetIfChanged(ref _secondSelection, value);
     }
 
-    public string ReportName => $"{_documentName ?? _revitRepository.GetDocumentName()}_{Name}";
+    public string ReportName => $"{_documentName}_{Name}";
 
-    public IOpenFileDialogService OpenFileDialogService { get; }
-    public ISaveFileDialogService SaveFileDialogService { get; }
-    public IMessageBoxService MessageBoxService { get; }
-
-    /// <summary>
-    /// Возвращает провайдеры для поиска коллизий. MainProviders - выборка 1 (слева), OtherProviders - выборка 2 (справа).
-    /// </summary>
-    /// <returns>Провайдер выборки 1 (слева) и провайдер выборки 2 (справа)</returns>
-    public (List<IProvider> MainProviders, List<IProvider> OtherProviders) GetProviders() {
-        List<IProvider> mainProviders;
-        List<IProvider> otherProviders;
-        if(FirstSelection.SelectedFiles.Any(item => item.Name.Equals(_revitRepository.GetDocumentName()))) {
-            mainProviders = FirstSelection
-                .GetProviders()
-                .ToList();
-            otherProviders = SecondSelection
-                .GetProviders()
-                .ToList();
-        } else {
-            mainProviders = SecondSelection
-                .GetProviders()
-                .ToList();
-            otherProviders = FirstSelection
-                .GetProviders()
-                .ToList();
-        }
-        return (mainProviders, otherProviders);
-    }
-
-    public void RefreshFilterProviders(IEnumerable<FilterProviderViewModel> providers) {
-        FilterProviderViewModel[] providerArray = providers.ToArray();
-        FirstSelection.RefreshProviders(providerArray);
-        SecondSelection.RefreshProviders(providerArray);
+    public void RefreshFilterProviders(IReadOnlyList<FilterProviderViewModel> providers) {
+        FirstSelection.RefreshProviders(providers);
+        SecondSelection.RefreshProviders(providers);
         UpdateValidationError();
-    }
-
-    private void InitializeSelections(
-        Check check = null,
-        ChecksInitializationData initializationData = null) {
-        FirstSelection = new SelectionViewModel(_revitRepository,
-            _filterContextsProvider,
-            _localizationService,
-            _contentDialogService,
-            check?.FirstSelection,
-            initializationData);
-        SecondSelection = new SelectionViewModel(_revitRepository,
-            _filterContextsProvider,
-            _localizationService,
-            _contentDialogService,
-            check?.SecondSelection,
-            initializationData);
-        FirstSelection.PersistedSettingsChanged += OnPersistedSettingsChanged;
-        SecondSelection.PersistedSettingsChanged += OnPersistedSettingsChanged;
-    }
-
-    private void InitializeFilterProviders(
-        Check check,
-        ChecksInitializationData initializationData = null) {
-        InitializeSelections(check, initializationData);
-
-        UpdateValidationError();
-
-        if(initializationData is not null) {
-            HasReport = initializationData.ExistingReportNames.Contains(ReportName);
-        } else if(ClashesConfig.GetClashesConfig(_revitRepository.GetObjectName(), ReportName).Clashes.Count > 0) {
-            HasReport = true;
-        }
     }
 
     private void UpdateValidationError() {

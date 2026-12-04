@@ -16,7 +16,6 @@ using dosymep.WPF.ViewModels;
 
 using RevitClashDetective.Models;
 using RevitClashDetective.Models.Clashes;
-using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.RevitClashReport;
 using RevitClashDetective.Services;
 using RevitClashDetective.Services.ReportsMerging;
@@ -37,7 +36,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
     private readonly ILocalizationService _localizationService;
     private readonly IContentDialogService _contentDialogService;
     private readonly SettingsConfig _settingsConfig;
-    private readonly FilterContextsProvider _filterContextsProvider;
+    private readonly IChecksRevitService _checksRevitService;
     private readonly ClashDetectiveSession _session;
     private readonly string _reportsDirectory;
     private ReportViewModel _selectedFile;
@@ -56,10 +55,9 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
         ILocalizationService localizationService,
         IContentDialogService contentDialogService,
         SettingsConfig settingsConfig,
-        FilterContextsProvider filterContextsProvider,
+        IChecksRevitService checksRevitService,
         ClashListViewModel clashList,
-        ClashDetectiveSession session,
-        string reportName = null) {
+        ClashDetectiveSession session) {
 
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
         OpenFileDialogService = openFileDialogService
@@ -74,8 +72,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
         if(!_settingsConfig.IsDetailsPanelExpanded) {
             SetDetailsPanelExpanded(false);
         }
-        _filterContextsProvider = filterContextsProvider
-            ?? throw new ArgumentNullException(nameof(filterContextsProvider));
+        _checksRevitService = checksRevitService ?? throw new ArgumentNullException(nameof(checksRevitService));
         ClashList = clashList ?? throw new ArgumentNullException(nameof(clashList));
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _reportsDirectory = GetReportsDirectory();
@@ -86,13 +83,11 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
             new ClashStatusViewModel(_localizationService, ClashStatus.Solved)
         ];
 
-        InitializeReports(reportName);
+        InitializeReports();
 
-        if(_session is not null) {
-            _session.ReportsSaved += OnReportsSaved;
-        }
+        _session.ReportsSaved += OnReportsSaved;
 
-        OpenClashDetectorCommand = RelayCommand.Create(OpenClashDetector, CanOpenClashDetector);
+        OpenClashDetectorCommand = RelayCommand.Create(_session.RequestChecks);
         LoadCommand = RelayCommand.CreateAsync(LoadAsync);
         SaveAllReportsCommand = RelayCommand.Create(SaveAllReports, () => Reports.Count > 0);
         DeleteCommand = RelayCommand.CreateAsync(DeleteAsync, CanDelete);
@@ -118,7 +113,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
     private async Task OpenViewSettingsAsync() {
         var vm = CreateSettings();
         if(await new ViewSettingsDialog(vm, _contentDialogService).ShowAsync() == ContentDialogResult.Primary) {
-            vm.AcceptViewCommand.Execute(null);
+            vm.AcceptView();
         }
     }
 
@@ -128,7 +123,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
             return;
         }
 
-        vm.AcceptViewCommand.Execute(null);
+        vm.AcceptView();
         ClashList.ResetProperties(_settingsConfig.ParamNames, () => {
             foreach(var report in Reports) {
                 report.ResetAdditionalParams();
@@ -140,7 +135,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
 
     private SettingsViewModel CreateSettings() {
         var vm = new SettingsViewModel(_revitRepository, _settingsConfig, _localizationService);
-        vm.LoadViewCommand.Execute(null);
+        vm.LoadView();
         return vm;
     }
 
@@ -213,7 +208,8 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
                 _selectedFile.ClashesChanged -= OnSelectedReportClashesChanged;
             }
 
-            RaiseAndSetIfChanged(ref _selectedFile, value);
+            _selectedFile = value;
+            RaisePropertyChanged(nameof(SelectedReport));
             if(_selectedFile is not null) {
                 _selectedFile.PropertyChanged += OnSelectedReportChanged;
                 _selectedFile.ClashesChanged += OnSelectedReportClashesChanged;
@@ -255,29 +251,12 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
             _revitRepository.GetObjectName());
     }
 
-    private void InitializeReports(string reportName) {
+    private void InitializeReports() {
         if(!Directory.Exists(_reportsDirectory)) {
             return;
         }
 
-        ICollection<ReportViewModel> reports;
-        if(reportName != null) {
-            reports = GetReports(Path.Combine(_reportsDirectory, reportName + ".json"));
-        } else {
-            reports = Directory.GetFiles(_reportsDirectory, "*.json")
-                .SelectMany(GetReports)
-                .ToArray();
-        }
-
-        SetReports(reports);
-    }
-
-    private void OpenClashDetector() {
-        _session?.RequestChecks();
-    }
-
-    private bool CanOpenClashDetector() {
-        return _session is not null;
+        SetReports(Directory.GetFiles(_reportsDirectory, "*.json").SelectMany(GetReports));
     }
 
     private void OpenReportsFolder() {
@@ -296,13 +275,9 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
                 _revitRepository,
                 r.Name,
                 _localizationService,
-                OpenFileDialogService,
                 SaveFileDialogService,
-                MessageBoxService,
-                _contentDialogService,
                 _settingsConfig,
-                _filterContextsProvider,
-                _session,
+                _checksRevitService,
                 r.Clashes?.ToArray() ?? []))
             .ToArray();
     }
@@ -411,7 +386,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
         return true;
     }
 
-    public void RefreshSavedReports(IReadOnlyList<string> reportNames) {
+    private void RefreshSavedReports(IReadOnlyList<string> reportNames) {
         if(reportNames is null || reportNames.Count == 0) {
             return;
         }
@@ -434,42 +409,34 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
     }
 
     private void ApplyRefreshedReports(IEnumerable<ReportViewModel> loadedReports) {
-        var loadedByName = loadedReports.ToDictionary(r => r.Name);
-        var existingByName = Reports.ToDictionary(r => r.Name);
-        var newReportsList = new List<ReportViewModel>();
         var conflictNames = new List<string>();
         var comparer = new ClashIdDocComparer();
         ReportViewModel newSelectedReport = SelectedReport;
 
-        foreach(var existing in Reports) {
-            if(loadedByName.TryGetValue(existing.Name, out var loaded)) {
-                if(existing.HasUnsavedChanges) {
-                    newReportsList.Add(existing);
-                    conflictNames.Add(existing.Name);
-                } else {
-                    if(existing.SelectedGuiClash is ClashViewModel previouslySelected) {
-                        loaded.SelectedGuiClash = loaded.GuiClashes.OfType<ClashViewModel>()
-                            .FirstOrDefault(clash => comparer.Equals(clash, previouslySelected));
-                    }
-                    newReportsList.Add(loaded);
-                    if(ReferenceEquals(SelectedReport, existing)) {
-                        newSelectedReport = loaded;
-                    }
-                }
-            } else {
-                newReportsList.Add(existing);
-            }
-        }
-
         foreach(var loaded in loadedReports) {
-            if(!existingByName.ContainsKey(loaded.Name)) {
-                newReportsList.Add(loaded);
+            var existing = Reports.FirstOrDefault(report => report.Name == loaded.Name);
+            if(existing is null) {
+                int index = Reports
+                    .TakeWhile(report => StringComparer.CurrentCulture.Compare(report.Name, loaded.Name) <= 0)
+                    .Count();
+                Reports.Insert(index, loaded);
+                continue;
+            }
+            if(existing.HasUnsavedChanges) {
+                conflictNames.Add(existing.Name);
+                continue;
+            }
+            if(existing.SelectedGuiClash is ClashViewModel previouslySelected) {
+                loaded.SelectedGuiClash = loaded.GuiClashes.OfType<ClashViewModel>()
+                    .FirstOrDefault(clash => comparer.Equals(clash, previouslySelected));
+            }
+            Reports[Reports.IndexOf(existing)] = loaded;
+            if(ReferenceEquals(newSelectedReport, existing)) {
+                newSelectedReport = loaded;
             }
         }
 
-        Reports = new ObservableCollection<ReportViewModel>(newReportsList.OrderBy(r => r.Name));
-        SelectedReport = null;
-        SelectedReport = newSelectedReport;
+        SelectedReport = newSelectedReport ?? Reports.FirstOrDefault();
 
         if(conflictNames.Count > 0) {
             string names = string.Join(", ", conflictNames);
@@ -487,9 +454,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
     }
 
     public void Dispose() {
-        if(_session is not null) {
-            _session.ReportsSaved -= OnReportsSaved;
-        }
+        _session.ReportsSaved -= OnReportsSaved;
     }
 
     private async Task DeleteAsync() {

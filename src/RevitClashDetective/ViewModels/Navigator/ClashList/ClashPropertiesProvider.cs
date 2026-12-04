@@ -116,7 +116,6 @@ internal class ClashPropertiesProvider {
         return new ClashPropertyViewModel(
             key,
             _localization.GetLocalizedString($"ClashProperty.{key}"),
-            GetGroupName(group),
             group,
             propertyPath ?? key,
             getValue,
@@ -134,7 +133,6 @@ internal class ClashPropertiesProvider {
             yield return new ClashPropertyViewModel(
                 $"{(first ? "FirstParam" : "SecondParam")}:{paramNames[i]}",
                 $"{paramNames[i]} {(first ? 1 : 2)}",
-                GetGroupName(group),
                 group,
                 $"{valuesName}[{index}]",
                 c => GetValueAt(first ? c.FirstElementParamValues : c.SecondElementParamValues, index),
@@ -147,7 +145,4 @@ internal class ClashPropertiesProvider {
         return index < values.Count ? values[index] : string.Empty;
     }
 
-    private string GetGroupName(ClashPropertyGroup group) {
-        return _localization.GetLocalizedString($"{nameof(ClashPropertyGroup)}.{group}");
-    }
 }
