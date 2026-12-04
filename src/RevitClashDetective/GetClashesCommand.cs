@@ -45,11 +45,11 @@ using Wpf.Ui.Abstractions;
 namespace RevitClashDetective;
 
 [Transaction(TransactionMode.Manual)]
-public class RevitClashDetectiveCommand : BasePluginCommand {
+public class GetClashesCommand : BasePluginCommand {
     private static readonly Dictionary<Document, MainWindow> _openWindows =
         new(new DocumentReferenceComparer());
 
-    public RevitClashDetectiveCommand() {
+    public GetClashesCommand() {
         PluginName = "Диспетчер коллизий";
     }
 
