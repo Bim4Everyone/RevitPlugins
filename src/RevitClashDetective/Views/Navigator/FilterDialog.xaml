@@ -1,7 +1,8 @@
-<ui:ContentDialog
+<compact:CompactContentDialog
     x:Class="RevitClashDetective.Views.Navigator.FilterDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:compact="clr-namespace:RevitClashDetective.Views.Common"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
     xmlns:system="clr-namespace:System;assembly=mscorlib"
@@ -13,7 +14,7 @@
     PrimaryButtonText="{me:LocalizationSource ColumnsDialog.Apply}"
     SecondaryButtonText="{me:LocalizationSource FilterDialog.Reset}"
     CloseButtonText="{me:LocalizationSource Cancel}">
-    <ui:ContentDialog.Resources>
+    <compact:CompactContentDialog.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary
@@ -24,7 +25,7 @@
                 <TextBlock Text="{Binding DisplayName}" />
             </DataTemplate>
         </ResourceDictionary>
-    </ui:ContentDialog.Resources>
+    </compact:CompactContentDialog.Resources>
     <StackPanel>
         <TextBlock Text="{me:LocalizationSource FilterDialog.Description}" TextWrapping="Wrap" />
         <StackPanel Orientation="Horizontal" Margin="0 12">
@@ -73,4 +74,4 @@
         <ui:Button Margin="0 6 0 0" Icon="{ui:SymbolIcon Symbol=Add20}"
                    Content="{me:LocalizationSource FilterDialog.AddRule}" Command="{Binding AddRuleCommand}" />
     </StackPanel>
-</ui:ContentDialog>
+</compact:CompactContentDialog>

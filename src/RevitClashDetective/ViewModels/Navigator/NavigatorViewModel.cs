@@ -367,9 +367,9 @@ internal class NavigatorViewModel : BaseViewModel, IDisposable {
             MessageBoxService.Show(
                 string.Join(Environment.NewLine, errors),
                 _localizationService.GetLocalizedString("Navigator.Title"),
-                MessageBoxButton.OK,
+                System.Windows.MessageBoxButton.OK,
                 MessageBoxImage.Error,
-                MessageBoxResult.OK);
+                System.Windows.MessageBoxResult.OK);
         }
     }
 
