@@ -256,8 +256,6 @@
     <system:String
         x:Key="Navigator.Title">Навигатор</system:String>
     <system:String
-        x:Key="Navigator.DeleteTitle">Удалить отчёт?</system:String>
-    <system:String
         x:Key="Navigator.DeleteReportPrompt">Отчёт «{0}» и все комментарии к его коллизиям будут удалены без возможности восстановления.</system:String>
     <system:String
         x:Key="Delete">Удалить</system:String>

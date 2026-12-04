@@ -256,8 +256,6 @@ They may contain categories or parameters that are not available in this file.</
     <system:String
         x:Key="Navigator.Title">Navigator</system:String>
     <system:String
-        x:Key="Navigator.DeleteTitle">Delete report?</system:String>
-    <system:String
         x:Key="Navigator.DeleteReportPrompt">Report "{0}" and all comments on its clashes will be deleted permanently.</system:String>
     <system:String
         x:Key="Delete">Delete</system:String>

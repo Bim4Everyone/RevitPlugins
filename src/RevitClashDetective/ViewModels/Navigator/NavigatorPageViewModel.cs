@@ -23,11 +23,11 @@ using RevitClashDetective.Services.RevitViewSettings;
 using RevitClashDetective.ViewModels.Common;
 using RevitClashDetective.ViewModels.Navigator.ClashList;
 using RevitClashDetective.ViewModels.Settings;
-using RevitClashDetective.Views.Common;
 using RevitClashDetective.Views.Navigator;
 
 using Wpf.Ui;
-using Wpf.Ui.Controls;
+
+using ContentDialogResult = Wpf.Ui.Controls.ContentDialogResult;
 
 namespace RevitClashDetective.ViewModels.Navigator;
 
@@ -90,7 +90,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
         OpenClashDetectorCommand = RelayCommand.Create(_session.RequestChecks);
         LoadCommand = RelayCommand.CreateAsync(LoadAsync);
         SaveAllReportsCommand = RelayCommand.Create(SaveAllReports, () => Reports.Count > 0);
-        DeleteCommand = RelayCommand.CreateAsync(DeleteAsync, CanDelete);
+        DeleteCommand = RelayCommand.Create(Delete, CanDelete);
         OpenReportsFolderCommand = RelayCommand.Create(OpenReportsFolder);
         SelectClashCommand = RelayCommand.Create<IClashViewModel>(SelectClash, CanSelectClash);
         EditCommentsCommand = RelayCommand.CreateAsync<ICommentable>(ShowCommentsAsync, CanEditComments);
@@ -459,19 +459,18 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
         _session.ReportsSaved -= OnReportsSaved;
     }
 
-    private async Task DeleteAsync() {
+    private void Delete() {
         var report = SelectedReport;
         if(report is null) {
             return;
         }
 
-        var dialog = new CompactContentDialog(_contentDialogService.GetDialogHost()) {
-            Title = _localizationService.GetLocalizedString("Navigator.DeleteTitle"),
-            Content = _localizationService.GetLocalizedString("Navigator.DeleteReportPrompt", report.Name),
-            PrimaryButtonText = _localizationService.GetLocalizedString("Delete"),
-            CloseButtonText = _localizationService.GetLocalizedString("Cancel")
-        };
-        if(await dialog.ShowAsync() != ContentDialogResult.Primary
+        if(MessageBoxService.Show(
+               _localizationService.GetLocalizedString("Navigator.DeleteReportPrompt", report.Name),
+               _localizationService.GetLocalizedString("BIM"),
+               MessageBoxButton.YesNo,
+               MessageBoxImage.Warning,
+               MessageBoxResult.No) != MessageBoxResult.Yes
            || !Reports.Any(existing => ReferenceEquals(existing, report))) {
             return;
         }
