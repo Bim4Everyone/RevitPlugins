@@ -24,6 +24,7 @@ internal class ClashDetector {
         _otherProviders = otherProviders;
     }
 
+    [Obsolete("Use FindClashes(IProgressDialogFactory) instead.")]
     public List<ClashModel> FindClashes() {
         return FindClashesCore(null);
     }
