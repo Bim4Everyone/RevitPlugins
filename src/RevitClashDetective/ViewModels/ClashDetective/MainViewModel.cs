@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
-using System.Windows.Threading;
 
 using dosymep.Bim4Everyone;
 using dosymep.SimpleServices;
@@ -352,7 +351,17 @@ internal class MainViewModel : BaseViewModel {
         if(!CanEditChecks()) {
             return;
         }
-        var checks = selectedItems.OfType<CheckViewModel>().ToArray();
+        var checks = selectedItems?.OfType<CheckViewModel>().Where(AllChecks.Contains).ToArray() ?? [];
+        if(checks.Length == 0
+           || MessageBoxService.Show(
+               _localization.GetLocalizedString(
+                   "ChecksPage.DeletePrompt", string.Join(", ", checks.Select(check => check.Name))),
+               _localization.GetLocalizedString("BIM"),
+               MessageBoxButton.YesNo,
+               MessageBoxImage.Warning,
+               MessageBoxResult.No) != MessageBoxResult.Yes) {
+            return;
+        }
         bool removed = false;
         foreach(var check in checks) {
             if(AllChecks.Remove(check)) {
@@ -361,12 +370,15 @@ internal class MainViewModel : BaseViewModel {
             }
         }
         if(removed) {
+            if(SelectedCheck is null || !AllChecks.Contains(SelectedCheck)) {
+                SelectedCheck = AllChecks.FirstOrDefault();
+            }
             HasUnsavedChanges = true;
         }
     }
 
     private bool CanRemove(IList selectedItems) {
-        return CanEditChecks() && selectedItems is not null && AllChecks?.Count > selectedItems.Count;
+        return CanEditChecks() && selectedItems?.OfType<CheckViewModel>().Any(AllChecks.Contains) == true;
     }
 
     private async Task FindClashes() {
@@ -392,12 +404,6 @@ internal class MainViewModel : BaseViewModel {
                 check.HasReport = true;
             }
             _session.NotifyReportsSaved(reportNames);
-            Wait(() => {
-                foreach(var check in AllChecks) {
-                    check.IsSelected = false;
-                }
-                CanFindClashes();
-            });
         } catch(OperationCanceledException) {
         } catch(Exception ex) {
             if(_session.IsDisposed) {
@@ -643,14 +649,6 @@ internal class MainViewModel : BaseViewModel {
             _filtersRefreshPending = false;
             _ = RefreshFilterProvidersAsync();
         }
-    }
-
-    private void Wait(Action action) {
-        var timer = new DispatcherTimer {
-            Interval = new TimeSpan(0, 0, 0, 3)
-        };
-        timer.Tick += (s, a) => { action(); timer.Stop(); };
-        timer.Start();
     }
 
     public void Dispose() {

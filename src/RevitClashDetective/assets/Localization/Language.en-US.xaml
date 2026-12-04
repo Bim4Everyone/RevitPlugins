@@ -252,6 +252,8 @@ They may contain categories or parameters that are not available in this file.</
         x:Key="ConfigLoader.InvalidFile">Invalid configuration file.</system:String>
     <system:String
         x:Key="SearchSetsPage.Error.LegacyFormat">This file uses the old search-set format. Export the search sets from a version that uses RevitFiltration.</system:String>
+    <system:String
+        x:Key="ChecksPage.DeletePrompt">Delete the selected checks? {0}</system:String>
 
     <system:String
         x:Key="ClashStatus.Active">Active</system:String>

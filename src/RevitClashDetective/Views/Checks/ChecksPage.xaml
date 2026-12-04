@@ -146,7 +146,18 @@
                                     <ui:Button
                                         Command="{Binding ShowClashesCommand}"
                                         ToolTip="{StaticResource ShowClashesTooltip}"
-                                        Content="{ui:SymbolIcon Symbol=Notebook20}" />
+                                        Content="{ui:SymbolIcon Symbol=Notebook20}">
+                                        <ui:Button.Style>
+                                            <Style TargetType="{x:Type ui:Button}">
+                                                <Setter Property="Appearance" Value="Secondary" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasReport}" Value="True">
+                                                        <Setter Property="Appearance" Value="Primary" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ui:Button.Style>
+                                    </ui:Button>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -164,7 +175,7 @@
                 Command="{Binding InitializeCommand}"
                 Visibility="{Binding IsInitialized, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
             <ui:Button
-                Width="100"
+                MinWidth="100"
                 Margin="8"
                 IsDefault="True"
                 IsEnabled="{Binding CanCancel}"
