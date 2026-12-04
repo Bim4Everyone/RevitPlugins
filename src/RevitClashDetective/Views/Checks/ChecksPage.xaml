@@ -24,6 +24,8 @@
                 <ResourceDictionary Source="../../Resources/CustomStyles.xaml" />
                 <ResourceDictionary Source="../../Resources/CustomDataGrid.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Wpf.Ui;component/Controls/DataGrid/DataGrid.xaml" />
+                <ResourceDictionary
+                    Source="pack://application:,,,/Wpf.Ui;component/Controls/Button/Button.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <ui:TextBlock
                 x:Key="NameLabel"
@@ -185,23 +187,8 @@
                                     <ui:Button
                                         Command="{Binding ShowClashesCommand}"
                                         ToolTip="{StaticResource ShowClashesTooltip}"
-                                        Content="{ui:SymbolIcon Symbol=Notebook20}">
-                                        <ui:Button.Style>
-                                            <Style TargetType="{x:Type ui:Button}">
-                                                <Setter
-                                                    Property="Appearance"
-                                                    Value="Secondary" />
-                                                <Style.Triggers>
-                                                    <DataTrigger
-                                                        Binding="{Binding HasReport}"
-                                                        Value="True">
-                                                        <Setter
-                                                            Property="Appearance"
-                                                            Value="Primary" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </ui:Button.Style>
+                                        Content="{ui:SymbolIcon Symbol=Notebook20}"
+                                        Appearance="Primary">
                                     </ui:Button>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
