@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace RevitClashDetective.ViewModels.ClashDetective;
+namespace RevitClashDetective.ViewModels.Checks;
 
 internal sealed class ChecksInitializationData {
     public ChecksInitializationData(

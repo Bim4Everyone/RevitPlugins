@@ -33,7 +33,7 @@ using Wpf.Ui.Extensions;
 
 namespace RevitClashDetective.ViewModels.Navigator;
 
-internal class NavigatorViewModel : BaseViewModel, IDisposable {
+internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
     private readonly RevitRepository _revitRepository;
     private readonly ILocalizationService _localizationService;
     private readonly IContentDialogService _contentDialogService;
@@ -49,7 +49,7 @@ internal class NavigatorViewModel : BaseViewModel, IDisposable {
     private GridLength _savedListWidth;
     private GridLength _savedDetailsWidth;
 
-    public NavigatorViewModel(
+    public NavigatorPageViewModel(
         RevitRepository revitRepository,
         IOpenFileDialogService openFileDialogService,
         ISaveFileDialogService saveFileDialogService,
@@ -98,7 +98,8 @@ internal class NavigatorViewModel : BaseViewModel, IDisposable {
         OpenReportsFolderCommand = RelayCommand.Create(OpenReportsFolder);
         SelectClashCommand = RelayCommand.Create<IClashViewModel>(SelectClash, CanSelectClash);
         EditCommentsCommand = RelayCommand.CreateAsync<ICommentable>(ShowCommentsAsync, CanEditComments);
-        RenameClashCommand = RelayCommand.CreateAsync<IClashViewModel>(RenameClashAsync, clash => clash is ClashViewModel);
+        RenameClashCommand = RelayCommand.CreateAsync<IClashViewModel>(
+            RenameClashAsync, clash => clash is ClashViewModel);
         ToggleDetailsPanelCommand = RelayCommand.Create(ToggleDetailsPanel);
         OpenViewSettingsCommand = RelayCommand.CreateAsync(OpenViewSettingsAsync);
         OpenParamsDialogCommand = RelayCommand.CreateAsync(OpenParamsDialogAsync);

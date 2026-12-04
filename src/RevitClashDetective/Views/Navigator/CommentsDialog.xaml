@@ -90,7 +90,9 @@
                     ItemsSource="{Binding Comments}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0 0 0 1">
+                            <Border
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                BorderThickness="0 0 0 1">
                             <Grid Margin="0 6">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition

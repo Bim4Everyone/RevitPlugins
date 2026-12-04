@@ -4,7 +4,7 @@ using dosymep.WPF.ViewModels;
 
 using RevitClashDetective.Models;
 
-namespace RevitClashDetective.ViewModels.ClashDetective;
+namespace RevitClashDetective.ViewModels.Checks;
 internal class FileViewModel : BaseViewModel, IName {
     public FileViewModel() { }
 

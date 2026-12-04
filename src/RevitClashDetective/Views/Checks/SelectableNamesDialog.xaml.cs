@@ -1,4 +1,4 @@
-using RevitClashDetective.ViewModels.ClashDetective;
+using RevitClashDetective.ViewModels.Checks;
 
 using Wpf.Ui;
 

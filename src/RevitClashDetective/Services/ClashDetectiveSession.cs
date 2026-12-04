@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 
 using RevitClashDetective.ViewModels.SearchSet;
@@ -8,15 +7,15 @@ using RevitClashDetective.ViewModels.SearchSet;
 namespace RevitClashDetective.Services;
 
 internal class ClashDetectiveSession : IDisposable {
-    private ModelessRevitOperations _operations;
-    private int _disposed;
-
     public event EventHandler<ReportRequestedEventArgs> ReportRequested;
     public event EventHandler FiltersSaved;
     public event EventHandler<ReportsSavedEventArgs> ReportsSaved;
     public event EventHandler<SearchSetPreviewRequestedEventArgs> SearchSetPreviewRequested;
     public event EventHandler SearchSetsRequested;
     public event EventHandler ChecksRequested;
+
+    private ModelessRevitOperations _operations;
+    private int _disposed;
 
     public bool IsDisposed => _disposed != 0;
 
@@ -35,7 +34,7 @@ internal class ClashDetectiveSession : IDisposable {
         ReportsSaved?.Invoke(this, new ReportsSavedEventArgs(reportNames));
     }
 
-    public void RequestSearchSetPreview(SearchSetsViewModel preview) {
+    public void RequestSearchSetPreview(SearchSetPreviewPageViewModel preview) {
         if(IsDisposed) { return; }
         SearchSetPreviewRequested?.Invoke(this, new SearchSetPreviewRequestedEventArgs(preview));
     }
@@ -66,32 +65,4 @@ internal class ClashDetectiveSession : IDisposable {
         }
         _operations?.Dispose();
     }
-}
-
-internal sealed class ReportRequestedEventArgs : EventArgs {
-    public ReportRequestedEventArgs(string reportName) {
-        ReportName = reportName;
-    }
-
-    public string ReportName { get; }
-}
-
-internal sealed class ReportsSavedEventArgs : EventArgs {
-    public ReportsSavedEventArgs(IReadOnlyList<string> reportNames) {
-        if(reportNames is null) {
-            throw new ArgumentNullException(nameof(reportNames));
-        }
-
-        ReportNames = reportNames.ToArray();
-    }
-
-    public IReadOnlyList<string> ReportNames { get; }
-}
-
-internal sealed class SearchSetPreviewRequestedEventArgs : EventArgs {
-    public SearchSetPreviewRequestedEventArgs(SearchSetsViewModel preview) {
-        Preview = preview;
-    }
-
-    public SearchSetsViewModel Preview { get; }
 }

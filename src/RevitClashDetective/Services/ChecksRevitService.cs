@@ -13,7 +13,7 @@ using RevitClashDetective.Models.ClashDetection;
 using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.FilterModel;
 using RevitClashDetective.Models.Filtration;
-using RevitClashDetective.ViewModels.ClashDetective;
+using RevitClashDetective.ViewModels.Checks;
 
 namespace RevitClashDetective.Services;
 

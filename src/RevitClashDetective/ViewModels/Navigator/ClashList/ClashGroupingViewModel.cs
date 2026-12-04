@@ -32,7 +32,10 @@ internal class ClashGroupingViewModel {
     public ICommand MoveDownCommand { get; }
 
     public IReadOnlyList<ClashPropertyViewModel> GetSelected() {
-        return Levels.Select(level => level.SelectedProperty).Where(property => property is not null).Distinct().ToArray();
+        return Levels.Select(level => level.SelectedProperty)
+            .Where(property => property is not null)
+            .Distinct()
+            .ToArray();
     }
 
     private void AddLevel() {

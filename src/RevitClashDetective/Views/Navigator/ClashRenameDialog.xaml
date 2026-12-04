@@ -18,11 +18,19 @@
                 <ResourceDictionary Source="../../Resources/CustomStyles.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Wpf.Ui;component/Controls/ContentDialog/ContentDialog.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <Style BasedOn="{StaticResource {x:Type ui:ContentDialog}}" TargetType="{x:Type navigator:ClashRenameDialog}" />
+            <Style
+                BasedOn="{StaticResource {x:Type ui:ContentDialog}}"
+                TargetType="{x:Type navigator:ClashRenameDialog}" />
         </ResourceDictionary>
     </compact:CompactContentDialog.Resources>
     <StackPanel FocusManager.FocusedElement="{Binding ElementName=_name}">
-        <ui:TextBox x:Name="_name" MinWidth="320" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
-        <ui:TextBlock Margin="0 6 0 0" Text="{Binding ErrorText}" Style="{StaticResource CustomErrorText}" />
+        <ui:TextBox
+            x:Name="_name"
+            MinWidth="320"
+            Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+        <ui:TextBlock
+            Margin="0 6 0 0"
+            Text="{Binding ErrorText}"
+            Style="{StaticResource CustomErrorText}" />
     </StackPanel>
 </compact:CompactContentDialog>

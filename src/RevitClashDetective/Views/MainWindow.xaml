@@ -30,7 +30,10 @@
                 <ui:ControlsDictionary />
             </ResourceDictionary.MergedDictionaries>
             <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
-            <converters:BoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter" TrueValue="Collapsed" FalseValue="Visible" />
+            <converters:BoolToVisibilityConverter
+                x:Key="InverseBoolToVisibilityConverter"
+                TrueValue="Collapsed"
+                FalseValue="Visible" />
         </ResourceDictionary>
     </Window.Resources>
     <i:Interaction.Behaviors>

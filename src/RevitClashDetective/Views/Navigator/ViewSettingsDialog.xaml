@@ -20,7 +20,9 @@
                 <ResourceDictionary Source="../../Resources/CustomStyles.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Wpf.Ui;component/Controls/ContentDialog/ContentDialog.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <Style BasedOn="{StaticResource {x:Type ui:ContentDialog}}" TargetType="{x:Type navigator:ViewSettingsDialog}" />
+            <Style
+                BasedOn="{StaticResource {x:Type ui:ContentDialog}}"
+                TargetType="{x:Type navigator:ViewSettingsDialog}" />
         </ResourceDictionary>
     </compact:CompactContentDialog.Resources>
     <StackPanel>

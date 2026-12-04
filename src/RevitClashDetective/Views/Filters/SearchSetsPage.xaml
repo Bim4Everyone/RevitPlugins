@@ -9,14 +9,14 @@
     xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
     xmlns:converters="clr-namespace:dosymep.WpfCore.Converters;assembly=dosymep.WpfCore"
     xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
-    xmlns:vm="clr-namespace:RevitClashDetective.ViewModels.FilterCreatorViewModels"
+    xmlns:vm="clr-namespace:RevitClashDetective.ViewModels.SearchSet"
     xmlns:filtration="clr-namespace:Bim4Everyone.RevitFiltration.Controls.Views;assembly=Bim4Everyone.RevitFiltration.Controls"
     xmlns:controls="clr-namespace:RevitClashDetective.Views.Controls"
     ScrollViewer.CanContentScroll="False"
     mc:Ignorable="d"
     d:DesignHeight="600"
     d:DesignWidth="1000"
-    d:DataContext="{d:DesignInstance vm:FiltersViewModel, IsDesignTimeCreatable=False}"
+    d:DataContext="{d:DesignInstance vm:SearchSetsPageViewModel, IsDesignTimeCreatable=False}"
     x:ClassModifier="internal">
     <core:WpfUIPlatformPage.Resources>
         <ResourceDictionary>
@@ -31,7 +31,10 @@
         </ResourceDictionary>
     </core:WpfUIPlatformPage.Resources>
     <core:WpfUIPlatformPage.InputBindings>
-        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
+        <KeyBinding
+            Key="S"
+            Modifiers="Control"
+            Command="{Binding SaveCommand}" />
     </core:WpfUIPlatformPage.InputBindings>
     <i:Interaction.Triggers>
         <i:EventTrigger EventName="Loaded">
@@ -45,9 +48,13 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="1.5*" MinWidth="200" />
+            <ColumnDefinition
+                Width="1.5*"
+                MinWidth="200" />
             <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="6*" MinWidth="200" />
+            <ColumnDefinition
+                Width="6*"
+                MinWidth="200" />
         </Grid.ColumnDefinitions>
 
         <controls:PageMenuControl
@@ -65,7 +72,10 @@
             ShowSaveChangesPrompt="{Binding HasUnsavedChanges}"
             PageWarningMessage="{Binding ErrorText}" />
 
-        <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource CustomBorder}">
+        <Border
+            Grid.Row="1"
+            Grid.Column="0"
+            Style="{StaticResource CustomBorder}">
             <DockPanel LastChildFill="True">
                 <Label
                     DockPanel.Dock="Top"
@@ -79,8 +89,13 @@
                     SelectedItem="{Binding SelectedFilter, UpdateSourceTrigger=PropertyChanged}">
                     <ui:ListView.ItemTemplate>
                         <DataTemplate>
-                            <DockPanel Height="20" Margin="10 4" VerticalAlignment="Center">
-                                <ui:TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
+                            <DockPanel
+                                Height="20"
+                                Margin="10 4"
+                                VerticalAlignment="Center">
+                                <ui:TextBlock
+                                    VerticalAlignment="Center"
+                                    Text="{Binding Name}" />
                             </DockPanel>
                         </DataTemplate>
                     </ui:ListView.ItemTemplate>
@@ -88,7 +103,10 @@
             </DockPanel>
         </Border>
 
-        <GridSplitter Grid.Row="1" Grid.Column="1" Style="{StaticResource CustomGridSplitter}" />
+        <GridSplitter
+            Grid.Row="1"
+            Grid.Column="1"
+            Style="{StaticResource CustomGridSplitter}" />
 
         <filtration:DynamicCategoriesFilterControl
             Grid.Row="1"
@@ -101,7 +119,10 @@
             Grid.ColumnSpan="3"
             Orientation="Horizontal"
             HorizontalAlignment="Right">
-            <ui:TextBlock Margin="8" Text="{Binding ErrorText}" Style="{StaticResource CustomErrorText}" />
+            <ui:TextBlock
+                Margin="8"
+                Text="{Binding ErrorText}"
+                Style="{StaticResource CustomErrorText}" />
             <ui:Button
                 Margin="8"
                 Content="{me:LocalizationSource PageMenu.Retry}"

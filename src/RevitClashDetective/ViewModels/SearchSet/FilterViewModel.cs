@@ -8,7 +8,7 @@ using dosymep.WPF.ViewModels;
 
 using RevitClashDetective.Models.Interfaces;
 
-namespace RevitClashDetective.ViewModels.FilterCreatorViewModels;
+namespace RevitClashDetective.ViewModels.SearchSet;
 internal class FilterViewModel : BaseViewModel, IEquatable<FilterViewModel>, INamedEntity {
     private readonly string _id;
     private readonly IFilterContextParser _filterContextParser;

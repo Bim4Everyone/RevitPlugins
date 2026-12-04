@@ -20,17 +20,28 @@
                 <ResourceDictionary
                     Source="pack://application:,,,/Wpf.Ui;component/Controls/ContentDialog/ContentDialog.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <Style BasedOn="{StaticResource {x:Type ui:ContentDialog}}" TargetType="{x:Type navigator:FilterDialog}" />
+            <Style
+                BasedOn="{StaticResource {x:Type ui:ContentDialog}}"
+                TargetType="{x:Type navigator:FilterDialog}" />
             <DataTemplate x:Key="PropertyName">
                 <TextBlock Text="{Binding DisplayName}" />
             </DataTemplate>
         </ResourceDictionary>
     </compact:CompactContentDialog.Resources>
     <StackPanel>
-        <TextBlock Text="{me:LocalizationSource FilterDialog.Description}" TextWrapping="Wrap" />
-        <StackPanel Orientation="Horizontal" Margin="0 12">
-            <TextBlock VerticalAlignment="Center" Text="{me:LocalizationSource FilterDialog.ShowWhen}" />
-            <ComboBox Margin="8 0 0 0" SelectedValuePath="Tag" SelectedValue="{Binding MatchAll}">
+        <TextBlock
+            Text="{me:LocalizationSource FilterDialog.Description}"
+            TextWrapping="Wrap" />
+        <StackPanel
+            Orientation="Horizontal"
+            Margin="0 12">
+            <TextBlock
+                VerticalAlignment="Center"
+                Text="{me:LocalizationSource FilterDialog.ShowWhen}" />
+            <ComboBox
+                Margin="8 0 0 0"
+                SelectedValuePath="Tag"
+                SelectedValue="{Binding MatchAll}">
                 <ComboBoxItem Content="{me:LocalizationSource FilterDialog.MatchAll}">
                     <ComboBoxItem.Tag><system:Boolean>True</system:Boolean></ComboBoxItem.Tag>
                 </ComboBoxItem>
@@ -39,7 +50,9 @@
                 </ComboBoxItem>
             </ComboBox>
         </StackPanel>
-        <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer
+            MaxHeight="320"
+            VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding Rules}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -54,24 +67,34 @@
                                       ItemTemplate="{StaticResource PropertyName}"
                                       SelectedItem="{Binding SelectedProperty}">
                             </ComboBox>
-                            <ComboBox Grid.Column="1" Margin="6 0 0 0"
-                                      ItemsSource="{Binding Operators}" DisplayMemberPath="Name"
-                                      SelectedItem="{Binding SelectedOperator}" />
-                            <ui:TextBox Grid.Column="2" Margin="6 0 0 0"
-                                        PlaceholderText="{DynamicResource FilterDialog.Value}"
-                                        Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
-                            <ui:Button Grid.Column="3" Margin="6 0 0 0"
-                                       Appearance="Danger"
-                                       Content="{ui:SymbolIcon Symbol=Delete20}"
-                                       ToolTip="{me:LocalizationSource FilterDialog.RemoveRule}"
-                                       Command="{Binding DataContext.RemoveRuleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                       CommandParameter="{Binding}" />
+                            <ComboBox
+                                Grid.Column="1"
+                                Margin="6 0 0 0"
+                                ItemsSource="{Binding Operators}"
+                                DisplayMemberPath="Name"
+                                SelectedItem="{Binding SelectedOperator}" />
+                            <ui:TextBox
+                                Grid.Column="2"
+                                Margin="6 0 0 0"
+                                PlaceholderText="{DynamicResource FilterDialog.Value}"
+                                Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+                            <ui:Button
+                                Grid.Column="3"
+                                Margin="6 0 0 0"
+                                Appearance="Danger"
+                                Content="{ui:SymbolIcon Symbol=Delete20}"
+                                ToolTip="{me:LocalizationSource FilterDialog.RemoveRule}"
+                                Command="{Binding DataContext.RemoveRuleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                CommandParameter="{Binding}" />
                         </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
-        <ui:Button Margin="0 6 0 0" Icon="{ui:SymbolIcon Symbol=Add20}"
-                   Content="{me:LocalizationSource FilterDialog.AddRule}" Command="{Binding AddRuleCommand}" />
+        <ui:Button
+            Margin="0 6 0 0"
+            Icon="{ui:SymbolIcon Symbol=Add20}"
+            Content="{me:LocalizationSource FilterDialog.AddRule}"
+            Command="{Binding AddRuleCommand}" />
     </StackPanel>
 </compact:CompactContentDialog>

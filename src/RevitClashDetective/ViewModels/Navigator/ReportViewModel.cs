@@ -17,7 +17,7 @@ using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.Interfaces;
 using RevitClashDetective.Services;
-using RevitClashDetective.ViewModels.ClashDetective;
+using RevitClashDetective.ViewModels.Checks;
 using RevitClashDetective.ViewModels.Services;
 
 using Wpf.Ui;

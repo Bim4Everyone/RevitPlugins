@@ -16,7 +16,7 @@ using RevitClashDetective.Views;
 
 using Wpf.Ui;
 
-namespace RevitClashDetective.ViewModels.ClashDetective;
+namespace RevitClashDetective.ViewModels.Checks;
 internal class CheckViewModel : BaseViewModel, INamedEntity {
     private readonly RevitRepository _revitRepository;
     private readonly ILocalizationService _localizationService;

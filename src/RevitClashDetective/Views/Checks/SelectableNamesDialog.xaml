@@ -8,7 +8,7 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
     xmlns:local="clr-namespace:RevitClashDetective.Views"
-    xmlns:vms="clr-namespace:RevitClashDetective.ViewModels.ClashDetective"
+    xmlns:vms="clr-namespace:RevitClashDetective.ViewModels.Checks"
     xmlns:checks="clr-namespace:RevitClashDetective.Views.Checks"
     mc:Ignorable="d"
     Title="{Binding Title}"

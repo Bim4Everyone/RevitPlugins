@@ -13,18 +13,28 @@
     mc:Ignorable="d"
     d:DesignHeight="450"
     d:DesignWidth="800"
-    d:DataContext="{d:DesignInstance vm:SearchSetsViewModel, IsDesignTimeCreatable=False}"
+    d:DataContext="{d:DesignInstance vm:SearchSetPreviewPageViewModel, IsDesignTimeCreatable=False}"
     x:ClassModifier="internal">
     <core:WpfUIPlatformPage.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="../../Resources/CustomStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <ui:TextBlock x:Key="FileHeader" Text="{me:LocalizationSource SearchSetPreview.File}" />
-            <ui:TextBlock x:Key="CategoryHeader" Text="{me:LocalizationSource SearchSetPreview.Category}" />
-            <ui:TextBlock x:Key="IdHeader" Text="{me:LocalizationSource SearchSetPreview.Id}" />
-            <ui:TextBlock x:Key="FamilyNameHeader" Text="{me:LocalizationSource SearchSetPreview.FamilyName}" />
-            <ui:TextBlock x:Key="TypeNameHeader" Text="{me:LocalizationSource SearchSetPreview.TypeName}" />
+            <ui:TextBlock
+                x:Key="FileHeader"
+                Text="{me:LocalizationSource SearchSetPreview.File}" />
+            <ui:TextBlock
+                x:Key="CategoryHeader"
+                Text="{me:LocalizationSource SearchSetPreview.Category}" />
+            <ui:TextBlock
+                x:Key="IdHeader"
+                Text="{me:LocalizationSource SearchSetPreview.Id}" />
+            <ui:TextBlock
+                x:Key="FamilyNameHeader"
+                Text="{me:LocalizationSource SearchSetPreview.FamilyName}" />
+            <ui:TextBlock
+                x:Key="TypeNameHeader"
+                Text="{me:LocalizationSource SearchSetPreview.TypeName}" />
         </ResourceDictionary>
     </core:WpfUIPlatformPage.Resources>
     <i:Interaction.Triggers>
@@ -33,7 +43,10 @@
         </i:EventTrigger>
     </i:Interaction.Triggers>
     <DockPanel>
-        <Border DockPanel.Dock="Top" Margin="0 0 0 8" Style="{StaticResource CustomBorder}">
+        <Border
+            DockPanel.Dock="Top"
+            Margin="0 0 0 8"
+            Style="{StaticResource CustomBorder}">
             <StackPanel Orientation="Horizontal">
                 <ui:Button
                     Content="{me:LocalizationSource SearchSetPreview.Back}"
@@ -67,7 +80,9 @@
                 VirtualizingPanel.IsVirtualizingWhenGrouping="True"
                 VirtualizingPanel.VirtualizationMode="Recycling">
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn Width="60" CanUserResize="False">
+                    <DataGridTemplateColumn
+                        Width="60"
+                        CanUserResize="False">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <ui:Button
@@ -77,11 +92,26 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Width="2*" Header="{StaticResource FileHeader}" Binding="{Binding File}" />
-                    <DataGridTextColumn Width="*" Header="{StaticResource CategoryHeader}" Binding="{Binding Category}" />
-                    <DataGridTextColumn Width="*" Header="{StaticResource IdHeader}" Binding="{Binding Id}" />
-                    <DataGridTextColumn Width="3*" Header="{StaticResource FamilyNameHeader}" Binding="{Binding FamilyName}" />
-                    <DataGridTextColumn Width="3*" Header="{StaticResource TypeNameHeader}" Binding="{Binding Name}" />
+                    <DataGridTextColumn
+                        Width="2*"
+                        Header="{StaticResource FileHeader}"
+                        Binding="{Binding File}" />
+                    <DataGridTextColumn
+                        Width="*"
+                        Header="{StaticResource CategoryHeader}"
+                        Binding="{Binding Category}" />
+                    <DataGridTextColumn
+                        Width="*"
+                        Header="{StaticResource IdHeader}"
+                        Binding="{Binding Id}" />
+                    <DataGridTextColumn
+                        Width="3*"
+                        Header="{StaticResource FamilyNameHeader}"
+                        Binding="{Binding FamilyName}" />
+                    <DataGridTextColumn
+                        Width="3*"
+                        Header="{StaticResource TypeNameHeader}"
+                        Binding="{Binding Name}" />
                 </DataGrid.Columns>
             </ui:DataGrid>
         </Border>

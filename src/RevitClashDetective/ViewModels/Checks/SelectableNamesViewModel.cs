@@ -7,7 +7,7 @@ using dosymep.WPF.ViewModels;
 
 using RevitClashDetective.Models;
 
-namespace RevitClashDetective.ViewModels.ClashDetective;
+namespace RevitClashDetective.ViewModels.Checks;
 internal class SelectableNamesViewModel : BaseViewModel {
     private string _title;
     private bool _allSelected;

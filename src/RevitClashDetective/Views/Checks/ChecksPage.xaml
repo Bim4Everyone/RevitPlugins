@@ -8,7 +8,7 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
     xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
-    xmlns:clashDetective="clr-namespace:RevitClashDetective.ViewModels.ClashDetective"
+    xmlns:clashDetective="clr-namespace:RevitClashDetective.ViewModels.Checks"
     xmlns:converters="clr-namespace:dosymep.WpfCore.Converters;assembly=dosymep.WpfCore"
     xmlns:checks="clr-namespace:RevitClashDetective.Views.Checks"
     xmlns:controls="clr-namespace:RevitClashDetective.Views.Controls"
@@ -16,7 +16,7 @@
     mc:Ignorable="d"
     d:DesignHeight="650"
     d:DesignWidth="1000"
-    d:DataContext="{d:DesignInstance clashDetective:MainViewModel, IsDesignTimeCreatable=False}"
+    d:DataContext="{d:DesignInstance clashDetective:ChecksPageViewModel, IsDesignTimeCreatable=False}"
     x:ClassModifier="internal">
     <core:WpfUIPlatformPage.Resources>
         <ResourceDictionary>
@@ -25,10 +25,18 @@
                 <ResourceDictionary Source="../../Resources/CustomDataGrid.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Wpf.Ui;component/Controls/DataGrid/DataGrid.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <ui:TextBlock x:Key="NameLabel" Text="{me:LocalizationSource MainWindow.NameLabel}" />
-            <ui:TextBlock x:Key="FirstSelectionLabel" Text="{me:LocalizationSource MainWindow.FirstSelectionLabel}" />
-            <ui:TextBlock x:Key="SecondSelectionLabel" Text="{me:LocalizationSource MainWindow.SecondSelectionLabel}" />
-            <ui:TextBlock x:Key="ShowClashesTooltip" Text="{me:LocalizationSource MainWindow.ShowClashes}" />
+            <ui:TextBlock
+                x:Key="NameLabel"
+                Text="{me:LocalizationSource MainWindow.NameLabel}" />
+            <ui:TextBlock
+                x:Key="FirstSelectionLabel"
+                Text="{me:LocalizationSource MainWindow.FirstSelectionLabel}" />
+            <ui:TextBlock
+                x:Key="SecondSelectionLabel"
+                Text="{me:LocalizationSource MainWindow.SecondSelectionLabel}" />
+            <ui:TextBlock
+                x:Key="ShowClashesTooltip"
+                Text="{me:LocalizationSource MainWindow.ShowClashes}" />
             <converters:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
             <converters:BoolToVisibilityConverter
                 x:Key="InverseBoolToVisibilityConverter"
@@ -36,7 +44,10 @@
         </ResourceDictionary>
     </core:WpfUIPlatformPage.Resources>
     <core:WpfUIPlatformPage.InputBindings>
-        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveClashesCommand}" />
+        <KeyBinding
+            Key="S"
+            Modifiers="Control"
+            Command="{Binding SaveClashesCommand}" />
     </core:WpfUIPlatformPage.InputBindings>
     <i:Interaction.Triggers>
         <i:EventTrigger EventName="Loaded">
@@ -64,9 +75,13 @@
             ShowSaveChangesPrompt="{Binding HasUnsavedChanges}"
             PageWarningMessage="{Binding ErrorText}" />
 
-        <Border Grid.Row="1" Style="{StaticResource CustomBorder}">
+        <Border
+            Grid.Row="1"
+            Style="{StaticResource CustomBorder}">
             <DockPanel LastChildFill="True">
-                <DockPanel Margin="0 0 0 8" DockPanel.Dock="Top">
+                <DockPanel
+                    Margin="0 0 0 8"
+                    DockPanel.Dock="Top">
                     <ui:TextBox
                         DockPanel.Dock="Right"
                         MinWidth="300"
@@ -86,16 +101,31 @@
                     SelectedItem="{Binding SelectedCheck}"
                     ItemsSource="{Binding Checks.View, UpdateSourceTrigger=PropertyChanged}">
                     <ui:DataGrid.CellStyle>
-                        <Style TargetType="DataGridCell" BasedOn="{StaticResource DefaultDataGridCellStyle}">
-                            <Setter Property="VerticalAlignment" Value="Stretch" />
-                            <Setter Property="VerticalContentAlignment" Value="Stretch" />
-                            <Setter Property="HorizontalAlignment" Value="Stretch" />
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Setter Property="Padding" Value="2 0" />
+                        <Style
+                            TargetType="DataGridCell"
+                            BasedOn="{StaticResource DefaultDataGridCellStyle}">
+                            <Setter
+                                Property="VerticalAlignment"
+                                Value="Stretch" />
+                            <Setter
+                                Property="VerticalContentAlignment"
+                                Value="Stretch" />
+                            <Setter
+                                Property="HorizontalAlignment"
+                                Value="Stretch" />
+                            <Setter
+                                Property="HorizontalContentAlignment"
+                                Value="Stretch" />
+                            <Setter
+                                Property="Padding"
+                                Value="2 0" />
                         </Style>
                     </ui:DataGrid.CellStyle>
                     <ui:DataGrid.Columns>
-                        <DataGridTemplateColumn Width="Auto" CanUserResize="False" CanUserSort="False">
+                        <DataGridTemplateColumn
+                            Width="Auto"
+                            CanUserResize="False"
+                            CanUserSort="False">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <DockPanel HorizontalAlignment="Center">
@@ -126,21 +156,30 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Width="*" CanUserSort="False" Header="{StaticResource FirstSelectionLabel}">
+                        <DataGridTemplateColumn
+                            Width="*"
+                            CanUserSort="False"
+                            Header="{StaticResource FirstSelectionLabel}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <checks:SelectionView DataContext="{Binding FirstSelection, UpdateSourceTrigger=PropertyChanged}" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Width="*" CanUserSort="False" Header="{StaticResource SecondSelectionLabel}">
+                        <DataGridTemplateColumn
+                            Width="*"
+                            CanUserSort="False"
+                            Header="{StaticResource SecondSelectionLabel}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <checks:SelectionView DataContext="{Binding SecondSelection, UpdateSourceTrigger=PropertyChanged}" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Width="Auto" CanUserResize="False" CanUserSort="False">
+                        <DataGridTemplateColumn
+                            Width="Auto"
+                            CanUserResize="False"
+                            CanUserSort="False">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <ui:Button
@@ -149,10 +188,16 @@
                                         Content="{ui:SymbolIcon Symbol=Notebook20}">
                                         <ui:Button.Style>
                                             <Style TargetType="{x:Type ui:Button}">
-                                                <Setter Property="Appearance" Value="Secondary" />
+                                                <Setter
+                                                    Property="Appearance"
+                                                    Value="Secondary" />
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding HasReport}" Value="True">
-                                                        <Setter Property="Appearance" Value="Primary" />
+                                                    <DataTrigger
+                                                        Binding="{Binding HasReport}"
+                                                        Value="True">
+                                                        <Setter
+                                                            Property="Appearance"
+                                                            Value="Primary" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -166,8 +211,14 @@
             </DockPanel>
         </Border>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
-            <ui:TextBlock Margin="8" Text="{Binding ErrorText}" Style="{StaticResource CustomErrorText}" />
+        <StackPanel
+            Grid.Row="2"
+            Orientation="Horizontal"
+            HorizontalAlignment="Right">
+            <ui:TextBlock
+                Margin="8"
+                Text="{Binding ErrorText}"
+                Style="{StaticResource CustomErrorText}" />
             <ui:Button
                 Width="100"
                 Margin="8"

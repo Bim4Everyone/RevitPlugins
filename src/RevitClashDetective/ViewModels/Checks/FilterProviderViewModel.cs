@@ -6,9 +6,9 @@ using dosymep.WPF.ViewModels;
 
 using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Models.Interfaces;
-using RevitClashDetective.ViewModels.ClashDetective.Interfaces;
+using RevitClashDetective.ViewModels.Checks.Interfaces;
 
-namespace RevitClashDetective.ViewModels.ClashDetective;
+namespace RevitClashDetective.ViewModels.Checks;
 internal class FilterProviderViewModel : BaseViewModel, IProviderViewModel {
     private readonly NamedFilterContext _namedFilter;
 

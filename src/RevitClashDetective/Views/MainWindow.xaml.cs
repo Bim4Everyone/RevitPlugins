@@ -114,7 +114,7 @@ internal partial class MainWindow : IDisposable {
             return;
         }
         if(e.Page is SearchSetPreviewPage previewPage
-           && previewPage.DataContext is SearchSetsViewModel preview) {
+           && previewPage.DataContext is SearchSetPreviewPageViewModel preview) {
             viewModel.SetSearchSetPreview(preview.Name);
         } else {
             viewModel.ClearSearchSetPreview();

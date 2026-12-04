@@ -563,7 +563,8 @@
 
                         <DockPanel
                             Grid.Row="2"
-                            Grid.Column="0" Margin="0 8 0 0">
+                            Grid.Column="0"
+                            Margin="0 8 0 0">
                             <ui:TextBlock
                                 FontWeight="SemiBold"
                                 Text="{me:LocalizationSource ReportsMergeDialog.Element2}" />

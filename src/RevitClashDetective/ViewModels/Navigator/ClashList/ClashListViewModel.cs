@@ -24,7 +24,7 @@ namespace RevitClashDetective.ViewModels.Navigator.ClashList;
 /// Вью модель отображения списка коллизий: столбцы, поиск, фильтр и группировка
 /// </summary>
 internal class ClashListViewModel : BaseViewModel {
-    private const int ChunkSize = 1000;
+    private const int _chunkSize = 1000;
     private readonly ClashChunk _wholeGroup = new(0, 0);
     private readonly ILocalizationService _localization;
     private readonly IContentDialogService _contentDialogService;
@@ -137,13 +137,13 @@ internal class ClashListViewModel : BaseViewModel {
 
             foreach(var group in groups) {
                 var rows = group.ToArray();
-                if(rows.Length <= ChunkSize) {
+                if(rows.Length <= _chunkSize) {
                     continue;
                 }
 
                 hasChunks = true;
-                for(int start = 0; start < rows.Length; start += ChunkSize) {
-                    int end = Math.Min(start + ChunkSize, rows.Length);
+                for(int start = 0; start < rows.Length; start += _chunkSize) {
+                    int end = Math.Min(start + _chunkSize, rows.Length);
                     var chunk = new ClashChunk(start + 1, end);
                     for(int index = start; index < end; index++) {
                         rows[index].Chunk = chunk;
@@ -157,7 +157,9 @@ internal class ClashListViewModel : BaseViewModel {
             paths.Add(nameof(IClashViewModel.Chunk));
         }
 
-        if(paths.SequenceEqual(Clashes.GroupDescriptions.OfType<PropertyGroupDescription>().Select(group => group.PropertyName))) {
+        var existingPaths = Clashes.GroupDescriptions.OfType<PropertyGroupDescription>()
+            .Select(group => group.PropertyName);
+        if(paths.SequenceEqual(existingPaths)) {
             return false;
         }
 
@@ -166,7 +168,8 @@ internal class ClashListViewModel : BaseViewModel {
             foreach(string path in paths) {
                 var group = new PropertyGroupDescription(path);
                 if(path != nameof(IClashViewModel.Chunk)) {
-                    group.SortDescriptions.Add(new SortDescription(nameof(CollectionViewGroup.Name), ListSortDirection.Ascending));
+                    group.SortDescriptions.Add(
+                        new SortDescription(nameof(CollectionViewGroup.Name), ListSortDirection.Ascending));
                 }
                 Clashes.GroupDescriptions.Add(group);
             }
@@ -216,7 +219,8 @@ internal class ClashListViewModel : BaseViewModel {
         return string.IsNullOrEmpty(query)
             || Properties.Any(property => property.GetText(clash)
                 .IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0)
-            || clash.Comments.Any(comment => comment.Body?.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0);
+            || clash.Comments.Any(comment =>
+                comment.Body?.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0);
     }
 
     private async Task OpenFilterDialogAsync() {
@@ -265,7 +269,8 @@ internal class ClashListViewModel : BaseViewModel {
     /// </summary>
     public void ResetProperties(string[] paramNames, Action updateParameterValues = null) {
         var source = Clashes.Source as ICollection<IClashViewModel>;
-        var oldParameters = ElementParamProperties.ToDictionary(property => property.PropertyPath, property => property.Key);
+        var oldParameters = ElementParamProperties
+            .ToDictionary(property => property.PropertyPath, property => property.Key);
         var sortDescriptions = Clashes.View?.SortDescriptions.ToArray() ?? [];
         if(updateParameterValues is not null) {
             CommitEdit();
@@ -279,7 +284,8 @@ internal class ClashListViewModel : BaseViewModel {
         }
 
         if(Filter is not null) {
-            GroupingProperties = GroupingProperties.Select(property => Properties.FirstOrDefault(other => other.Equals(property)))
+            GroupingProperties = GroupingProperties
+                .Select(property => Properties.FirstOrDefault(other => other.Equals(property)))
                 .Where(property => property is not null).ToArray();
             RaisePropertyChanged(nameof(GroupingProperties));
             RaisePropertyChanged(nameof(HasGrouping));
@@ -294,7 +300,8 @@ internal class ClashListViewModel : BaseViewModel {
 
         updateParameterValues();
         SetSource(source ?? Array.Empty<IClashViewModel>());
-        var newParameters = ElementParamProperties.ToDictionary(property => property.Key, property => property.PropertyPath);
+        var newParameters = ElementParamProperties
+            .ToDictionary(property => property.Key, property => property.PropertyPath);
         using(Clashes.View.DeferRefresh()) {
             Clashes.View.SortDescriptions.Clear();
             foreach(var sort in sortDescriptions) {

@@ -19,7 +19,8 @@ internal class ClashFilterViewModel : BaseViewModel {
         _properties = properties;
         _localization = localization;
         Operators = Enum.GetValues(typeof(ClashFilterOperator)).Cast<ClashFilterOperator>()
-            .Select(op => new ClashFilterOperatorViewModel(op, localization.GetLocalizedString($"ClashFilterOperator.{op}")))
+            .Select(op => new ClashFilterOperatorViewModel(
+                op, localization.GetLocalizedString($"ClashFilterOperator.{op}")))
             .ToArray();
         AddRuleCommand = RelayCommand.Create(() => Rules.Add(new ClashFilterRuleViewModel(_properties, Operators)));
         RemoveRuleCommand = RelayCommand.Create<ClashFilterRuleViewModel>(rule => { Rules.Remove(rule); });

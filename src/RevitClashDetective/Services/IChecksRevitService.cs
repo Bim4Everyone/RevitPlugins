@@ -1,5 +1,5 @@
 using RevitClashDetective.Models;
-using RevitClashDetective.ViewModels.ClashDetective;
+using RevitClashDetective.ViewModels.Checks;
 
 namespace RevitClashDetective.Services;
 

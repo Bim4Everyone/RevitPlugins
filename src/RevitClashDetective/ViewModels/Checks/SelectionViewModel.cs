@@ -19,7 +19,7 @@ using RevitClashDetective.Views.Checks;
 
 using Wpf.Ui;
 
-namespace RevitClashDetective.ViewModels.ClashDetective;
+namespace RevitClashDetective.ViewModels.Checks;
 internal class SelectionViewModel : BaseViewModel {
     private readonly RevitRepository _revitRepository;
     private readonly FilterContextsProvider _filterContextsProvider;

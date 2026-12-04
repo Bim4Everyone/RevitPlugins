@@ -14,7 +14,7 @@ using RevitClashDetective.Models;
 using RevitClashDetective.Services;
 
 namespace RevitClashDetective.ViewModels.SearchSet;
-internal class SearchSetsViewModel : BaseViewModel {
+internal class SearchSetPreviewPageViewModel : BaseViewModel {
     private readonly RevitRepository _revitRepository;
     private readonly ILocalizationService _localization;
     private readonly SearchSetViewModel _straightSearchSet;
@@ -24,7 +24,7 @@ internal class SearchSetsViewModel : BaseViewModel {
     private readonly IModelessRevitOperations _operations;
     private SearchSetViewModel _searchSet;
 
-    public SearchSetsViewModel(
+    public SearchSetPreviewPageViewModel(
         RevitRepository revitRepository,
         ILocalizationService localization,
         string name,
@@ -131,16 +131,4 @@ internal class SearchSetsViewModel : BaseViewModel {
             System.Windows.MessageBoxImage.Error,
             System.Windows.MessageBoxResult.OK);
     }
-}
-
-internal sealed class SearchSetPreviewData {
-    public SearchSetPreviewData(
-        IReadOnlyCollection<SearchSetRow> straightRows,
-        IReadOnlyCollection<SearchSetRow> invertedRows) {
-        StraightRows = straightRows ?? throw new ArgumentNullException(nameof(straightRows));
-        InvertedRows = invertedRows ?? throw new ArgumentNullException(nameof(invertedRows));
-    }
-
-    public IReadOnlyCollection<SearchSetRow> StraightRows { get; }
-    public IReadOnlyCollection<SearchSetRow> InvertedRows { get; }
 }

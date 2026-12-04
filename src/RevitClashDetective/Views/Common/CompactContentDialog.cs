@@ -6,6 +6,8 @@ using Wpf.Ui.Controls;
 namespace RevitClashDetective.Views.Common;
 
 internal class CompactContentDialog : ContentDialog {
+    public CompactContentDialog() { }
+
     protected CompactContentDialog(ContentPresenter dialogHost) : base(dialogHost) { }
 
     public override void OnApplyTemplate() {

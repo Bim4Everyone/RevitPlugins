@@ -19,18 +19,29 @@
                 <ResourceDictionary
                     Source="pack://application:,,,/Wpf.Ui;component/Controls/ContentDialog/ContentDialog.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <Style BasedOn="{StaticResource {x:Type ui:ContentDialog}}" TargetType="{x:Type navigator:GroupingDialog}" />
+            <Style
+                BasedOn="{StaticResource {x:Type ui:ContentDialog}}"
+                TargetType="{x:Type navigator:GroupingDialog}" />
         </ResourceDictionary>
     </compact:CompactContentDialog.Resources>
     <StackPanel>
-        <TextBlock Text="{me:LocalizationSource GroupingDialog.Description}" TextWrapping="Wrap" Margin="0 0 0 12" />
+        <TextBlock
+            Text="{me:LocalizationSource GroupingDialog.Description}"
+            TextWrapping="Wrap"
+            Margin="0 0 0 12" />
         <TextBlock Text="{me:LocalizationSource GroupingDialog.Empty}">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
-                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Setter
+                        Property="Visibility"
+                        Value="Collapsed" />
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding Levels.Count}" Value="0">
-                            <Setter Property="Visibility" Value="Visible" />
+                        <DataTrigger
+                            Binding="{Binding Levels.Count}"
+                            Value="0">
+                            <Setter
+                                Property="Visibility"
+                                Value="Visible" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -40,24 +51,32 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
                     <DockPanel Margin="0 0 0 6">
-                        <ui:Button DockPanel.Dock="Right" Margin="6 0 0 0"
-                                   Appearance="Danger"
-                                   Content="{ui:SymbolIcon Symbol=Delete20}"
-                                   ToolTip="{me:LocalizationSource GroupingDialog.RemoveLevel}"
-                                   Command="{Binding DataContext.RemoveLevelCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                   CommandParameter="{Binding}" />
-                        <ui:Button DockPanel.Dock="Right" Margin="6 0 0 0"
-                                   Content="{ui:SymbolIcon Symbol=ChevronDown20}"
-                                   ToolTip="{me:LocalizationSource GroupingDialog.Down}"
-                                   Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                   CommandParameter="{Binding}" />
-                        <ui:Button DockPanel.Dock="Right" Margin="6 0 0 0"
-                                   Content="{ui:SymbolIcon Symbol=ChevronUp20}"
-                                   ToolTip="{me:LocalizationSource GroupingDialog.Up}"
-                                   Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                   CommandParameter="{Binding}" />
-                        <ComboBox ItemsSource="{Binding PropertyOptions.View}"
-                                  SelectedItem="{Binding SelectedProperty}" MinWidth="220">
+                        <ui:Button
+                            DockPanel.Dock="Right"
+                            Margin="6 0 0 0"
+                            Appearance="Danger"
+                            Content="{ui:SymbolIcon Symbol=Delete20}"
+                            ToolTip="{me:LocalizationSource GroupingDialog.RemoveLevel}"
+                            Command="{Binding DataContext.RemoveLevelCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                            CommandParameter="{Binding}" />
+                        <ui:Button
+                            DockPanel.Dock="Right"
+                            Margin="6 0 0 0"
+                            Content="{ui:SymbolIcon Symbol=ChevronDown20}"
+                            ToolTip="{me:LocalizationSource GroupingDialog.Down}"
+                            Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                            CommandParameter="{Binding}" />
+                        <ui:Button
+                            DockPanel.Dock="Right"
+                            Margin="6 0 0 0"
+                            Content="{ui:SymbolIcon Symbol=ChevronUp20}"
+                            ToolTip="{me:LocalizationSource GroupingDialog.Up}"
+                            Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                            CommandParameter="{Binding}" />
+                        <ComboBox
+                            ItemsSource="{Binding PropertyOptions.View}"
+                            SelectedItem="{Binding SelectedProperty}"
+                            MinWidth="220">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
                             </ComboBox.ItemTemplate>
@@ -66,7 +85,10 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <ui:Button Margin="0 6 0 0" Icon="{ui:SymbolIcon Symbol=Add20}"
-                   Content="{me:LocalizationSource GroupingDialog.AddLevel}" Command="{Binding AddLevelCommand}" />
+        <ui:Button
+            Margin="0 6 0 0"
+            Icon="{ui:SymbolIcon Symbol=Add20}"
+            Content="{me:LocalizationSource GroupingDialog.AddLevel}"
+            Command="{Binding AddLevelCommand}" />
     </StackPanel>
 </compact:CompactContentDialog>

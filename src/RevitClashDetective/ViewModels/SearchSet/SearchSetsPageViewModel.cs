@@ -23,7 +23,6 @@ using RevitClashDetective.Models.Filtration;
 using RevitClashDetective.Resources;
 using RevitClashDetective.Services;
 using RevitClashDetective.ViewModels.Common;
-using RevitClashDetective.ViewModels.SearchSet;
 using RevitClashDetective.ViewModels.Services;
 using RevitClashDetective.Views.Common;
 
@@ -31,9 +30,9 @@ using Wpf.Ui;
 
 using ContentDialogResult = Wpf.Ui.Controls.ContentDialogResult;
 
-namespace RevitClashDetective.ViewModels.FilterCreatorViewModels;
+namespace RevitClashDetective.ViewModels.SearchSet;
 
-internal class FiltersViewModel : BaseViewModel {
+internal class SearchSetsPageViewModel : BaseViewModel {
     private readonly RevitRepository _revitRepository;
     private readonly ILocalizationService _localization;
     private readonly ILogicalFilterProviderFactory _filterProviderFactory;
@@ -52,7 +51,7 @@ internal class FiltersViewModel : BaseViewModel {
     private bool _initFailed;
     private int _operationPending;
 
-    public FiltersViewModel(
+    public SearchSetsPageViewModel(
         RevitRepository revitRepository,
         ILocalizationService localization,
         ILanguageService languageService,
@@ -387,7 +386,7 @@ internal class FiltersViewModel : BaseViewModel {
                 var r = new SaveProjectResult { SaveSucceeded = true };
                 if(filterContext is not null) {
                     try {
-                        r.PreviewData = SearchSetsViewModel.PrepareData(_revitRepository, filterContext);
+                        r.PreviewData = SearchSetPreviewPageViewModel.PrepareData(_revitRepository, filterContext);
                     } catch(Exception ex) {
                         r.PreviewError = ex;
                     }
@@ -407,7 +406,7 @@ internal class FiltersViewModel : BaseViewModel {
                 if(result.PreviewError is not null) {
                     throw result.PreviewError;
                 }
-                var preview = new SearchSetsViewModel(
+                var preview = new SearchSetPreviewPageViewModel(
                     _revitRepository,
                     _localization,
                     previewFilter.Name,
@@ -429,12 +428,6 @@ internal class FiltersViewModel : BaseViewModel {
         } finally {
             EndOperation();
         }
-    }
-
-    private sealed class SaveProjectResult {
-        public bool SaveSucceeded { get; set; }
-        public SearchSetPreviewData PreviewData { get; set; }
-        public Exception PreviewError { get; set; }
     }
 
     private void OnProjectSaved() {
@@ -517,5 +510,4 @@ internal class FiltersViewModel : BaseViewModel {
         Interlocked.Exchange(ref _operationPending, 0);
         CanCancel = _initialized || _initFailed;
     }
-
 }

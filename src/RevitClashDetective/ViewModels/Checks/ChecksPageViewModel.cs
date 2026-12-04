@@ -26,8 +26,8 @@ using Wpf.Ui;
 
 using ContentDialogResult = Wpf.Ui.Controls.ContentDialogResult;
 
-namespace RevitClashDetective.ViewModels.ClashDetective;
-internal class MainViewModel : BaseViewModel {
+namespace RevitClashDetective.ViewModels.Checks;
+internal class ChecksPageViewModel : BaseViewModel {
     private string _errorText;
 
     private ChecksConfig _checksConfig;
@@ -51,7 +51,7 @@ internal class MainViewModel : BaseViewModel {
     private ChecksInitializationData _initializationData;
     private bool _filtersRefreshPending;
 
-    public MainViewModel(
+    public ChecksPageViewModel(
         RevitRepository revitRepository,
         ILocalizationService localizationService,
         IOpenFileDialogService openFileDialogService,
@@ -95,7 +95,6 @@ internal class MainViewModel : BaseViewModel {
         SaveClashesCommand = RelayCommand.Create(SaveConfig);
         SaveAsClashesCommand = RelayCommand.CreateAsync(SaveAsConfig);
         LoadClashCommand = RelayCommand.CreateAsync(LoadConfig);
-        AskForSaveCommand = RelayCommand.Create(AskForSave);
 
         PropertyChanged += ChecksFilterPropertyChanged;
         if(_session is not null) {
@@ -133,7 +132,6 @@ internal class MainViewModel : BaseViewModel {
         set => RaiseAndSetIfChanged(ref _selectedCheck, value);
     }
 
-    public ICommand AskForSaveCommand { get; }
     public ICommand InitializeCommand { get; }
     public ICommand AddCheckCommand { get; }
     public ICommand RenameCheckCommand { get; }
@@ -621,17 +619,6 @@ internal class MainViewModel : BaseViewModel {
         }
         ErrorText = null;
         return true;
-    }
-
-    private void AskForSave() {
-        if(MessageBoxService.Show(
-               _localization.GetLocalizedString("MainWindow.SavePrompt"),
-               _localization.GetLocalizedString("BIM"),
-               MessageBoxButton.YesNo,
-               MessageBoxImage.Question)
-           == MessageBoxResult.Yes) {
-            SaveClashesCommand.Execute(default);
-        }
     }
 
     private bool TryBeginOperation() {

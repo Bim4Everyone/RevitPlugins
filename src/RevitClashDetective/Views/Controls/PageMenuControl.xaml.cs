@@ -27,11 +27,14 @@ internal partial class PageMenuControl {
 
     public static readonly DependencyProperty AddButtonCommandProperty = RegisterCommand(nameof(AddButtonCommand));
     public static readonly DependencyProperty CopyButtonCommandProperty = RegisterCommand(nameof(CopyButtonCommand));
-    public static readonly DependencyProperty RenameButtonCommandProperty = RegisterCommand(nameof(RenameButtonCommand));
-    public static readonly DependencyProperty RemoveButtonCommandProperty = RegisterCommand(nameof(RemoveButtonCommand));
+    public static readonly DependencyProperty RenameButtonCommandProperty =
+        RegisterCommand(nameof(RenameButtonCommand));
+    public static readonly DependencyProperty RemoveButtonCommandProperty =
+        RegisterCommand(nameof(RemoveButtonCommand));
     public static readonly DependencyProperty LoadButtonCommandProperty = RegisterCommand(nameof(LoadButtonCommand));
     public static readonly DependencyProperty SaveButtonCommandProperty = RegisterCommand(nameof(SaveButtonCommand));
-    public static readonly DependencyProperty ExportButtonCommandProperty = RegisterCommand(nameof(ExportButtonCommand));
+    public static readonly DependencyProperty ExportButtonCommandProperty =
+        RegisterCommand(nameof(ExportButtonCommand));
 
     public static readonly DependencyProperty RemoveButtonCommandParameterProperty = DependencyProperty.Register(
         nameof(RemoveButtonCommandParameter),

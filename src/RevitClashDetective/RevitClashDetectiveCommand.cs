@@ -28,8 +28,8 @@ using RevitClashDetective.Models.GraphicView;
 using RevitClashDetective.Models.Handlers;
 using RevitClashDetective.Services;
 using RevitClashDetective.ViewModels;
-using RevitClashDetective.ViewModels.ClashDetective;
-using RevitClashDetective.ViewModels.FilterCreatorViewModels;
+using RevitClashDetective.ViewModels.Checks;
+using RevitClashDetective.ViewModels.SearchSet;
 using RevitClashDetective.ViewModels.Navigator;
 using RevitClashDetective.ViewModels.Navigator.ClashList;
 using RevitClashDetective.Views;
@@ -47,7 +47,7 @@ namespace RevitClashDetective;
 [Transaction(TransactionMode.Manual)]
 public class RevitClashDetectiveCommand : BasePluginCommand {
     private static readonly Dictionary<Document, MainWindow> _openWindows =
-        new(DocumentReferenceComparer.Instance);
+        new(new DocumentReferenceComparer());
 
     public RevitClashDetectiveCommand() {
         PluginName = "Диспетчер коллизий";
@@ -121,6 +121,13 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
     }
 
     private void ConfigureKernel(IKernel kernel) {
+        BindRevitServices(kernel);
+        BindConfigurations(kernel);
+        BindPages(kernel);
+        BindShell(kernel);
+    }
+
+    private void BindRevitServices(IKernel kernel) {
         kernel.Bind<RevitRepository>()
             .ToSelf()
             .InSingletonScope();
@@ -156,7 +163,9 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
         kernel.Bind<FilterContextsProvider>()
             .ToSelf()
             .InSingletonScope();
+    }
 
+    private void BindConfigurations(IKernel kernel) {
         kernel.Bind<FiltersConfig>()
             .ToMethod(c => {
                 var repo = c.Kernel.Get<RevitRepository>();
@@ -174,14 +183,16 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
         kernel.Bind<SettingsConfig>()
             .ToMethod(c => SettingsConfig.GetSettingsConfig(c.Kernel.Get<IConfigSerializer>()))
             .InSingletonScope();
+    }
 
+    private void BindPages(IKernel kernel) {
         kernel.Bind<ClashPropertiesProvider>()
             .ToSelf()
             .InSingletonScope();
         kernel.Bind<ClashListViewModel>()
             .ToSelf()
             .InSingletonScope();
-        kernel.Bind<NavigatorViewModel>()
+        kernel.Bind<NavigatorPageViewModel>()
             .ToSelf()
             .InSingletonScope()
             .WithConstructorArgument("openFileDialogService",
@@ -194,8 +205,8 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
         kernel.Bind<NavigatorPage>()
             .ToSelf()
             .InSingletonScope()
-            .WithPropertyValue(nameof(Page.DataContext), c => c.Kernel.Get<NavigatorViewModel>());
-        kernel.Bind<MainViewModel>()
+            .WithPropertyValue(nameof(Page.DataContext), c => c.Kernel.Get<NavigatorPageViewModel>());
+        kernel.Bind<ChecksPageViewModel>()
             .ToSelf()
             .InSingletonScope()
             .WithConstructorArgument("openFileDialogService",
@@ -207,8 +218,8 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
         kernel.Bind<ChecksPage>()
             .ToSelf()
             .InSingletonScope()
-            .WithPropertyValue(nameof(Page.DataContext), c => c.Kernel.Get<MainViewModel>());
-        kernel.Bind<FiltersViewModel>()
+            .WithPropertyValue(nameof(Page.DataContext), c => c.Kernel.Get<ChecksPageViewModel>());
+        kernel.Bind<SearchSetsPageViewModel>()
             .ToSelf()
             .InSingletonScope()
             .WithConstructorArgument("openFileDialogService",
@@ -220,11 +231,13 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
         kernel.Bind<SearchSetsPage>()
             .ToSelf()
             .InSingletonScope()
-            .WithPropertyValue(nameof(Page.DataContext), c => c.Kernel.Get<FiltersViewModel>());
+            .WithPropertyValue(nameof(Page.DataContext), c => c.Kernel.Get<SearchSetsPageViewModel>());
         kernel.Bind<SearchSetPreviewPage>()
             .ToSelf()
             .InSingletonScope();
+    }
 
+    private void BindShell(IKernel kernel) {
         kernel.Bind<INavigationViewPageProvider>()
             .To<NavigationViewPageProvider>()
             .InSingletonScope();
@@ -245,17 +258,5 @@ public class RevitClashDetectiveCommand : BasePluginCommand {
         kernel.UseWpfLocalization(
             $"/{assemblyName};component/assets/Localization/Language.xaml",
             CultureInfo.GetCultureInfo("ru-RU"));
-    }
-
-    private sealed class DocumentReferenceComparer : IEqualityComparer<Document> {
-        public static readonly DocumentReferenceComparer Instance = new();
-
-        public bool Equals(Document x, Document y) {
-            return x?.Equals(y) ?? y is null;
-        }
-
-        public int GetHashCode(Document obj) {
-            return obj?.GetHashCode() ?? 0;
-        }
     }
 }

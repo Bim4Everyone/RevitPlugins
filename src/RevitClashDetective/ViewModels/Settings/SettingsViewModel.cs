@@ -28,7 +28,8 @@ internal class SettingsViewModel : BaseViewModel {
     private bool _canSave;
     private readonly HashSet<ParamViewModel> _observedParams = [];
 
-    public SettingsViewModel(RevitRepository revitRepository, SettingsConfig config, ILocalizationService localizationService) {
+    public SettingsViewModel(
+        RevitRepository revitRepository, SettingsConfig config, ILocalizationService localizationService) {
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
         _config = config ?? throw new ArgumentNullException(nameof(config));
         _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
