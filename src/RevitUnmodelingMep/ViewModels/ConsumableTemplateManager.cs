@@ -75,8 +75,8 @@ internal sealed class ConsumableTemplateManager {
         foreach(TemplateConsumable template in _templateConfigs.Values) {
             ConsumableTypeItem existingItem = _items.FirstOrDefault(item =>
                 string.Equals(
-                    item?.ConsumableTypeName,
-                    template.Config.ConfigName,
+                    item?.ConsumableTypeName?.Trim(),
+                    template.Config.ConfigName?.Trim(),
                     StringComparison.CurrentCultureIgnoreCase));
 
             if(existingItem != null) {
@@ -105,8 +105,8 @@ internal sealed class ConsumableTemplateManager {
     private bool ContainsTemplateItem(TemplateConsumable template) {
         return _items.Any(item =>
             string.Equals(
-                item?.ConsumableTypeName,
-                template.Config.ConfigName,
+                item?.ConsumableTypeName?.Trim(),
+                template.Config.ConfigName?.Trim(),
                 StringComparison.CurrentCultureIgnoreCase));
     }
 
@@ -135,7 +135,7 @@ internal sealed class ConsumableTemplateManager {
 
         return configs?
             .Where(pair => !string.IsNullOrWhiteSpace(pair.Value?.ConfigName))
-            .GroupBy(pair => pair.Value.ConfigName, StringComparer.CurrentCultureIgnoreCase)
+            .GroupBy(pair => pair.Value.ConfigName.Trim(), StringComparer.CurrentCultureIgnoreCase)
             .ToDictionary(
                 group => group.Key,
                 group => new TemplateConsumable(group.First().Key, group.First().Value),
@@ -187,7 +187,9 @@ internal sealed class ConsumableTemplateManager {
     /// Пересчитывает предупреждение одного расходника после изменения редактируемых полей.
     /// </summary>
     private void OnItemPropertyChanged(object sender, PropertyChangedEventArgs e) {
-        if(sender is ConsumableTypeItem item && e.PropertyName != nameof(ConsumableTypeItem.IsTemplateDifferenceVisible)) {
+        if(sender is ConsumableTypeItem item
+           && e.PropertyName != nameof(ConsumableTypeItem.IsTemplateDifferenceVisible)
+           && e.PropertyName != nameof(ConsumableTypeItem.IsMissingFromTemplateVisible)) {
             RefreshWarning(item);
         }
     }
@@ -213,7 +215,9 @@ internal sealed class ConsumableTemplateManager {
             return;
         }
 
-        item.IsTemplateDifferenceVisible = IsDifferentFromTemplate(item);
+        item.IsMissingFromTemplateVisible = string.IsNullOrWhiteSpace(item.ConsumableTypeName)
+                                            || !_templateConfigs.ContainsKey(item.ConsumableTypeName.Trim());
+        item.IsTemplateDifferenceVisible = !item.IsMissingFromTemplateVisible && IsDifferentFromTemplate(item);
     }
 
     /// <summary>
@@ -221,7 +225,7 @@ internal sealed class ConsumableTemplateManager {
     /// </summary>
     private bool IsDifferentFromTemplate(ConsumableTypeItem item) {
         if(string.IsNullOrWhiteSpace(item.ConsumableTypeName)
-           || !_templateConfigs.TryGetValue(item.ConsumableTypeName, out TemplateConsumable template)) {
+           || !_templateConfigs.TryGetValue(item.ConsumableTypeName.Trim(), out TemplateConsumable template)) {
             return false;
         }
 
@@ -238,8 +242,9 @@ internal sealed class ConsumableTemplateManager {
                || !StringEquals(current.ValueFormula, templateConfig.ValueFormula)
                || !StringEquals(current.NoteValue, templateConfig.NoteValue)
                || !StringEquals(current.NoteFormat, templateConfig.NoteFormat)
-               || current.RoundUpTotal != templateConfig.RoundUpTotal
-               || current.RoundUpNoteTotal != templateConfig.RoundUpNoteTotal;
+               || current.CalculateCode != templateConfig.CalculateCode
+               || current.NumberRounding != templateConfig.NumberRounding
+               || current.NoteRounding != templateConfig.NoteRounding;
     }
 
     /// <summary>
@@ -261,13 +266,14 @@ internal sealed class ConsumableTemplateManager {
         item.Grouping = template.Group;
         item.Mark = template.Mark;
         item.Code = template.Code;
+        item.CalculateCode = template.CalculateCode;
         item.Unit = template.Unit;
         item.Maker = template.Creator;
         item.Formula = template.ValueFormula;
         item.NoteValue = template.NoteValue;
         item.Note = template.NoteFormat;
-        item.RoundUpTotal = template.RoundUpTotal;
-        item.RoundUpNoteTotal = template.RoundUpNoteTotal;
+        item.NumberRounding = template.NumberRounding;
+        item.NoteRounding = template.NoteRounding;
         item.SelectedCategory = _resolveCategoryOption?.Invoke(template.Category);
         item.CategoryId = item.SelectedCategory?.Id.ToString() ?? template.Category;
         item.AssignedElementIds = assignedElementIds;

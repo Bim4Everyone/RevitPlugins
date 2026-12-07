@@ -17,16 +17,16 @@
     <system:String x:Key="MainWindow.ButtonImport">Импорт</system:String>
     <system:String x:Key="MainWindow.ButtonExport">Экспорт</system:String>
     <system:String x:Key="MainWindow.ButtonRefresh">Обновить</system:String>
-    <system:String x:Key="MainWindow.ButtonDefault">Сброс</system:String>
     <system:String x:Key="MainWindow.RefreshConfirmMessage">При обновлении все шаблонные расходники будут сброшены к виду по умолчанию. Продолжить?</system:String>
     <system:String x:Key="MainWindow.AddMissingTemplateConsumablesConfirmMessage">В шаблоне обнаружены расходные элементы, не существующие в проекте. Добавить их?</system:String>
-    <system:String x:Key="MainWindow.ResetConfirmMessage">Вы уверены что хотите сбросить до значений по умолчанию?</system:String>
-    <system:String x:Key="MainWindow.TemplateDifferenceText">Не соответствует шаблону. Нажмите кнопку "Обновить" или переименуйте.</system:String>
+    <system:String x:Key="MainWindow.TemplateDifferenceText">Содержимое отличается от шаблонного. Элемент или устарел или был откорректирован вручную.</system:String>
+    <system:String x:Key="MainWindow.MissingFromTemplateText">Элемент отсутствует в шаблоне.</system:String>
     <system:String x:Key="MainWindow.CheckboxOnlyInstances">Только размещенные в проекте</system:String>
-    <system:String x:Key="MainWindow.SelectAll">Выбрать все</system:String>
     
     <system:String x:Key="MainWindow.ConsName">Название расходника</system:String>
     <system:String x:Key="MainWindow.Category">Категория</system:String>
+    <system:String x:Key="MainWindow.Uncategorized">!Вне категории</system:String>
+    <system:String x:Key="MainWindow.CopyConsumable">Копировать</system:String>
     <system:String x:Key="MainWindow.Group">Группирование</system:String>
     <system:String x:Key="MainWindow.FullName">Полное наименование</system:String>
     <system:String x:Key="MainWindow.Mark">Марка</system:String>
@@ -34,9 +34,9 @@
     <system:String x:Key="MainWindow.Unit">Ед. изм.</system:String>
     <system:String x:Key="MainWindow.Creator">Производитель</system:String>
     <system:String x:Key="MainWindow.Formula">Формула числа</system:String>
-    <system:String x:Key="MainWindow.RoundUpTotal">Округлять итог вверх до ближайшего целого</system:String>
+    <system:String x:Key="MainWindow.RoundingDescription">Кратность округления. Значение без округления всё равно будет обрезано до двух знаков после запятой.</system:String>
+    <system:String x:Key="MainWindow.RoundingNone">Без округления</system:String>
     <system:String x:Key="MainWindow.NoteValueFormula">Формула для примечаний(NoteValue)</system:String>
-    <system:String x:Key="MainWindow.RoundUpNoteTotal">Округлять итог для примечаний вверх до ближайшего целого</system:String>
     <system:String x:Key="MainWindow.Note">Формат примечания</system:String>
 
     <system:String x:Key="MainViewModel.SavePropertyDefault">по умолчанию</system:String>
@@ -47,6 +47,8 @@
     <system:String x:Key="Repository.TransactionName">Расчет расходников</system:String>
 
     <system:String x:Key="MainViewModel.ImportError">Не удалось импортировать настройки из выбранного файла.</system:String>
+    <system:String x:Key="MainViewModel.DuplicateConsumableName">Имена расходников должны быть уникальными. Повторяющееся имя</system:String>
+    <system:String x:Key="MainViewModel.CopySuffix">_копия</system:String>
     <system:String x:Key="MainViewModel.DuctsName">Воздуховоды</system:String>
     <system:String x:Key="MainViewModel.PipesName">Трубы</system:String>
     <system:String x:Key="MainViewModel.PipeInsName">Материалы изоляции трубопроводов</system:String>
@@ -79,4 +81,7 @@
     <system:String x:Key="EditorChecker.SettigsIsBusy">Сведения о проекте сейчас редактирует пользователь: </system:String>
     <system:String x:Key="EditorChecker.SettigsIsOutDated">Элемент принадлежит вам, но файл устарел. Выполните синхронизацию с центральным файлом.</system:String>
 
+    <system:String x:Key="MainWindow.CheckboxIncludeSmr">Учитывать СМР в расчете</system:String>
+    <system:String x:Key="MainWindow.CalculateCode">Вычислять артикул по формуле</system:String>
+    <system:String x:Key="MainViewModel.CategoryRequired">Выберите категорию расходника перед сохранением настроек</system:String>
 </ResourceDictionary>

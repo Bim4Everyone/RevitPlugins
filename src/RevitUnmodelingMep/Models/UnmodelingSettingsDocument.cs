@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 
 using pyRevitLabs.Json;
+
+using RevitUnmodelingMep.Models.Unmodeling;
+
 namespace RevitUnmodelingMep.Models;
 
 internal class UnmodelingSettingsDocument {
@@ -17,6 +20,8 @@ internal class UnmodelingSettingsDocument {
 
 internal class UnmodelingSettingsOptions {
     public bool OnlyProjectInstances { get; set; } = true;
+
+    public bool IncludeSmr { get; set; } = true;
 
     [JsonExtensionData]
     public IDictionary<string, object> ExtensionData { get; set; }
@@ -47,9 +52,11 @@ internal class UnmodelingConfigItem {
 
     public List<int> AssignedElementIds { get; set; } = new();
 
-    public bool RoundUpTotal { get; set; }
+    public bool CalculateCode { get; set; }
 
-    public bool RoundUpNoteTotal { get; set; }
+    public RoundingPrecision NumberRounding { get; set; } = RoundingPrecision.Hundredths;
+
+    public RoundingPrecision NoteRounding { get; set; } = RoundingPrecision.Hundredths;
 
     [JsonExtensionData]
     public IDictionary<string, object> ExtensionData { get; set; }

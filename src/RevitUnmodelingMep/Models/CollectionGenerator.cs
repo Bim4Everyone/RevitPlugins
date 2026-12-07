@@ -36,7 +36,7 @@ internal static class CollectionGenerator {
             .ToList();
 
         if(type.InAnyCategory([BuiltInCategory.OST_PipingSystem, BuiltInCategory.OST_DuctSystem])) {
-            var unique = new Dictionary<string, Element>();
+            var systems = new List<Element>();
 
             foreach(var element in elements) {
                 var mepSystem = element as MEPSystem;
@@ -68,13 +68,10 @@ internal static class CollectionGenerator {
                 if(string.IsNullOrEmpty(systemName))
                     continue;
 
-                if(!unique.ContainsKey(systemName)) {
-                    unique[systemName] = element;
-                }
+                systems.Add(element);
             }
 
-            // получили список только уникальных по systemName систем
-            return unique.Values.ToList();
+            return systems;
         }
 
         if(type.InAnyCategory(

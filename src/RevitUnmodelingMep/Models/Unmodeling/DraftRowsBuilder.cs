@@ -17,10 +17,16 @@ namespace RevitUnmodelingMep.Models.Unmodeling;
 
 internal sealed class DraftRowsBuilder {
     private readonly Document _doc;
+    private readonly FormulaEvaluator _formulaEvaluator;
     private readonly CalculationElementFactory _calculationElementFactory;
     private readonly PlaceholderReplacer _placeholderReplacer;
 
-    public DraftRowsBuilder(Document doc, CalculationElementFactory calculationElementFactory, PlaceholderReplacer placeholderReplacer) {
+    public DraftRowsBuilder(
+        Document doc,
+        CalculationElementFactory calculationElementFactory,
+        PlaceholderReplacer placeholderReplacer,
+        FormulaEvaluator formulaEvaluator) {
+        _formulaEvaluator = formulaEvaluator;
         _doc = doc;
         _calculationElementFactory = calculationElementFactory;
         _placeholderReplacer = placeholderReplacer;
@@ -32,13 +38,15 @@ internal sealed class DraftRowsBuilder {
 
     public Dictionary<string, List<NewRowElement>> Build(
         ConsumableTypeItem config,
-        UnmodelingCalcCache cache) {
+        UnmodelingCalcCache cache,
+        bool includeSmr = true) {
         if(config == null) {
             throw new ArgumentNullException(nameof(config));
         }
 
         IEnumerable<int> assignedTypes = config.AssignedElementIds ?? Enumerable.Empty<int>();
         Dictionary<string, List<NewRowElement>> elementsByGrouping = new();
+        Dictionary<(string System, string EconomicFunction), Element> systemsByNameAndFunction = new();
         UnmodelingCalcCache localCache = cache ?? new UnmodelingCalcCache();
 
         foreach(int assignedTypeId in assignedTypes) {
@@ -55,6 +63,14 @@ internal sealed class DraftRowsBuilder {
             foreach(Element element in elements) {
                 (string system, string economicFunction) = ResolveSystemAndFunction(element, localCache);
 
+                if(element is MEPSystem) {
+                    var systemKey = (system, economicFunction);
+                    if(systemsByNameAndFunction.ContainsKey(systemKey)) {
+                        continue;
+                    }
+                    systemsByNameAndFunction[systemKey] = element;
+                }
+
                 ElementId elementId = element.Id;
                 if(!localCache.SmrParamsById.TryGetValue(elementId, out var smrParams)) {
                     smrParams = (
@@ -65,6 +81,10 @@ internal sealed class DraftRowsBuilder {
                     localCache.SmrParamsById[elementId] = smrParams;
                 }
 
+                if(!includeSmr) {
+                    smrParams = (string.Empty, string.Empty, string.Empty, 0);
+                }
+
                 if(!localCache.CalcElementsById.TryGetValue(elementId, out CalculationElementBase calcElement)) {
                     calcElement = _calculationElementFactory.Create(element);
                     localCache.CalcElementsById[elementId] = calcElement;
@@ -72,16 +92,22 @@ internal sealed class DraftRowsBuilder {
 
                 string name = _placeholderReplacer.Replace(config.Name, calcElement);
                 string mark = config.Mark;
-                string code = config.Code;
+                string code = config.CalculateCode
+                    ? _formulaEvaluator.EvaluateText(config.Code, calcElement)
+                    : config.Code;
                 string maker = config.Maker;
                 string unit = config.Unit;
 
                 string group = $"{config.Grouping}_{name}_{mark}_{code}_{maker}";
+                ElementId createdPhaseId = element.HasPhases() ? element.CreatedPhaseId : ElementId.InvalidElementId;
+                ElementId demolishedPhaseId = element.HasPhases() ? element.DemolishedPhaseId : ElementId.InvalidElementId;
 
                 NewRowElement newRow = new NewRowElement {
                     System = system,
                     Function = economicFunction,
                     Element = element,
+                    CreatedPhaseId = createdPhaseId,
+                    DemolishedPhaseId = demolishedPhaseId,
                     CalculationElement = calcElement,
                     Group = group,
                     SmrBlock = smrParams.Block,
@@ -96,7 +122,8 @@ internal sealed class DraftRowsBuilder {
                 };
 
                 string key = 
-                    $"{smrParams.Block}_{smrParams.Section}_{smrParams.Floor}_{config.Grouping}_{system}"
+                    $"{createdPhaseId.GetIdValue()}_{demolishedPhaseId.GetIdValue()}_"
+                    + $"{smrParams.Block}_{smrParams.Section}_{smrParams.Floor}_{config.Grouping}_{system}"
                     + $"_{economicFunction}_{name}_{mark}_{code}_{maker}";
                 if(!elementsByGrouping.TryGetValue(key, out List<NewRowElement> groupingElements)) {
                     groupingElements = new List<NewRowElement>();
@@ -112,7 +139,8 @@ internal sealed class DraftRowsBuilder {
 
     private (string System, string EconomicFunction) ResolveSystemAndFunction(
         Element element,
-        UnmodelingCalcCache cache) {
+        UnmodelingCalcCache cache,
+        bool includeSmr = true) {
         if(cache != null && cache.SystemInfoById.TryGetValue(element.Id, out var cached)) {
             return cached;
         }

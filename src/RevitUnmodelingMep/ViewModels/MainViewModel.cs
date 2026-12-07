@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Input;
 using dosymep.Bim4Everyone.ProjectConfigs;
 using dosymep.SimpleServices;
@@ -14,6 +15,7 @@ using dosymep.WPF.ViewModels;
 using pyRevitLabs.Json;
 
 using RevitUnmodelingMep.Models;
+using RevitUnmodelingMep.Models.Unmodeling;
 
 namespace RevitUnmodelingMep.ViewModels;
 
@@ -33,8 +35,11 @@ internal class MainViewModel : BaseViewModel {
     private string _errorText;
     private string _saveProperty;
     private ObservableCollection<ConsumableTypeItem> _consumableTypes;
+    private ListCollectionView _groupedConsumableTypes;
     private ObservableCollection<CategoryAssignmentItem> _categoryAssignments;
     private bool _onlyPlacedInProject = true;
+    private bool _includeSmr = true;
+
     private int _lastConfigIndex;
     private readonly IReadOnlyList<CategoryOption> _categoryOptions;
     private bool _isViewLoaded;
@@ -58,6 +63,13 @@ internal class MainViewModel : BaseViewModel {
         _categoryOptionsProvider = new CategoryOptionsProvider(_revitRepository.Document, _localizationService);
         _categoryAssignmentBuilder = new CategoryAssignmentBuilder(_revitRepository);
         _categoryOptions = _categoryOptionsProvider.CreateCategoryOptions();
+        RoundingOptions = new List<KeyValuePair<RoundingPrecision, string>> {
+            new(RoundingPrecision.None, _localizationService.GetLocalizedString("MainWindow.RoundingNone")),
+            new(RoundingPrecision.Hundredths, "0.01"),
+            new(RoundingPrecision.Tenths, "0.1"),
+            new(RoundingPrecision.Units, "1"),
+            new(RoundingPrecision.Tens, "10")
+        };
         _consumableTemplateManager = new ConsumableTemplateManager(
             _revitRepository.VisSettingsStorage,
             ResolveCategoryOption);
@@ -65,11 +77,11 @@ internal class MainViewModel : BaseViewModel {
         LoadViewCommand = RelayCommand.Create(LoadView);
         AcceptViewCommand = RelayCommand.Create(AcceptView, CanAcceptView);
         AddConsumableTypeCommand = RelayCommand.Create(AddConsumableType);
+        CopyConsumableTypeCommand = RelayCommand.Create<ConsumableTypeItem>(CopyConsumableType);
         RemoveConsumableTypeCommand = RelayCommand.Create<ConsumableTypeItem>(RemoveConsumableType, CanRemoveConsumableType);
         ImportConfigsCommand = RelayCommand.Create(ImportConfigs);
         ExportConfigsCommand = RelayCommand.Create(ExportConfigs);
         RefreshConfigsCommand = RelayCommand.Create(RefreshConfigs);
-        ResetConfigsCommand = RelayCommand.Create<Window>(ResetConfigs);
 
         ConsumableTypes = new ObservableCollection<ConsumableTypeItem>();
         CategoryAssignments = new ObservableCollection<CategoryAssignmentItem>();
@@ -85,6 +97,8 @@ internal class MainViewModel : BaseViewModel {
 
     public ICommand AddConsumableTypeCommand { get; }
 
+    public ICommand CopyConsumableTypeCommand { get; }
+
     public ICommand RemoveConsumableTypeCommand { get; }
 
     public ICommand ImportConfigsCommand { get; }
@@ -92,8 +106,6 @@ internal class MainViewModel : BaseViewModel {
     public ICommand ExportConfigsCommand { get; }
 
     public ICommand RefreshConfigsCommand { get; }
-
-    public ICommand ResetConfigsCommand { get; }
 
     public HintPanelViewModel Hint { get; }
     public IOpenFileDialogService OpenFileDialogService => _openFileDialogService;
@@ -125,7 +137,23 @@ internal class MainViewModel : BaseViewModel {
         set {
             RaiseAndSetIfChanged(ref _consumableTypes, value);
             _consumableTemplateManager?.Attach(_consumableTypes);
+            var view = new ListCollectionView(_consumableTypes);
+            var categoryGroups = new PropertyGroupDescription(nameof(ConsumableTypeItem.SelectedCategory));
+            categoryGroups.CustomSort = Comparer<CollectionViewGroup>.Create((left, right) =>
+                left.Name == null ? (right.Name == null ? 0 : -1) : (right.Name == null ? 1 : 0));
+            view.GroupDescriptions.Add(categoryGroups);
+            view.LiveGroupingProperties.Add(nameof(ConsumableTypeItem.SelectedCategory));
+            view.IsLiveGrouping = true;
+            GroupedConsumableTypes = view;
         }
+    }
+
+    /// <summary>
+    /// Предоставляет список расходников, сгруппированный по выбранной категории.
+    /// </summary>
+    public ListCollectionView GroupedConsumableTypes {
+        get => _groupedConsumableTypes;
+        private set => RaiseAndSetIfChanged(ref _groupedConsumableTypes, value);
     }
 
     /// <summary>
@@ -137,7 +165,20 @@ internal class MainViewModel : BaseViewModel {
     }
 
     public IReadOnlyList<CategoryOption> CategoryOptions => _categoryOptions;
+
+    /// <summary>
+    /// Предоставляет варианты кратности округления количества и примечания.
+    /// </summary>
+    public IReadOnlyList<KeyValuePair<RoundingPrecision, string>> RoundingOptions { get; }
     public bool IsViewLoaded => _isViewLoaded;
+
+    /// <summary>
+    /// Управляет учетом параметров СМР при расчете расходников.
+    /// </summary>
+    public bool IncludeSmr {
+        get => _includeSmr;
+        set => RaiseAndSetIfChanged(ref _includeSmr, value);
+    }
 
     /// <summary>
     /// Управляет режимом отображения только размещенных в проекте типов и пересобирает списки после изменения.
@@ -177,6 +218,14 @@ internal class MainViewModel : BaseViewModel {
     /// Проверяет корректность формул и обязательных настроек перед сохранением окна.
     /// </summary>
     private bool CanAcceptView() {
+        if(!ValidateConsumableCategories()) {
+            return false;
+        }
+
+        if(!ValidateConsumableNames(ConsumableTypes)) {
+            return false;
+        }
+
         bool isValid = FormulaValidator.ValidateFormulas(
             ConsumableTypes,
             SaveProperty,
@@ -227,20 +276,16 @@ internal class MainViewModel : BaseViewModel {
     }
 
     /// <summary>
-    /// Создает новый пользовательский расходник с новым ключом конфигурации и категорией по умолчанию.
+    /// Создает новый пользовательский расходник с новым ключом конфигурации без категории.
     /// </summary>
     private void AddConsumableType() {
         int index = ConsumableTypes.Count + 1;
         string configKey = GetNextConfigKey();
 
-        CategoryOption defaultCategory = CategoryOptions.FirstOrDefault();
-
         ConsumableTypes.Add(new ConsumableTypeItem {
             Title = $"Config {index}",
-            ConsumableTypeName = configKey,
-            ConfigKey = configKey,
-            SelectedCategory = defaultCategory,
-            CategoryId = defaultCategory?.Id.ToString()
+            ConsumableTypeName = GetUniqueConsumableName(configKey),
+            ConfigKey = configKey
         });
         CommandManager.InvalidateRequerySuggested();
         UpdateTypesLists();
@@ -251,6 +296,41 @@ internal class MainViewModel : BaseViewModel {
     /// </summary>
     private bool CanRemoveConsumableType(ConsumableTypeItem item) {
         return ConsumableTypes?.Count > 0;
+    }
+
+    /// <summary>
+    /// Проверяет, что каждому расходнику назначена доступная категория.
+    /// </summary>
+    public bool ValidateConsumableCategories() {
+        ConsumableTypeItem invalidItem = ConsumableTypes?.FirstOrDefault(item =>
+            item.SelectedCategory == null || !CategoryOptions.Contains(item.SelectedCategory));
+        if(invalidItem == null) {
+            return true;
+        }
+
+        ErrorText = _localizationService.GetLocalizedString("MainViewModel.CategoryRequired")
+                    + ": " + invalidItem.ConsumableTypeName;
+        return false;
+    }
+
+    /// <summary>
+    /// Копирует настройки расходника с новым ключом и суффиксом имени.
+    /// </summary>
+    private void CopyConsumableType(ConsumableTypeItem item) {
+        if(item == null || ConsumableTypes == null || !ConsumableTypes.Contains(item)) {
+            return;
+        }
+
+        ConsumableTypeItem copy = ConsumableTypeItem.FromConfig(GetNextConfigKey(), item.ToConfigItem());
+        copy.ConsumableTypeName = GetUniqueConsumableName(
+            (item.ConsumableTypeName ?? string.Empty).Trim()
+            + _localizationService.GetLocalizedString("MainViewModel.CopySuffix"));
+        copy.Title = copy.ConsumableTypeName;
+        copy.SelectedCategory = item.SelectedCategory;
+        copy.CategoryId = item.CategoryId;
+        ConsumableTypes.Insert(ConsumableTypes.IndexOf(item) + 1, copy);
+        CommandManager.InvalidateRequerySuggested();
+        UpdateTypesLists();
     }
 
     /// <summary>
@@ -277,25 +357,13 @@ internal class MainViewModel : BaseViewModel {
     }
 
     /// <summary>
-    /// После подтверждения заменяет текущие настройки расходников настройками из файла шаблона.
-    /// </summary>
-    private void ResetConfigs(Window owner) {
-        string message = _localizationService.GetLocalizedString("MainWindow.ResetConfirmMessage");
-        string title = _localizationService.GetLocalizedString("MainWindow.Title");
-        if(MessageBoxService.Show(message, 
-            title, MessageBoxButton.OKCancel, 
-            MessageBoxImage.Question) != MessageBoxResult.OK) {
-            return;
-        }
-
-        UnmodelingSettingsDocument defaults = _revitRepository.VisSettingsStorage.GetDefaultSettings();
-        LoadConsumableTypesFromSettings(defaults);
-    }
-
-    /// <summary>
     /// После подтверждения приводит шаблонные расходники к значениям шаблона и опционально добавляет отсутствующие.
     /// </summary>
     private void RefreshConfigs() {
+        if(!ValidateConsumableNames(ConsumableTypes)) {
+            return;
+        }
+
         string title = _localizationService.GetLocalizedString("MainWindow.Title");
         string confirmMessage = _localizationService.GetLocalizedString("MainWindow.RefreshConfirmMessage");
         if(MessageBoxService.Show(
@@ -350,6 +418,10 @@ internal class MainViewModel : BaseViewModel {
     /// Экспортирует текущие настройки расходников и сопутствующие настройки в JSON-файл.
     /// </summary>
     private void ExportConfigs() {
+        if(!ValidateConsumableNames(ConsumableTypes)) {
+            return;
+        }
+
         _saveFileDialogService.AddExtension = true;
         _saveFileDialogService.Filter = "JSON files | *.json";
         _saveFileDialogService.FilterIndex = 1;
@@ -377,16 +449,54 @@ internal class MainViewModel : BaseViewModel {
     /// </summary>
     private void LoadConsumableTypesFromSettings(UnmodelingSettingsDocument settings) {
         settings ??= new UnmodelingSettingsDocument();
-        ApplySettings(settings);
 
         IReadOnlyList<ConsumableTypeItem> consumableTypes =
             UnmodelingConfigReader.GetConsumableItems(
                 settings.UnmodelingConfig,
                 ResolveCategoryOption,
-                out _lastConfigIndex);
+                out int lastConfigIndex);
+
+        if(!ValidateConsumableNames(consumableTypes)) {
+            return;
+        }
+
+        ApplySettings(settings);
+        _lastConfigIndex = lastConfigIndex;
 
         ConsumableTypes = CreateSortedConsumableTypes(consumableTypes);
         UpdateTypesLists();
+    }
+
+    /// <summary>
+    /// Проверяет уникальность имен расходников перед операциями с настройками.
+    /// </summary>
+    private bool ValidateConsumableNames(IEnumerable<ConsumableTypeItem> items) {
+        string duplicate = items?
+            .GroupBy(item => (item.ConsumableTypeName ?? string.Empty).Trim(), StringComparer.CurrentCultureIgnoreCase)
+            .FirstOrDefault(group => group.Count() > 1)?.Key;
+        if(duplicate == null) {
+            return true;
+        }
+
+        ErrorText = _localizationService.GetLocalizedString("MainViewModel.DuplicateConsumableName")
+                    + ": " + duplicate;
+        return false;
+    }
+
+    /// <summary>
+    /// Возвращает свободное имя, добавляя числовой суффикс при совпадении.
+    /// </summary>
+    private string GetUniqueConsumableName(string name) {
+        var usedNames = new HashSet<string>(
+            ConsumableTypes.Select(item => (item.ConsumableTypeName ?? string.Empty).Trim()),
+            StringComparer.CurrentCultureIgnoreCase);
+        string candidate = name;
+        int index = 2;
+        while(usedNames.Contains(candidate.Trim())) {
+            candidate = name + "_" + index++;
+        }
+
+        return candidate;
     }
 
     /// <summary>
@@ -451,7 +561,8 @@ internal class MainViewModel : BaseViewModel {
     /// </summary>
     private UnmodelingSettingsOptions BuildUnmodelingSettings() {
         return new UnmodelingSettingsOptions {
-            OnlyProjectInstances = OnlyPlacedInProject
+            OnlyProjectInstances = OnlyPlacedInProject,
+            IncludeSmr = IncludeSmr
         };
     }
 
@@ -461,6 +572,7 @@ internal class MainViewModel : BaseViewModel {
     private void ApplySettings(UnmodelingSettingsDocument settings) {
         if(settings?.UnmodelingSettings != null) {
             OnlyPlacedInProject = settings.UnmodelingSettings.OnlyProjectInstances;
+            IncludeSmr = settings.UnmodelingSettings.IncludeSmr;
         }
     }
 

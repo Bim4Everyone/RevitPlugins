@@ -54,7 +54,7 @@ internal sealed class CategoryOptionsProvider {
         IReadOnlyList<CategoryOption> categoryOptions,
         string categoryValue) {
         if(string.IsNullOrWhiteSpace(categoryValue)) {
-            return categoryOptions.FirstOrDefault();
+            return null;
         }
 
         if(int.TryParse(categoryValue, out int id)) {
