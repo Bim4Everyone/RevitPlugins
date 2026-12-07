@@ -35,13 +35,10 @@ internal class ReportsMergeViewModel : BaseViewModel {
         ];
         VisibleReports = [.._allMergePairs.Where(p => p.ClashesCount > 0)];
         ShowClashCommand = showClashCommand ?? throw new ArgumentNullException(nameof(showClashCommand));
-        SelectMergePairCommand = RelayCommand.Create<object>(SelectMergePair);
         PickElementCommand = RelayCommand.Create<ElementModel>(PickElement, CanPickElement);
     }
 
     public ICommand ShowClashCommand { get; }
-
-    public ICommand SelectMergePairCommand { get; }
 
     public ICommand PickElementCommand { get; }
 
@@ -64,12 +61,6 @@ internal class ReportsMergeViewModel : BaseViewModel {
         ];
         result.AddRange(_allMergePairs.Select(p => p.GetResultReport()));
         return result;
-    }
-
-    private void SelectMergePair(object treeItem) {
-        if(treeItem is ClashMergePairViewModel pair) {
-            SelectedClashMergePairItem = pair;
-        }
     }
 
     private void PickElement(ElementModel element) {

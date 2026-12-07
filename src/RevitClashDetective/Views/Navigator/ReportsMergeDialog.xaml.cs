@@ -33,4 +33,10 @@ internal partial class ReportsMergeDialog {
             conflict.BringIntoView();
         }
     }
+
+    private void OnConflictTreeSelectionChanged(object sender, RoutedPropertyChangedEventArgs<object> e) {
+        if(DataContext is ReportsMergeViewModel vm && e.NewValue is ClashMergePairViewModel pair) {
+            vm.SelectedClashMergePairItem = pair;
+        }
+    }
 }

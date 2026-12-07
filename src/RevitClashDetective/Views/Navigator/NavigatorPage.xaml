@@ -128,6 +128,15 @@
                 <Setter
                     Property="ToolTip"
                     Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                <Style.Triggers>
+                    <Trigger
+                        Property="Grid.Column"
+                        Value="1">
+                        <Setter
+                            Property="Margin"
+                            Value="0 0 12 0" />
+                    </Trigger>
+                </Style.Triggers>
             </Style>
             <ui:TextBlock
                 x:Key="ClashName"

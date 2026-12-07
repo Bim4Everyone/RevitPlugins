@@ -152,15 +152,8 @@
                 <TreeView
                     x:Name="_tree"
                     Loaded="OnConflictTreeLoaded"
+                    SelectedItemChanged="OnConflictTreeSelectionChanged"
                     ItemsSource="{Binding VisibleReports}">
-                    <i:Interaction.Triggers>
-                        <i:EventTrigger
-                            EventName="SelectedItemChanged">
-                            <i:InvokeCommandAction
-                                Command="{Binding SelectMergePairCommand}"
-                                CommandParameter="{Binding SelectedItem, ElementName=_tree}" />
-                        </i:EventTrigger>
-                    </i:Interaction.Triggers>
                     <TreeView.Resources>
                         <HierarchicalDataTemplate
                             DataType="{x:Type vm:ReportMergePairViewModel}"
