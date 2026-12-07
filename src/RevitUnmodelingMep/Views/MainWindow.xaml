@@ -359,6 +359,11 @@
                                                                 Style="{StaticResource FieldLabel}"
                                                                 Text="Название расходника" />
                                                             <ui:TextBox
+                                                                AcceptsReturn="True"
+                                                                Height="Auto"
+                                                                MinHeight="32"
+                                                                TextWrapping="Wrap"
+                                                                HorizontalScrollBarVisibility="Disabled"
                                                                 Text="{Binding ConsumableTypeName, UpdateSourceTrigger=PropertyChanged}" />
 
                                                             <TextBlock
@@ -374,7 +379,11 @@
                                                                 Style="{StaticResource FieldLabel}"
                                                                 Text="{DynamicResource MainWindow.Group}" />
                                                             <ui:TextBox
+                                                                AcceptsReturn="True"
+                                                                Height="Auto"
                                                                 MinHeight="32"
+                                                                TextWrapping="Wrap"
+                                                                HorizontalScrollBarVisibility="Disabled"
                                                                 Text="{Binding Grouping, UpdateSourceTrigger=PropertyChanged}" />
 
                                     <TextBlock
@@ -382,6 +391,11 @@
                                         Text="{DynamicResource MainWindow.FullName}"
                                         beh:HintInsert.FocusNextOnClick="True" />
                                     <ui:TextBox
+                                        AcceptsReturn="True"
+                                        Height="Auto"
+                                        MinHeight="32"
+                                        TextWrapping="Wrap"
+                                        HorizontalScrollBarVisibility="Disabled"
                                         beh:HintInsert.TrackActive="True"
                                         beh:HintInsert.Target="FullName"
                                         Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}">
@@ -399,12 +413,22 @@
                                                                 Style="{StaticResource FieldLabel}"
                                                                 Text="{DynamicResource MainWindow.Mark}" />
                                                             <ui:TextBox
+                                                                AcceptsReturn="True"
+                                                                Height="Auto"
+                                                                MinHeight="32"
+                                                                TextWrapping="Wrap"
+                                                                HorizontalScrollBarVisibility="Disabled"
                                                                 Text="{Binding Mark, UpdateSourceTrigger=PropertyChanged}" />
 
                                                             <TextBlock
                                                                 Style="{StaticResource FieldLabel}"
                                                                 Text="{DynamicResource MainWindow.Code}" />
                                                             <ui:TextBox
+                                                                AcceptsReturn="True"
+                                                                Height="Auto"
+                                                                MinHeight="32"
+                                                                TextWrapping="Wrap"
+                                                                HorizontalScrollBarVisibility="Disabled"
                                                                 Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" />
                                                             <CheckBox
                                                                 Margin="0 6 0 0"
@@ -415,12 +439,22 @@
                                                                 Style="{StaticResource FieldLabel}"
                                                                 Text="{DynamicResource MainWindow.Unit}" />
                                                             <ui:TextBox
+                                                                AcceptsReturn="True"
+                                                                Height="Auto"
+                                                                MinHeight="32"
+                                                                TextWrapping="Wrap"
+                                                                HorizontalScrollBarVisibility="Disabled"
                                                                 Text="{Binding Unit, UpdateSourceTrigger=PropertyChanged}" />
 
                                                             <TextBlock
                                                                 Style="{StaticResource FieldLabel}"
                                                                 Text="{DynamicResource MainWindow.Creator}" />
                                                             <ui:TextBox
+                                                                AcceptsReturn="True"
+                                                                Height="Auto"
+                                                                MinHeight="32"
+                                                                TextWrapping="Wrap"
+                                                                HorizontalScrollBarVisibility="Disabled"
                                                                 Text="{Binding Maker, UpdateSourceTrigger=PropertyChanged}" />
 
                                                             <TextBlock
@@ -428,8 +462,10 @@
                                                                 Text="{DynamicResource MainWindow.Formula}" />
                                                             <ui:TextBox
                                                                 AcceptsReturn="True"
-                                                                Height="90"
+                                                                Height="Auto"
+                                                                MinHeight="90"
                                                                 TextWrapping="Wrap"
+                                                                HorizontalScrollBarVisibility="Disabled"
                                                                 beh:HintInsert.TrackActive="True"
                                                                 beh:HintInsert.Target="Formula"
                                                                 Text="{Binding Formula, UpdateSourceTrigger=PropertyChanged}">
@@ -460,8 +496,10 @@
                                                                 Text="{DynamicResource MainWindow.NoteValueFormula}" />
                                                             <ui:TextBox
                                                                 AcceptsReturn="True"
-                                                                Height="90"
+                                                                Height="Auto"
+                                                                MinHeight="90"
                                                                 TextWrapping="Wrap"
+                                                                HorizontalScrollBarVisibility="Disabled"
                                                                 beh:HintInsert.TrackActive="True"
                                                                 beh:HintInsert.Target="Formula"
                                                                 Text="{Binding NoteValue, UpdateSourceTrigger=PropertyChanged}">
@@ -492,8 +530,10 @@
                                                                 Text="{DynamicResource MainWindow.Note}" />
                                                             <ui:TextBox
                                                                 AcceptsReturn="True"
-                                                                Height="60"
+                                                                Height="Auto"
+                                                                MinHeight="60"
                                                                 TextWrapping="Wrap"
+                                                                HorizontalScrollBarVisibility="Disabled"
                                                                 beh:HintInsert.TrackActive="True"
                                                                 beh:HintInsert.Target="Note"
                                                                 Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}">
