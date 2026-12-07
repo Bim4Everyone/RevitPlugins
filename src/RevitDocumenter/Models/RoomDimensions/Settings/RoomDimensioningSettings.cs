@@ -105,7 +105,7 @@ internal class RoomTypeSettings {
     /// Размер или цепочка удаляются как дубль, только если их размерная линия ближе этого расстояния
     /// к размеру с теми же сегментами. Дальше - остаются оба. 0 - удалять на любом расстоянии.
     /// </summary>
-    public double DuplicateMaxDistanceMm { get; set; } = 3000;
+    public double DuplicateMaxDistanceMm { get; set; } = 5000;
 
     /// <summary>
     /// Одинаковые собственные размеры разных пилонов и их размеры до стен считать дублями:

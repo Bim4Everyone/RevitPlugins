@@ -21,7 +21,7 @@
       "EqualityToleranceMm": 0.5,
       "OverallDimMinSegments": 4,
       "MergeChains": true,
-      "DuplicateMaxDistanceMm": 3000,
+      "DuplicateMaxDistanceMm": 5000,
       "PylonDuplicatesAcrossPylons": false
     },
     {
@@ -34,7 +34,7 @@
       "EqualityToleranceMm": 30,
       "OverallDimMinSegments": 4,
       "MergeChains": true,
-      "DuplicateMaxDistanceMm": 3000,
+      "DuplicateMaxDistanceMm": 5000,
       "PylonDuplicatesAcrossPylons": false
     },
     {
@@ -47,7 +47,7 @@
       "EqualityToleranceMm": 0.5,
       "OverallDimMinSegments": 4,
       "MergeChains": true,
-      "DuplicateMaxDistanceMm": 3000,
+      "DuplicateMaxDistanceMm": 5000,
       "PylonDuplicatesAcrossPylons": false
     },
     {
@@ -60,7 +60,7 @@
       "EqualityToleranceMm": 30,
       "OverallDimMinSegments": 4,
       "MergeChains": true,
-      "DuplicateMaxDistanceMm": 3000,
+      "DuplicateMaxDistanceMm": 5000,
       "PylonDuplicatesAcrossPylons": false
     }
   ],
