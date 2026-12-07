@@ -406,11 +406,12 @@ internal class ContourDimensionPlanner {
         VirtualDimension chain,
         double position,
         List<VirtualDimension> dimensions,
-        PlanningOptions options) {
+        PlanningOptions options,
+        bool allowWindowTick = false) {
         // В локальной раскладке тексты проверяются в фактическом положении после Place, а не в полосе
         // их стандартного положения. Отступ самой линии от контура и шаг яруса сохраняются.
         double tolerance = options.CoordinateTolerance;
-        if(MovesTickIntoWindow(chain, position, options)
+        if((!allowWindowTick && MovesTickIntoWindow(chain, position, options))
            || !shape.Contains(chain, position)
            || !shape.ContainsBand(
                chain, position - options.Offset + tolerance, position + options.Offset - tolerance)) {
@@ -994,7 +995,7 @@ internal class ContourDimensionPlanner {
                && !MovesTextAcrossIgnoredWall(dimension, chain.LinePosition, options);
     }
 
-    private static bool MovesTextAcrossIgnoredWall(
+    internal static bool MovesTextAcrossIgnoredWall(
         VirtualDimension dimension, double position, PlanningOptions options) {
         double center = (dimension.Min + dimension.Max) / 2;
         var perpendicular = dimension.Perpendicular;
@@ -1004,7 +1005,7 @@ internal class ContourDimensionPlanner {
             i => SegmentsIntersect(start, end, wall[i], wall[(i + 1) % wall.Count])));
     }
 
-    private static bool MovesTickIntoWindow(
+    internal static bool MovesTickIntoWindow(
         VirtualDimension dimension, double position, PlanningOptions options, VirtualDimension chain = null) {
         double tolerance = options.CoordinateTolerance;
         if(options.WindowBounds.Count == 0 || Math.Abs(position - dimension.LinePosition) <= tolerance) {

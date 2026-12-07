@@ -83,7 +83,10 @@ internal class RoomDimensioningService {
             result.DeletedDimensionCount = _revitRepository.DeleteDimensionsOfTypes(pluginTypeNames);
             result.DoorObstacles = new DoorObstacleCollector(
                 _revitRepository.Document, _revitRepository.ActiveView).Collect();
-            var windowBounds = GetWindowBounds();
+            var windowBounds = GetFamilyBounds(BuiltInCategory.OST_Windows)
+                .Select(b => (b.Min, b.Max)).ToList();
+            var equipmentBounds = GetFamilyBounds(
+                BuiltInCategory.OST_PlumbingFixtures, BuiltInCategory.OST_SpecialityEquipment);
             if(settings.Debug.Enabled) {
                 CollectViewDiagnostics(result);
             }
@@ -132,9 +135,11 @@ internal class RoomDimensioningService {
                         PylonDuplicatesAcrossPylons = roomType.PylonDuplicatesAcrossPylons,
                         IgnoredWallStrips = contour.IgnoredWallStrips,
                         WindowBounds = windowBounds,
-                        DoorLeaves = GetNearbyDoorObstacles(
+                        EquipmentBounds = GetNearbyObstacles(
+                            contour, equipmentBounds, b => [b.Min, b.Max], textSize),
+                        DoorLeaves = GetNearbyObstacles(
                             contour, result.DoorObstacles.Leaves, l => l.Corners, textSize),
-                        DoorOpeningArcs = GetNearbyDoorObstacles(
+                        DoorOpeningArcs = GetNearbyObstacles(
                             contour, result.DoorObstacles.OpeningArcs, a => a.Points, textSize)
                     };
                     roomResult.PlanningOptions = options;
@@ -145,6 +150,7 @@ internal class RoomDimensioningService {
                 }
             }
             NeighborDimensionAligner.Align(plans.Select(p => p.Result));
+            EquipmentTextRefiner.Refine(plans.Select(p => p.Result));
             foreach(var (roomResult, dimensionType) in plans) {
                 TextConflictCounter.Count(roomResult.Dimensions, roomResult.PlanningOptions, roomResult.PlanningLog);
                 foreach(var dimension in roomResult.Dimensions) {
@@ -167,35 +173,38 @@ internal class RoomDimensioningService {
         return result;
     }
 
-    private List<(Point2D Min, Point2D Max)> GetWindowBounds() {
+    private List<(ElementId Id, Point2D Min, Point2D Max)> GetFamilyBounds(params BuiltInCategory[] categories) {
         var view = _revitRepository.ActiveView;
         using var collector = new FilteredElementCollector(_revitRepository.Document, view.Id);
-        var bounds = new List<(Point2D Min, Point2D Max)>();
-        foreach(var window in collector.OfCategory(BuiltInCategory.OST_Windows).OfClass(typeof(FamilyInstance))) {
+        var bounds = new List<(ElementId Id, Point2D Min, Point2D Max)>();
+        var filter = new ElementMulticategoryFilter(categories);
+        foreach(var element in collector.WherePasses(filter).OfClass(typeof(FamilyInstance))) {
             // Element.get_BoundingBox возвращает коробку по осям модели.
-            var box = window.get_BoundingBox(view);
+            var box = element.get_BoundingBox(view);
             if(box is not null) {
-                bounds.Add((new Point2D(box.Min.X, box.Min.Y), new Point2D(box.Max.X, box.Max.Y)));
+                bounds.Add((element.Id, new Point2D(box.Min.X, box.Min.Y), new Point2D(box.Max.X, box.Max.Y)));
             }
         }
         return bounds;
     }
 
-    private static List<T> GetNearbyDoorObstacles<T>(
+    private static List<T> GetNearbyObstacles<T>(
         RoomContour contour, List<T> obstacles, Func<T, IReadOnlyList<Point2D>> getPoints, double margin) {
         var points = contour.Loops.SelectMany(l => l.Lines)
             .SelectMany(l => new[] { l.Segment.Start, l.Segment.End }).ToList();
         if(points.Count == 0) {
             return [];
         }
-        // Полотно может выходить из соседнего помещения в это: отбираем по перекрытию областей.
+        // Габарит препятствия может выходить из соседнего помещения в это.
         double minX = points.Min(p => p.X) - margin;
         double maxX = points.Max(p => p.X) + margin;
         double minY = points.Min(p => p.Y) - margin;
         double maxY = points.Max(p => p.Y) + margin;
-        return obstacles.Where(o => getPoints(o).Min(p => p.X) <= maxX && getPoints(o).Max(p => p.X) >= minX
-                                    && getPoints(o).Min(p => p.Y) <= maxY && getPoints(o).Max(p => p.Y) >= minY)
-            .ToList();
+        return obstacles.Where(o => {
+            var corners = getPoints(o);
+            return corners.Min(p => p.X) <= maxX && corners.Max(p => p.X) >= minX
+                   && corners.Min(p => p.Y) <= maxY && corners.Max(p => p.Y) >= minY;
+        }).ToList();
     }
 
     private void CollectViewDiagnostics(RoomDimensioningResult result) {

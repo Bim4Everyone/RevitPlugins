@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using Autodesk.Revit.DB;
+
 using RevitDocumenter.Models.RoomDimensions.Geometry;
 using RevitDocumenter.Models.RoomDimensions.Layout;
 
@@ -33,6 +35,9 @@ internal static class TextConflictCounter {
     public const string ShiftOutsideOtherSide = "за сегмент на другую сторону линии";
     public const string ShiftLeader = "на выноске";
     public const string ShiftLeaderOtherSide = "на выноске на другой стороне линии";
+
+    // Запас от габарита оборудования компенсирует погрешность прямоугольной модели текста.
+    private const double _equipmentClearanceRatio = 0.25;
 
     // Шаг сдвига текста вдоль сегмента и запас у нового положения, доля высоты текста (50 мм при 1:100)
     private const double _shiftStepRatio = 0.25;
@@ -279,6 +284,30 @@ internal static class TextConflictCounter {
             .Where(t => HasLayoutProblem(t, dimensions, fitsRoom, options))
             .Select(t => (t.Dimension, t.Segment));
         return new HashSet<(VirtualDimension, int)>(problems);
+    }
+
+    internal static Dictionary<int, ElementId> GetEquipmentConflicts(VirtualDimension dimension, PlanningOptions options) {
+        var result = new Dictionary<int, ElementId>();
+        double clearance = options.TextSize * _equipmentClearanceRatio;
+        var padding = new Point2D(clearance, clearance);
+        foreach(var text in GetTextBoxes(dimension, dimension.LinePosition, options)) {
+            foreach(var equipment in options.EquipmentBounds) {
+                if(Intersects(text.Corners, EquipmentCorners(equipment.Min - padding, equipment.Max + padding))) {
+                    result.Add(text.Segment, equipment.Id);
+                    break;
+                }
+            }
+        }
+        return result;
+    }
+
+    internal static int CountEquipmentOnLine(VirtualDimension dimension, double position, PlanningOptions options) {
+        var line = GetDimensionLine(dimension, position);
+        return options.EquipmentBounds.Count(b => Intersects(line, EquipmentCorners(b.Min, b.Max)));
+    }
+
+    private static Point2D[] EquipmentCorners(Point2D min, Point2D max) {
+        return [min, new Point2D(max.X, min.Y), max, new Point2D(min.X, max.Y)];
     }
 
     private static bool HasLayoutProblem(
