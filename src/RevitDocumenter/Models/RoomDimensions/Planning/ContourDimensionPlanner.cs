@@ -82,7 +82,7 @@ internal class ContourDimensionPlanner {
     /// <summary>
     /// Виртуальный размер на каждую линию: между плоскостями предыдущего и следующего элемента контура.
     /// </summary>
-    private static List<VirtualDimension> CreateVirtualDimensions(
+    internal static List<VirtualDimension> CreateVirtualDimensions(
         RoomContour contour,
         PlanningOptions options,
         List<string> log) {

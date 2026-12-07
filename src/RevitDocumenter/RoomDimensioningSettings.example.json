@@ -6,6 +6,8 @@
     "BeaconPartitionText": "Маячковая перегородка"
   },
   "Layout": {
+    "DimensionWindows": false,
+    "DimensionDoors": false,
     "FirstTierOffsetPrintMm": 8,
     "TierStepPrintMm": 7,
     "MaxWitnessLinePrintMm": 15

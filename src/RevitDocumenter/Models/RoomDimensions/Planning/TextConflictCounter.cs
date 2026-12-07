@@ -286,6 +286,20 @@ internal static class TextConflictCounter {
         return new HashSet<(VirtualDimension, int)>(problems);
     }
 
+    internal static IEnumerable<(VirtualDimension Line, int Segment)> GetLinesCrossingDefaultText(
+        VirtualDimension dimension, IEnumerable<int> segments, IEnumerable<VirtualDimension> lines,
+        PlanningOptions options) {
+        foreach(int segment in segments) {
+            var text = GetTextBox(dimension, segment, dimension.LinePosition, null, 0, options);
+            if(text is null) {
+                continue;
+            }
+            foreach(var line in lines.Where(d => Intersects(text.Corners, GetDimensionLine(d, d.LinePosition)))) {
+                yield return (line, segment);
+            }
+        }
+    }
+
     internal static Dictionary<int, ElementId> GetEquipmentConflicts(VirtualDimension dimension, PlanningOptions options) {
         var result = new Dictionary<int, ElementId>();
         double clearance = options.TextSize * _equipmentClearanceRatio;

@@ -80,6 +80,7 @@ internal class DebugDumpWriter {
                 result.IgnoreBeaconPartitions,
                 result.BeaconPartitionText
             },
+            OpeningSettings = new { result.DimensionWindows, result.DimensionDoors },
             result.AreaDiagnostics,
             Rooms = result.Rooms.Select(DumpRoom).ToList(),
             Areas = result.Areas.Select(DumpRoom).ToList()

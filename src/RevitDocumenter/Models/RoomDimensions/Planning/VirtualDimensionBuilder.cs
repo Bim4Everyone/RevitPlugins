@@ -26,13 +26,7 @@ internal class VirtualDimensionBuilder {
         dimension.ThrowIfNull();
         dimensionType.ThrowIfNull();
 
-        Point2D PointAt(double coordinate) =>
-            dimension.Direction * coordinate + dimension.Perpendicular * dimension.LinePosition;
-
-        var start = PointAt(dimension.Min);
-        var end = PointAt(dimension.Max);
-        var line = Line.CreateBound(new XYZ(start.X, start.Y, dimension.Z), new XYZ(end.X, end.Y, dimension.Z));
-
+        using var line = CreateLine(dimension);
         var references = new ReferenceArray();
         foreach(var anchor in dimension.Anchors) {
             references.Append(anchor.Reference);
@@ -90,7 +84,15 @@ internal class VirtualDimensionBuilder {
         }
     }
 
-    private static List<double?> GetSegmentValues(Dimension dimension) {
+    internal static Line CreateLine(VirtualDimension dimension) {
+        XYZ PointAt(double coordinate) {
+            var point = dimension.Direction * coordinate + dimension.Perpendicular * dimension.LinePosition;
+            return new XYZ(point.X, point.Y, dimension.Z);
+        }
+        return Line.CreateBound(PointAt(dimension.Min), PointAt(dimension.Max));
+    }
+
+    internal static List<double?> GetSegmentValues(Dimension dimension) {
         if(dimension.NumberOfSegments <= 1) {
             return [dimension.Value];
         }

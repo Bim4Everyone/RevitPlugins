@@ -55,6 +55,8 @@ internal class RoomDimensioningService {
     public RoomDimensioningResult Run(RoomDimensioningSettings settings, string settingsPath) {
         settings.ThrowIfNull();
         var result = new RoomDimensioningResult {
+            DimensionWindows = settings.Layout.DimensionWindows,
+            DimensionDoors = settings.Layout.DimensionDoors,
             IgnoreRoomSeparationLines = settings.Areas.IgnoreRoomSeparationLines,
             IgnoreBeaconPartitions = settings.Areas.IgnoreBeaconPartitions,
             BeaconPartitionText = AreaSettings.NormalizeBeaconPartitionText(settings.Areas.BeaconPartitionText)
@@ -150,6 +152,8 @@ internal class RoomDimensioningService {
                 }
             }
             NeighborDimensionAligner.Align(plans.Select(p => p.Result));
+            new OpeningReferenceResolver(_revitRepository.Document, _revitRepository.ActiveView)
+                .AddDimensions(plans, settings.Layout);
             EquipmentTextRefiner.Refine(plans.Select(p => p.Result));
             foreach(var (roomResult, dimensionType) in plans) {
                 TextConflictCounter.Count(roomResult.Dimensions, roomResult.PlanningOptions, roomResult.PlanningLog);

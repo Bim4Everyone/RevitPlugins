@@ -36,6 +36,8 @@ internal class RoomDimensioningViewModel : BaseViewModel {
     private int _unmatchedRoomCount;
     private string _errorText;
     private bool _debugMode;
+    private bool _dimensionWindows;
+    private bool _dimensionDoors;
     private bool _ignoreRoomSeparationLines;
     private bool _ignoreBeaconPartitions;
     private string _beaconPartitionText;
@@ -127,6 +129,16 @@ internal class RoomDimensioningViewModel : BaseViewModel {
         set => RaiseAndSetIfChanged(ref _ignoreRoomSeparationLines, value);
     }
 
+    public bool DimensionWindows {
+        get => _dimensionWindows;
+        set => RaiseAndSetIfChanged(ref _dimensionWindows, value);
+    }
+
+    public bool DimensionDoors {
+        get => _dimensionDoors;
+        set => RaiseAndSetIfChanged(ref _dimensionDoors, value);
+    }
+
     /// <summary>
     /// Исключать маячковые перегородки по назначению экземпляра стены.
     /// </summary>
@@ -195,6 +207,8 @@ internal class RoomDimensioningViewModel : BaseViewModel {
             _settings = _settingsReader.Read(path);
             SettingsErrorText = string.Empty;
             DebugMode = _settings.Debug.Enabled;
+            DimensionWindows = _settings.Layout.DimensionWindows;
+            DimensionDoors = _settings.Layout.DimensionDoors;
             IgnoreRoomSeparationLines = _settings.Areas.IgnoreRoomSeparationLines;
             IgnoreBeaconPartitions = _settings.Areas.IgnoreBeaconPartitions;
             BeaconPartitionText = _settings.Areas.BeaconPartitionText;
@@ -248,18 +262,22 @@ internal class RoomDimensioningViewModel : BaseViewModel {
     }
 
     /// <summary>
-    /// Записывает режим отладки и независимые правила областей в файл настроек.
+    /// Записывает параметры запуска в файл настроек.
     /// </summary>
     /// <returns>Текст ошибки записи или null.</returns>
     private string SaveRunOptions() {
         string beaconText = AreaSettings.NormalizeBeaconPartitionText(BeaconPartitionText);
         if(_settings.Debug.Enabled == DebugMode
+           && _settings.Layout.DimensionWindows == DimensionWindows
+           && _settings.Layout.DimensionDoors == DimensionDoors
            && _settings.Areas.IgnoreRoomSeparationLines == IgnoreRoomSeparationLines
            && _settings.Areas.IgnoreBeaconPartitions == IgnoreBeaconPartitions
            && string.Equals(_settings.Areas.BeaconPartitionText, beaconText, StringComparison.Ordinal)) {
             return null;
         }
         _settings.Debug.Enabled = DebugMode;
+        _settings.Layout.DimensionWindows = DimensionWindows;
+        _settings.Layout.DimensionDoors = DimensionDoors;
         _settings.Areas.IgnoreRoomSeparationLines = IgnoreRoomSeparationLines;
         _settings.Areas.IgnoreBeaconPartitions = IgnoreBeaconPartitions;
         _settings.Areas.BeaconPartitionText = beaconText;

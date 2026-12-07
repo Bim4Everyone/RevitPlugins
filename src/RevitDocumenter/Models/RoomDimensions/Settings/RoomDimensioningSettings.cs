@@ -37,6 +37,16 @@ internal class RoomDimensioningSettings {
 /// </summary>
 internal class LayoutSettings {
     /// <summary>
+    /// Добавлять размеры оконных проёмов и простенков.
+    /// </summary>
+    public bool DimensionWindows { get; set; }
+
+    /// <summary>
+    /// Добавлять размеры дверных проёмов и простенков.
+    /// </summary>
+    public bool DimensionDoors { get; set; }
+
+    /// <summary>
     /// Отступ первого яруса размеров от контура помещения.
     /// </summary>
     public double FirstTierOffsetPrintMm { get; set; } = 8;

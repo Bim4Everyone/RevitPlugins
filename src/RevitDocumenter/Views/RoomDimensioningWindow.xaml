@@ -146,6 +146,14 @@
                     </DockPanel>
                     <CheckBox
                         Margin="0 3"
+                        Content="{me:LocalizationSource RoomDimensioningWindow.DimensionWindows}"
+                        IsChecked="{Binding DimensionWindows, Mode=TwoWay}" />
+                    <CheckBox
+                        Margin="0 3"
+                        Content="{me:LocalizationSource RoomDimensioningWindow.DimensionDoors}"
+                        IsChecked="{Binding DimensionDoors, Mode=TwoWay}" />
+                    <CheckBox
+                        Margin="0 3"
                         Content="{me:LocalizationSource RoomDimensioningWindow.DebugMode}"
                         IsChecked="{Binding DebugMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
