@@ -20,6 +20,7 @@
     <system:String x:Key="MainWindow.RefreshConfirmMessage">Refreshing will reset all template consumables to the default view. Continue?</system:String>
     <system:String x:Key="MainWindow.AddMissingTemplateConsumablesConfirmMessage">The template contains consumable items that do not exist in the project. Add them?</system:String>
     <system:String x:Key="MainWindow.TemplateDifferenceText">The content differs from the template. The item is either outdated or has been modified manually.</system:String>
+    <system:String x:Key="MainWindow.MissingFromTemplateText">The item is not present in the template.</system:String>
     <system:String x:Key="MainWindow.CheckboxOnlyInstances">Only placed in project</system:String>
 
     <system:String x:Key="MainWindow.ConsName">Consumable name</system:String>

@@ -332,14 +332,18 @@
                                                                 Margin="8 0 8 0"
                                                                 VerticalAlignment="Center"
                                                                 Foreground="Orange"
-                                                                FontSize="12"
-                                                                Text="{DynamicResource MainWindow.TemplateDifferenceText}">
+                                                                FontSize="12">
                                                                 <TextBlock.Style>
                                                                     <Style TargetType="TextBlock">
                                                                         <Setter Property="Visibility" Value="Collapsed" />
+                                                                        <Setter Property="Text" Value="{DynamicResource MainWindow.TemplateDifferenceText}" />
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding IsTemplateDifferenceVisible}" Value="True">
                                                                                 <Setter Property="Visibility" Value="Visible" />
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding IsMissingFromTemplateVisible}" Value="True">
+                                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                                <Setter Property="Text" Value="{DynamicResource MainWindow.MissingFromTemplateText}" />
                                                                             </DataTrigger>
                                                                         </Style.Triggers>
                                                                     </Style>

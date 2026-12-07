@@ -25,6 +25,7 @@ internal class ConsumableTypeItem : BaseViewModel {
     private RoundingPrecision _numberRounding = RoundingPrecision.Hundredths;
     private RoundingPrecision _noteRounding = RoundingPrecision.Hundredths;
     private bool _isTemplateDifferenceVisible;
+    private bool _isMissingFromTemplateVisible;
     private CategoryOption _selectedCategory;
 
     public string Title {
@@ -109,6 +110,11 @@ internal class ConsumableTypeItem : BaseViewModel {
     public bool IsTemplateDifferenceVisible {
         get => _isTemplateDifferenceVisible;
         set => RaiseAndSetIfChanged(ref _isTemplateDifferenceVisible, value);
+    }
+
+    public bool IsMissingFromTemplateVisible {
+        get => _isMissingFromTemplateVisible;
+        set => RaiseAndSetIfChanged(ref _isMissingFromTemplateVisible, value);
     }
 
     public CategoryOption SelectedCategory {

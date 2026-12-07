@@ -187,7 +187,9 @@ internal sealed class ConsumableTemplateManager {
     /// Пересчитывает предупреждение одного расходника после изменения редактируемых полей.
     /// </summary>
     private void OnItemPropertyChanged(object sender, PropertyChangedEventArgs e) {
-        if(sender is ConsumableTypeItem item && e.PropertyName != nameof(ConsumableTypeItem.IsTemplateDifferenceVisible)) {
+        if(sender is ConsumableTypeItem item
+           && e.PropertyName != nameof(ConsumableTypeItem.IsTemplateDifferenceVisible)
+           && e.PropertyName != nameof(ConsumableTypeItem.IsMissingFromTemplateVisible)) {
             RefreshWarning(item);
         }
     }
@@ -213,7 +215,9 @@ internal sealed class ConsumableTemplateManager {
             return;
         }
 
-        item.IsTemplateDifferenceVisible = IsDifferentFromTemplate(item);
+        item.IsMissingFromTemplateVisible = string.IsNullOrWhiteSpace(item.ConsumableTypeName)
+                                            || !_templateConfigs.ContainsKey(item.ConsumableTypeName.Trim());
+        item.IsTemplateDifferenceVisible = !item.IsMissingFromTemplateVisible && IsDifferentFromTemplate(item);
     }
 
     /// <summary>
