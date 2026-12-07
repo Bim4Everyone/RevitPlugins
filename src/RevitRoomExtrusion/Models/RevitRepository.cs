@@ -45,10 +45,10 @@ internal class RevitRepository {
             .ToList();
     }
 
-    // Метод выделения помещений в Ревит 
-    public void SetSelectedRoom(ElementId elementId) {
-        List<ElementId> listRoomElements = [elementId];
-        ActiveUIDocument.SetSelectedElements(listRoomElements);
+    /// <summary>Возвращает имена всех семейств проекта, включая семейства без экземпляров.</summary>
+    public HashSet<string> GetFamilyNames() {
+        var names = new FilteredElementCollector(Document).OfClass(typeof(Family)).Select(family => family.Name);
+        return new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
     }
 
     // Метод получения типа семейства
@@ -66,22 +66,40 @@ internal class RevitRepository {
         return basePoint.Position.Z;
     }
 
-    // Метод получения объединенного массива кривых
-    public CurveArrArray GetUnitedArrArray(List<Extrusion> extrusions) {
-        var solid = GetUnitedSolid(extrusions);
-        var bottomEdgeArrArray = solid.Faces
-            .OfType<Face>()
-            .ElementAtOrDefault(1)?
-            .EdgeLoops;
-        var curveArrArray = new CurveArrArray();
-        foreach(EdgeArray bottomEdgeArray in bottomEdgeArrArray) {
-            var curveArray = new CurveArray();
-            foreach(Edge bottomEdge in bottomEdgeArray) {
-                curveArray.Append(bottomEdge.AsCurve());
+    /// <summary>Возвращает профили всех объединённых объёмов, включая раздельные участки и отверстия.</summary>
+    public IList<CurveArrArray> GetUnitedProfiles(IReadOnlyCollection<Extrusion> extrusions) {
+        var solids = new List<Solid>();
+        foreach(var extrusion in extrusions) {
+            var parts = extrusion.GetSolids().Where(solid => solid.Volume > 0).ToList();
+            if(parts.Count == 0) {
+                return [];
             }
-            curveArrArray.Append(curveArray);
+            solids.AddRange(parts);
         }
-        return curveArrArray;
+
+        var profiles = new List<CurveArrArray>();
+        foreach(var solid in SolidExtensions.CreateUnitedSolids(solids)) {
+            var bottomFaces = solid.Faces.OfType<PlanarFace>()
+                .Where(face => face.FaceNormal.IsAlmostEqualTo(-XYZ.BasisZ)).ToList();
+            if(bottomFaces.Count == 0) {
+                return [];
+            }
+            profiles.AddRange(bottomFaces.Select(GetFaceProfile));
+        }
+        return profiles;
+    }
+
+    // Собирает ориентированные петли грани вместе с границами отверстий.
+    private static CurveArrArray GetFaceProfile(PlanarFace face) {
+        var profile = new CurveArrArray();
+        foreach(var loop in face.GetEdgesAsCurveLoops()) {
+            var curves = new CurveArray();
+            foreach(var curve in loop) {
+                curves.Append(curve);
+            }
+            profile.Append(curves);
+        }
+        return profile;
     }
 
     // Метод получения списка всех пересекающихся пар
@@ -107,15 +125,6 @@ internal class RevitRepository {
         var view3D = View3D.CreateIsometric(Document, viewTypes3D.Id);
         view3D.Name = name3Dview;
         return view3D;
-    }
-
-    // Метод получения объединенного солида
-    private Solid GetUnitedSolid(List<Extrusion> extrusions) {
-        var solids = extrusions
-            .SelectMany(extrusion => extrusion.GetSolids())
-            .Where(solid => solid.Volume > 0)
-            .ToList();
-        return SolidExtensions.CreateUnitedSolids(solids).First();
     }
 
     // Метод получения пересекающихся пар

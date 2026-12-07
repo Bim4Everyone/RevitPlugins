@@ -4,10 +4,13 @@
 
     <system:String x:Key="FamilyDocument.TransactionName">Категория, выдавливание, материал</system:String>
     <system:String x:Key="FamilyDocument.MaterialName">стекло</system:String>
-    <system:String x:Key="FamilyDocument.FamilyName">{0}Држ_Проверка_{1}_Отм.{2}{3}</system:String>
+    <system:String x:Key="FamilyDocument.FamilyName">Држ_Проверка_{0}_Отм.{1}</system:String>
+    <system:String x:Key="FamilyDocument.LoadFailed">Не удалось загрузить семейство «{0}».</system:String>
+    <system:String x:Key="FamilyDocument.BuildFailed">Revit не зафиксировал изменения семейства.</system:String>
     <system:String x:Key="FamilyDocument.TemplateFamilyName">Метрическая система, типовая модель.rft</system:String>
 
-    <system:String x:Key="InstanceManager.TransactionName">Выдавливание помещений</system:String>   
+    <system:String x:Key="InstanceManager.TransactionName">Выдавливание помещений</system:String>
+    <system:String x:Key="InstanceManager.Failed">Revit не зафиксировал размещение семейств.</system:String>
 
     <system:String x:Key="RevitRepository.ViewName">${0}/{1}/Проверка дорожек</system:String>
 
@@ -16,15 +19,26 @@
     <system:String x:Key="RoomErrorViewModel.RedundantError">Помещение избыточно</system:String>
     <system:String x:Key="RoomErrorViewModel.NotEnclosed">Помещение не окружено</system:String>
     <system:String x:Key="RoomErrorViewModel.IntersectBoundary">Помещение не ограничено разделителями</system:String>
+    <system:String x:Key="RoomErrorViewModel.NotPlaced">Помещение не размещено</system:String>
+    <system:String x:Key="RoomErrorViewModel.NotPlacedDescription">Для размещения выдавливания нужна точка помещения.</system:String>
+    <system:String x:Key="RoomErrorViewModel.NotEnclosedDescription">Проверьте границы помещения и его положение.</system:String>
+    <system:String x:Key="RoomErrorViewModel.RedundantErrorDescription">Проверьте, есть ли другие помещения в той же замкнутой области.</system:String>
+    <system:String x:Key="RoomErrorViewModel.IntersectBoundaryDescription">В границе помещения обнаружены совпадающие участки.</system:String>
+    <system:String x:Key="RoomErrorViewModel.DamagedBoundary">Повреждённый контур</system:String>
+    <system:String x:Key="RoomErrorViewModel.DamagedBoundaryDescription">Revit не смог построить выдавливание по границам помещения. Помещение пропущено.</system:String>
+    <system:String x:Key="RoomErrorViewModel.NotJoined">Не удалось объединить выдавливания</system:String>
+    <system:String x:Key="RoomErrorViewModel.NotJoinedDescription">Выдавливания этих помещений загружены в семейство по отдельности.</system:String>
     <system:String x:Key="RoomErrorViewModel.NoNumber">Нет номера</system:String>
     <system:String x:Key="RoomErrorViewModel.NoName">Нет имени</system:String>
 
-    <system:String x:Key="ErrorWindow.Title">Ошибки помещений</system:String>
-    <system:String x:Key="ErrorWindow.Warning">Выбраны помещения с ошибками. Для корректной работы плагина, исправьте ошибки</system:String>
+    <system:String x:Key="ErrorWindow.Title">Предупреждения</system:String>
+    <system:String x:Key="ErrorWindow.SelectAll">Выделить все</system:String>
+    <system:String x:Key="ErrorWindow.SelectRooms">Выделение помещений</system:String>
+    <system:String x:Key="ErrorWindow.SelectionFailed">Revit не принял запрос на выделение помещений.</system:String>
+    <system:String x:Key="ErrorWindow.HeaderId">ID</system:String>
     <system:String x:Key="ErrorWindow.HeaderTitle">Наименование</system:String>
     <system:String x:Key="ErrorWindow.HeaderNumber">Номер</system:String>
     <system:String x:Key="ErrorWindow.HeaderLevel">Уровень</system:String>
-    <system:String x:Key="ErrorWindow.HeaderTypeError">Тип ошибки</system:String>
 
     <system:String x:Key="MainWindow.Title">Выдавливание помещений</system:String>
     <system:String x:Key="MainWindow.ButtonOk">Выдавить</system:String>

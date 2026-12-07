@@ -10,7 +10,6 @@ internal class RoomElement {
     private readonly Room _room;
     private readonly View3D _view3D;
     private readonly double _normalDirection = -100000;
-    private readonly SpatialElementBoundaryOptions _options = new();
 
     private static readonly ElementMulticategoryFilter _multiCategoryFilter = new(
         [
@@ -24,15 +23,23 @@ internal class RoomElement {
         _view3D = view3D;
     }
 
+    public Room Room => _room;
+
     // Метод получения точки размещения помещения
     public double GetOriginalLocationPoint() {
         var locationPoint = _room.Location as LocationPoint;
         return locationPoint.Point.Z;
     }
 
-    // Метод получения отметки чистого пола, над которым размещено помещение
-    public int GetCleanFloorLocationPoint() {
+    /// <summary>Определяет отметку пола для размещённого помещения.</summary>
+    public int? GetCleanFloorLocationPoint() {
+        if(_room.Location is not LocationPoint location) {
+            return null;
+        }
         var boundingBox = _room.get_BoundingBox(null);
+        if(boundingBox == null) {
+            return Convert.ToInt32(UnitUtils.ConvertFromInternalUnits(location.Point.Z, UnitTypeId.Millimeters));
+        }
         var pointCenter = (boundingBox.Max + boundingBox.Min) / 2;
         var pointDirection = new XYZ(pointCenter.X, pointCenter.Y, _normalDirection);
 
@@ -56,10 +63,14 @@ internal class RoomElement {
         return refIntersec.FindNearest(pointCenter, pointDirection);
     }
 
-    // Метод получения границ помещения в виде массива кривых
+    /// <summary>Собирает профиль выдавливания из всех петель границы помещения.</summary>
     public CurveArrArray GetBoundaryArrArray() {
-        var listListSegments = _room.GetBoundarySegments(_options);
+        using var options = new SpatialElementBoundaryOptions();
+        var listListSegments = _room.GetBoundarySegments(options);
         var curveArrArray = new CurveArrArray();
+        if(listListSegments == null) {
+            return curveArrArray;
+        }
         foreach(var listSegments in listListSegments) {
             var curveArray = new CurveArray();
             foreach(var boundarySegment in listSegments) {
