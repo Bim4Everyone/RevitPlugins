@@ -24,7 +24,8 @@ using Wpf.Ui;
 using ContentDialogResult = Wpf.Ui.Controls.ContentDialogResult;
 
 namespace RevitClashDetective.ViewModels.Checks;
-internal class ChecksPageViewModel : BaseViewModel {
+
+internal class ChecksPageViewModel : BaseViewModel, IDisposable {
     private string _errorText;
 
     private ChecksConfig _checksConfig;
@@ -222,10 +223,22 @@ internal class ChecksPageViewModel : BaseViewModel {
         if(e.Item is CheckViewModel check && !string.IsNullOrWhiteSpace(ChecksFilter)) {
             string str = ChecksFilter.ToLower();
             e.Accepted = check.Name.ToLower().Contains(str)
-                || check.FirstSelection.AllFiles.Any(f => f.Name.ToLower().Contains(str))
-                || check.FirstSelection.AllProviders.Any(p => p.Name.ToLower().Contains(str))
-                || check.SecondSelection.AllFiles.Any(f => f.Name.ToLower().Contains(str))
-                || check.SecondSelection.AllProviders.Any(p => p.Name.ToLower().Contains(str));
+                         || check.FirstSelection.AllFiles.Any(f => f.Name.IndexOf(
+                                                                       str,
+                                                                       StringComparison.CurrentCultureIgnoreCase)
+                                                                   >= 0)
+                         || check.FirstSelection.AllProviders.Any(p => p.Name.IndexOf(
+                                                                           str,
+                                                                           StringComparison.CurrentCultureIgnoreCase)
+                                                                       >= 0)
+                         || check.SecondSelection.AllFiles.Any(f => f.Name.IndexOf(
+                                                                        str,
+                                                                        StringComparison.CurrentCultureIgnoreCase)
+                                                                    >= 0)
+                         || check.SecondSelection.AllProviders.Any(p => p.Name.IndexOf(
+                                                                            str,
+                                                                            StringComparison.CurrentCultureIgnoreCase)
+                                                                        >= 0);
         }
     }
 

@@ -54,7 +54,7 @@ internal class SettingsConfig : ProjectConfig {
 
     public bool IsDetailsPanelExpanded { get; set; } = true;
 
-    public string[] VisibleClashColumnKeys { get; set; }
+    public string[] VisibleClashColumnKeys { get; set; } = [];
 
 
     public static SettingsConfig GetSettingsConfig(IConfigSerializer serializer) {

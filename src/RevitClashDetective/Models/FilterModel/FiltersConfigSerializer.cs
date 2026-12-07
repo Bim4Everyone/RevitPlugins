@@ -23,8 +23,10 @@ internal sealed class FiltersConfigSerializer : IConfigSerializer {
 
     public T Deserialize<T>(string text) {
         var config = JObject.Parse(text);
-        var filterSettings = config.GetValue(nameof(FiltersConfig.FilterSettings), StringComparison.OrdinalIgnoreCase);
-        var legacySettings = config.Property("Filters", StringComparison.OrdinalIgnoreCase);
+        var filterSettings = config.GetValue(
+            nameof(FiltersConfig.FilterSettings),
+            StringComparison.CurrentCultureIgnoreCase);
+        var legacySettings = config.Property("Filters", StringComparison.CurrentCultureIgnoreCase);
         bool retired = filterSettings is null && legacySettings is not null;
         if(retired) {
             if(!_allowRetiredProject) {

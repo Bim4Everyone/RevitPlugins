@@ -50,12 +50,15 @@ internal class ClashIdDocComparer : IEqualityComparer<ClashViewModel>, IComparer
             return 1;
         }
 
-        int result = string.Compare(x.FirstDocumentName, y.FirstDocumentName, StringComparison.Ordinal);
+        int result = string.Compare(
+            x.FirstDocumentName,
+            y.FirstDocumentName,
+            StringComparison.CurrentCultureIgnoreCase);
         if(result != 0) {
             return result;
         }
 
-        result = string.Compare(x.SecondDocumentName, y.SecondDocumentName, StringComparison.Ordinal);
+        result = string.Compare(x.SecondDocumentName, y.SecondDocumentName, StringComparison.CurrentCultureIgnoreCase);
         if(result != 0) {
             return result;
         }

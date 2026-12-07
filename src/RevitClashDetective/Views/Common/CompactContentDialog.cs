@@ -9,11 +9,4 @@ internal class CompactContentDialog : ContentDialog {
     public CompactContentDialog() { }
 
     public CompactContentDialog(ContentPresenter dialogHost) : base(dialogHost) { }
-
-    public override void OnApplyTemplate() {
-        base.OnApplyTemplate();
-        if(GetTemplateChild("PART_ContentScroll") is FrameworkElement scroll) {
-            scroll.Margin = new Thickness(scroll.Margin.Left, 12, scroll.Margin.Right, 8);
-        }
-    }
 }
