@@ -41,7 +41,7 @@ namespace RevitClashDetective;
 [Transaction(TransactionMode.Manual)]
 public class GetClashesCommand : BasePluginCommand {
     public GetClashesCommand() {
-        PluginName = "Диспетчер коллизий";
+        PluginName = "Коллизии";
     }
 
     protected override void Execute(UIApplication uiApplication) {
