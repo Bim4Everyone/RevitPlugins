@@ -46,6 +46,7 @@ internal sealed class DraftRowsBuilder {
 
         IEnumerable<int> assignedTypes = config.AssignedElementIds ?? Enumerable.Empty<int>();
         Dictionary<string, List<NewRowElement>> elementsByGrouping = new();
+        Dictionary<(string System, string EconomicFunction), Element> systemsByNameAndFunction = new();
         UnmodelingCalcCache localCache = cache ?? new UnmodelingCalcCache();
 
         foreach(int assignedTypeId in assignedTypes) {
@@ -61,6 +62,14 @@ internal sealed class DraftRowsBuilder {
             }
             foreach(Element element in elements) {
                 (string system, string economicFunction) = ResolveSystemAndFunction(element, localCache);
+
+                if(element is MEPSystem) {
+                    var systemKey = (system, economicFunction);
+                    if(systemsByNameAndFunction.ContainsKey(systemKey)) {
+                        continue;
+                    }
+                    systemsByNameAndFunction[systemKey] = element;
+                }
 
                 ElementId elementId = element.Id;
                 if(!localCache.SmrParamsById.TryGetValue(elementId, out var smrParams)) {
