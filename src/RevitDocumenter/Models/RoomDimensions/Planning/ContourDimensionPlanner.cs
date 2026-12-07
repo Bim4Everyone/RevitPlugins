@@ -410,7 +410,8 @@ internal class ContourDimensionPlanner {
         // В локальной раскладке тексты проверяются в фактическом положении после Place, а не в полосе
         // их стандартного положения. Отступ самой линии от контура и шаг яруса сохраняются.
         double tolerance = options.CoordinateTolerance;
-        if(!shape.Contains(chain, position)
+        if(MovesTickIntoWindow(chain, position, options)
+           || !shape.Contains(chain, position)
            || !shape.ContainsBand(
                chain, position - options.Offset + tolerance, position + options.Offset - tolerance)) {
             return false;
@@ -923,7 +924,8 @@ internal class ContourDimensionPlanner {
                 continue;
             }
             var violators = component
-                .Where(d => d.Anchors.Any(a => a.WitnessLength(position) > options.MaxWitnessLine))
+                .Where(d => d.Anchors.Any(a => a.WitnessLength(position) > options.MaxWitnessLine)
+                            || CanKeepOutsideWindow(shape, d, probe, options))
                 .ToList();
             if(bestViolators is null || violators.Count < bestViolators.Count) {
                 bestPosition = position;
@@ -955,20 +957,78 @@ internal class ContourDimensionPlanner {
             }
             return;
         }
+        var bestChain = CreateChain(component, bestPosition.Value, options);
         if(bestViolators.Count == 0) {
-            result.Add(CreateChain(component, bestPosition.Value, options));
+            result.Add(bestChain);
             log.Add($"Цепочка из {Names(component)}, самая длинная вспомогательная линия "
                     + $"{Mm(result[result.Count - 1].MaxWitnessLength)} мм");
             return;
         }
 
-        // Размеры с длинными вспомогательными линиями выводятся из группы, остальные собираются заново
-        log.Add($"Размеры {Names(bestViolators)} выведены из группы: вспомогательные линии длиннее "
-                + $"{Mm(options.MaxWitnessLine)} мм, остальные собираются отдельно");
+        var windowViolators = bestViolators.Where(d => CanKeepOutsideWindow(shape, d, bestChain, options)).ToList();
+        if(windowViolators.Count > 0) {
+            log.Add($"Размеры {Names(windowViolators)} выведены из группы: штрих цепочки попадает на окно");
+        }
+        var longWitnesses = bestViolators
+            .Where(d => d.Anchors.Any(a => a.WitnessLength(bestPosition.Value) > options.MaxWitnessLine)).ToList();
+        if(longWitnesses.Count > 0) {
+            log.Add($"Размеры {Names(longWitnesses)} выведены из группы: вспомогательные линии длиннее "
+                    + $"{Mm(options.MaxWitnessLine)} мм, остальные собираются отдельно");
+        }
+        if(bestViolators.Count == component.Count) {
+            result.AddRange(component);
+            return;
+        }
         var rest = component.Except(bestViolators).ToList();
         foreach(var subComponent in GetConnectedComponents(rest, options)
                     .Concat(GetConnectedComponents(bestViolators, options))) {
             ProcessComponent(subComponent, shape, options, log, result);
+        }
+    }
+
+    private static bool CanKeepOutsideWindow(
+        RoomShape shape, VirtualDimension dimension, VirtualDimension chain, PlanningOptions options) {
+        return MovesTickIntoWindow(dimension, chain.LinePosition, options, chain)
+               && dimension.MaxWitnessLength <= options.MaxWitnessLine
+               && shape.Contains(dimension, dimension.LinePosition)
+               && !MovesTextAcrossIgnoredWall(dimension, chain.LinePosition, options);
+    }
+
+    private static bool MovesTextAcrossIgnoredWall(
+        VirtualDimension dimension, double position, PlanningOptions options) {
+        double center = (dimension.Min + dimension.Max) / 2;
+        var perpendicular = dimension.Perpendicular;
+        var start = dimension.Direction * center + perpendicular * dimension.LinePosition;
+        var end = dimension.Direction * center + perpendicular * position;
+        return options.IgnoredWallStrips.Values.Any(wall => Enumerable.Range(0, wall.Count).Any(
+            i => SegmentsIntersect(start, end, wall[i], wall[(i + 1) % wall.Count])));
+    }
+
+    private static bool MovesTickIntoWindow(
+        VirtualDimension dimension, double position, PlanningOptions options, VirtualDimension chain = null) {
+        double tolerance = options.CoordinateTolerance;
+        if(options.WindowBounds.Count == 0 || Math.Abs(position - dimension.LinePosition) <= tolerance) {
+            return false;
+        }
+        var perpendicular = dimension.Perpendicular;
+        foreach(var anchor in dimension.Anchors) {
+            // При отделении одного размера общий штрих у соседа может остаться на окне.
+            if(chain is not null
+               && anchor.Coordinate > chain.Min + tolerance
+               && anchor.Coordinate < chain.Max - tolerance) {
+                continue;
+            }
+            var start = dimension.Direction * anchor.Coordinate + perpendicular * dimension.LinePosition;
+            var end = dimension.Direction * anchor.Coordinate + perpendicular * position;
+            if(options.WindowBounds.Any(w => Contains(w, end) && !Contains(w, start))) {
+                return true;
+            }
+        }
+        return false;
+
+        bool Contains((Point2D Min, Point2D Max) bounds, Point2D point) {
+            return point.X >= bounds.Min.X - tolerance && point.X <= bounds.Max.X + tolerance
+                   && point.Y >= bounds.Min.Y - tolerance && point.Y <= bounds.Max.Y + tolerance;
         }
     }
 

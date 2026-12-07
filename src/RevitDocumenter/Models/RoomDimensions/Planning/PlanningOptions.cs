@@ -28,6 +28,11 @@ internal class PlanningOptions {
     public IReadOnlyList<DoorOpeningArcObstacle> DoorOpeningArcs { get; set; } = [];
 
     /// <summary>
+    /// Границы видимых окон в координатах модели на плане.
+    /// </summary>
+    public IReadOnlyList<(Point2D Min, Point2D Max)> WindowBounds { get; set; } = [];
+
+    /// <summary>
     /// Защитный запас вокруг модели текста только для дверей (D79), не калибровка шрифта Revit.
     /// </summary>
     public double DoorTextClearance => TextSize * 0.5;

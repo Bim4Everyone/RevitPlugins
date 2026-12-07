@@ -83,6 +83,7 @@ internal class RoomDimensioningService {
             result.DeletedDimensionCount = _revitRepository.DeleteDimensionsOfTypes(pluginTypeNames);
             result.DoorObstacles = new DoorObstacleCollector(
                 _revitRepository.Document, _revitRepository.ActiveView).Collect();
+            var windowBounds = GetWindowBounds();
             if(settings.Debug.Enabled) {
                 CollectViewDiagnostics(result);
             }
@@ -130,6 +131,7 @@ internal class RoomDimensioningService {
                             Math.Max(0, roomType.DuplicateMaxDistanceMm)),
                         PylonDuplicatesAcrossPylons = roomType.PylonDuplicatesAcrossPylons,
                         IgnoredWallStrips = contour.IgnoredWallStrips,
+                        WindowBounds = windowBounds,
                         DoorLeaves = GetNearbyDoorObstacles(
                             contour, result.DoorObstacles.Leaves, l => l.Corners, textSize),
                         DoorOpeningArcs = GetNearbyDoorObstacles(
@@ -163,6 +165,20 @@ internal class RoomDimensioningService {
             WriteDump(folder, baseName, settingsPath, result);
         }
         return result;
+    }
+
+    private List<(Point2D Min, Point2D Max)> GetWindowBounds() {
+        var view = _revitRepository.ActiveView;
+        using var collector = new FilteredElementCollector(_revitRepository.Document, view.Id);
+        var bounds = new List<(Point2D Min, Point2D Max)>();
+        foreach(var window in collector.OfCategory(BuiltInCategory.OST_Windows).OfClass(typeof(FamilyInstance))) {
+            // Element.get_BoundingBox возвращает коробку по осям модели.
+            var box = window.get_BoundingBox(view);
+            if(box is not null) {
+                bounds.Add((new Point2D(box.Min.X, box.Min.Y), new Point2D(box.Max.X, box.Max.Y)));
+            }
+        }
+        return bounds;
     }
 
     private static List<T> GetNearbyDoorObstacles<T>(
