@@ -2,6 +2,7 @@
     x:Class="RevitClashDetective.Views.Navigator.CommentsDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:cm="clr-namespace:System.ComponentModel;assembly=WindowsBase"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -26,6 +27,15 @@
                 TargetType="{x:Type navigator:CommentsDialog}" />
             <converters:BoolToVisibilityConverter
                 x:Key="BoolToVisibilityConverter" />
+            <CollectionViewSource
+                x:Key="SortedComments"
+                Source="{Binding DataContext.Comments, ElementName=_this}">
+                <CollectionViewSource.SortDescriptions>
+                    <cm:SortDescription
+                        PropertyName="Date"
+                        Direction="Ascending" />
+                </CollectionViewSource.SortDescriptions>
+            </CollectionViewSource>
         </ResourceDictionary>
     </ui:ContentDialog.Resources>
 
@@ -86,7 +96,7 @@
                 MaxHeight="420"
                 VerticalScrollBarVisibility="Auto">
                 <ItemsControl
-                    ItemsSource="{Binding Comments}">
+                    ItemsSource="{Binding Source={StaticResource SortedComments}}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Border
