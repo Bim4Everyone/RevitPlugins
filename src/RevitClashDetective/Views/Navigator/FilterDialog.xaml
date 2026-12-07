@@ -22,9 +22,6 @@
             <Style
                 BasedOn="{StaticResource {x:Type ui:ContentDialog}}"
                 TargetType="{x:Type navigator:FilterDialog}" />
-            <DataTemplate x:Key="PropertyName">
-                <TextBlock Text="{Binding DisplayName}" />
-            </DataTemplate>
         </ResourceDictionary>
     </ui:ContentDialog.Resources>
     <StackPanel>
@@ -62,10 +59,10 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <ComboBox ItemsSource="{Binding PropertyOptions.View}"
-                                      ItemTemplate="{StaticResource PropertyName}"
-                                      SelectedItem="{Binding SelectedProperty}">
-                            </ComboBox>
+                            <ComboBox
+                                DisplayMemberPath="DisplayName"
+                                ItemsSource="{Binding PropertyOptions.View}"
+                                SelectedItem="{Binding SelectedProperty}" />
                             <ComboBox
                                 Grid.Column="1"
                                 Margin="6 0 0 0"

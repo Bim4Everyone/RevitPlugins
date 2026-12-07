@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 using dosymep.SimpleServices;
 
@@ -22,127 +21,119 @@ internal class ClashPropertiesProvider {
             throw new ArgumentNullException(nameof(paramNames));
         }
 
-        List<ClashPropertyViewModel> properties = [
-            Create(ClashPropertyGroup.Clash, nameof(IClashViewModel.ClashName), c => c.ClashName, true),
-            Create(ClashPropertyGroup.Clash,
-                nameof(IClashViewModel.ClashStatus),
-                c => c.ClashStatusName,
-                true,
-                nameof(IClashViewModel.ClashStatusName)),
-            Create(ClashPropertyGroup.Clash,
-                nameof(IClashViewModel.Comments),
-                c => c.Comments.Count,
-                false,
-                $"{nameof(IClashViewModel.Comments)}.Count"),
-            Create(ClashPropertyGroup.Clash,
-                nameof(IClashViewModel.IntersectionVolume),
-                c => c.IntersectionVolume,
-                false),
-            Create(ClashPropertyGroup.Clash,
-                nameof(IClashViewModel.FirstElementIntersectionPercentage),
-                c => c.FirstElementIntersectionPercentage,
-                false),
-            Create(ClashPropertyGroup.Clash,
-                nameof(IClashViewModel.SecondElementIntersectionPercentage),
-                c => c.SecondElementIntersectionPercentage,
-                false)
-        ];
-
-        List<ClashPropertyViewModel> firstElement = [
-            Create(ClashPropertyGroup.FirstElement,
-                nameof(IClashViewModel.FirstId),
-                c => c.FirstIdValue,
-                true,
-                nameof(IClashViewModel.FirstIdValue)),
-            Create(ClashPropertyGroup.FirstElement, nameof(IClashViewModel.FirstCategory), c => c.FirstCategory, true),
-            Create(ClashPropertyGroup.FirstElement,
-                nameof(IClashViewModel.FirstFamilyName),
-                c => c.FirstFamilyName,
-                true),
-            Create(ClashPropertyGroup.FirstElement, nameof(IClashViewModel.FirstTypeName), c => c.FirstTypeName, true),
-            Create(ClashPropertyGroup.FirstElement, nameof(IClashViewModel.FirstLevel), c => c.FirstLevel, true),
-            Create(ClashPropertyGroup.FirstElement,
-                nameof(IClashViewModel.FirstDocumentName),
-                c => c.FirstDocumentName,
-                true),
-            Create(ClashPropertyGroup.FirstElement,
-                nameof(IClashViewModel.FirstElementVolume),
-                c => c.FirstElementVolume,
-                false)
-        ];
-        firstElement.AddRange(CreateParams(ClashPropertyGroup.FirstElement, paramNames));
-        List<ClashPropertyViewModel> secondElement = [
-            Create(ClashPropertyGroup.SecondElement,
-                nameof(IClashViewModel.SecondId),
-                c => c.SecondIdValue,
-                true,
-                nameof(IClashViewModel.SecondIdValue)),
-            Create(ClashPropertyGroup.SecondElement,
-                nameof(IClashViewModel.SecondCategory),
-                c => c.SecondCategory,
-                true),
-            Create(ClashPropertyGroup.SecondElement,
-                nameof(IClashViewModel.SecondFamilyName),
-                c => c.SecondFamilyName,
-                true),
-            Create(ClashPropertyGroup.SecondElement,
-                nameof(IClashViewModel.SecondTypeName),
-                c => c.SecondTypeName,
-                true),
-            Create(ClashPropertyGroup.SecondElement, nameof(IClashViewModel.SecondLevel), c => c.SecondLevel, true),
-            Create(ClashPropertyGroup.SecondElement,
-                nameof(IClashViewModel.SecondDocumentName),
-                c => c.SecondDocumentName,
-                true),
-            Create(ClashPropertyGroup.SecondElement,
-                nameof(IClashViewModel.SecondElementVolume),
-                c => c.SecondElementVolume,
-                false)
-        ];
-        secondElement.AddRange(CreateParams(ClashPropertyGroup.SecondElement, paramNames));
-        foreach(var pair in firstElement.Zip(secondElement, (first, second) => (First: first, Second: second))) {
-            properties.Add(pair.First);
-            properties.Add(pair.Second);
+        var properties = GetBuiltInProperties();
+        for(int index = 0; index < paramNames.Length; index++) {
+            properties.Add(CreateParam(ClashPropertyGroup.FirstElement, paramNames[index], index));
+            properties.Add(CreateParam(ClashPropertyGroup.SecondElement, paramNames[index], index));
         }
+
         return properties;
     }
 
-    private ClashPropertyViewModel Create(
-        ClashPropertyGroup group,
-        string key,
-        Func<IClashViewModel, object> getValue,
-        bool canGroup,
-        string propertyPath = null) {
-        return new ClashPropertyViewModel(
-            key,
-            _localization.GetLocalizedString($"ClashProperty.{key}"),
-            group,
-            propertyPath ?? key,
-            getValue,
-            canGroup,
-            false);
+    private List<ClashPropertyViewModel> GetBuiltInProperties() {
+        List<ClashPropertyViewModel> properties = [
+            new(nameof(IClashViewModel.ClashName), clash => clash.ClashName),
+            new(nameof(IClashViewModel.ClashStatus), clash => clash.ClashStatusName) {
+                PropertyPath = nameof(IClashViewModel.ClashStatusName)
+            },
+            new(nameof(IClashViewModel.Comments), clash => clash.Comments.Count) {
+                PropertyPath = $"{nameof(IClashViewModel.Comments)}.Count",
+                CanGroup = false
+            },
+            new(nameof(IClashViewModel.IntersectionVolume), clash => clash.IntersectionVolume) {
+                CanGroup = false
+            },
+            new(
+                nameof(IClashViewModel.FirstElementIntersectionPercentage),
+                clash => clash.FirstElementIntersectionPercentage) {
+                CanGroup = false
+            },
+            new(
+                nameof(IClashViewModel.SecondElementIntersectionPercentage),
+                clash => clash.SecondElementIntersectionPercentage) {
+                CanGroup = false
+            },
+
+            new(nameof(IClashViewModel.FirstId), clash => clash.FirstIdValue) {
+                Group = ClashPropertyGroup.FirstElement,
+                PropertyPath = nameof(IClashViewModel.FirstIdValue)
+            },
+            new(nameof(IClashViewModel.SecondId), clash => clash.SecondIdValue) {
+                Group = ClashPropertyGroup.SecondElement,
+                PropertyPath = nameof(IClashViewModel.SecondIdValue)
+            },
+
+            new(nameof(IClashViewModel.FirstCategory), clash => clash.FirstCategory) {
+                Group = ClashPropertyGroup.FirstElement
+            },
+            new(nameof(IClashViewModel.SecondCategory), clash => clash.SecondCategory) {
+                Group = ClashPropertyGroup.SecondElement
+            },
+
+            new(nameof(IClashViewModel.FirstFamilyName), clash => clash.FirstFamilyName) {
+                Group = ClashPropertyGroup.FirstElement
+            },
+            new(nameof(IClashViewModel.SecondFamilyName), clash => clash.SecondFamilyName) {
+                Group = ClashPropertyGroup.SecondElement
+            },
+
+            new(nameof(IClashViewModel.FirstTypeName), clash => clash.FirstTypeName) {
+                Group = ClashPropertyGroup.FirstElement
+            },
+            new(nameof(IClashViewModel.SecondTypeName), clash => clash.SecondTypeName) {
+                Group = ClashPropertyGroup.SecondElement
+            },
+
+            new(nameof(IClashViewModel.FirstLevel), clash => clash.FirstLevel) {
+                Group = ClashPropertyGroup.FirstElement
+            },
+            new(nameof(IClashViewModel.SecondLevel), clash => clash.SecondLevel) {
+                Group = ClashPropertyGroup.SecondElement
+            },
+
+            new(nameof(IClashViewModel.FirstDocumentName), clash => clash.FirstDocumentName) {
+                Group = ClashPropertyGroup.FirstElement
+            },
+            new(nameof(IClashViewModel.SecondDocumentName), clash => clash.SecondDocumentName) {
+                Group = ClashPropertyGroup.SecondElement
+            },
+
+            new(nameof(IClashViewModel.FirstElementVolume), clash => clash.FirstElementVolume) {
+                Group = ClashPropertyGroup.FirstElement,
+                CanGroup = false
+            },
+            new(nameof(IClashViewModel.SecondElementVolume), clash => clash.SecondElementVolume) {
+                Group = ClashPropertyGroup.SecondElement,
+                CanGroup = false
+            }
+        ];
+
+        foreach(var property in properties) {
+            property.DisplayName = _localization.GetLocalizedString($"ClashProperty.{property.Key}");
+            property.ColumnHeader = _localization.GetLocalizedString($"NavigatorPage.Header.{property.Key}");
+        }
+
+        return properties;
     }
 
-    private IEnumerable<ClashPropertyViewModel> CreateParams(ClashPropertyGroup group, string[] paramNames) {
+    private ClashPropertyViewModel CreateParam(ClashPropertyGroup group, string name, int index) {
         bool first = group == ClashPropertyGroup.FirstElement;
         string valuesName = first
             ? nameof(IClashViewModel.FirstElementParamValues)
             : nameof(IClashViewModel.SecondElementParamValues);
-        for(int i = 0; i < paramNames.Length; i++) {
-            int index = i;
-            yield return new ClashPropertyViewModel(
-                $"{(first ? "FirstParam" : "SecondParam")}:{paramNames[i]}",
-                $"{paramNames[i]} {(first ? 1 : 2)}",
-                group,
-                $"{valuesName}[{index}]",
-                c => GetValueAt(first ? c.FirstElementParamValues : c.SecondElementParamValues, index),
-                true,
-                true);
-        }
+        string path = $"{valuesName}[{index}]";
+        string key = $"{(first ? "FirstParam" : "SecondParam")}:{name}";
+        return new ClashPropertyViewModel(
+            key,
+            clash => GetValueAt(first ? clash.FirstElementParamValues : clash.SecondElementParamValues, index)) {
+            Group = group,
+            DisplayName = $"{name} {(first ? 1 : 2)}",
+            PropertyPath = path,
+            IsElementParam = true
+        };
     }
 
     private string GetValueAt(IReadOnlyList<string> values, int index) {
         return index < values.Count ? values[index] : string.Empty;
     }
-
 }

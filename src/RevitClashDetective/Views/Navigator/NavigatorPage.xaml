@@ -147,57 +147,6 @@
             <ui:TextBlock
                 x:Key="Comments"
                 Text="{me:LocalizationSource NavigatorPage.Header.Comments}" />
-            <ui:TextBlock
-                x:Key="IntersectionVolume"
-                Text="{me:LocalizationSource NavigatorPage.Header.IntersectionVolume}" />
-            <ui:TextBlock
-                x:Key="FirstElementIntersectionPercentage"
-                Text="{me:LocalizationSource NavigatorPage.Header.FirstElementIntersectionPercentage}" />
-            <ui:TextBlock
-                x:Key="SecondElementIntersectionPercentage"
-                Text="{me:LocalizationSource NavigatorPage.Header.SecondElementIntersectionPercentage}" />
-            <ui:TextBlock
-                x:Key="FirstId"
-                Text="{me:LocalizationSource NavigatorPage.Header.FirstId}" />
-            <ui:TextBlock
-                x:Key="FirstCategory"
-                Text="{me:LocalizationSource NavigatorPage.Header.FirstCategory}" />
-            <ui:TextBlock
-                x:Key="FirstFamilyName"
-                Text="{me:LocalizationSource NavigatorPage.Header.FirstFamilyName}" />
-            <ui:TextBlock
-                x:Key="FirstTypeName"
-                Text="{me:LocalizationSource NavigatorPage.Header.FirstTypeName}" />
-            <ui:TextBlock
-                x:Key="FirstLevel"
-                Text="{me:LocalizationSource NavigatorPage.Header.FirstLevel}" />
-            <ui:TextBlock
-                x:Key="FirstDocumentName"
-                Text="{me:LocalizationSource NavigatorPage.Header.FirstDocumentName}" />
-            <ui:TextBlock
-                x:Key="FirstElementVolume"
-                Text="{me:LocalizationSource NavigatorPage.Header.FirstElementVolume}" />
-            <ui:TextBlock
-                x:Key="SecondId"
-                Text="{me:LocalizationSource NavigatorPage.Header.SecondId}" />
-            <ui:TextBlock
-                x:Key="SecondCategory"
-                Text="{me:LocalizationSource NavigatorPage.Header.SecondCategory}" />
-            <ui:TextBlock
-                x:Key="SecondFamilyName"
-                Text="{me:LocalizationSource NavigatorPage.Header.SecondFamilyName}" />
-            <ui:TextBlock
-                x:Key="SecondTypeName"
-                Text="{me:LocalizationSource NavigatorPage.Header.SecondTypeName}" />
-            <ui:TextBlock
-                x:Key="SecondLevel"
-                Text="{me:LocalizationSource NavigatorPage.Header.SecondLevel}" />
-            <ui:TextBlock
-                x:Key="SecondDocumentName"
-                Text="{me:LocalizationSource NavigatorPage.Header.SecondDocumentName}" />
-            <ui:TextBlock
-                x:Key="SecondElementVolume"
-                Text="{me:LocalizationSource NavigatorPage.Header.SecondElementVolume}" />
         </ResourceDictionary>
     </core:WpfUIPlatformPage.Resources>
 
@@ -478,7 +427,7 @@
                                 EditableColumnKey="ClashStatus" />
                             <res:ClashColumnsBehavior
                                 VisibleColumnKeys="{Binding ClashList.VisibleColumnKeys}"
-                                ElementParamProperties="{Binding ClashList.ElementParamProperties}" />
+                                Properties="{Binding ClashList.Properties}" />
                         </i:Interaction.Behaviors>
                         <ui:DataGrid.GroupStyle>
                             <GroupStyle ContainerStyle="{StaticResource ClashGroupCardLevel0}" />
@@ -625,127 +574,6 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn
-                                Width="90"
-                                res:ClashColumn.Key="IntersectionVolume"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource IntersectionVolume}"
-                                Binding="{Binding IntersectionVolume, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="70"
-                                res:ClashColumn.Key="FirstElementIntersectionPercentage"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource FirstElementIntersectionPercentage}"
-                                Binding="{Binding FirstElementIntersectionPercentage, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="70"
-                                res:ClashColumn.Key="SecondElementIntersectionPercentage"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource SecondElementIntersectionPercentage}"
-                                Binding="{Binding SecondElementIntersectionPercentage, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="80"
-                                res:ClashColumn.Key="FirstId"
-                                SortMemberPath="FirstIdValue"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource FirstId}"
-                                Binding="{Binding FirstId, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="116"
-                                res:ClashColumn.Key="FirstCategory"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource FirstCategory}"
-                                Binding="{Binding FirstCategory, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="170"
-                                res:ClashColumn.Key="FirstFamilyName"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource FirstFamilyName}"
-                                Binding="{Binding FirstFamilyName, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="170"
-                                res:ClashColumn.Key="FirstTypeName"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource FirstTypeName}"
-                                Binding="{Binding FirstTypeName, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="90"
-                                res:ClashColumn.Key="FirstLevel"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource FirstLevel}"
-                                Binding="{Binding FirstLevel, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="150"
-                                res:ClashColumn.Key="FirstDocumentName"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource FirstDocumentName}"
-                                Binding="{Binding FirstDocumentName, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="90"
-                                res:ClashColumn.Key="FirstElementVolume"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource FirstElementVolume}"
-                                Binding="{Binding FirstElementVolume, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="80"
-                                res:ClashColumn.Key="SecondId"
-                                SortMemberPath="SecondIdValue"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource SecondId}"
-                                Binding="{Binding SecondId, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="116"
-                                res:ClashColumn.Key="SecondCategory"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource SecondCategory}"
-                                Binding="{Binding SecondCategory, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="170"
-                                res:ClashColumn.Key="SecondFamilyName"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource SecondFamilyName}"
-                                Binding="{Binding SecondFamilyName, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="170"
-                                res:ClashColumn.Key="SecondTypeName"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource SecondTypeName}"
-                                Binding="{Binding SecondTypeName, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="90"
-                                res:ClashColumn.Key="SecondLevel"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource SecondLevel}"
-                                Binding="{Binding SecondLevel, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="150"
-                                res:ClashColumn.Key="SecondDocumentName"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource SecondDocumentName}"
-                                Binding="{Binding SecondDocumentName, Mode=OneWay}" />
-                            <DataGridTextColumn
-                                Width="90"
-                                res:ClashColumn.Key="SecondElementVolume"
-                                IsReadOnly="True"
-                                ElementStyle="{StaticResource ReadOnlyTextColumnElement}"
-                                Header="{StaticResource SecondElementVolume}"
-                                Binding="{Binding SecondElementVolume, Mode=OneWay}" />
                         </ui:DataGrid.Columns>
                     </ui:DataGrid>
                 </DockPanel>

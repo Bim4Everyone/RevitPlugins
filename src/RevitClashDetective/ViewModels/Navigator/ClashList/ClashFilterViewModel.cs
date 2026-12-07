@@ -11,19 +11,33 @@ using dosymep.WPF.ViewModels;
 namespace RevitClashDetective.ViewModels.Navigator.ClashList;
 
 internal class ClashFilterViewModel : BaseViewModel {
-    private readonly ILocalizationService _localization;
-    private IReadOnlyList<ClashPropertyViewModel> _properties;
-    private bool _matchAll = true;
+    private readonly IReadOnlyList<ClashPropertyViewModel> _properties;
+    private bool _matchAll;
 
-    public ClashFilterViewModel(IReadOnlyList<ClashPropertyViewModel> properties, ILocalizationService localization) {
+    public ClashFilterViewModel(
+        IReadOnlyList<ClashPropertyViewModel> properties,
+        ILocalizationService localization,
+        ClashFilter filter) {
         _properties = properties;
-        _localization = localization;
+        _matchAll = filter.MatchAll;
         Operators = Enum.GetValues(typeof(ClashFilterOperator)).Cast<ClashFilterOperator>()
             .Select(op => new ClashFilterOperatorViewModel(
                 op,
                 localization.GetLocalizedString($"{nameof(ClashFilterOperator)}.{op}")))
             .ToArray();
-        AddRuleCommand = RelayCommand.Create(() => Rules.Add(new ClashFilterRuleViewModel(_properties, Operators)));
+        foreach(var rule in filter.Rules) {
+            Rules.Add(new ClashFilterRuleViewModel(_properties, Operators) {
+                SelectedProperty = _properties.FirstOrDefault(property => property.Key == rule.PropertyKey),
+                SelectedOperator = Operators.FirstOrDefault(option => option.Operator == rule.Operator),
+                Value = rule.Value
+            });
+        }
+
+        if(Rules.Count == 0) {
+            AddRule();
+        }
+
+        AddRuleCommand = RelayCommand.Create(AddRule);
         RemoveRuleCommand = RelayCommand.Create<ClashFilterRuleViewModel>(rule => { Rules.Remove(rule); });
     }
 
@@ -37,45 +51,14 @@ internal class ClashFilterViewModel : BaseViewModel {
         set => RaiseAndSetIfChanged(ref _matchAll, value);
     }
 
-    public int ActiveRuleCount => Rules.Count(rule => rule.IsActive);
-    public bool IsEmpty => ActiveRuleCount == 0;
-
-    public bool IsMatch(IClashViewModel clash) {
-        bool hasActiveRule = false;
-        foreach(var rule in Rules.Where(rule => rule.IsActive)) {
-            hasActiveRule = true;
-            if(rule.IsMatch(clash) != MatchAll) {
-                return !MatchAll;
-            }
-        }
-
-        return MatchAll || !hasActiveRule;
+    public ClashFilterRule[] GetRules() {
+        return Rules.Select(rule => rule.GetRule()).ToArray();
     }
 
-    public ClashFilterViewModel Copy() {
-        var copy = new ClashFilterViewModel(_properties, _localization) { MatchAll = MatchAll };
-        foreach(var rule in Rules) {
-            copy.Rules.Add(new ClashFilterRuleViewModel(_properties, copy.Operators) {
-                SelectedProperty = rule.SelectedProperty,
-                SelectedOperator = copy.Operators.First(op => op.Operator == rule.SelectedOperator.Operator),
-                Value = rule.Value
-            });
-        }
-
-        return copy;
-    }
-
-    public void RemoveRulesWithout(IReadOnlyList<ClashPropertyViewModel> properties) {
-        _properties = properties;
-        var retained = Rules.Where(rule => properties.Contains(rule.SelectedProperty))
-            .Select(rule => new ClashFilterRuleViewModel(properties, Operators) {
-                SelectedProperty = properties.First(property => property.Equals(rule.SelectedProperty)),
-                SelectedOperator = rule.SelectedOperator,
-                Value = rule.Value
-            }).ToArray();
-        Rules.Clear();
-        foreach(var rule in retained) {
-            Rules.Add(rule);
-        }
+    private void AddRule() {
+        Rules.Add(new ClashFilterRuleViewModel(_properties, Operators) {
+            SelectedProperty = _properties.First(property => property.Key == nameof(IClashViewModel.FirstCategory)),
+            SelectedOperator = Operators[0]
+        });
     }
 }

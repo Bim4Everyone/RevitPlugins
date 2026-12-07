@@ -1,6 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Windows.Data;
 
 using dosymep.WPF.ViewModels;
@@ -17,8 +15,6 @@ internal class ClashFilterRuleViewModel : BaseViewModel {
         IReadOnlyList<ClashFilterOperatorViewModel> operators) {
         PropertyOptions = new CollectionViewSource { Source = properties };
         Operators = operators;
-        SelectedProperty = properties.First(p => p.Key == nameof(IClashViewModel.FirstCategory));
-        SelectedOperator = operators[0];
     }
 
     public CollectionViewSource PropertyOptions { get; }
@@ -39,21 +35,7 @@ internal class ClashFilterRuleViewModel : BaseViewModel {
         set => RaiseAndSetIfChanged(ref _value, value);
     }
 
-    public bool IsActive => SelectedProperty is not null && SelectedOperator is not null
-        && (!string.IsNullOrWhiteSpace(Value)
-            || SelectedOperator.Operator is ClashFilterOperator.Equals or ClashFilterOperator.NotEquals);
-
-    public bool IsMatch(IClashViewModel clash) {
-        string text = SelectedProperty.GetText(clash);
-        string value = Value ?? string.Empty;
-        const StringComparison comparison = StringComparison.CurrentCultureIgnoreCase;
-        return SelectedOperator.Operator switch {
-            ClashFilterOperator.Contains => text.IndexOf(value, comparison) >= 0,
-            ClashFilterOperator.NotContains => text.IndexOf(value, comparison) < 0,
-            ClashFilterOperator.Equals => text.Equals(value, comparison),
-            ClashFilterOperator.NotEquals => !text.Equals(value, comparison),
-            ClashFilterOperator.StartsWith => text.StartsWith(value, comparison),
-            _ => throw new InvalidOperationException()
-        };
+    public ClashFilterRule GetRule() {
+        return new ClashFilterRule(SelectedProperty?.Key, SelectedOperator?.Operator, Value);
     }
 }

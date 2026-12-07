@@ -6,12 +6,13 @@ using System.Windows.Data;
 
 using Microsoft.Xaml.Behaviors;
 
+using RevitClashDetective.ViewModels.Navigator;
 using RevitClashDetective.ViewModels.Navigator.ClashList;
 
 namespace RevitClashDetective.Resources;
 
 /// <summary>
-/// Показывает столбцы списка коллизий по ключам и создает столбцы дополнительных параметров элементов
+/// Создает текстовые столбцы каталога и применяет список видимых столбцов
 /// </summary>
 internal class ClashColumnsBehavior : Behavior<DataGrid> {
     public static readonly DependencyProperty VisibleColumnKeysProperty = DependencyProperty.Register(
@@ -20,27 +21,34 @@ internal class ClashColumnsBehavior : Behavior<DataGrid> {
         typeof(ClashColumnsBehavior),
         new PropertyMetadata(null, OnVisibleColumnKeysChanged));
 
-    public static readonly DependencyProperty ElementParamPropertiesProperty = DependencyProperty.Register(
-        nameof(ElementParamProperties),
+    public static readonly DependencyProperty PropertiesProperty = DependencyProperty.Register(
+        nameof(Properties),
         typeof(IEnumerable<ClashPropertyViewModel>),
         typeof(ClashColumnsBehavior),
-        new PropertyMetadata(null, OnElementParamPropertiesChanged));
+        new PropertyMetadata(null, OnPropertiesChanged));
 
-    private readonly List<DataGridColumn> _generatedColumns = [];
+    private readonly Dictionary<string, DataGridTextColumn> _generatedColumns = [];
 
     public IEnumerable<string> VisibleColumnKeys {
         get => (IEnumerable<string>) GetValue(VisibleColumnKeysProperty);
         set => SetValue(VisibleColumnKeysProperty, value);
     }
 
-    public IEnumerable<ClashPropertyViewModel> ElementParamProperties {
-        get => (IEnumerable<ClashPropertyViewModel>) GetValue(ElementParamPropertiesProperty);
-        set => SetValue(ElementParamPropertiesProperty, value);
+    public IEnumerable<ClashPropertyViewModel> Properties {
+        get => (IEnumerable<ClashPropertyViewModel>) GetValue(PropertiesProperty);
+        set => SetValue(PropertiesProperty, value);
     }
 
     protected override void OnAttached() {
-        RebuildParamColumns();
+        UpdateTextColumns();
         UpdateVisibility();
+    }
+
+    protected override void OnDetaching() {
+        foreach(var column in _generatedColumns.Values) {
+            AssociatedObject.Columns.Remove(column);
+        }
+        _generatedColumns.Clear();
     }
 
     private static void OnVisibleColumnKeysChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
@@ -48,34 +56,65 @@ internal class ClashColumnsBehavior : Behavior<DataGrid> {
         behavior.UpdateVisibility();
     }
 
-    private static void OnElementParamPropertiesChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+    private static void OnPropertiesChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
         var behavior = (ClashColumnsBehavior) d;
-        behavior.RebuildParamColumns();
+        behavior.UpdateTextColumns();
         behavior.UpdateVisibility();
     }
 
-    private void RebuildParamColumns() {
+    private void UpdateTextColumns() {
         if(AssociatedObject is null) {
             return;
         }
 
-        foreach(var column in _generatedColumns) {
-            AssociatedObject.Columns.Remove(column);
+        var templateKeys = AssociatedObject.Columns.OfType<DataGridTemplateColumn>().Select(ClashColumn.GetKey)
+            .ToHashSet();
+        var properties = (Properties ?? []).Where(property => !templateKeys.Contains(property.Key))
+            .ToArray();
+        var keys = properties.Select(property => property.Key).ToHashSet();
+        foreach(string key in _generatedColumns.Keys.Where(key => !keys.Contains(key)).ToArray()) {
+            AssociatedObject.Columns.Remove(_generatedColumns[key]);
+            _generatedColumns.Remove(key);
         }
-        _generatedColumns.Clear();
-        foreach(var property in ElementParamProperties ?? []) {
-            var column = new DataGridTextColumn() {
-                Header = property.DisplayName,
-                Width = 110,
-                Binding = new Binding(property.PropertyPath) { Mode = BindingMode.OneWay },
-                SortMemberPath = property.PropertyPath,
-                IsReadOnly = true,
-                ElementStyle = AssociatedObject.TryFindResource("ReadOnlyTextColumnElement") as Style
-            };
-            ClashColumn.SetKey(column, property.Key);
-            _generatedColumns.Add(column);
-            AssociatedObject.Columns.Add(column);
+        foreach(var property in properties) {
+            if(!_generatedColumns.TryGetValue(property.Key, out var column)) {
+                column = new DataGridTextColumn {
+                    Header = property.IsElementParam
+                        ? property.DisplayName
+                        : new Wpf.Ui.Controls.TextBlock { Text = property.ColumnHeader },
+                    Width = GetColumnWidth(property.Key),
+                    IsReadOnly = true,
+                    ElementStyle = AssociatedObject.TryFindResource("ReadOnlyTextColumnElement") as Style
+                };
+                ClashColumn.SetKey(column, property.Key);
+                _generatedColumns.Add(property.Key, column);
+                SetColumnBinding(column, property);
+                AssociatedObject.Columns.Add(column);
+            } else if(column.SortMemberPath != property.PropertyPath) {
+                SetColumnBinding(column, property);
+            }
         }
+    }
+
+    private void SetColumnBinding(DataGridTextColumn column, ClashPropertyViewModel property) {
+        column.Binding = new Binding(property.ColumnBindingPath) { Mode = BindingMode.OneWay };
+        column.SortMemberPath = property.PropertyPath;
+    }
+
+    private int GetColumnWidth(string key) {
+        return key switch {
+            nameof(IClashViewModel.FirstElementIntersectionPercentage)
+                or nameof(IClashViewModel.SecondElementIntersectionPercentage) => 70,
+            nameof(IClashViewModel.FirstId) or nameof(IClashViewModel.SecondId) => 80,
+            nameof(IClashViewModel.IntersectionVolume)
+                or nameof(IClashViewModel.FirstLevel) or nameof(IClashViewModel.SecondLevel)
+                or nameof(IClashViewModel.FirstElementVolume) or nameof(IClashViewModel.SecondElementVolume) => 90,
+            nameof(IClashViewModel.FirstCategory) or nameof(IClashViewModel.SecondCategory) => 116,
+            nameof(IClashViewModel.FirstDocumentName) or nameof(IClashViewModel.SecondDocumentName) => 150,
+            nameof(IClashViewModel.FirstFamilyName) or nameof(IClashViewModel.SecondFamilyName)
+                or nameof(IClashViewModel.FirstTypeName) or nameof(IClashViewModel.SecondTypeName) => 170,
+            _ => 110
+        };
     }
 
     private void UpdateVisibility() {

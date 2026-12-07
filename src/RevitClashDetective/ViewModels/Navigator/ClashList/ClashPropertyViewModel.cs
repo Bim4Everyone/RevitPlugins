@@ -10,50 +10,34 @@ internal class ClashPropertyViewModel : IEquatable<ClashPropertyViewModel> {
     private readonly Func<IClashViewModel, object> _getValue;
 
     /// <param name="key">Уникальный ключ свойства, совпадает с ключом столбца списка</param>
-    /// <param name="displayName">Название свойства для пользователя</param>
-    /// <param name="group">Группа свойства</param>
-    /// <param name="propertyPath">Путь привязки к свойству <see cref="IClashViewModel"/></param>
     /// <param name="getValue">Получение значения свойства</param>
-    /// <param name="canGroup">Можно ли группировать коллизии по свойству</param>
-    /// <param name="isElementParam">Является ли свойство дополнительным параметром элемента</param>
-    public ClashPropertyViewModel(
-        string key,
-        string displayName,
-        ClashPropertyGroup group,
-        string propertyPath,
-        Func<IClashViewModel, object> getValue,
-        bool canGroup,
-        bool isElementParam) {
+    public ClashPropertyViewModel(string key, Func<IClashViewModel, object> getValue) {
         if(string.IsNullOrWhiteSpace(key)) {
             throw new ArgumentException(nameof(key));
         }
-        if(string.IsNullOrWhiteSpace(propertyPath)) {
-            throw new ArgumentException(nameof(propertyPath));
-        }
-
         Key = key;
-        DisplayName = displayName;
-        Group = group;
-        PropertyPath = propertyPath;
+        PropertyPath = key;
         _getValue = getValue ?? throw new ArgumentNullException(nameof(getValue));
-        CanGroup = canGroup;
-        IsElementParam = isElementParam;
     }
 
     public string Key { get; }
 
-    public string DisplayName { get; }
+    public string DisplayName { get; set; }
 
-    public ClashPropertyGroup Group { get; }
+    public ClashPropertyGroup Group { get; set; }
 
-    public string PropertyPath { get; }
+    public string PropertyPath { get; set; }
 
-    public bool CanGroup { get; }
+    public bool CanGroup { get; set; } = true;
 
-    public bool IsElementParam { get; }
+    public bool IsElementParam { get; set; }
+
+    public string ColumnHeader { get; set; }
+
+    public string ColumnBindingPath => IsElementParam ? PropertyPath : Key;
 
     public object GetValue(IClashViewModel clash) {
-        return _getValue(clash);
+        return _getValue.Invoke(clash);
     }
 
     public string GetText(IClashViewModel clash) {
