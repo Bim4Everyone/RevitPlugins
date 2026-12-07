@@ -632,11 +632,6 @@
                     Width="100"
                     Content="{me:LocalizationSource MainWindow.ButtonRefresh}"
                     Command="{Binding RefreshConfigsCommand}" />
-                <ui:Button
-                    Width="100"
-                    Content="{me:LocalizationSource MainWindow.ButtonDefault}"
-                    Command="{Binding ResetConfigsCommand}"
-                    CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=Window}}" />
             </StackPanel>
 
             <ui:TextBlock

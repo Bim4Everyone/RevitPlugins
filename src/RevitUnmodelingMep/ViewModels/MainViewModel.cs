@@ -82,7 +82,6 @@ internal class MainViewModel : BaseViewModel {
         ImportConfigsCommand = RelayCommand.Create(ImportConfigs);
         ExportConfigsCommand = RelayCommand.Create(ExportConfigs);
         RefreshConfigsCommand = RelayCommand.Create(RefreshConfigs);
-        ResetConfigsCommand = RelayCommand.Create<Window>(ResetConfigs);
 
         ConsumableTypes = new ObservableCollection<ConsumableTypeItem>();
         CategoryAssignments = new ObservableCollection<CategoryAssignmentItem>();
@@ -107,8 +106,6 @@ internal class MainViewModel : BaseViewModel {
     public ICommand ExportConfigsCommand { get; }
 
     public ICommand RefreshConfigsCommand { get; }
-
-    public ICommand ResetConfigsCommand { get; }
 
     public HintPanelViewModel Hint { get; }
     public IOpenFileDialogService OpenFileDialogService => _openFileDialogService;
@@ -357,22 +354,6 @@ internal class MainViewModel : BaseViewModel {
 
         CommandManager.InvalidateRequerySuggested();
         UpdateTypesLists();
-    }
-
-    /// <summary>
-    /// После подтверждения заменяет текущие настройки расходников настройками из файла шаблона.
-    /// </summary>
-    private void ResetConfigs(Window owner) {
-        string message = _localizationService.GetLocalizedString("MainWindow.ResetConfirmMessage");
-        string title = _localizationService.GetLocalizedString("MainWindow.Title");
-        if(MessageBoxService.Show(message, 
-            title, MessageBoxButton.OKCancel, 
-            MessageBoxImage.Question) != MessageBoxResult.OK) {
-            return;
-        }
-
-        UnmodelingSettingsDocument defaults = _revitRepository.VisSettingsStorage.GetDefaultSettings();
-        LoadConsumableTypesFromSettings(defaults);
     }
 
     /// <summary>
