@@ -1,8 +1,7 @@
-<compact:CompactContentDialog
+<ui:ContentDialog
     x:Class="RevitClashDetective.Views.Navigator.ClashRenameDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:compact="clr-namespace:RevitClashDetective.Views.Common"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
     xmlns:navigator="clr-namespace:RevitClashDetective.Views.Navigator"
@@ -12,7 +11,7 @@
     PrimaryButtonText="{me:LocalizationSource Save}"
     IsPrimaryButtonEnabled="{Binding IsValid}"
     CloseButtonText="{me:LocalizationSource Cancel}">
-    <compact:CompactContentDialog.Resources>
+    <ui:ContentDialog.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="../../Resources/CustomStyles.xaml" />
@@ -22,7 +21,7 @@
                 BasedOn="{StaticResource {x:Type ui:ContentDialog}}"
                 TargetType="{x:Type navigator:ClashRenameDialog}" />
         </ResourceDictionary>
-    </compact:CompactContentDialog.Resources>
+    </ui:ContentDialog.Resources>
     <StackPanel FocusManager.FocusedElement="{Binding ElementName=_name}">
         <ui:TextBox
             x:Name="_name"
@@ -33,4 +32,4 @@
             Text="{Binding ErrorText}"
             Style="{StaticResource CustomErrorText}" />
     </StackPanel>
-</compact:CompactContentDialog>
+</ui:ContentDialog>
