@@ -22,13 +22,16 @@
                 TargetType="{x:Type common:EntityNameDialog}" />
         </ResourceDictionary>
     </ui:ContentDialog.Resources>
-    <StackPanel FocusManager.FocusedElement="{Binding ElementName=_name}">
+    <StackPanel
+        MinWidth="350"
+        MaxWidth="350"
+        FocusManager.FocusedElement="{Binding ElementName=_name}"
+        VerticalAlignment="Center">
         <ui:TextBox
             x:Name="_name"
-            MinWidth="320"
             Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
         <ui:TextBlock
-            Margin="0 6 0 0"
+            Margin="0 8 0 0"
             Text="{Binding ErrorText}"
             Style="{StaticResource CustomErrorText}" />
     </StackPanel>

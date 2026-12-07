@@ -820,21 +820,15 @@
                                     <TextBlock
                                         VerticalAlignment="Center"
                                         Text="{me:LocalizationSource Details.Name}" />
-                                    <DockPanel Grid.Column="1">
-                                        <ui:Button
-                                            DockPanel.Dock="Right"
-                                            Margin="6 0 0 0"
-                                            Appearance="Secondary"
-                                            Content="{ui:SymbolIcon Symbol=Edit20}"
-                                            ToolTip="{me:LocalizationSource Details.Rename}"
-                                            Command="{Binding DataContext.RenameClashCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                            CommandParameter="{Binding}"
-                                            Visibility="{Binding ClashStatus, Converter={StaticResource ClashStatusToVisibilityConverter}}" />
+                                    <StackPanel
+                                        Grid.Column="1"
+                                        Orientation="Horizontal">
                                         <TextBlock
                                             VerticalAlignment="Center"
                                             TextWrapping="Wrap">
                                             <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
+                                                <Style
+                                                    TargetType="TextBlock">
                                                     <Setter
                                                         Property="Text"
                                                         Value="{Binding ClashName}" />
@@ -850,7 +844,15 @@
                                                 </Style>
                                             </TextBlock.Style>
                                         </TextBlock>
-                                    </DockPanel>
+                                        <ui:Button
+                                            Margin="6 0 0 0"
+                                            Appearance="Secondary"
+                                            Content="{ui:SymbolIcon Symbol=Edit20}"
+                                            ToolTip="{me:LocalizationSource Details.Rename}"
+                                            Command="{Binding DataContext.RenameClashCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                            CommandParameter="{Binding}"
+                                            Visibility="{Binding ClashStatus, Converter={StaticResource ClashStatusToVisibilityConverter}}" />
+                                    </StackPanel>
                                 </Grid>
                                     <Grid Style="{StaticResource DetailsPropertyRow}">
                                     <Grid.ColumnDefinitions>

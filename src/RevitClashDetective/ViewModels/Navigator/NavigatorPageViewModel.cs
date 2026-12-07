@@ -23,6 +23,7 @@ using RevitClashDetective.Services.RevitViewSettings;
 using RevitClashDetective.ViewModels.Common;
 using RevitClashDetective.ViewModels.Navigator.ClashList;
 using RevitClashDetective.ViewModels.Settings;
+using RevitClashDetective.Views.Common;
 using RevitClashDetective.Views.Navigator;
 
 using Wpf.Ui;
@@ -176,7 +177,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
 
     private async Task RenameClashAsync(IClashViewModel clash) {
         var vm = new EntityNameViewModel(_localizationService, [], clash.ClashName);
-        if(await new ClashRenameDialog(vm, _contentDialogService).ShowAsync() == ContentDialogResult.Primary) {
+        if(await new EntityNameDialog(vm, _contentDialogService).ShowAsync() == ContentDialogResult.Primary) {
             clash.ClashName = vm.Name.Trim();
         }
     }
