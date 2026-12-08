@@ -166,8 +166,8 @@
     <system:String
         xml:space="preserve"
         x:Key="FilterCreation.Validation.NotLoadedFilters">Failed to load search sets:\
-{0}
-They may contain categories or parameters that are not available in this file.</system:String>
+    {0}
+    They may contain categories or parameters that are not available in this file.</system:String>
 
     <system:String
         x:Key="MainWindow.Title">Clash Checks</system:String>
@@ -453,72 +453,140 @@ They may contain categories or parameters that are not available in this file.</
         x:Key="ColumnsDialog.Default">Default</system:String>
     <system:String
         x:Key="NavigatorPage.Columns">List columns</system:String>
-    <system:String x:Key="NavigatorPage.Search">Search all properties</system:String>
-    <system:String x:Key="NavigatorPage.Filter">Filter by properties</system:String>
-    <system:String x:Key="NavigatorPage.ClearFilter">Clear filter</system:String>
-    <system:String x:Key="FilterDialog.Title">Clash filter</system:String>
-    <system:String x:Key="FilterDialog.Description">Rules compare clash and element property values as case-insensitive text.</system:String>
-    <system:String x:Key="FilterDialog.ShowWhen">Show when matching</system:String>
-    <system:String x:Key="FilterDialog.MatchAll">all rules (AND)</system:String>
-    <system:String x:Key="FilterDialog.MatchAny">any rule (OR)</system:String>
-    <system:String x:Key="FilterDialog.Value">Value</system:String>
-    <system:String x:Key="FilterDialog.AddRule">Add rule</system:String>
-    <system:String x:Key="FilterDialog.RemoveRule">Remove rule</system:String>
-    <system:String x:Key="FilterDialog.Reset">Reset</system:String>
-    <system:String x:Key="ClashFilterOperator.Contains">contains</system:String>
-    <system:String x:Key="ClashFilterOperator.NotContains">does not contain</system:String>
-    <system:String x:Key="ClashFilterOperator.Equals">equals</system:String>
-    <system:String x:Key="ClashFilterOperator.NotEquals">does not equal</system:String>
-    <system:String x:Key="ClashFilterOperator.StartsWith">starts with</system:String>
-    <system:String x:Key="NavigatorPage.Grouping">Grouping</system:String>
-    <system:String x:Key="NavigatorPage.ClearGrouping">Clear grouping</system:String>
-    <system:String x:Key="GroupingDialog.Title">Grouping</system:String>
-    <system:String x:Key="GroupingDialog.Description">Grouping levels from outermost to innermost, as in Parameter Checker.</system:String>
-    <system:String x:Key="GroupingDialog.AddLevel">Add level</system:String>
-    <system:String x:Key="GroupingDialog.Up">Move up</system:String>
-    <system:String x:Key="GroupingDialog.Down">Move down</system:String>
-    <system:String x:Key="GroupingDialog.RemoveLevel">Remove level</system:String>
-    <system:String x:Key="GroupingDialog.Empty">Ungrouped list</system:String>
-    <system:String x:Key="GroupingDialog.Clear">Clear grouping</system:String>
-    <system:String x:Key="Details.ClashProperties">Clash properties</system:String>
-    <system:String x:Key="Details.ElementProperties">Element properties</system:String>
-    <system:String x:Key="Details.Visited">Viewed</system:String>
-    <system:String x:Key="Details.Collapse">Collapse</system:String>
-    <system:String x:Key="Details.Expand">Expand properties</system:String>
-    <system:String x:Key="Details.Name">Name</system:String>
-    <system:String x:Key="Details.Status">Status</system:String>
-    <system:String x:Key="Details.Volume">Intersection volume, m³</system:String>
-    <system:String x:Key="Details.Percent1">Element 1 intersection %</system:String>
-    <system:String x:Key="Details.Percent2">Element 2 intersection %</system:String>
-    <system:String x:Key="Details.Comments">Comments</system:String>
-    <system:String x:Key="Details.InvalidData">The intersection percentage could not be calculated.</system:String>
-    <system:String x:Key="Details.Rename">Rename clash</system:String>
-    <system:String x:Key="Details.NoSelection">Select a clash from the list</system:String>
-    <system:String x:Key="Details.Imaginary">Element without a clash</system:String>
-    <system:String x:Key="Details.Element1">Element 1</system:String>
-    <system:String x:Key="Details.Element2">Element 2</system:String>
-    <system:String x:Key="Details.NoElement">Missing</system:String>
-    <system:String x:Key="Details.Id">Id</system:String>
-    <system:String x:Key="Details.Category">Category</system:String>
-    <system:String x:Key="Details.Family">Family</system:String>
-    <system:String x:Key="Details.Type">Type</system:String>
-    <system:String x:Key="Details.Level">Level</system:String>
-    <system:String x:Key="Details.File">File</system:String>
-    <system:String x:Key="Details.ElementVolume">Volume, m³</system:String>
-    <system:String x:Key="Details.NoParams">No additional parameters</system:String>
-    <system:String x:Key="ClashRenameDialog.Title">Rename clash</system:String>
-    <system:String x:Key="Save">Save</system:String>
-    <system:String x:Key="ViewSettingsDialog.Title">3D view settings</system:String>
-    <system:String x:Key="ViewSettingsDialog.SectionBox">Apply section box</system:String>
-    <system:String x:Key="ViewSettingsDialog.SectionBoxMode">Section box mode</system:String>
-    <system:String x:Key="ViewSettingsDialog.SectionBoxOffset">Section box offset, mm</system:String>
-    <system:String x:Key="ViewSettingsDialog.Isolate">Isolate clash elements</system:String>
-    <system:String x:Key="ViewSettingsDialog.Color">Color clash elements</system:String>
-    <system:String x:Key="ViewSettingsDialog.Element1">Element 1</system:String>
-    <system:String x:Key="ViewSettingsDialog.Element2">Element 2</system:String>
-    <system:String x:Key="NavigatorParamsDialog.Title">Additional parameters</system:String>
-    <system:String x:Key="NavigatorParamsDialog.Description">Parameter values appear in order in element properties and are available in filters, grouping, and columns.</system:String>
-    <system:String x:Key="NavigatorParamsDialog.Empty">Use + to add a parameter.</system:String>
-    <system:String x:Key="NavigatorPage.ViewSettings">3D view settings</system:String>
-    <system:String x:Key="Details.ExtraParams">Additional parameters</system:String>
+    <system:String
+        x:Key="NavigatorPage.Search">Search all properties</system:String>
+    <system:String
+        x:Key="NavigatorPage.Filter">Filter by properties</system:String>
+    <system:String
+        x:Key="NavigatorPage.ClearFilter">Clear filter</system:String>
+    <system:String
+        x:Key="FilterDialog.Title">Clash filter</system:String>
+    <system:String
+        x:Key="FilterDialog.Description">Rules compare clash and element property values as case-insensitive text.</system:String>
+    <system:String
+        x:Key="FilterDialog.ShowWhen">Show when matching</system:String>
+    <system:String
+        x:Key="FilterDialog.MatchAll">all rules (AND)</system:String>
+    <system:String
+        x:Key="FilterDialog.MatchAny">any rule (OR)</system:String>
+    <system:String
+        x:Key="FilterDialog.Value">Value</system:String>
+    <system:String
+        x:Key="FilterDialog.AddRule">Add rule</system:String>
+    <system:String
+        x:Key="FilterDialog.RemoveRule">Remove rule</system:String>
+    <system:String
+        x:Key="FilterDialog.Reset">Reset</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.Contains">contains</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.NotContains">does not contain</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.Equals">equals</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.NotEquals">does not equal</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.StartsWith">starts with</system:String>
+    <system:String
+        x:Key="NavigatorPage.Grouping">Grouping</system:String>
+    <system:String
+        x:Key="NavigatorPage.ClearGrouping">Clear grouping</system:String>
+    <system:String
+        x:Key="GroupingDialog.Title">Grouping</system:String>
+    <system:String
+        x:Key="GroupingDialog.Description">Grouping levels from outermost to innermost.</system:String>
+    <system:String
+        x:Key="GroupingDialog.AddLevel">Add level</system:String>
+    <system:String
+        x:Key="GroupingDialog.Up">Move up</system:String>
+    <system:String
+        x:Key="GroupingDialog.Down">Move down</system:String>
+    <system:String
+        x:Key="GroupingDialog.RemoveLevel">Remove level</system:String>
+    <system:String
+        x:Key="GroupingDialog.Empty">Ungrouped list</system:String>
+    <system:String
+        x:Key="GroupingDialog.Clear">Clear grouping</system:String>
+    <system:String
+        x:Key="Details.ClashProperties">Clash properties</system:String>
+    <system:String
+        x:Key="Details.ElementProperties">Element properties</system:String>
+    <system:String
+        x:Key="Details.Visited">Viewed</system:String>
+    <system:String
+        x:Key="Details.Collapse">Collapse</system:String>
+    <system:String
+        x:Key="Details.Expand">Expand properties</system:String>
+    <system:String
+        x:Key="Details.Name">Name</system:String>
+    <system:String
+        x:Key="Details.Status">Status</system:String>
+    <system:String
+        x:Key="Details.Volume">Intersection volume, m³</system:String>
+    <system:String
+        x:Key="Details.Percent1">Element 1 intersection %</system:String>
+    <system:String
+        x:Key="Details.Percent2">Element 2 intersection %</system:String>
+    <system:String
+        x:Key="Details.Comments">Comments</system:String>
+    <system:String
+        x:Key="Details.InvalidData">The intersection percentage could not be calculated.</system:String>
+    <system:String
+        x:Key="Details.Rename">Rename clash</system:String>
+    <system:String
+        x:Key="Details.NoSelection">Select a clash from the list</system:String>
+    <system:String
+        x:Key="Details.Imaginary">Element without a clash</system:String>
+    <system:String
+        x:Key="Details.Element1">Element 1</system:String>
+    <system:String
+        x:Key="Details.Element2">Element 2</system:String>
+    <system:String
+        x:Key="Details.NoElement">Missing</system:String>
+    <system:String
+        x:Key="Details.Id">Id</system:String>
+    <system:String
+        x:Key="Details.Category">Category</system:String>
+    <system:String
+        x:Key="Details.Family">Family</system:String>
+    <system:String
+        x:Key="Details.Type">Type</system:String>
+    <system:String
+        x:Key="Details.Level">Level</system:String>
+    <system:String
+        x:Key="Details.File">File</system:String>
+    <system:String
+        x:Key="Details.ElementVolume">Volume, m³</system:String>
+    <system:String
+        x:Key="Details.NoParams">No additional parameters</system:String>
+    <system:String
+        x:Key="ClashRenameDialog.Title">Rename clash</system:String>
+    <system:String
+        x:Key="Save">Save</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Title">3D view settings</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.SectionBox">Apply section box</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.SectionBoxMode">Section box mode</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.SectionBoxOffset">Section box offset, mm</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Isolate">Isolate clash elements</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Color">Color clash elements</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Element1">Element 1</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Element2">Element 2</system:String>
+    <system:String
+        x:Key="NavigatorParamsDialog.Title">Additional parameters</system:String>
+    <system:String
+        x:Key="NavigatorParamsDialog.Description">Parameter values appear in order in element properties and are available in filters, grouping, and columns.</system:String>
+    <system:String
+        x:Key="NavigatorParamsDialog.Empty">Use + to add a parameter.</system:String>
+    <system:String
+        x:Key="NavigatorPage.ViewSettings">3D view settings</system:String>
+    <system:String
+        x:Key="Details.ExtraParams">Additional parameters</system:String>
 </ResourceDictionary>

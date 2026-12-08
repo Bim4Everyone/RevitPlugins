@@ -166,8 +166,8 @@
     <system:String
         xml:space="preserve"
         x:Key="FilterCreation.Validation.NotLoadedFilters">Не удалось загрузить поисковые наборы:
-{0}
-Скорее всего в них есть категории или параметры, недоступные в этом файле.</system:String>
+    {0}
+    Скорее всего в них есть категории или параметры, недоступные в этом файле.</system:String>
 
     <system:String
         x:Key="MainWindow.Title">Проверки на коллизии</system:String>
@@ -453,72 +453,140 @@
         x:Key="ColumnsDialog.Default">По умолчанию</system:String>
     <system:String
         x:Key="NavigatorPage.Columns">Столбцы списка</system:String>
-    <system:String x:Key="NavigatorPage.Search">Поиск по всем свойствам</system:String>
-    <system:String x:Key="NavigatorPage.Filter">Фильтр по свойствам</system:String>
-    <system:String x:Key="NavigatorPage.ClearFilter">Сбросить фильтр</system:String>
-    <system:String x:Key="FilterDialog.Title">Фильтр коллизий</system:String>
-    <system:String x:Key="FilterDialog.Description">Условия сравнивают строковые значения свойств коллизии и её элементов. Регистр не учитывается.</system:String>
-    <system:String x:Key="FilterDialog.ShowWhen">Показывать, если выполняются</system:String>
-    <system:String x:Key="FilterDialog.MatchAll">все условия (И)</system:String>
-    <system:String x:Key="FilterDialog.MatchAny">любое условие (ИЛИ)</system:String>
-    <system:String x:Key="FilterDialog.Value">Значение</system:String>
-    <system:String x:Key="FilterDialog.AddRule">Добавить условие</system:String>
-    <system:String x:Key="FilterDialog.RemoveRule">Удалить условие</system:String>
-    <system:String x:Key="FilterDialog.Reset">Сбросить</system:String>
-    <system:String x:Key="ClashFilterOperator.Contains">содержит</system:String>
-    <system:String x:Key="ClashFilterOperator.NotContains">не содержит</system:String>
-    <system:String x:Key="ClashFilterOperator.Equals">равно</system:String>
-    <system:String x:Key="ClashFilterOperator.NotEquals">не равно</system:String>
-    <system:String x:Key="ClashFilterOperator.StartsWith">начинается с</system:String>
-    <system:String x:Key="NavigatorPage.Grouping">Группировка</system:String>
-    <system:String x:Key="NavigatorPage.ClearGrouping">Убрать группировку</system:String>
-    <system:String x:Key="GroupingDialog.Title">Группировка</system:String>
-    <system:String x:Key="GroupingDialog.Description">Уровни вложенности, сверху вниз. Работает так же, как в «Проверке параметров».</system:String>
-    <system:String x:Key="GroupingDialog.AddLevel">Добавить уровень</system:String>
-    <system:String x:Key="GroupingDialog.Up">Выше</system:String>
-    <system:String x:Key="GroupingDialog.Down">Ниже</system:String>
-    <system:String x:Key="GroupingDialog.RemoveLevel">Удалить уровень</system:String>
-    <system:String x:Key="GroupingDialog.Empty">Без группировки — плоский список</system:String>
-    <system:String x:Key="GroupingDialog.Clear">Без группировки</system:String>
-    <system:String x:Key="Details.ClashProperties">Свойства коллизии</system:String>
-    <system:String x:Key="Details.ElementProperties">Свойства элементов</system:String>
-    <system:String x:Key="Details.Visited">Просмотрено</system:String>
-    <system:String x:Key="Details.Collapse">Свернуть</system:String>
-    <system:String x:Key="Details.Expand">Показать панель свойств</system:String>
-    <system:String x:Key="Details.Name">Название</system:String>
-    <system:String x:Key="Details.Status">Статус</system:String>
-    <system:String x:Key="Details.Volume">Объём пересечения, м³</system:String>
-    <system:String x:Key="Details.Percent1">% пересечения элемента 1</system:String>
-    <system:String x:Key="Details.Percent2">% пересечения элемента 2</system:String>
-    <system:String x:Key="Details.Comments">Комментарии</system:String>
-    <system:String x:Key="Details.InvalidData">Не удалось рассчитать процент пересечения.</system:String>
-    <system:String x:Key="Details.Rename">Переименовать коллизию</system:String>
-    <system:String x:Key="Details.NoSelection">Выберите коллизию в списке</system:String>
-    <system:String x:Key="Details.Imaginary">Элемент без пересечения</system:String>
-    <system:String x:Key="Details.Element1">Элемент 1</system:String>
-    <system:String x:Key="Details.Element2">Элемент 2</system:String>
-    <system:String x:Key="Details.NoElement">нет</system:String>
-    <system:String x:Key="Details.Id">Id</system:String>
-    <system:String x:Key="Details.Category">Категория</system:String>
-    <system:String x:Key="Details.Family">Семейство</system:String>
-    <system:String x:Key="Details.Type">Тип</system:String>
-    <system:String x:Key="Details.Level">Уровень</system:String>
-    <system:String x:Key="Details.File">Файл</system:String>
-    <system:String x:Key="Details.ElementVolume">Объём, м³</system:String>
-    <system:String x:Key="Details.NoParams">Список дополнительных параметров пуст</system:String>
-    <system:String x:Key="ClashRenameDialog.Title">Переименовать коллизию</system:String>
-    <system:String x:Key="Save">Сохранить</system:String>
-    <system:String x:Key="ViewSettingsDialog.Title">Настройки показа на 3D-виде</system:String>
-    <system:String x:Key="ViewSettingsDialog.SectionBox">Делать 3D подрезку</system:String>
-    <system:String x:Key="ViewSettingsDialog.SectionBoxMode">Режим 3D подрезки</system:String>
-    <system:String x:Key="ViewSettingsDialog.SectionBoxOffset">Отступ подрезки, мм</system:String>
-    <system:String x:Key="ViewSettingsDialog.Isolate">Изолировать элементы коллизии</system:String>
-    <system:String x:Key="ViewSettingsDialog.Color">Окрашивать элементы коллизии</system:String>
-    <system:String x:Key="ViewSettingsDialog.Element1">Элемент 1</system:String>
-    <system:String x:Key="ViewSettingsDialog.Element2">Элемент 2</system:String>
-    <system:String x:Key="NavigatorParamsDialog.Title">Дополнительные параметры</system:String>
-    <system:String x:Key="NavigatorParamsDialog.Description">Значения параметров показываются в свойствах элементов сверху вниз и доступны в фильтре, группировке и столбцах.</system:String>
-    <system:String x:Key="NavigatorParamsDialog.Empty">Список пуст. Добавьте параметр кнопкой «+».</system:String>
-    <system:String x:Key="NavigatorPage.ViewSettings">Настройки показа на 3D-виде</system:String>
-    <system:String x:Key="Details.ExtraParams">Дополнительные параметры</system:String>
+    <system:String
+        x:Key="NavigatorPage.Search">Поиск по всем свойствам</system:String>
+    <system:String
+        x:Key="NavigatorPage.Filter">Фильтр по свойствам</system:String>
+    <system:String
+        x:Key="NavigatorPage.ClearFilter">Сбросить фильтр</system:String>
+    <system:String
+        x:Key="FilterDialog.Title">Фильтр коллизий</system:String>
+    <system:String
+        x:Key="FilterDialog.Description">Условия сравнивают строковые значения свойств коллизии и её элементов. Регистр не учитывается.</system:String>
+    <system:String
+        x:Key="FilterDialog.ShowWhen">Показывать, если выполняются</system:String>
+    <system:String
+        x:Key="FilterDialog.MatchAll">все условия (И)</system:String>
+    <system:String
+        x:Key="FilterDialog.MatchAny">любое условие (ИЛИ)</system:String>
+    <system:String
+        x:Key="FilterDialog.Value">Значение</system:String>
+    <system:String
+        x:Key="FilterDialog.AddRule">Добавить условие</system:String>
+    <system:String
+        x:Key="FilterDialog.RemoveRule">Удалить условие</system:String>
+    <system:String
+        x:Key="FilterDialog.Reset">Сбросить</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.Contains">содержит</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.NotContains">не содержит</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.Equals">равно</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.NotEquals">не равно</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.StartsWith">начинается с</system:String>
+    <system:String
+        x:Key="NavigatorPage.Grouping">Группировка</system:String>
+    <system:String
+        x:Key="NavigatorPage.ClearGrouping">Убрать группировку</system:String>
+    <system:String
+        x:Key="GroupingDialog.Title">Группировка</system:String>
+    <system:String
+        x:Key="GroupingDialog.Description">Уровни вложенности, сверху вниз.</system:String>
+    <system:String
+        x:Key="GroupingDialog.AddLevel">Добавить уровень</system:String>
+    <system:String
+        x:Key="GroupingDialog.Up">Выше</system:String>
+    <system:String
+        x:Key="GroupingDialog.Down">Ниже</system:String>
+    <system:String
+        x:Key="GroupingDialog.RemoveLevel">Удалить уровень</system:String>
+    <system:String
+        x:Key="GroupingDialog.Empty">Без группировки — плоский список</system:String>
+    <system:String
+        x:Key="GroupingDialog.Clear">Без группировки</system:String>
+    <system:String
+        x:Key="Details.ClashProperties">Свойства коллизии</system:String>
+    <system:String
+        x:Key="Details.ElementProperties">Свойства элементов</system:String>
+    <system:String
+        x:Key="Details.Visited">Просмотрено</system:String>
+    <system:String
+        x:Key="Details.Collapse">Свернуть</system:String>
+    <system:String
+        x:Key="Details.Expand">Показать панель свойств</system:String>
+    <system:String
+        x:Key="Details.Name">Название</system:String>
+    <system:String
+        x:Key="Details.Status">Статус</system:String>
+    <system:String
+        x:Key="Details.Volume">Объём пересечения, м³</system:String>
+    <system:String
+        x:Key="Details.Percent1">% пересечения элемента 1</system:String>
+    <system:String
+        x:Key="Details.Percent2">% пересечения элемента 2</system:String>
+    <system:String
+        x:Key="Details.Comments">Комментарии</system:String>
+    <system:String
+        x:Key="Details.InvalidData">Не удалось рассчитать процент пересечения.</system:String>
+    <system:String
+        x:Key="Details.Rename">Переименовать коллизию</system:String>
+    <system:String
+        x:Key="Details.NoSelection">Выберите коллизию в списке</system:String>
+    <system:String
+        x:Key="Details.Imaginary">Элемент без пересечения</system:String>
+    <system:String
+        x:Key="Details.Element1">Элемент 1</system:String>
+    <system:String
+        x:Key="Details.Element2">Элемент 2</system:String>
+    <system:String
+        x:Key="Details.NoElement">нет</system:String>
+    <system:String
+        x:Key="Details.Id">Id</system:String>
+    <system:String
+        x:Key="Details.Category">Категория</system:String>
+    <system:String
+        x:Key="Details.Family">Семейство</system:String>
+    <system:String
+        x:Key="Details.Type">Тип</system:String>
+    <system:String
+        x:Key="Details.Level">Уровень</system:String>
+    <system:String
+        x:Key="Details.File">Файл</system:String>
+    <system:String
+        x:Key="Details.ElementVolume">Объём, м³</system:String>
+    <system:String
+        x:Key="Details.NoParams">Список дополнительных параметров пуст</system:String>
+    <system:String
+        x:Key="ClashRenameDialog.Title">Переименовать коллизию</system:String>
+    <system:String
+        x:Key="Save">Сохранить</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Title">Настройки показа на 3D-виде</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.SectionBox">Делать 3D подрезку</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.SectionBoxMode">Режим 3D подрезки</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.SectionBoxOffset">Отступ подрезки, мм</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Isolate">Изолировать элементы коллизии</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Color">Окрашивать элементы коллизии</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Element1">Элемент 1</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Element2">Элемент 2</system:String>
+    <system:String
+        x:Key="NavigatorParamsDialog.Title">Дополнительные параметры</system:String>
+    <system:String
+        x:Key="NavigatorParamsDialog.Description">Значения параметров показываются в свойствах элементов сверху вниз и доступны в фильтре, группировке и столбцах.</system:String>
+    <system:String
+        x:Key="NavigatorParamsDialog.Empty">Список пуст. Добавьте параметр кнопкой «+».</system:String>
+    <system:String
+        x:Key="NavigatorPage.ViewSettings">Настройки показа на 3D-виде</system:String>
+    <system:String
+        x:Key="Details.ExtraParams">Дополнительные параметры</system:String>
 </ResourceDictionary>
