@@ -264,7 +264,7 @@
     <system:String
         x:Key="NavigatorPage.Load">Загрузить отчёт из файла</system:String>
     <system:String
-        x:Key="NavigatorPage.Save">Сохранить</system:String>
+        x:Key="NavigatorPage.SaveAllReports">Сохранить все отчёты</system:String>
     <system:String
         x:Key="NavigatorPage.SaveAs">Сохранить как…</system:String>
     <system:String

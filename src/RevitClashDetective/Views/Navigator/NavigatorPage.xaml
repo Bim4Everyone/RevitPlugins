@@ -170,7 +170,7 @@
                     Content="{ui:SymbolIcon Symbol=ArrowDownload20}" />
                 <ui:Button
                     Margin="8 0 0 0"
-                    ToolTip="{me:LocalizationSource NavigatorPage.Save}"
+                    ToolTip="{me:LocalizationSource NavigatorPage.SaveAllReports}"
                     Command="{Binding SaveAllReportsCommand}"
                     Content="{ui:SymbolIcon Symbol=Save20}" />
                 <ui:Button
@@ -201,7 +201,7 @@
                     VerticalAlignment="Center"
                     FontWeight="Bold"
                     FontSize="{DynamicResource ControlContentThemeFontSize}"
-                    Visibility="{Binding SelectedReport.HasUnsavedChanges, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}"
+                    Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}"
                     Text="{me:LocalizationSource PageMenu.SaveChangesPrompt}" />
             </DockPanel>
         </Border>

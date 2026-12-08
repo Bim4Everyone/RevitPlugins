@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -191,10 +192,23 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
     public IOpenFileDialogService OpenFileDialogService { get; }
     public ISaveFileDialogService SaveFileDialogService { get; }
     public IMessageBoxService MessageBoxService { get; }
+    public bool HasUnsavedChanges => Reports.Any(report => report.HasUnsavedChanges);
 
     public ObservableCollection<ReportViewModel> Reports {
         get => _reports;
-        set => RaiseAndSetIfChanged(ref _reports, value);
+        private set {
+            if(_reports is not null) {
+                UnsubscribeFromReports();
+            }
+
+            _reports = value;
+            _reports.CollectionChanged += OnReportsCollectionChanged;
+            foreach(var report in _reports) {
+                report.PropertyChanged += OnReportPropertyChanged;
+            }
+            RaisePropertyChanged(nameof(Reports));
+            RaisePropertyChanged(nameof(HasUnsavedChanges));
+        }
     }
 
     public ReportViewModel SelectedReport {
@@ -223,6 +237,29 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
     private void OnSelectedReportChanged(object sender, PropertyChangedEventArgs e) {
         if(e.PropertyName == nameof(ReportViewModel.GuiClashes)) {
             UpdateClashSource();
+        }
+    }
+
+    private void OnReportsCollectionChanged(object sender, NotifyCollectionChangedEventArgs e) {
+        foreach(var report in e.OldItems?.OfType<ReportViewModel>() ?? Enumerable.Empty<ReportViewModel>()) {
+            report.PropertyChanged -= OnReportPropertyChanged;
+        }
+        foreach(var report in e.NewItems?.OfType<ReportViewModel>() ?? Enumerable.Empty<ReportViewModel>()) {
+            report.PropertyChanged += OnReportPropertyChanged;
+        }
+        RaisePropertyChanged(nameof(HasUnsavedChanges));
+    }
+
+    private void OnReportPropertyChanged(object sender, PropertyChangedEventArgs e) {
+        if(e.PropertyName == nameof(ReportViewModel.HasUnsavedChanges)) {
+            RaisePropertyChanged(nameof(HasUnsavedChanges));
+        }
+    }
+
+    private void UnsubscribeFromReports() {
+        _reports.CollectionChanged -= OnReportsCollectionChanged;
+        foreach(var report in _reports) {
+            report.PropertyChanged -= OnReportPropertyChanged;
         }
     }
 
@@ -293,6 +330,9 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
         var file = OpenFileDialogService.File;
         var existingReportsSet = new ReportSet(Reports);
         var importingReports = GetReports(file.FullName);
+        foreach(var report in importingReports) {
+            report.MarkUnsaved();
+        }
         var importingReportsSet = new ReportSet(importingReports);
         var reportsIntersection = existingReportsSet.Intersect(importingReportsSet);
         var namesResolver = new ReportsIntersectionResolver();
@@ -458,6 +498,7 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
 
     public void Dispose() {
         _session.ReportsSaved -= OnReportsSaved;
+        UnsubscribeFromReports();
     }
 
     private void Delete() {

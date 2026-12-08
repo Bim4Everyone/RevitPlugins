@@ -214,6 +214,10 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         SelectClashesCommand = RelayCommand.Create<IList>(SelectClashes);
     }
 
+    public void MarkUnsaved() {
+        HasUnsavedChanges = true;
+    }
+
     public void Save() {
         GetUpdatedConfig().SaveProjectConfig();
         HasUnsavedChanges = false;

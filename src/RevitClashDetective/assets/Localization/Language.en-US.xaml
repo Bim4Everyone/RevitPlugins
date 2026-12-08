@@ -264,7 +264,7 @@ They may contain categories or parameters that are not available in this file.</
     <system:String
         x:Key="NavigatorPage.Load">Load report from file</system:String>
     <system:String
-        x:Key="NavigatorPage.Save">Save</system:String>
+        x:Key="NavigatorPage.SaveAllReports">Save all reports</system:String>
     <system:String
         x:Key="NavigatorPage.SaveAs">Save as…</system:String>
     <system:String
