@@ -9,7 +9,7 @@ using RevitDocumenter.Models.RoomDimensions.Geometry;
 namespace RevitDocumenter.Models.RoomDimensions.Diagnostics;
 
 /// <summary>
-/// Геометрия дверей для раскладки, независимо от режима отладки. Повторно используется в диагностике.
+/// Геометрия открывания дверей и окон для раскладки и диагностики.
 /// </summary>
 internal class DoorObstacleCollector {
     private readonly Document _document;
@@ -24,30 +24,41 @@ internal class DoorObstacleCollector {
         var result = new DoorObstacleResult();
         try {
             using var collector = new FilteredElementCollector(_document, _view.Id);
-            var doors = collector.OfCategory(BuiltInCategory.OST_Doors).WhereElementIsNotElementType()
+            using var filter = new ElementMulticategoryFilter(
+                new[] { BuiltInCategory.OST_Doors, BuiltInCategory.OST_Windows });
+            var openings = collector.WherePasses(filter).WhereElementIsNotElementType()
                 .Where(e => !e.IsHidden(_view)).OrderBy(e => IdValue(e.Id)).ToList();
-            foreach(var door in doors) {
-                long id = IdValue(door.Id);
-                result.DoorCount++;
+            foreach(var opening in openings) {
+                long id = IdValue(opening.Id);
+                bool isWindow = IdValue(opening.Category.Id) == (long) BuiltInCategory.OST_Windows;
+                string category = isWindow ? "Окно" : "Дверь";
+                if(!isWindow) {
+                    result.DoorCount++;
+                }
                 try {
-                    var geometry = new DoorGeometryCollector(_document, _view).Collect(door);
+                    var geometry = new DoorGeometryCollector(_document, _view)
+                        .Collect(opening, includeSolidEdges: !isWindow);
                     result.Geometry.Add(id, geometry);
-                    var leaves = DoorLeafBuilder.Build(id, geometry);
-                    result.Leaves.AddRange(leaves);
-                    result.OpeningArcs.AddRange(DoorLeafBuilder.BuildOpeningArcs(id, geometry));
-                    if(leaves.Count == 0) {
-                        result.WithoutRecognizedLeaf.Add(id);
+                    if(isWindow) {
+                        result.OpeningArcs.AddRange(DoorLeafBuilder.BuildWindowSwing(id, geometry));
+                    } else {
+                        var leaves = DoorLeafBuilder.Build(id, geometry);
+                        result.Leaves.AddRange(leaves);
+                        result.OpeningArcs.AddRange(DoorLeafBuilder.BuildOpeningArcs(id, geometry));
+                        if(leaves.Count == 0) {
+                            result.WithoutRecognizedLeaf.Add(id);
+                        }
                     }
-                    result.Errors.AddRange(geometry.Errors.Select(e => $"Дверь {id}: {e}"));
+                    result.Errors.AddRange(geometry.Errors.Select(e => $"{category} {id}: {e}"));
                     if(geometry.Truncated) {
-                        result.Errors.Add($"Дверь {id}: геометрия усечена, полотно не используется");
+                        result.Errors.Add($"{category} {id}: геометрия усечена, открывание не используется");
                     }
                 } catch(Exception ex) {
-                    result.Errors.Add($"Дверь {id}: {ex.GetType().Name}: {ex.Message}");
+                    result.Errors.Add($"{category} {id}: {ex.GetType().Name}: {ex.Message}");
                 }
             }
         } catch(Exception ex) {
-            result.Errors.Add($"Сбор дверей: {ex.GetType().Name}: {ex.Message}");
+            result.Errors.Add($"Сбор открываний: {ex.GetType().Name}: {ex.Message}");
         }
         return result;
     }

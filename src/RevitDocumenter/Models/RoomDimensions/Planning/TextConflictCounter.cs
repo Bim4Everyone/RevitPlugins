@@ -28,6 +28,7 @@ internal static class TextConflictCounter {
     public const string WiderThanSegment = "текст шире сегмента";
     public const string TextDoor = "текст/дверное полотно";
     public const string TextDoorArc = "текст/дуга открывания";
+    public const string TextWindowSwing = "текст/оконная створка";
 
     public const string ShiftAlong = "вдоль сегмента";
     public const string ShiftOtherSide = "на другую сторону линии";
@@ -41,6 +42,8 @@ internal static class TextConflictCounter {
 
     // Шаг сдвига текста вдоль сегмента и запас у нового положения, доля высоты текста (50 мм при 1:100)
     private const double _shiftStepRatio = 0.25;
+    // При переносе через линию штатная точка текста Revit может отличаться от расчётной.
+    private const double _oppositeSideClearanceRatio = 0.5;
     // Зазор текста, вынесенного за сегмент, от вспомогательной линии, доля высоты текста
     private const double _outsideGapRatio = 0.5;
     // Оценка кандидатов сдвига (D71): цены видов сдвига - доли высоты текста (при 1:100 высота 200 мм)
@@ -94,11 +97,10 @@ internal static class TextConflictCounter {
                 text.Dimension.TextIssues.Add(TextBeaconWall);
                 log.Add($"Конфликт {wallConflict}: {Describe(text)}");
             }
-            string doorConflict = FindDoorConflict(text, options);
-            if(doorConflict != null) {
-                text.Dimension.TextIssues.Add(doorConflict.StartsWith(TextDoorArc, StringComparison.Ordinal)
-                    ? TextDoorArc : TextDoor);
-                log.Add($"Конфликт {doorConflict}: {Describe(text)}");
+            var openingConflict = FindOpeningConflict(text, options);
+            if(openingConflict != null) {
+                text.Dimension.TextIssues.Add(openingConflict.Value.Kind);
+                log.Add($"Конфликт {openingConflict.Value.Message}: {Describe(text)}");
             }
             foreach(var other in dimensions.Where(d => d != text.Dimension)) {
                 if(Intersects(text.Corners, GetDimensionLine(other, other.LinePosition))) {
@@ -403,10 +405,15 @@ internal static class TextConflictCounter {
         TextOffset best = null;
         double bestCost = double.MaxValue;
         bool bestCrosses = false;
-        // D78: обход двери не должен переводить подпись через собственную размерную линию.
-        // Revit может добавить выноску и пересечь ей текст. Сначала ищем место вдоль той же стороны;
-        // если его нет, оставшаяся проблема передается локальному переносу цепочки (D75).
-        bool keepTextSide = FindDoorConflict(text, options) != null;
+        int bestPriority = int.MaxValue;
+        // D78: при обходе створки смещаем текст вдоль линии; при смене стороны Revit может пересечь его выноской.
+        var openingConflict = FindOpeningConflict(text, options);
+        bool keepTextSide = openingConflict != null;
+        double towardPivot = 0;
+        if(openingConflict?.WindowPivot is Point2D pivot) {
+            double middle = (dimension.Anchors[segment].Coordinate + dimension.Anchors[segment + 1].Coordinate) / 2;
+            towardPivot = pivot.Dot(dimension.Direction) - middle;
+        }
         foreach(var (offset, kindCost) in GetTextOffsets(text, wider, first, last, step, options)) {
             if(keepTextSide && Math.Abs(offset.Across) > _axisTolerance) {
                 continue;
@@ -418,17 +425,36 @@ internal static class TextConflictCounter {
             }
             var placed = GetTextBox(dimension, segment, dimension.LinePosition, offset, 0, options);
             bool crosses = placed.Leader != null && LeaderCrossesLines(placed, dimensions, options);
+            int priority = GetTextOffsetPriority(text, options, wider, offset, crosses, keepTextSide, towardPivot);
             double cost = kindCost
                           + (placed.Leader is null ? 0 : _leaderLengthWeight * (placed.Leader[1] - placed.Leader[0]).Length)
                           + (crosses ? options.TextSize * _leaderCrossPenaltyRatio : 0)
                           + GetNearnessPenalty(placed, dimensions, contour, options);
-            if(cost < bestCost - _axisTolerance) {
+            if(priority < bestPriority || (priority == bestPriority && cost < bestCost - _axisTolerance)) {
                 best = offset;
                 bestCost = cost;
                 bestCrosses = crosses;
+                bestPriority = priority;
             }
         }
         return (best, bestCrosses);
+    }
+
+    private static int GetTextOffsetPriority(
+        TextBox text, PlanningOptions options, bool wider, TextOffset offset, bool crosses,
+        bool keepTextSide, double towardPivot) {
+        // У петли балконной створки символика ближе к стене, поэтому там сначала ищем место для подписи.
+        if(Math.Abs(towardPivot) > options.CoordinateTolerance && !wider) {
+            return offset.Mode == ShiftAlong && offset.Along * towardPivot > 0 ? 0 : 1;
+        }
+        if(wider || keepTextSide) {
+            return 0;
+        }
+        if(text.Sign * offset.Across < 0 || crosses) {
+            return 2;
+        }
+        // Дальний сдвиг вдоль линии может быть менее понятен, чем короткая чистая выноска.
+        return offset.Mode == ShiftAlong && Math.Abs(offset.Along) > options.TextSize + _axisTolerance ? 1 : 0;
     }
 
     /// <summary>
@@ -479,7 +505,8 @@ internal static class TextConflictCounter {
         bool last,
         double step,
         PlanningOptions options) {
-        double otherSide = -text.Sign * (2 * options.TextGap + options.TextSize);
+        double otherSideClearance = options.TextSize * _oppositeSideClearanceRatio;
+        double otherSide = -text.Sign * (2 * options.TextGap + options.TextSize + otherSideClearance);
         double sidePenalty = options.TextSize * _otherSidePenaltyRatio;
         if(!wider) {
             double room = (text.Value - text.Width) / 2;
@@ -512,6 +539,17 @@ internal static class TextConflictCounter {
         // Текст, который влезает в сегмент, может стоять ближе: центром сразу за вспомогательной линией (D72);
         // текст шире сегмента - целиком за ней
         double leaderNear = wider ? outside : text.Value / 2 + step;
+        if(!wider) {
+            // Короткая выноска: смещение оставляет её диагональ сбоку от подписи.
+            double shortLeaderStart = text.Width / 2 + step;
+            double lift = text.Sign * (options.TextSize + step);
+            for(double along = shortLeaderStart; along < leaderNear; along += step) {
+                foreach(int sign in new[] { 1, -1 }) {
+                    yield return (new TextOffset(sign * along, lift, ShiftLeader, true),
+                        options.TextSize * _leaderPenaltyRatio);
+                }
+            }
+        }
         int leaderSteps = (int) Math.Round((outside - leaderNear) / step) + _farSteps;
         for(int level = 1; level <= _leaderLevels; level++) {
             double lift = level * text.Sign * (options.TextSize + step);
@@ -541,6 +579,14 @@ internal static class TextConflictCounter {
         IReadOnlyCollection<VirtualDimension> dimensions,
         Func<IReadOnlyList<Point2D>, bool> fitsRoom,
         PlanningOptions options) {
+        if(text.Offset is { } offset && Math.Abs(offset.Across) > _axisTolerance) {
+            double near = options.TextGap + text.Sign * offset.Across;
+            double far = near + options.TextSize;
+            double clearance = options.TextSize * _oppositeSideClearanceRatio;
+            if(near <= _axisTolerance && far > -clearance + _axisTolerance) {
+                return $"{TextLine} со своей линией";
+            }
+        }
         if(!fitsRoom(text.Corners) || (text.Leader != null && !fitsRoom(text.Leader))) {
             return "вне помещения";
         }
@@ -668,7 +714,7 @@ internal static class TextConflictCounter {
         IEnumerable<VirtualDimension> dimensions,
         bool includeOwn,
         PlanningOptions options) {
-        string obstacleConflict = FindBeaconWallConflict(text, options) ?? FindDoorConflict(text, options);
+        string obstacleConflict = FindBeaconWallConflict(text, options) ?? FindOpeningConflict(text, options)?.Message;
         if(obstacleConflict != null) {
             return obstacleConflict;
         }
@@ -709,15 +755,20 @@ internal static class TextConflictCounter {
         return null;
     }
 
-    private static string FindDoorConflict(TextBox text, PlanningOptions options) {
+    private static (string Kind, string Message, Point2D? WindowPivot)? FindOpeningConflict(
+        TextBox text, PlanningOptions options) {
         double clearance = options.DoorTextClearance;
         var door = options.DoorLeaves.FirstOrDefault(d => Distance(text.Corners, d.Corners) <= clearance);
         if(door != null) {
-            return $"{TextDoor} {door.DoorId} (с учетом запаса)";
+            return (TextDoor, $"{TextDoor} {door.DoorId} (с учетом запаса)", null);
         }
         var arc = options.DoorOpeningArcs
             .FirstOrDefault(a => DistanceToDoorArc(text.Corners, a, clearance) <= clearance);
-        return arc is null ? null : $"{TextDoorArc} {arc.DoorId} (с учетом запаса)";
+        if(arc is null) {
+            return null;
+        }
+        string kind = arc.IsWindow ? TextWindowSwing : TextDoorArc;
+        return (kind, $"{kind} {arc.DoorId} (с учетом запаса)", arc.WindowPivot);
     }
 
     private static double DistanceToDoorArc(

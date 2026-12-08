@@ -27,7 +27,7 @@ internal class DoorGeometryCollector {
         _view = view.ThrowIfNull();
     }
 
-    public DoorGeometryData Collect(Element door) {
+    public DoorGeometryData Collect(Element door, bool includeSolidEdges = true) {
         door.ThrowIfNull();
         _curves.Clear();
         _errors.Clear();
@@ -35,10 +35,12 @@ internal class DoorGeometryCollector {
         using var options = new Options { View = _view, IncludeNonVisibleObjects = false, ComputeReferences = false };
         var geometry = door.get_Geometry(options);
         if(geometry != null) {
-            ReadGeometry(geometry, Transform.Identity, 0);
+            ReadGeometry(geometry, Transform.Identity, 0, includeSolidEdges);
         }
         return new DoorGeometryData {
-            Source = "API view geometry: curves, polylines and solid edges; not verified visible pixels",
+            Source = includeSolidEdges
+                ? "API view geometry: curves, polylines and solid edges; not verified visible pixels"
+                : "API view geometry: curves and polylines; not verified visible pixels",
             CurveLimit = _curveLimit,
             PointsPerCurveLimit = _pointLimit,
             Truncated = _truncated,
@@ -47,7 +49,7 @@ internal class DoorGeometryCollector {
         };
     }
 
-    private void ReadGeometry(GeometryElement geometry, Transform transform, int depth) {
+    private void ReadGeometry(GeometryElement geometry, Transform transform, int depth, bool includeSolidEdges) {
         if(depth > _depthLimit) {
             _truncated = true;
             return;
@@ -66,7 +68,10 @@ internal class DoorGeometryCollector {
                 return;
             }
             TryRead(() => ReadGeometry(
-                instance.GetSymbolGeometry(), transform.Multiply(instance.Transform), depth + 1));
+                instance.GetSymbolGeometry(), transform.Multiply(instance.Transform), depth + 1, includeSolidEdges));
+        }
+        if(!includeSolidEdges) {
+            return;
         }
         foreach(var solid in objects.OfType<Solid>()) {
             foreach(Edge edge in solid.Edges) {
@@ -80,10 +85,12 @@ internal class DoorGeometryCollector {
     }
 
     private void AddCurve(Curve curve, Transform transform, string source) {
-        TryRead(() => AddPoints(curve.Tessellate(), transform, curve.GetType().Name, source, curve.GraphicsStyleId));
+        TryRead(() => AddPoints(curve.Tessellate(), transform, curve.GetType().Name, source, curve.GraphicsStyleId,
+            curve is Arc arc ? transform.OfPoint(arc.Center) : null));
     }
 
-    private void AddPoints(IList<XYZ> points, Transform transform, string kind, string source, ElementId styleId) {
+    private void AddPoints(
+        IList<XYZ> points, Transform transform, string kind, string source, ElementId styleId, XYZ arcCenter = null) {
         if(_curves.Count >= _curveLimit) {
             _truncated = true;
             return;
@@ -103,6 +110,7 @@ internal class DoorGeometryCollector {
             GraphicsCategory = style?.GraphicsStyleCategory?.Name,
             OriginalPointCount = points.Count,
             PointsTruncated = points.Count > count,
+            ArcCenterMm = arcCenter is null ? null : new[] { ToMm(arcCenter.X), ToMm(arcCenter.Y), ToMm(arcCenter.Z) },
             ModelPointsMm = samples.Select(p => new[] { ToMm(p.X), ToMm(p.Y), ToMm(p.Z) }).ToList(),
             ViewPointsMm = samples.Select(p => new[] {
                 ToMm((p - _view.Origin).DotProduct(_view.RightDirection)),

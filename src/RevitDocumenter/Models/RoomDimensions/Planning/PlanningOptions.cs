@@ -23,7 +23,7 @@ internal class PlanningOptions {
     public IReadOnlyList<DoorLeafObstacle> DoorLeaves { get; set; } = [];
 
     /// <summary>
-    /// Кривые дуг открывания поблизости от помещения (D79), без заполнения сектора.
+    /// Дуги открывания и символические линии оконных створок поблизости от помещения.
     /// </summary>
     public IReadOnlyList<DoorOpeningArcObstacle> DoorOpeningArcs { get; set; } = [];
 

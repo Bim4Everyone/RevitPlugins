@@ -70,6 +70,7 @@ internal class DebugDumpWriter {
                 }).ToList(),
                 OpeningArcs = result.DoorObstacles.OpeningArcs.Select(a => new {
                     a.DoorId,
+                    a.IsWindow,
                     PointsMm = a.Points.Select(Mm).ToList()
                 }).ToList(),
                 result.DoorObstacles.WithoutRecognizedLeaf,

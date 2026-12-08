@@ -84,6 +84,9 @@ internal class ViewObstacleCollector {
         if(IsCategory(element, BuiltInCategory.OST_Doors)) {
             door = TryRead(() => ReadDoor(instance), "Door", errors);
             geometry = TryRead(() => ReadDoorGeometry(element), "Geometry", errors);
+        } else if(IsCategory(element, BuiltInCategory.OST_Windows) && _doorGeometry != null
+                  && _doorGeometry.TryGetValue(IdValue(element.Id), out var windowGeometry)) {
+            geometry = windowGeometry;
         }
         object link = null;
         if(element is RevitLinkInstance linkInstance) {

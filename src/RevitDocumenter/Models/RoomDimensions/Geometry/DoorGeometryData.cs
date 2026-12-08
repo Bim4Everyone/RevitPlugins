@@ -23,6 +23,7 @@ internal class DoorSymbolCurve {
     public string GraphicsCategory { get; set; }
     public int OriginalPointCount { get; set; }
     public bool PointsTruncated { get; set; }
+    public double[] ArcCenterMm { get; set; }
     public List<double[]> ModelPointsMm { get; set; } = [];
     public List<double[]> ViewPointsMm { get; set; } = [];
 }

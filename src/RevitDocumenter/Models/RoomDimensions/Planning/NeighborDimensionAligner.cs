@@ -58,7 +58,22 @@ internal static class NeighborDimensionAligner {
 
     public static void Align(IEnumerable<RoomRunResult> rooms) {
         var planned = rooms.Where(r => r.PlanningOptions != null).ToList();
-        var candidates = planned.SelectMany(GetCandidates).OrderBy(c => c.Dimension.Min).ToList();
+        Align(planned, afterOpenings: false, alignOpenings: false);
+    }
+
+    public static void AlignWithOpenings(IEnumerable<RoomRunResult> rooms) {
+        var planned = rooms.Where(r => r.PlanningOptions != null).ToList();
+        if(!planned.Any(r => r.Dimensions.Any(d => d.Kind == "Openings"))) {
+            return;
+        }
+
+        // Сначала выравниваем общие размеры: это может освободить место для переноса первого яруса.
+        Align(planned, afterOpenings: true, alignOpenings: false);
+        Align(planned, afterOpenings: true, alignOpenings: true);
+    }
+
+    private static void Align(IReadOnlyList<RoomRunResult> planned, bool afterOpenings, bool alignOpenings) {
+        var candidates = planned.SelectMany(r => GetCandidates(r, alignOpenings)).OrderBy(c => c.Dimension.Min).ToList();
         var byStart = candidates.Where(c => c.StartBoundary != null).ToLookup(c => c.StartBoundary);
         var used = new HashSet<Candidate>();
         var viewOptions = planned.SelectMany(r => r.Dimensions.Select(d => (Dimension: d, r.PlanningOptions)))
@@ -77,7 +92,8 @@ internal static class NeighborDimensionAligner {
             }
 
             while(group.Count > 1) {
-                if(TryAlign(group, viewOptions)) {
+                if((!afterOpenings || alignOpenings || group.Any(HasOpeningTier))
+                   && TryAlign(group, viewOptions, afterOpenings)) {
                     used.UnionWith(group);
                     break;
                 }
@@ -86,11 +102,21 @@ internal static class NeighborDimensionAligner {
         }
     }
 
-    private static IEnumerable<Candidate> GetCandidates(RoomRunResult room) {
+    private static IEnumerable<Candidate> GetCandidates(RoomRunResult room, bool alignOpenings) {
         var shape = new ContourDimensionPlanner.RoomShape(room.Contour);
-        return room.Dimensions.Where(d => !d.InvolvesInner && (d.Kind == "Contour" || d.Kind == "Chain"))
+        return room.Dimensions.Where(d => !d.InvolvesInner && (alignOpenings
+                ? d.Kind == "Openings"
+                : d.Kind == "Contour" || d.Kind == "Chain"))
             .Select(d => new Candidate(room, shape, d))
             .Where(c => c.StartBoundary != null || c.EndBoundary != null);
+    }
+
+    private static bool HasOpeningTier(Candidate candidate) {
+        var dimension = candidate.Dimension;
+        return candidate.Room.Dimensions.Any(d => d.Kind == "Openings"
+                                                  && d.SideSign == dimension.SideSign
+                                                  && d.Direction.DistanceTo(dimension.Direction) <= _directionTolerance
+                                                  && dimension.Sources.Contains(d.Sources[0]));
     }
 
     private static ElementId GetBoundarySource(RoomContour contour, DimensionAnchor anchor) {
@@ -116,7 +142,8 @@ internal static class NeighborDimensionAligner {
                                  && Math.Abs(c.Dimension.LinePosition - b.LinePosition) <= _maxGap + _distanceTolerance);
     }
 
-    private static bool TryAlign(List<Candidate> group, Dictionary<VirtualDimension, PlanningOptions> viewOptions) {
+    private static bool TryAlign(
+        List<Candidate> group, Dictionary<VirtualDimension, PlanningOptions> viewOptions, bool protectEquipment) {
         var original = group.Select(c => new Layout(c)).ToList();
         double min = original.Min(s => s.Position);
         double max = original.Max(s => s.Position);
@@ -134,6 +161,7 @@ internal static class NeighborDimensionAligner {
         }
 
         var initialProblems = group.ToDictionary(c => c, GetProblems);
+        var initialEquipment = protectEquipment ? group.ToDictionary(c => c, GetEquipmentConflicts) : null;
         List<Layout> best = null;
         (int TextChanges, int Moved, double Distance) bestScore = (int.MaxValue, int.MaxValue, double.MaxValue);
         foreach(double position in positions.Where(p => max - p <= _maxGap + _distanceTolerance
@@ -145,6 +173,8 @@ internal static class NeighborDimensionAligner {
             try {
                 var trial = moved.Select(s => Place(s.Candidate, position)).ToList();
                 if(moved.Any(s => !GetProblems(s.Candidate).IsSubsetOf(initialProblems[s.Candidate])
+                                  || (initialEquipment != null && GetEquipmentConflicts(s.Candidate)
+                                      .Except(initialEquipment[s.Candidate]).Any())
                                   || HasViewConflict(s.Candidate, viewOptions))) {
                     continue;
                 }
@@ -188,6 +218,9 @@ internal static class NeighborDimensionAligner {
     private static Layout Place(Candidate candidate, double position) {
         var log = new List<string>();
         candidate.Dimension.LinePosition = position;
+        if(candidate.Dimension.Kind == "Openings") {
+            candidate.Dimension.TextOffsets.Clear();
+        }
         TextConflictCounter.Place(candidate.Room.Dimensions, candidate.Shape.ContainsShape, candidate.Shape.Segments,
             candidate.Room.PlanningOptions, log, new HashSet<VirtualDimension> { candidate.Dimension });
         return new Layout(candidate, log);
@@ -196,6 +229,10 @@ internal static class NeighborDimensionAligner {
     private static HashSet<(VirtualDimension Dimension, int Segment)> GetProblems(Candidate candidate) {
         return TextConflictCounter.GetLayoutProblems(
             candidate.Room.Dimensions, candidate.Shape.ContainsShape, candidate.Room.PlanningOptions);
+    }
+
+    private static Dictionary<int, ElementId> GetEquipmentConflicts(Candidate candidate) {
+        return TextConflictCounter.GetEquipmentConflicts(candidate.Dimension, candidate.Room.PlanningOptions);
     }
 
     private static bool HasViewConflict(Candidate candidate, Dictionary<VirtualDimension, PlanningOptions> viewOptions) {

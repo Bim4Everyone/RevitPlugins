@@ -69,6 +69,38 @@ internal static class DoorLeafBuilder {
             .Where(a => a.Segments.Any(s => s.Length > _joinTolerance)).ToList();
     }
 
+    public static List<DoorOpeningArcObstacle> BuildWindowSwing(long windowId, DoorGeometryData geometry) {
+        var result = new List<DoorOpeningArcObstacle>();
+        if(geometry.Truncated) {
+            return result;
+        }
+        var curves = geometry.Curves.Where(c => c.Source == "Curve" && c.ModelPointsMm.Count >= 2).ToList();
+        var lines = curves.Where(c => c.Kind == "Line").ToList();
+        foreach(var arc in curves.Where(c => c.ArcCenterMm != null)) {
+            var points = arc.ModelPointsMm.Select(Point).ToList();
+            var center = Point(arc.ArcCenterMm);
+            if(points[0].DistanceTo(center) < _minLeafLength
+               || arc.ModelPointsMm.Any(p => Math.Abs(p[2] - arc.ArcCenterMm[2]) > _joinTolerance * 304.8)) {
+                continue;
+            }
+            // Радиальная линия связывает дугу с условным изображением створки. Рёбра тела не участвуют.
+            var leaves = lines.Select(l => (Start: Point(l.ModelPointsMm[0]), End: Point(l.ModelPointsMm.Last())))
+                .Where(l => MatchesRadius(l.Start, l.End) || MatchesRadius(l.End, l.Start)).ToList();
+            if(leaves.Count == 0) {
+                continue;
+            }
+            result.Add(new DoorOpeningArcObstacle(windowId, points, windowPivot: center));
+            result.AddRange(leaves.Select(l => new DoorOpeningArcObstacle(windowId, [l.Start, l.End], windowPivot: center)));
+
+            bool MatchesRadius(Point2D pivot, Point2D tip) {
+                return pivot.DistanceTo(center) <= _arcEndTolerance
+                       && (tip.DistanceTo(points[0]) <= _arcEndTolerance
+                           || tip.DistanceTo(points[points.Count - 1]) <= _arcEndTolerance);
+            }
+        }
+        return result;
+    }
+
     private static bool IsLeaf(List<Point2D> corners, List<DoorSymbolCurve> arcs) {
         var edges = Enumerable.Range(0, 4).Select(i => corners[(i + 1) % 4] - corners[i]).ToList();
         double length = edges.Max(e => e.Length);

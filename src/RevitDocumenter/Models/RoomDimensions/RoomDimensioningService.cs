@@ -155,6 +155,7 @@ internal class RoomDimensioningService {
             new OpeningReferenceResolver(_revitRepository.Document, _revitRepository.ActiveView)
                 .AddDimensions(plans, settings.Layout);
             EquipmentTextRefiner.Refine(plans.Select(p => p.Result));
+            NeighborDimensionAligner.AlignWithOpenings(plans.Select(p => p.Result));
             foreach(var (roomResult, dimensionType) in plans) {
                 TextConflictCounter.Count(roomResult.Dimensions, roomResult.PlanningOptions, roomResult.PlanningLog);
                 foreach(var dimension in roomResult.Dimensions) {
