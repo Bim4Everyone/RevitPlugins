@@ -43,10 +43,10 @@ internal interface IGeometryReadContext : IDisposable {
     /// <param name="candidate">Настроенная ЖБ или металлическая конструкция.</param>
     /// <param name="start">Середина торца проёма на отметке опирания.</param>
     /// <param name="direction">Единичный вектор от кромки проёма наружу.</param>
-    /// <param name="thickness">Толщина перемычки в футах.</param>
-    /// <param name="reach">Длина зоны опирания по правилу в футах.</param>
+    /// <param name="zoneSize">Толщина перемычки и длина зоны опирания по правилу в футах.</param>
     /// <returns>Дистанции в футах, пустой список при промахе или null при недоступной геометрии.</returns>
-    IReadOnlyList<double> ReadBearingDistances(Element candidate, XYZ start, XYZ direction, double thickness, double reach);
+    IReadOnlyList<double> ReadBearingDistances(Element candidate, XYZ start, XYZ direction,
+        (double Thickness, double Reach) zoneSize);
 
     /// <summary>Определяет физическую систему координат прямой вертикальной стены.</summary>
     /// <param name="wall">Стена-хост проёма.</param>

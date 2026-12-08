@@ -85,13 +85,12 @@ internal interface IParamService {
         Document familyDocument, IReadOnlyDictionary<LintelParameterRole, string> mappings);
 
     /// <summary>Проверяет доступность сопоставлений для будущей записи в экземпляр перемычки.</summary>
-    /// <param name="project">Исходная модель для проверки проектных привязок.</param>
     /// <param name="familyParameters">Состояния параметров в определении семейства.</param>
-    /// <param name="family">Выбранное семейство из исходной модели.</param>
+    /// <param name="family">Выбранное семейство, документ которого используется для проверки проектных привязок.</param>
     /// <param name="sample">Необязательный экземпляр для проверки проектных параметров.</param>
     /// <param name="mappings">Неизменяемые сопоставления сессии.</param>
     /// <returns>Доступность параметров по ролям.</returns>
-    IReadOnlyDictionary<LintelParameterRole, LintelParameterFact> ReadLintelParameterFacts(Document project,
-        IReadOnlyDictionary<LintelParameterRole, LintelDefinitionParameter> familyParameters, Family family,
+    IReadOnlyDictionary<LintelParameterRole, LintelParameterFact> ReadLintelParameterFacts(Family family,
+        IReadOnlyDictionary<LintelParameterRole, LintelDefinitionParameter> familyParameters,
         FamilyInstance sample, IReadOnlyDictionary<LintelParameterRole, string> mappings);
 }

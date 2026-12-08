@@ -11,11 +11,10 @@ internal interface IAboveOpeningAnalyzer {
     /// <summary>Измеряет высоту непрерывной кладки и расстояние до верхней конструкции.</summary>
     /// <param name="geometry">Общие геометрические ресурсы текущего чтения.</param>
     /// <param name="openings">Проёмы результирующих строк.</param>
-    /// <param name="candidates">Отобранные конструкции выбранной стадии.</param>
-    /// <param name="catalogIncomplete">Признак неполного каталога кандидатов.</param>
+    /// <param name="structures">Кандидаты выбранной стадии и признак неполноты их каталога.</param>
     /// <param name="phaseId">Стадия проекта для выбора соответствующей стадии связи.</param>
     /// <returns>Независимые результаты для каждого переданного проёма.</returns>
     IReadOnlyList<AboveOpeningFacts> ReadAboveOpenings(IGeometryReadContext geometry,
-        IReadOnlyList<ManagerOpeningSnapshot> openings, IReadOnlyList<StructureCandidate> candidates,
-        bool catalogIncomplete, ElementId phaseId);
+        IReadOnlyList<ManagerOpeningSnapshot> openings,
+        (IReadOnlyList<StructureCandidate> Candidates, bool Incomplete) structures, ElementId phaseId);
 }

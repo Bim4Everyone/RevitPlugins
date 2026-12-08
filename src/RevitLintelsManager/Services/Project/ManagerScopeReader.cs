@@ -29,12 +29,18 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
         var view = uiDocument.ActiveView;
         var selection = uiDocument.Selection.GetElementIds();
         var phaseId = source.GetReadPhaseId(config);
-        var scope = HasScopeElements(ManagerScope.Selected, view, selection, config, phaseId)
+        var scope = HasScopeElements(ManagerScope.Selected)
             ? ManagerScope.Selected
-            : HasScopeElements(ManagerScope.View, view, selection, config, phaseId)
+            : HasScopeElements(ManagerScope.View)
                 ? ManagerScope.View
                 : ManagerScope.Project;
         return new ManagerSessionState(config, view?.UniqueId, GetSelectionUniqueIds(selection), scope);
+
+        // Метод проверяет стартовый диапазон фильтрами последующего чтения.
+        bool HasScopeElements(ManagerScope candidate) {
+            using var collector = CreateScopeCollector(candidate, view, selection);
+            return collector is not null && snapshots.HasMatchingFamilies(collector, config, phaseId);
+        }
     }
 
     /// <summary>Читает контекст действующего диапазона из проверки исходного документа на Idling.</summary>
@@ -137,13 +143,6 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
     // Проверка выполняется только в исходном документе и в том же запросе, что и чтение диапазона.
     private bool IsMissing(string uniqueId) {
         return uniqueId is not null && _document.GetElement(uniqueId)?.IsValidObject != true;
-    }
-
-    // Проверяет стартовый диапазон теми же фильтрами, что и последующее чтение.
-    private bool HasScopeElements(ManagerScope scope, View view, ICollection<ElementId> selection,
-        ManagerConfigSnapshot config, ElementId phaseId) {
-        using var collector = CreateScopeCollector(scope, view, selection);
-        return collector is not null && snapshots.HasMatchingFamilies(collector, config, phaseId);
     }
 
     // Собирает элементы вида по правилам Revit и проверяет актуальность ID выделения в исходном документе.

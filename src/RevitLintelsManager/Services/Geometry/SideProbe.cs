@@ -57,7 +57,7 @@ internal sealed class SideProbe(BearingSide side, ManagerOpeningSnapshot opening
         }
         foreach(var wall in AdjoiningWalls) {
             var part = SideBearingAnalyzer.ReadSideIntervals(geometry, geometry.Document.GetElement(wall.UniqueId),
-                wall.Bounds, Start.Value, Direction.Value);
+                wall.Bounds, (Start.Value, Direction.Value));
             if(part is null) {
                 incomplete = true;
             } else {

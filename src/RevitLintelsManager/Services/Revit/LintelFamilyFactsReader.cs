@@ -50,7 +50,7 @@ internal sealed class LintelFamilyFactsReader(RevitRepository source, IParamServ
         var parameterFacts = facts?.Parameters is null
             ? null
             : ReadOptional(() =>
-                parameters.ReadLintelParameterFacts(document, facts.Parameters, family, sample, config.ParameterNames));
+                parameters.ReadLintelParameterFacts(family, facts.Parameters, sample, config.ParameterNames));
         return new LintelFamilyFacts(familyId, typeIds, facts?.Left, parameterFacts, workset) {
             Origin = facts?.Origin ?? default
         };

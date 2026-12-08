@@ -111,12 +111,12 @@ internal static class LintelFamilyGeometry {
             && Math.Abs(span.Min + span.Max) <= _lengthEpsilon
             && dimensions
                 .Any(dimension => ReadOptional(() => IsEqualDimension(definition, dimension,
-                    span.Start, span.End, originName)));
+                    (span.Start, span.End), originName)));
     }
 
     // Связывает ограничение EQ с теми же граничными плоскостями и центральной плоскостью начала.
-    private static bool IsEqualDimension(Document definition, Dimension dimension, ElementId start, ElementId end,
-        string originName) {
+    private static bool IsEqualDimension(Document definition, Dimension dimension,
+        (ElementId Start, ElementId End) limits, string originName) {
         if(dimension.NumberOfSegments != 2
             || !dimension.AreSegmentsEqual
             || dimension.References is not { Size: 3 } references) {
@@ -124,10 +124,10 @@ internal static class LintelFamilyGeometry {
         }
         var a = references.get_Item(0).ElementId;
         var b = references.get_Item(2).ElementId;
-        return ((a == start
-                    && b == end)
-                || (a == end
-                    && b == start))
+        return ((a == limits.Start
+                    && b == limits.End)
+                || (a == limits.End
+                    && b == limits.Start))
             && definition.GetElement(references.get_Item(1).ElementId) is ReferencePlane origin
             && origin.Name == originName
             && origin.GetParamValue<int>(BuiltInParameter.DATUM_PLANE_DEFINES_ORIGIN) == 1;

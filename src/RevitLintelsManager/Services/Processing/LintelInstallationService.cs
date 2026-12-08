@@ -52,7 +52,7 @@ internal sealed class LintelInstallationService(RevitRepository source, IParamSe
         var lintel = snapshots.ReadInstalledLintel(instance, target.LockGeometry, config);
         target.InstalledPair = new OpeningLintelMatch(target.Match.Opening, lintel, MatchState.Confirmed, []);
         token.ThrowIfCancellationRequested();
-        target.CreatedLockId = source.CreateCentralLock(target.LockGeometry, target.Opening, instance,
+        target.CreatedLockId = source.CreateCentralLock(target.LockGeometry, (target.Opening, instance),
             target.InstalledPair, localization);
     }
 

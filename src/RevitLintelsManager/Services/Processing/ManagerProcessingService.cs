@@ -137,7 +137,7 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
             }
             var batch = new ProcessingBatch(source.Document, localization, logger);
             var result = batch.Run(approved.Plan.Operations, op =>
-                ExecuteOperation(approved, op, token), token, progress,
+                ExecuteOperation(approved, op, token), (token, progress),
                 rollback => _pending.AfterFinalization(rollback));
             _faulted |= result.Status is ProcessingStatus.Fatal or ProcessingStatus.Pending;
             foreach(var row in result.Operations) {
@@ -201,7 +201,7 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
     // Перепроверка назначения уже установила допустимость ручного Lock, в том числе при блокирующем подборе.
     private void ApplyLock(ProcessingTarget target, CancellationToken token) {
         target.OriginalLockParameters = RevitRepository.ReadLockParameters(target.Opening, target.Lintel);
-        target.CreatedLockId = source.CreateCentralLock(target.LockGeometry, target.Opening, target.Lintel,
+        target.CreatedLockId = source.CreateCentralLock(target.LockGeometry, (target.Opening, target.Lintel),
             target.Match, localization);
     }
 

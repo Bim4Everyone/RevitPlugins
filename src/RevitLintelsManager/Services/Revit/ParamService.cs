@@ -204,9 +204,10 @@ internal class ParamService(IRevitParamFactory revitParamFactory, ILoggerService
     }
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<LintelParameterRole, LintelParameterFact> ReadLintelParameterFacts(Document project,
-        IReadOnlyDictionary<LintelParameterRole, LintelDefinitionParameter> familyParameters, Family family,
+    public IReadOnlyDictionary<LintelParameterRole, LintelParameterFact> ReadLintelParameterFacts(Family family,
+        IReadOnlyDictionary<LintelParameterRole, LintelDefinitionParameter> familyParameters,
         FamilyInstance sample, IReadOnlyDictionary<LintelParameterRole, string> mappings) {
+        var project = family.Document;
         var bindings = new List<(InternalDefinition Definition, bool Instance)>();
         using var iterator = project.ParameterBindings.ForwardIterator();
         while(iterator.MoveNext()) {
@@ -226,34 +227,32 @@ internal class ParamService(IRevitParamFactory revitParamFactory, ILoggerService
                     var projectParameters = byName[name]
                         .Take(2)
                         .ToArray();
-                    var state = InspectParameter(project, sample, spec, name, familyParameters[spec.Role],
-                        projectParameters);
+                    var state = InspectParameter(spec, name, familyParameters[spec.Role], projectParameters);
                     return new LintelParameterFact(name, state);
                 }));
-    }
 
-    // Учитывает параметры определения и отдельные проектные привязки с тем же именем.
-    private static LintelParameterState InspectParameter(Document project, FamilyInstance sample,
-        LintelParameterSpec spec, string name, LintelDefinitionParameter parameter,
-        (InternalDefinition Definition, bool Instance)[] projectParameters) {
-        if(parameter.State == LintelParameterState.Ambiguous || projectParameters.Length > 1) {
-            return LintelParameterState.Ambiguous;
-        }
-        if(projectParameters.Length == 1) {
-            var (definition, instance) = projectParameters[0];
-            if(parameter.State == LintelParameterState.Missing) {
-                return instance
-                    ? InspectProjectInstance(sample, spec, name)
-                    : LintelParameterState.Type;
-            }
-            if(!parameter.SharedId.HasValue
-                || project.GetElement(definition.Id) is not SharedParameterElement shared
-                || shared.GuidValue != parameter.SharedId
-                || instance != parameter.Instance) {
+        // Метод учитывает состояние параметра семейства и проектные привязки с тем же именем.
+        LintelParameterState InspectParameter(LintelParameterSpec spec, string name, LintelDefinitionParameter parameter,
+            (InternalDefinition Definition, bool Instance)[] projectParameters) {
+            if(parameter.State == LintelParameterState.Ambiguous || projectParameters.Length > 1) {
                 return LintelParameterState.Ambiguous;
             }
+            if(projectParameters.Length == 1) {
+                var (definition, instance) = projectParameters[0];
+                if(parameter.State == LintelParameterState.Missing) {
+                    return instance
+                        ? InspectProjectInstance(sample, spec, name)
+                        : LintelParameterState.Type;
+                }
+                if(!parameter.SharedId.HasValue
+                    || project.GetElement(definition.Id) is not SharedParameterElement shared
+                    || shared.GuidValue != parameter.SharedId
+                    || instance != parameter.Instance) {
+                    return LintelParameterState.Ambiguous;
+                }
+            }
+            return parameter.State;
         }
-        return parameter.State;
     }
 
     // У параметров типа, управляемых формулой и отчётных параметров разные причины недоступности.

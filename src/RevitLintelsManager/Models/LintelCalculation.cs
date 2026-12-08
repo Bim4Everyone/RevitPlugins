@@ -29,8 +29,8 @@ internal sealed class LintelCalculation(
     public BearingResult Left { get; } = left;
     public BearingResult Right { get; } = right;
     public LintelTarget Target { get; } = target;
-    public IReadOnlyList<LintelParameterValue> Parameters { get; } = PrepareParameters(parameterNames, widthMm,
-        thicknessMm, left, right, target?.FamilyLeftAtTarget);
+    public IReadOnlyList<LintelParameterValue> Parameters { get; } = PrepareParameters(parameterNames,
+        (widthMm, thicknessMm), (left, right), target?.FamilyLeftAtTarget);
     public LintelPlacementContext Context { get; } = context;
     public IReadOnlyList<CalculationIssue> Issues { get; } = issues
         .ToList()
@@ -55,21 +55,21 @@ internal sealed class LintelCalculation(
     private IReadOnlyList<LintelParameterValue> GetParametersForSide(BearingSide? physicalLeft) {
         return physicalLeft == Target?.FamilyLeftAtTarget
             ? Parameters
-            : PrepareParameters(parameterNames, _widthMm, _thicknessMm, Left, Right, physicalLeft);
+            : PrepareParameters(parameterNames, (_widthMm, _thicknessMm), (Left, Right), physicalLeft);
     }
 
     // Каждой роли семейства назначает значение с того конца, в который она попадает в модели.
     private static IReadOnlyList<LintelParameterValue> PrepareParameters(
-        IReadOnlyDictionary<LintelParameterRole, string> names, double? width, double? thickness,
-        BearingResult left, BearingResult right, BearingSide? physicalLeft) {
+        IReadOnlyDictionary<LintelParameterRole, string> names, (double? Width, double? Thickness) dimensions,
+        (BearingResult Left, BearingResult Right) bearings, BearingSide? physicalLeft) {
         var familyLeft = physicalLeft switch {
-            BearingSide.Left => left,
-            BearingSide.Right => right,
+            BearingSide.Left => bearings.Left,
+            BearingSide.Right => bearings.Right,
             _ => null
         };
         var familyRight = physicalLeft switch {
-            BearingSide.Left => right,
-            BearingSide.Right => left,
+            BearingSide.Left => bearings.Right,
+            BearingSide.Right => bearings.Left,
             _ => null
         };
         var result = new List<LintelParameterValue>();
@@ -79,8 +79,8 @@ internal sealed class LintelCalculation(
             }
             var side = spec.FamilySide == BearingSide.Left ? familyLeft : familyRight;
             (double? length, bool? flag) = spec.Role switch {
-                LintelParameterRole.Width => (width, (bool?) null),
-                LintelParameterRole.Thickness => (thickness, null),
+                LintelParameterRole.Width => (dimensions.Width, (bool?) null),
+                LintelParameterRole.Thickness => (dimensions.Thickness, null),
                 LintelParameterRole.LeftOffset or LintelParameterRole.RightOffset =>
                     (side?.BearingMm, null),
                 LintelParameterRole.LeftCorner or LintelParameterRole.RightCorner =>

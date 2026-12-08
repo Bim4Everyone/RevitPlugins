@@ -51,7 +51,7 @@ internal sealed class ManagerNavigationService(RevitRepository source, IManagerV
 
         string viewUniqueId = EnsureView(app, state.Config);
         return viewUniqueId is not null
-            && ShowNavigationTargets(app, viewUniqueId, elements, sectionBox, request, state)
+            && ShowNavigationTargets((app, request, state), viewUniqueId, elements, sectionBox)
             ? ManagerNavigationResult.Completed
             : ManagerNavigationResult.SourceUnavailable;
     }
@@ -117,8 +117,9 @@ internal sealed class ManagerNavigationService(RevitRepository source, IManagerV
     }
 
     /// <summary>Сохраняет рамку своего вида, затем активирует вид, выделяет цели и приближает их.</summary>
-    private bool ShowNavigationTargets(UIApplication app, string viewUniqueId, IReadOnlyList<Element> elements,
-        BoundingBoxXYZ sectionBox, ManagerRequest request, ManagerSessionState state) {
+    private bool ShowNavigationTargets((UIApplication App, ManagerRequest Request, ManagerSessionState State) navigation,
+        string viewUniqueId, IReadOnlyList<Element> elements, BoundingBoxXYZ sectionBox) {
+        var (app, request, state) = navigation;
         var uiDocument = GetNavigationDocument(app);
         if(uiDocument is null || !IsCurrentNavigation(request, state)) {
             return false;

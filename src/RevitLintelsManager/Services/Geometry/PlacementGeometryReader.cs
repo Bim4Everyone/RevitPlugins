@@ -18,6 +18,13 @@ namespace RevitLintelsManager.Services.Geometry;
 
 /// <summary>Определяет фактический вырез проёма и плоскости привязки перемычки.</summary>
 internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
+    private readonly struct OpeningCutInput(IGeometryReadContext geometry, FamilyInstance instance,
+        (double? WidthMm, double? HeadHeightMm) dimensions) {
+        public IGeometryReadContext Geometry { get; } = geometry;
+        public FamilyInstance Instance { get; } = instance;
+        public (double? WidthMm, double? HeadHeightMm) Dimensions { get; } = dimensions;
+    }
+
     /// <summary>Возвращает привязку экземпляра, если три центральные плоскости задают начало семейства.</summary>
     public GeometryFacts ReadLintelGeometry(IGeometryReadContext geometry, FamilyInstance instance) {
         var placement = ReadOptional(() => GetPlacement(instance));
@@ -32,22 +39,23 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
     }
 
     // Читает контур выреза и сверяет неполные границы с параметрами.
-    private GeometryFacts ReadOpeningGeometry(IGeometryReadContext geometry, FamilyInstance instance,
-        double? widthMm, double? headHeightMm) {
+    private GeometryFacts ReadOpeningGeometry(OpeningCutInput opening) {
+        var geometry = opening.Geometry;
+        var instance = opening.Instance;
         var placement = ReadOptional(() => GetPlacement(instance));
         var wall = ReadOptional(() => instance.Host as Wall);
         var frame = geometry.GetWallFrame(wall);
         if(frame is null) {
             return new GeometryFacts(placement, null, null, null, "Geometry.Limitation.WallSidePlanesUnavailable");
         }
-        var cut = ReadOptional(() => ReadCut(geometry, instance, wall, frame, widthMm, headHeightMm));
+        var cut = ReadOptional(() => ReadCut(opening, (wall, frame)));
         if(cut is not null) {
             return new GeometryFacts(placement, frame, cut, null, null);
         }
-        var openTop = ReadOptional(() => ReadOpenTop(geometry, instance, wall, frame, widthMm, headHeightMm));
+        var openTop = ReadOptional(() => ReadOpenTop(opening, (wall, frame)));
         var searchTop = openTop.HasValue
             ? null
-            : ReadOptional(() => ReadSearchTop(geometry, instance, wall, frame, widthMm, headHeightMm));
+            : ReadOptional(() => ReadSearchTop(opening, (wall, frame)));
         bool hasConflictingCut = !openTop.HasValue
             && ReadOptional(() => HasConflictingCut(geometry, instance, wall, frame));
         return new GeometryFacts(placement, frame, "Geometry.Limitation.ClosedHostCutUnavailable",
@@ -61,9 +69,10 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
 
     /// <inheritdoc />
     public (Wall Wall, GeometryFacts Geometry) ReadAdjacentOpeningGeometry(IGeometryReadContext geometry,
-        FamilyInstance instance, double? widthMm, double? headHeightMm, IEnumerable<Wall> candidates) {
+        FamilyInstance instance, (double? WidthMm, double? HeadHeightMm) dimensions, IEnumerable<Wall> candidates) {
         var host = ReadOptional(() => instance.Host as Wall);
-        var hostFacts = ReadOpeningGeometry(geometry, instance, widthMm, headHeightMm);
+        var opening = new OpeningCutInput(geometry, instance, dimensions);
+        var hostFacts = ReadOpeningGeometry(opening);
         var hostFaces = host is null
             ? null
             : ReadOptional(() => geometry.GetRevealFaces(host));
@@ -102,17 +111,16 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
         }
         var primary = walls[0];
         if(walls.Count == 1) {
-            var cut = ReadOptional(() => ReadCut(geometry, instance, primary, frame, widthMm, headHeightMm));
+            var cut = ReadOptional(() => ReadCut(opening, (primary, frame)));
             if(cut is not null) {
                 return (primary, new GeometryFacts(hostFacts.Placement, frame, cut, null, null));
             }
-            var top = ReadOptional(() => ReadOpenTop(geometry, instance, primary, frame, widthMm, headHeightMm));
+            var top = ReadOptional(() => ReadOpenTop(opening, (primary, frame)));
             return top.HasValue
                 ? (primary, new GeometryFacts(hostFacts.Placement, frame, "Geometry.Limitation.OpenCutTop", top))
                 : (host, hostFacts);
         }
-        var combined = ReadOptional(() => ReadCombinedOpening(geometry, instance, walls, frame, hostFacts.Placement,
-            widthMm, headHeightMm));
+        var combined = ReadOptional(() => ReadCombinedOpening(opening, walls, frame, hostFacts.Placement));
         return (primary, combined ?? new GeometryFacts(hostFacts.Placement, frame, null, null,
             "Geometry.Limitation.DiscontinuousMultiWallCut") {
             LowestSillElevation = ReadOptional(() => ReadLowestSillElevation(geometry, instance, walls))
@@ -137,8 +145,10 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
                 < Math.Min(frame.Thickness, other.Thickness) / 2 - _lengthEpsilon;
 
     // Проецирует фрагменты в одну систему координат, включая стены с обратным направлением оси.
-    private GeometryFacts ReadCombinedOpening(IGeometryReadContext geometry, FamilyInstance instance,
-        List<Wall> walls, WallFrame frame, AlignmentPlanes placement, double? widthMm, double? headHeightMm) {
+    private GeometryFacts ReadCombinedOpening(OpeningCutInput opening, List<Wall> walls, WallFrame frame,
+        AlignmentPlanes placement) {
+        var geometry = opening.Geometry;
+        var instance = opening.Instance;
         var parts = new List<Reveal>();
         foreach(var wall in walls) {
             var other = geometry.GetWallFrame(wall);
@@ -160,9 +170,9 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
             .Any(r => r is null)) {
             return null;
         }
-        var cut = ReadCut(geometry, instance, walls[0], frame, widthMm, headHeightMm, reveals, walls);
+        var cut = ReadCut(opening, (walls[0], frame), (reveals, walls));
         var openTop = cut is null
-            ? ReadOpenTop(geometry, instance, walls[0], frame, widthMm, headHeightMm, reveals, walls)
+            ? ReadOpenTop(opening, (walls[0], frame), (reveals, walls))
             : null;
         if(cut is null && !openTop.HasValue) {
             return null;
@@ -372,8 +382,11 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
 
     // Локализует верх для исключения далёких кандидатов при неполном контуре выреза.
     private (GeometryPoint Center, bool ClippedAtWallEnd)? ReadSearchTop(
-        IGeometryReadContext geometry, FamilyInstance instance, Wall wall,
-        WallFrame frame, double? widthMm, double? headHeightMm) {
+        OpeningCutInput opening, (Wall Element, WallFrame Frame) cutWall) {
+        var geometry = opening.Geometry;
+        var instance = opening.Instance;
+        var (widthMm, headHeightMm) = opening.Dimensions;
+        var (wall, frame) = cutWall;
         if(!widthMm.HasValue
             || !headHeightMm.HasValue
             || geometry.Document.GetElement(instance.LevelId) is not Level level) {
@@ -403,7 +416,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
                 return (frame.ToWorld((head.XMin + head.XMax) / 2, 0, head.ZMax), false);
             }
             var unclippedCenter = reveals.Count == faces.Count
-                ? ReadClippedSearchTop(geometry, instance, wall, frame, widthMm.Value, head, reveals)
+                ? ReadClippedSearchTop(opening, cutWall, widthMm.Value, (head, reveals))
                 : null;
             return unclippedCenter.HasValue
                 ? (unclippedCenter.Value, true)
@@ -419,7 +432,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
         if(top <= sill.ZMax + _lengthEpsilon
             || MatchesLength(widthMm, sill.XMax - sill.XMin) != true
             || !faces
-                .Any(face => HasJambTop(face, frame, along, sill, top))) {
+                .Any(face => HasJambTop(face, frame, along, (sill, top)))) {
             return null;
         }
 
@@ -433,9 +446,13 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
     }
 
     // У выреза, обрезанного торцом стены, для поиска замка используем проверенную центральную плоскость проёма.
-    private static GeometryPoint? ReadClippedSearchTop(IGeometryReadContext geometry, FamilyInstance instance,
-        Wall wall, WallFrame frame, double widthMm, Reveal head, IReadOnlyList<Reveal> reveals) {
-        var jambs = reveals
+    private static GeometryPoint? ReadClippedSearchTop(OpeningCutInput opening, (Wall Element, WallFrame Frame) cutWall,
+        double widthMm, (Reveal Head, IReadOnlyList<Reveal> All) contour) {
+        var geometry = opening.Geometry;
+        var instance = opening.Instance;
+        var (wall, frame) = cutWall;
+        var head = contour.Head;
+        var jambs = contour.All
             .Where(reveal => reveal.Side is RevealSide.Left or RevealSide.Right)
             .ToList();
         if(jambs.Count != 1 || geometry.GetWidthPlane(instance) is not { } widthPlane) {
@@ -475,7 +492,8 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
     }
 
     // Сверяет отметку с верхней кромкой одного из откосов, в том числе с разорванным контуром.
-    private static bool HasJambTop(Face face, WallFrame frame, XYZ along, Reveal sill, double top) {
+    private static bool HasJambTop(Face face, WallFrame frame, XYZ along, (Reveal Sill, double Top) opening) {
+        var (sill, top) = opening;
         if(face is not PlanarFace plane
             || plane.FaceNormal.CrossProduct(along).GetLength() > SystemPluginConfig.DirectionEpsilon) {
             return false;
@@ -528,11 +546,13 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
     }
 
     // Сопоставляет грани выреза, включая вырезы до низа и торцов прямой стены.
-    private OpeningCut ReadCut(IGeometryReadContext geometry, FamilyInstance instance, Wall wall, WallFrame frame,
-        double? widthMm, double? headHeightMm, List<Reveal> reveals = null, List<Wall> cutWalls = null) {
-        reveals ??= geometry.GetRevealFaces(wall)?[instance.Id]
-            .Select(face => ReadReveal(face, frame, AsXyz(frame.Along)))
-            .ToList();
+    private OpeningCut ReadCut(OpeningCutInput opening, (Wall Element, WallFrame Frame) cutWall,
+        (List<Reveal> Reveals, List<Wall> Walls)? combined = null) {
+        var geometry = opening.Geometry;
+        var instance = opening.Instance;
+        var (widthMm, headHeightMm) = opening.Dimensions;
+        var (wall, frame) = cutWall;
+        var reveals = combined?.Reveals ?? ReadCutReveals(opening, cutWall);
         if(reveals is null
             || reveals.Count is 0 or > 4
             || reveals
@@ -551,17 +571,17 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
         if(head is null) {
             return null;
         }
-        var walls = cutWalls ?? [wall];
+        var walls = combined?.Walls ?? [wall];
         if(missingBothJambs && sill is null) {
             // Примыкания стен могут смещать торцы тела относительно концов оси.
             if(walls.Count != 1
                 || (!ReachesWallEnd(walls, frame, head, true)
-                    && !ReachesEndAboveHead(geometry, walls, frame, head, true))
+                    && !ReachesEndAboveHead(geometry, walls, frame, (head, true)))
                 || (!ReachesWallEnd(walls, frame, head, false)
-                    && !ReachesEndAboveHead(geometry, walls, frame, head, false))) {
+                    && !ReachesEndAboveHead(geometry, walls, frame, (head, false)))) {
                 return null;
             }
-            return ReadFullWidthOpenBottom(geometry, instance, wall, frame, head, widthMm, headHeightMm);
+            return ReadFullWidthOpenBottom(opening, cutWall, head);
         }
         if(missingBothJambs
             && (!ReachesWallEnd(walls, frame, head, true)
@@ -602,16 +622,28 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
                 || MatchesLength(headHeightMm, top.Z - level.ProjectElevation) != true)) {
             return null;
         }
-        if(needsLocalEnd && !ReachesEndAboveHead(geometry, walls, frame, head, left is null)) {
+        if(needsLocalEnd && !ReachesEndAboveHead(geometry, walls, frame, (head, left is null))) {
             return null;
         }
         var target = new AlignmentPlanes(top, frame.Along, frame.Normal, AsPoint(XYZ.BasisZ));
         return new OpeningCut(target, width, height);
     }
 
+    // Метод проецирует грани выреза на локальные оси стены.
+    private static List<Reveal> ReadCutReveals(OpeningCutInput opening, (Wall Element, WallFrame Frame) cutWall) {
+        var (wall, frame) = cutWall;
+        return opening.Geometry.GetRevealFaces(wall)?[opening.Instance.Id]
+            .Select(face => ReadReveal(face, frame, AsXyz(frame.Along)))
+            .ToList();
+    }
+
     // У выреза до обоих торцов и низа стены проверяет верхнюю грань и системную отметку низа проёма.
-    private static OpeningCut ReadFullWidthOpenBottom(IGeometryReadContext geometry, FamilyInstance instance,
-        Wall wall, WallFrame frame, Reveal head, double? widthMm, double? headHeightMm) {
+    private static OpeningCut ReadFullWidthOpenBottom(OpeningCutInput opening, (Wall Element, WallFrame Frame) cutWall,
+        Reveal head) {
+        var geometry = opening.Geometry;
+        var instance = opening.Instance;
+        var (widthMm, headHeightMm) = opening.Dimensions;
+        var (wall, frame) = cutWall;
         double width = head.XMax - head.XMin;
         var top = frame.ToWorld((head.XMin + head.XMax) / 2, 0, head.ZMax);
         if(MatchesLength(widthMm, width) != true
@@ -635,12 +667,13 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
     }
 
     // У открытого сверху выреза пролёт задаёт нижняя грань или два боковых откоса.
-    private (GeometryPoint Center, double Width, double JambHeight)? ReadOpenTop(IGeometryReadContext geometry,
-        FamilyInstance instance, Wall wall, WallFrame frame, double? widthMm, double? headHeightMm,
-        List<Reveal> reveals = null, List<Wall> cutWalls = null) {
-        reveals ??= geometry.GetRevealFaces(wall)?[instance.Id]
-            .Select(face => ReadReveal(face, frame, AsXyz(frame.Along)))
-            .ToList();
+    private (GeometryPoint Center, double Width, double JambHeight)? ReadOpenTop(OpeningCutInput opening,
+        (Wall Element, WallFrame Frame) cutWall, (List<Reveal> Reveals, List<Wall> Walls)? combined = null) {
+        var geometry = opening.Geometry;
+        var (widthMm, headHeightMm) = opening.Dimensions;
+        var (wall, frame) = cutWall;
+        var reveals = combined?.Reveals ?? ReadCutReveals(opening, cutWall);
+        var cutWalls = combined?.Walls;
         if(reveals is null
             || reveals.Count is not (2 or 3)
             || reveals
@@ -670,7 +703,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
         double width = xMax - xMin;
         double x = (xMin + xMax) / 2;
         var center = frame.ToWorld(x, 0, top);
-        var level = geometry.Document.GetElement(instance.LevelId) as Level;
+        var level = geometry.Document.GetElement(opening.Instance.LevelId) as Level;
         if(MatchesLength(widthMm, width) != true
             || level is null
             || MatchesLength(headHeightMm, center.Z - level.ProjectElevation) != true) {
@@ -712,7 +745,8 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
 
     // Подтверждает укороченный торец профиля, измеряя тело стены над верхней гранью выреза.
     private static bool ReachesEndAboveHead(IGeometryReadContext geometry, List<Wall> walls, WallFrame frame,
-        Reveal head, bool missingLeft) {
+        (Reveal Head, bool MissingLeft) edge) {
+        var (head, missingLeft) = edge;
         double center = (head.XMin + head.XMax) / 2;
         double z = head.ZMax + geometry.Document.Application.ShortCurveTolerance;
         var start = AsXyz(frame.ToWorld(center, 0, z));

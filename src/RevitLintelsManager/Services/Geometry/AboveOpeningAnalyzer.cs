@@ -21,7 +21,7 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
     /// <summary>Измеряет материал на центральных вертикалях проёмов.</summary>
     public IReadOnlyList<AboveOpeningFacts> ReadAboveOpenings(IGeometryReadContext geometry,
         IReadOnlyList<ManagerOpeningSnapshot> openings,
-        IReadOnlyList<StructureCandidate> candidates, bool catalogIncomplete, ElementId phaseId) {
+        (IReadOnlyList<StructureCandidate> Candidates, bool Incomplete) structures, ElementId phaseId) {
         var results = new List<AboveOpeningFacts>(openings.Count);
         var columns = new List<OpeningProbeColumn>();
         foreach(var opening in openings) {
@@ -38,7 +38,7 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
 
         var index = new MatchColumns<OpeningProbeColumn>(columns, c => c.Origin);
         var unlocated = new HashSet<string>();
-        foreach(var candidate in candidates) {
+        foreach(var candidate in structures.Candidates) {
             var material = (candidate.Concrete, candidate.Steel) switch {
                 (true, false) => UpperStructureMaterial.Concrete,
                 (false, true) => UpperStructureMaterial.Steel,
@@ -50,7 +50,8 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
 
         var linkResources = new List<IDisposable>();
         try {
-            bool linksComplete = AddLinkedSlabs(geometry.Document, phaseId, index, unlocated, linkResources);
+            bool linksComplete = AddLinkedSlabs(geometry.Document, phaseId, linkResources,
+                (source, bounds) => AddCandidate(index, unlocated, source, bounds));
             foreach(var column in columns) {
                 var slabs = ReadSlabsAtHead(column, geometry.Document.Application.ShortCurveTolerance);
                 if(slabs.Count > 0) {
@@ -62,7 +63,7 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
                     results.Add(UnknownTop(column.Opening));
                     continue;
                 }
-                bool incomplete = catalogIncomplete
+                bool incomplete = structures.Incomplete
                     || !linksComplete
                     || unlocated
                         .Any(id => !column.Opening.IsCutWall(id));
@@ -132,8 +133,8 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
     }
 
     // Использует фазу связи и её полное преобразование только для геометрии плит над проёмом.
-    private bool AddLinkedSlabs(Document document, ElementId phaseId, MatchColumns<OpeningProbeColumn> index,
-        ISet<string> unlocated, ICollection<IDisposable> resources) {
+    private bool AddLinkedSlabs(Document document, ElementId phaseId, ICollection<IDisposable> resources,
+        Action<UpperStructureSource, GeometryBounds> addCandidate) {
         var sources = new Dictionary<Document, IGeometryReadContext>();
         using var links = new FilteredElementCollector(document).OfClass(typeof(RevitLinkInstance));
         bool complete = true;
@@ -164,7 +165,7 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
                     }
                     string id = $"{link.UniqueId}/{floor.UniqueId}";
                     var source = new UpperStructureSource(floor, id, BuiltInCategory.OST_Floors, geometry, fromProject);
-                    AddCandidate(index, unlocated, source, ToProjectBounds(geometry.GetBounds(floor), toProject));
+                    addCandidate(source, ToProjectBounds(geometry.GetBounds(floor), toProject));
                 }
             } catch(Exception exception) when(IsElementReadException(exception)) {
                 complete = false;
@@ -185,19 +186,13 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
             .Select(toProject.OfPoint)
             .ToArray();
         return new GeometryBounds(new GeometryPoint(
-            points
-                .Min(p => p.X),
-            points
-                .Min(p => p.Y),
-            points
-                .Min(p => p.Z)),
+            points.Min(p => p.X),
+            points.Min(p => p.Y),
+            points.Min(p => p.Z)),
             new GeometryPoint(
-                points
-                    .Max(p => p.X),
-                points
-                    .Max(p => p.Y),
-                points
-                    .Max(p => p.Z)));
+                points.Max(p => p.X),
+                points.Max(p => p.Y),
+                points.Max(p => p.Z)));
     }
 
     // Добавляет проверяемый элемент только к вертикалям, пересекающим его рамку над верхом проёма.

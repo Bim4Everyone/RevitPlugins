@@ -14,6 +14,7 @@ using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Services.Geometry;
+using RevitLintelsManager.Struct;
 
 using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 
@@ -88,7 +89,7 @@ internal sealed class RevitRepository(UIApplication uiApplication, ILocalization
         }
         var target = calculation.Target.Planes;
         var direction = AsXyz(target.CenterNormal);
-        var center = GetAlignedCenter(geometry, opening, symbol.Family, target, direction);
+        var center = GetAlignedCenter(geometry, opening, symbol.Family, (target.Center, direction));
         var instance = Document.Create.NewFamilyInstance(center, symbol, level, StructuralType.NonStructural)
             ?? throw new InvalidOperationException(localization.GetLocalizedString("Processing.InstallType"));
         Document.Regenerate();
@@ -103,8 +104,8 @@ internal sealed class RevitRepository(UIApplication uiApplication, ILocalization
 
     // В пределах точности измерения выреза берёт продольную координату из опорной плоскости семейства.
     internal static XYZ GetAlignedCenter(IGeometryReadContext geometry, FamilyInstance opening, Family lintelFamily,
-        AlignmentPlanes planes, XYZ lintelDirection) {
-        var center = AsXyz(planes.Center);
+        (GeometryPoint Center, XYZ Direction) poseAtTarget) {
+        var center = AsXyz(poseAtTarget.Center);
         if(geometry.GetWidthPlane(opening) is not { } openingPlaneFacts
             || geometry.GetWidthOriginOffset(lintelFamily) is not double lintelOffset) {
             return center;
@@ -112,7 +113,7 @@ internal sealed class RevitRepository(UIApplication uiApplication, ILocalization
         using var pose = opening.GetTransform();
         var normal = pose.BasisX.Normalize();
         var openingPlane = pose.OfPoint(new XYZ(openingPlaneFacts.Offset, 0, 0));
-        var lintelPlane = center + lintelDirection * lintelOffset;
+        var lintelPlane = center + poseAtTarget.Direction * lintelOffset;
         double gap = (openingPlane - lintelPlane).DotProduct(normal);
         return Math.Abs(gap) <= _lengthEpsilon
             ? center + normal * gap
@@ -217,11 +218,11 @@ internal sealed class RevitRepository(UIApplication uiApplication, ILocalization
     }
 
     // Создаёт одну зависимость уже совмещённых центральных плоскостей в транзакции вызывающей операции.
-    internal string CreateCentralLock(IGeometryReadContext geometry, FamilyInstance opening, FamilyInstance lintel,
+    internal string CreateCentralLock(IGeometryReadContext geometry, (FamilyInstance Opening, FamilyInstance Lintel) elements,
         OpeningLintelMatch pair, ILocalizationService localization) {
         Document.Regenerate();
-        var first = ResolveCenter(opening, pair.Opening.Geometry.Cut?.TargetPlanes);
-        var second = ResolveCenter(lintel, pair.Lintel.Geometry.Anchor);
+        var first = ResolveCenter(elements.Opening, pair.Opening.Geometry.Cut?.TargetPlanes);
+        var second = ResolveCenter(elements.Lintel, pair.Lintel.Geometry.Anchor);
         if(first.Normal.CrossProduct(second.Normal).GetLength() > SystemPluginConfig.DirectionEpsilon
             || Math.Abs((first.Origin - second.Origin).DotProduct(first.Normal))
                 > SystemPluginConfig.LockCoincidenceToleranceFeet) {

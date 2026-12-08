@@ -61,7 +61,7 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
 
     /// <inheritdoc />
     public IReadOnlyList<double> ReadBearingDistances(Element candidate, XYZ start, XYZ direction,
-        double thickness, double reach) {
+        (double Thickness, double Reach) zoneSize) {
         return ReadOptional<IReadOnlyList<double>>(() => {
             var owners = GetGeometryOwners(candidate)
                 .ToList();
@@ -74,8 +74,8 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
             // Выходим за дальнюю границу, чтобы получить сечение и для конструкции ровно на конце зоны.
             double height = 2 * document.Application.ShortCurveTolerance;
             var across = XYZ.BasisZ.CrossProduct(direction);
-            var half = across * (thickness / 2);
-            var far = start + direction * (reach + height);
+            var half = across * (zoneSize.Thickness / 2);
+            var far = start + direction * (zoneSize.Reach + height);
             XYZ[] corners = [start - half, far - half, far + half, start + half];
             using var loop = new CurveLoop();
             for(int i = 0; i < corners.Length; i++) {

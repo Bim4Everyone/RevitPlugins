@@ -20,7 +20,7 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
     /// <summary>Ищет ограничивающие конструкции от обеих кромок до длины опирания по правилу.</summary>
     public IReadOnlyList<OpeningBearingFacts> ReadSideBearings(IGeometryReadContext geometry,
         IReadOnlyList<ManagerOpeningSnapshot> openings,
-        IReadOnlyList<StructureCandidate> candidates, bool catalogIncomplete, ManagerConfigSnapshot config) {
+        (IReadOnlyList<StructureCandidate> Candidates, bool Incomplete) structures, ManagerConfigSnapshot config) {
         var rules = PlacementRuleLookup.For(config);
         var rows = new List<(string Id, SideProbe Left, SideProbe Right)>();
         var probes = new List<SideProbe>();
@@ -34,8 +34,8 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
                 : ReadOptional(() =>
                     GetCachedName(host.GetTypeId(), hostTypes, id => geometry.Document.GetElement(id)?.UniqueId));
             double? ruleMm = rules.Resolve(type, opening.WidthMm).Rule?.WallSupport;
-            var left = MeasureSide(geometry, opening, host, BearingSide.Left, ruleMm);
-            var right = MeasureSide(geometry, opening, host, BearingSide.Right, ruleMm);
+            var left = MeasureSide(geometry, opening, host, (BearingSide.Left, ruleMm));
+            var right = MeasureSide(geometry, opening, host, (BearingSide.Right, ruleMm));
             rows.Add((opening.Element.UniqueId, left, right));
             if(left.CanProbe) {
                 probes.Add(left);
@@ -47,38 +47,53 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
 
         var unlocated = new HashSet<string>();
         var unlocatedMasonry = new HashSet<string>();
-        if(probes.Count > 0) {
-            var index = new MatchColumns<SideProbe>(probes, probe => probe.Start.Value);
-            double margin = probes
-                .Max(probe => probe.RuleFeet + probe.Thickness / 2) + _lengthEpsilon;
-            foreach(var candidate in candidates) {
-                var bounds = candidate.Bounds;
-                if(bounds is null) {
-                    (candidate.Masonry
-                        ? unlocatedMasonry
-                        : unlocated).Add(candidate.UniqueId);
+        if(probes.Count <= 0) {
+            return rows
+                .Select(row => {
+                    bool incomplete = structures.Incomplete
+                                      || unlocated
+                                          .Any(id => !row.Left.Opening.IsCutWall(id));
+                    bool masonryIncomplete = unlocatedMasonry
+                        .Any(id => !row.Left.Opening.IsCutWall(id));
+                    return new OpeningBearingFacts(
+                        row.Id,
+                        row.Left.Finish(geometry, incomplete, masonryIncomplete),
+                        row.Right.Finish(geometry, incomplete, masonryIncomplete));
+                })
+                .ToList()
+                .AsReadOnly();
+        }
+
+        var index = new MatchColumns<SideProbe>(probes, probe => probe.Start.Value);
+        double margin = probes
+            .Max(probe => probe.RuleFeet + probe.Thickness / 2) + _lengthEpsilon;
+        foreach(var candidate in structures.Candidates) {
+            var bounds = candidate.Bounds;
+            if(bounds is null) {
+                (candidate.Masonry
+                    ? unlocatedMasonry
+                    : unlocated).Add(candidate.UniqueId);
+                continue;
+            }
+            foreach(var probe in index.Within(bounds, margin)) {
+                if(probe.Opening.IsCutWall(candidate.UniqueId)) {
                     continue;
                 }
-                foreach(var probe in index.Within(bounds, margin)) {
-                    if(probe.Opening.IsCutWall(candidate.UniqueId)) {
-                        continue;
+                if(candidate.Masonry) {
+                    if(bounds.Overlaps(probe.Start.Value, probe.RuleEnd, _lengthEpsilon)) {
+                        probe.AdjoiningWalls.Add(candidate);
                     }
-                    if(candidate.Masonry) {
-                        if(bounds.Overlaps(probe.Start.Value, probe.RuleEnd, _lengthEpsilon)) {
-                            probe.AdjoiningWalls.Add(candidate);
-                        }
-                    } else if(probe.OverlapsStructure(bounds)) {
-                        var distances = geometry.ReadBearingDistances(geometry.Document.GetElement(candidate.UniqueId),
-                            AsXyz(probe.Start.Value), AsXyz(probe.Direction.Value), probe.Thickness, probe.RuleFeet);
-                        probe.Hits.Add(new BearingIntersection(candidate.Concrete, candidate.Steel, distances));
-                    }
+                } else if(probe.OverlapsStructure(bounds)) {
+                    var distances = geometry.ReadBearingDistances(geometry.Document.GetElement(candidate.UniqueId),
+                        AsXyz(probe.Start.Value), AsXyz(probe.Direction.Value), (probe.Thickness, probe.RuleFeet));
+                    probe.Hits.Add(new BearingIntersection(candidate.Concrete, candidate.Steel, distances));
                 }
             }
         }
 
         return rows
             .Select(row => {
-                bool incomplete = catalogIncomplete
+                bool incomplete = structures.Incomplete
                     || unlocated
                         .Any(id => !row.Left.Opening.IsCutWall(id));
                 bool masonryIncomplete = unlocatedMasonry
@@ -92,7 +107,9 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
 
     /// <inheritdoc />
     public IReadOnlyList<OpeningLintelMatch> ReadRetainedEnds(IGeometryReadContext geometry,
-        IReadOnlyList<OpeningLintelMatch> matches, IReadOnlyList<EndWallSnapshot> walls, string familyId, int? leftSign) {
+        IReadOnlyList<OpeningLintelMatch> matches, IReadOnlyList<EndWallSnapshot> walls,
+        (string Id, int? LeftSign) family) {
+        var (familyId, leftSign) = family;
         if(leftSign is not (-1 or 1) || walls.Count == 0) {
             return matches;
         }
@@ -118,7 +135,7 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
                     continue;
                 }
                 var intervals = ReadSideIntervals(geometry, geometry.Document.GetElement(wall.UniqueId), bounds,
-                    probe.Start, probe.Direction);
+                    (probe.Start, probe.Direction));
                 if(intervals?
                     .Any(interval => interval.Start + _lengthEpsilon < probe.BearingFeet
                         && interval.End + _lengthEpsilon >= probe.BearingFeet) == true) {
@@ -176,7 +193,7 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
             double length = ToInternalLength(mm);
             var start = AsPoint(center + axis * ToInternalLength(width / 2));
             var direction = AsPoint(axis);
-            var hostIntervals = ReadCutWallIntervals(geometry, match.Opening, host, bounds, start, direction);
+            var hostIntervals = ReadCutWallIntervals(geometry, match.Opening, (host, bounds), (start, direction));
             if(hostIntervals?
                 .All(part => part.Interval.End + _lengthEpsilon < length) == true) {
                 yield return new EndProbe(match, end, start, direction, length);
@@ -186,7 +203,8 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
 
     // Начало на верхней кромке фактического выреза; направление не зависит от отражения вставленного семейства.
     private SideProbe MeasureSide(IGeometryReadContext geometry, ManagerOpeningSnapshot opening, Wall host,
-        BearingSide side, double? ruleMm) {
+        (BearingSide Side, double? RuleMm) bearing) {
+        var (side, ruleMm) = bearing;
         var cut = opening.Geometry?.Cut;
         var frame = opening.Geometry?.Wall;
         var top = opening.Geometry?.OpenTop;
@@ -210,14 +228,15 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
         }
         double roundoff = Math.Min(_lengthEpsilon, SystemPluginConfig.CoordinateRoundoffFactor * scale);
         return new SideProbe(side, opening, AsPoint(start), AsPoint(direction),
-            () => ReadCutWallIntervals(geometry, opening, host, bounds, AsPoint(start), AsPoint(direction)),
+            () => ReadCutWallIntervals(geometry, opening, (host, bounds), (AsPoint(start), AsPoint(direction))),
             ruleMm, roundoff);
     }
 
     // Сохраняет владельца каждого участка кладки у общей кромки проёма.
     private List<WallMaterialInterval> ReadCutWallIntervals(IGeometryReadContext geometry,
-        ManagerOpeningSnapshot opening, Wall host, GeometryBounds bounds, GeometryPoint start, GeometryPoint direction) {
-        var intervals = ReadSideIntervals(geometry, host, bounds, start, direction);
+        ManagerOpeningSnapshot opening, (Wall Element, GeometryBounds Bounds) host,
+        (GeometryPoint Origin, GeometryPoint Axis) ray) {
+        var intervals = ReadSideIntervals(geometry, host.Element, host.Bounds, ray);
         if(intervals is null) {
             return null;
         }
@@ -226,7 +245,7 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
             .ToList();
         foreach(string id in opening.Geometry.AdditionalCutWallIds) {
             var wall = geometry.Document.GetElement(id) as Wall;
-            var part = ReadSideIntervals(geometry, wall, geometry.GetBounds(wall), start, direction);
+            var part = ReadSideIntervals(geometry, wall, geometry.GetBounds(wall), ray);
             if(part is null) {
                 return null;
             }
@@ -238,10 +257,11 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
 
     // Дальняя проекция рамки ограничивает конечный отрезок. В длину материала входит только внутренность Solid.
     internal static IReadOnlyList<MaterialInterval> ReadSideIntervals(IGeometryReadContext geometry, Element element,
-        GeometryBounds bounds, GeometryPoint origin, GeometryPoint axis) {
+        GeometryBounds bounds, (GeometryPoint Origin, GeometryPoint Axis) ray) {
         if(bounds is null) {
             return null;
         }
+        var (origin, axis) = ray;
         double x = axis.X >= 0
             ? bounds.Max.X
             : bounds.Min.X;

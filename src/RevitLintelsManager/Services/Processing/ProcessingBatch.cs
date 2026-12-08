@@ -18,8 +18,9 @@ namespace RevitLintelsManager.Services.Processing;
 internal sealed class ProcessingBatch(Document document, ILocalizationService localization, ILoggerService logger) {
     /// <summary>Вызывает обработчик каждого назначения в текущем API-контексте.</summary>
     public ProcessingBatchResult Run(IReadOnlyList<ProcessingOperation> operations,
-        Func<ProcessingOperation, ProcessingResult> execute, CancellationToken token, IProgress<int> progress,
+        Func<ProcessingOperation, ProcessingResult> execute, (CancellationToken Cancellation, IProgress<int> Progress) run,
         Action<Action> afterPending) {
+        var (token, progress) = run;
         var rows = new List<ProcessingResult>(operations.Count);
         var group = new TransactionGroup(document);
         bool transferred = false;

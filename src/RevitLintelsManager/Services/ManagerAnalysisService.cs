@@ -51,7 +51,9 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         }
 
         var allowed = new List<ManagerAction>();
-        var defaultAction = AddLintelActions(match, calculation, comparison, issues.Count == 0, blocked, allowed);
+        var defaultAction = blocked
+            ? ManagerAction.Skip
+            : AddLintelActions(match, (calculation, comparison), issues.Count == 0, allowed);
         if(lintel is not null && !blocked) {
             allowed.Add(ManagerAction.Delete);
         }
@@ -60,14 +62,15 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
             : ManagerAction.SetFixation);
         allowed.Add(ManagerAction.Skip);
         bool unresolvedMatch = !lintelNotRequired && !isPair && match.State != MatchState.NoCandidate;
+        var matchStatus = (Unresolved: unresolvedMatch, IsFixed: isFixed);
         var openingStatus = opening is null && match.Conflict != OpeningConflict.None
             ? ManagerElementStatus.MultipleOpenings
-            : ElementStatus(opening?.Element, openingDiagnostics, unresolvedMatch, isFixed);
+            : ElementStatus(opening?.Element, openingDiagnostics, matchStatus);
         var lintelStatus = lintelNotRequired
             ? ManagerElementStatus.LintelNotRequired
             : lintel is null && match.Conflict != OpeningConflict.None
                 ? ManagerElementStatus.OpeningConflict
-                : ElementStatus(lintel?.Element, lintelDiagnostics, unresolvedMatch, isFixed, lintelInfo?.IsInGroup);
+                : ElementStatus(lintel?.Element, lintelDiagnostics, matchStatus, lintelInfo?.IsInGroup);
         var left = opening is null
             ? null
             : new ManagerElementPresentation(opening.Element.TypeName, openingStatus,
@@ -267,10 +270,11 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
     }
 
     // Добавляет допустимые операции над перемычкой и выбирает действие по умолчанию.
-    private static ManagerAction AddLintelActions(
-        OpeningLintelMatch match, LintelCalculation calculation, LintelComparison comparison,
-        bool noVisibleIssues, bool prohibited, List<ManagerAction> allowed) {
-        if(prohibited || (IsPair(match) && match.Opening.Geometry?.Cut is null)) {
+    private static ManagerAction AddLintelActions(OpeningLintelMatch match,
+        (LintelCalculation Calculation, LintelComparison Comparison) analysis, bool noVisibleIssues,
+        List<ManagerAction> allowed) {
+        var (calculation, comparison) = analysis;
+        if(IsPair(match) && match.Opening.Geometry?.Cut is null) {
             return ManagerAction.Skip;
         }
         if(match.State == MatchState.NoCandidate && match.Opening is null && match.Lintel is not null) {
@@ -317,19 +321,20 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
 
     // Основной статус учитывает блокировки, сохраняя все дополнительные предупреждения.
     private static ManagerElementStatus ElementStatus(ManagerFamilySnapshot element,
-        IReadOnlyCollection<ManagerDiagnostic> diagnostics, bool unresolved, bool isFixed, bool? grouped = null) {
+        IReadOnlyCollection<ManagerDiagnostic> diagnostics, (bool Unresolved, bool IsFixed) matchStatus,
+        bool? grouped = null) {
         if(element is null) {
-            return unresolved
+            return matchStatus.Unresolved
                 ? ManagerElementStatus.Warning
                 : ManagerElementStatus.Missing;
         }
-        if(isFixed) {
+        if(matchStatus.IsFixed) {
             return ManagerElementStatus.Fixed;
         }
         if(grouped == true) {
             return ManagerElementStatus.Grouped;
         }
-        return diagnostics.Count > 0 || unresolved
+        return diagnostics.Count > 0 || matchStatus.Unresolved
             ? ManagerElementStatus.Warning
             : ManagerElementStatus.Correct;
     }

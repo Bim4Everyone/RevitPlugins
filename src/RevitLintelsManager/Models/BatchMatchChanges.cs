@@ -52,11 +52,9 @@ internal sealed class BatchMatchChanges {
             .Concat(_changes.Values
                 .Where(_ => true))
             .ToList();
-        _currentPairs = OpeningLintelMatcher.Match(data.MatchOpenings, lintels, limits,
-                RevitGeometry._lengthEpsilon, false,
-                id => data.MatchHostBounds.TryGetValue(id, out var bounds)
-                    ? bounds
-                    : null)
+        var search = new OpeningLintelMatcher.Search(limits, RevitGeometry._lengthEpsilon,
+            id => data.MatchHostBounds.TryGetValue(id, out var bounds) ? bounds : null);
+        _currentPairs = OpeningLintelMatcher.Match((data.MatchOpenings, lintels), search, false)
             .Select(row => (row.Opening?.Element.UniqueId, row.Lintel?.Element.UniqueId, row.State))
             .ToHashSet();
         return _currentPairs.Contains((match.Opening?.Element.UniqueId, match.Lintel?.Element.UniqueId, match.State));

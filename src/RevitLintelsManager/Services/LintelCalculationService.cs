@@ -15,17 +15,19 @@ namespace RevitLintelsManager.Services;
 /// <inheritdoc />
 internal sealed class LintelCalculationService : ILintelCalculationService {
     /// <inheritdoc />
-    public LintelCalculation Calculate(ManagerOpeningSnapshot opening, ManagerWallSnapshot wall,
-        AboveOpeningFacts above, OpeningBearingFacts sides, LintelFamilyFacts family, ManagerConfigSnapshot config,
-        string matchedLintelId = null) {
+    public LintelCalculation Calculate(OpeningLintelMatch match,
+        (ManagerWallSnapshot Wall, AboveOpeningFacts Above, OpeningBearingFacts Sides) facts,
+        LintelFamilyFacts family, ManagerConfigSnapshot config) {
+        var opening = match.Opening;
+        var (wall, above, sides) = facts;
         var issues = new List<CalculationIssue>();
         string id = opening.Element.UniqueId;
         if(above?.OpeningId != id) {
             above = null;
         }
-        bool omitLintel = above?.CanSkipLintelDesign(matchedLintelId is not null, config.MinimalHeightAboveOpeningMm)
-            == true;
-        if(omitLintel && matchedLintelId is null) {
+        bool hasMatchedLintel = match.Lintel?.Element.UniqueId is not null;
+        bool omitLintel = above?.CanSkipLintelDesign(hasMatchedLintel, config.MinimalHeightAboveOpeningMm) == true;
+        if(omitLintel && !hasMatchedLintel) {
             return new LintelCalculation(opening, above);
         }
         if(wall?.UniqueId != opening.CutWallUniqueId) {
@@ -64,8 +66,7 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
                 issues.Add(new CalculationIssue(CalculationIssueCode.InvalidConfiguration,
                     detail: nameof(config.MaximumCornerDistanceMm)));
             } else if(rule is not null) {
-                left = CalculateBearing(BearingSide.Left, sides?.Left, rule.WallSupport, config, issues);
-                right = CalculateBearing(BearingSide.Right, sides?.Right, rule.WallSupport, config, issues);
+                (left, right) = CalculateBearings(sides, rule.WallSupport, config, issues);
             }
         }
 
@@ -91,7 +92,7 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
                 ? family
                 : null,
             issues);
-        var context = PrepareContext(opening, config, family?.ActiveWorksetId, names, issues);
+        var context = PrepareContext(opening, (config.Phase?.UniqueId, family?.ActiveWorksetId), names, issues);
         return new LintelCalculation(config.LintelFamily, type, width, thickness, above, left, right, target, names, context,
             issues);
     }
@@ -100,7 +101,6 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
     public LintelComparison Compare(OpeningLintelMatch pair, LintelCalculation calculation,
         ManagerConfigSnapshot config) {
         var differences = new List<LintelDifference>();
-        var opening = pair.Opening;
         var lintel = pair.Lintel;
         void CompareIdentity(string expected, string actual, LintelDifferenceCode mismatch) {
             if(expected is not null && actual is not null && expected != actual) {
@@ -111,9 +111,9 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
         CompareIdentity(calculation?.Family?.UniqueId ?? config.LintelFamily?.UniqueId,
             lintel.Element.FamilyUniqueId, LintelDifferenceCode.Family);
         CompareIdentity(calculation?.Type?.UniqueId, lintel.Element.TypeUniqueId, LintelDifferenceCode.Type);
-        CompareMetadata(opening, lintel, calculation, config, differences);
+        CompareMetadata(pair, calculation, config, differences);
         ComparePosition(pair, differences);
-        CompareParameters(lintel, pair.GetRetainedEnds(calculation), calculation, config, differences);
+        CompareParameters(pair, calculation, config, differences);
         switch(pair.LockFacts?.IsLocked) {
             case false:
                 differences.Add(new LintelDifference(LintelDifferenceCode.LockMissing));
@@ -126,8 +126,10 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
     }
 
     // Сравнивает независимые идентификаторы уровня и стадий. При отсутствии значения сохраняет неизвестность.
-    private static void CompareMetadata(ManagerOpeningSnapshot opening, ManagerLintelSnapshot lintel,
-        LintelCalculation calculation, ManagerConfigSnapshot config, ICollection<LintelDifference> result) {
+    private static void CompareMetadata(OpeningLintelMatch pair, LintelCalculation calculation,
+        ManagerConfigSnapshot config, ICollection<LintelDifference> result) {
+        var opening = pair.Opening;
+        var lintel = pair.Lintel;
         void Check<T>(T expected, T actual, LintelDifferenceCode mismatch, LintelDifferenceCode unavailable) {
             if(expected is null || actual is null) {
                 result.Add(new LintelDifference(unavailable));
@@ -176,9 +178,10 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
     }
 
     // Сравнивает параметры с расчётом. Опирание сопоставимо только при подтверждённом совпадении ширины.
-    private static void CompareParameters(ManagerLintelSnapshot lintel, RetainedLintelEnds retainedEnds,
-        LintelCalculation calculation,
+    private static void CompareParameters(OpeningLintelMatch pair, LintelCalculation calculation,
         ManagerConfigSnapshot config, ICollection<LintelDifference> result) {
+        var lintel = pair.Lintel;
+        var retainedEnds = pair.GetRetainedEnds(calculation);
         var values = (calculation?.GetComparableParameters(lintel.Geometry?.Placement) ?? [])
             .ToDictionary(value => value.Role);
         if(calculation?.IsApplicable == true && values.Count != calculation.Parameters.Count) {
@@ -254,9 +257,17 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
         }
     }
 
-    // Ограничивает фактическую длину правилом и независимо определяет крепление одной стороны.
-    private static BearingResult CalculateBearing(BearingSide side, SideBearingFacts facts, double ruleMm,
+    // Метод рассчитывает опирание слева и справа по общему правилу.
+    private static (BearingResult Left, BearingResult Right) CalculateBearings(OpeningBearingFacts sides, double ruleMm,
         ManagerConfigSnapshot config, ICollection<CalculationIssue> issues) {
+        return (CalculateBearing(BearingSide.Left, sides?.Left, (ruleMm, config), issues),
+            CalculateBearing(BearingSide.Right, sides?.Right, (ruleMm, config), issues));
+    }
+
+    // Ограничивает фактическую длину правилом и независимо определяет крепление одной стороны.
+    private static BearingResult CalculateBearing(BearingSide side, SideBearingFacts facts,
+        (double RuleMm, ManagerConfigSnapshot Config) rule, ICollection<CalculationIssue> issues) {
+        var (ruleMm, config) = rule;
         if(facts?.AvailableFeet is not double availableFeet
             || facts.Side != side
             || !CalculationNumbers.IsFinite(availableFeet)
@@ -399,18 +410,19 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
     }
 
     // Фиксирует уровень и снос проёма, стадию из настроек, активный набор и значение фиксации.
-    private static LintelPlacementContext PrepareContext(ManagerOpeningSnapshot opening, ManagerConfigSnapshot config,
-        long? worksetId, IReadOnlyDictionary<LintelParameterRole, string> names, ICollection<CalculationIssue> issues) {
+    private static LintelPlacementContext PrepareContext(ManagerOpeningSnapshot opening,
+        (string PhaseId, long? WorksetId) placement, IReadOnlyDictionary<LintelParameterRole, string> names,
+        ICollection<CalculationIssue> issues) {
         if(string.IsNullOrEmpty(opening.LevelUniqueId)
-            || string.IsNullOrEmpty(config.Phase?.UniqueId)
+            || string.IsNullOrEmpty(placement.PhaseId)
             || opening.Element.Information?.Phases?.DemolishedId is not long demolished
-            || worksetId is not long workset) {
+            || placement.WorksetId is not long workset) {
             issues.Add(new CalculationIssue(CalculationIssueCode.InvalidPlacementContext));
             return null;
         }
         var fixation = names.TryGetValue(LintelParameterRole.Fixation, out string name)
             ? new LintelParameterValue(LintelParameterRole.Fixation, name, LintelParameterKind.YesNo, null, false)
             : null;
-        return new LintelPlacementContext(opening.LevelUniqueId, config.Phase.UniqueId, demolished, workset, fixation);
+        return new LintelPlacementContext(opening.LevelUniqueId, placement.PhaseId, demolished, workset, fixation);
     }
 }

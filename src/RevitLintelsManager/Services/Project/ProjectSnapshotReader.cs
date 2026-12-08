@@ -27,6 +27,18 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
     ILintelFamilyFactsReader lintelFamilyFacts, ILintelCalculationService calculation, ILintelLockReader lockReader,
     ILocalizationService localization)
     : IProjectSnapshotReader {
+    private readonly struct ReadSettings(ManagerConfigSnapshot config, ElementId phaseId) {
+        public ManagerConfigSnapshot Config { get; } = config;
+        public ElementId PhaseId { get; } = phaseId;
+    }
+
+    private readonly struct FamilySnapshotLookups(IReadOnlyDictionary<ElementId, string> phaseNames,
+        Func<ElementId, string> elementName, Func<WorksetId, string> worksetName) {
+        public IReadOnlyDictionary<ElementId, string> PhaseNames { get; } = phaseNames;
+        public Func<ElementId, string> ElementName { get; } = elementName;
+        public Func<WorksetId, string> WorksetName { get; } = worksetName;
+    }
+
     private ProjectReadCache _cache;
     private ManagerProjectSnapshot _previous;
     private ElementId _phaseId;
@@ -58,15 +70,16 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
             .Cast<Phase>()
             .ToDictionary(phase => phase.Id, phase => phase.Name);
         var type = new ProjectFamilyType(instance.Symbol, instance.Symbol.Family, false);
-        var element = ReadFamilySnapshot(instance, type, phases, config.FixationParameterName,
-            id => _document.GetElement(id)?.Name, id => worksets.GetWorkset(id)?.Name);
-        return ReadLintel(instance, element, config.ParameterNames, geometry, id => _document.GetElement(id)?.UniqueId);
+        var lookups = new FamilySnapshotLookups(phases, id => _document.GetElement(id)?.Name,
+            id => worksets.GetWorkset(id)?.Name);
+        var element = ReadFamilySnapshot(instance, type, config.FixationParameterName, lookups);
+        return ReadLintel((instance, element), config.ParameterNames, geometry, id => _document.GetElement(id)?.UniqueId);
     }
 
     /// <inheritdoc />
     public bool HasMatchingFamilies(FilteredElementCollector collector, ManagerConfigSnapshot config,
         ElementId phaseId) {
-        return GetMatchingFamilies(collector, config, phaseId)
+        return GetMatchingFamilies(collector, new ReadSettings(config, phaseId))
             .Any();
     }
 
@@ -155,10 +168,8 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
             : changed.Length > 0
                 ? new FilteredElementCollector(_document, changed)
                 : null;
-        var phaseNames = _document.Phases
-            .Cast<Phase>()
-            .ToDictionary(item => item.Id, item => item.Name);
-        ReadFamilySnapshots(families, config, phaseId, phaseNames, openings, lintels, analysis);
+        var settings = new ReadSettings(config, phaseId);
+        ReadFamilySnapshots(families, settings, (openings, lintels), analysis);
         bool complete = _failedFamilies.Count == 0;
         var seeds = scopeIds is null
             ? null
@@ -201,19 +212,15 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
             }
             return bounds;
         }
+        var search = new OpeningLintelMatcher.Search(config.MatchLimits, _lengthEpsilon, HostBounds);
         var geometricRows = old is not null && complete && wasComplete
-            ? OpeningLintelMatcher.Update(old, _geometricRows, openings, lintels, dirty, config.MatchLimits,
-                _lengthEpsilon, HostBounds)
-            : OpeningLintelMatcher.Match(openings, lintels, config.MatchLimits, _lengthEpsilon,
-                !complete, HostBounds);
-        var matches = ReadMatchedRows(analysis, geometricRows, seeds, config.MatchLimits, complete);
+            ? OpeningLintelMatcher.Update((old, _geometricRows), (openings, lintels), dirty, search)
+            : OpeningLintelMatcher.Match((openings, lintels), search, !complete);
+        var matches = ReadMatchedRows(analysis, geometricRows, seeds, (config.MatchLimits, complete));
         var catalog = old is not null && !inputs.StructuresChanged
             ? _structures
-            : UpdateStructures(config, phaseId,
-                analysis, old is null
-                    ? null
-                    : inputs.ChangedStructures);
-        var calculations = UpdateCalculations(config, phaseId, analysis, matches, previous, catalog);
+            : UpdateStructures(settings, analysis, old is null ? null : inputs.ChangedStructures);
+        var calculations = UpdateCalculations(settings, analysis, (matches, previous), catalog);
         data.EndWalls = catalog == _structures && old is not null
             ? old.EndWalls
             : catalog.EndWalls
@@ -231,8 +238,8 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
     }
 
     // Заменяет изменённые конструкции по ID, сохраняя числовые рамки остальных.
-    private StructureCatalog UpdateStructures(ManagerConfigSnapshot config, ElementId phaseId,
-        IGeometryReadContext analysis, IReadOnlyCollection<ElementId> changed) {
+    private StructureCatalog UpdateStructures(ReadSettings settings, IGeometryReadContext analysis,
+        IReadOnlyCollection<ElementId> changed) {
         var catalog = new StructureCatalog();
         if(_structures is { UpperIncomplete: true } or { SidesIncomplete: true } or { UnreadableCount: > 0 }) {
             changed = null;
@@ -248,14 +255,16 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
             catalog.EndWalls.AddRange(_structures.EndWalls
                 .Where(s => !ids.Contains(s.Id)));
         }
-        catalog.UnreadableCount = ReadProjectStructures(config, phaseId, catalog, analysis, changed);
+        catalog.UnreadableCount = ReadProjectStructures(settings, catalog, analysis, changed);
         return catalog;
     }
 
     // Заново измеряет кладку и опирания только при изменении исходных данных расчёта проёма.
-    private IReadOnlyDictionary<string, LintelCalculation> UpdateCalculations(ManagerConfigSnapshot config,
-        ElementId phaseId, IGeometryReadContext analysis, IReadOnlyList<OpeningLintelMatch> matches,
-        ManagerProjectSnapshot previous, StructureCatalog catalog) {
+    private IReadOnlyDictionary<string, LintelCalculation> UpdateCalculations(ReadSettings settings,
+        IGeometryReadContext analysis, (IReadOnlyList<OpeningLintelMatch> Current, ManagerProjectSnapshot Previous) rows,
+        StructureCatalog catalog) {
+        var config = settings.Config;
+        var (matches, previous) = rows;
         var previousOpenings = previous?.Matches
             .Where(row => row.Opening is not null)
             .ToDictionary(row => row.Opening);
@@ -283,8 +292,8 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
         var rowOpenings = designRows
             .Select(row => row.Opening)
             .ToList();
-        var above = aboveOpenings.ReadAboveOpenings(analysis, rowOpenings, catalog.Upper, catalog.UpperIncomplete,
-            phaseId);
+        var above = aboveOpenings.ReadAboveOpenings(analysis, rowOpenings, (catalog.Upper, catalog.UpperIncomplete),
+            settings.PhaseId);
         var aboveById = above
             .ToDictionary(facts => facts.OpeningId);
         var bearingOpenings = designRows
@@ -293,9 +302,9 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
                     || !facts.CanSkipLintelDesign(row.Lintel is not null, config.MinimalHeightAboveOpeningMm)))
             .Select(row => row.Opening)
             .ToList();
-        var sides = sideBearings.ReadSideBearings(analysis, bearingOpenings, catalog.Sides,
-            catalog.SidesIncomplete, config);
-        foreach(var pair in ReadCalculations(designRows, aboveById, sides, config, family)) {
+        var sides = sideBearings.ReadSideBearings(analysis, bearingOpenings,
+            (catalog.Sides, catalog.SidesIncomplete), config);
+        foreach(var pair in ReadCalculations(designRows, (aboveById, sides), config, family)) {
             calculations.Add(pair.Key, pair.Value);
         }
         return calculations;
@@ -310,7 +319,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
             .Where(row => !_ends.ContainsKey(row))
             .ToList();
         var checkedEnds = sideBearings.ReadRetainedEnds(analysis, changedEnds, data.EndWalls,
-            family?.FamilyId, family?.FamilyLeftSign);
+            (family?.FamilyId, family?.FamilyLeftSign));
         for(int i = 0; i < changedEnds.Count; i++) {
             _ends.Add(changedEnds[i], checkedEnds[i]);
         }
@@ -323,14 +332,14 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
 
     // Восстанавливает пару при неполном вырезе только по однозначной прямой связи двух центральных ссылок.
     private IReadOnlyList<OpeningLintelMatch> ReadMatchedRows(IGeometryReadContext geometry,
-        IReadOnlyList<OpeningLintelMatch> rows, ISet<string> scope, MatchLimits limits, bool complete) {
+        IReadOnlyList<OpeningLintelMatch> rows, ISet<string> scope, (MatchLimits Limits, bool Complete) matching) {
         var visible = rows
             .Where(row => scope is null
                 || scope.Contains(row.Opening?.Element.UniqueId)
                 || scope.Contains(row.Lintel?.Element.UniqueId))
             .ToList();
-        var candidates = complete
-            ? OpeningLintelMatcher.FindLockCandidates(rows, limits, _lengthEpsilon)
+        var candidates = matching.Complete
+            ? OpeningLintelMatcher.FindLockCandidates(rows, matching.Limits, _lengthEpsilon)
                 .ToList()
             : [];
         var inputs = visible
@@ -411,7 +420,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
 
     // Для каждой стены выреза читает тип и толщину один раз, включая партнёров вне диапазона.
     private IReadOnlyDictionary<string, LintelCalculation> ReadCalculations(IReadOnlyList<OpeningLintelMatch> matches,
-        IReadOnlyDictionary<string, AboveOpeningFacts> aboveById, IReadOnlyList<OpeningBearingFacts> sides,
+        (IReadOnlyDictionary<string, AboveOpeningFacts> AboveById, IReadOnlyList<OpeningBearingFacts> Sides) facts,
         ManagerConfigSnapshot config, LintelFamilyFacts family) {
         var byOpening = new Dictionary<string, LintelCalculation>();
         if(!matches
@@ -419,8 +428,8 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
             return byOpening;
         }
         var byWall = new Dictionary<string, ManagerWallSnapshot>();
-        var sidesById = sides
-            .ToDictionary(facts => facts.OpeningId);
+        var sidesById = facts.Sides
+            .ToDictionary(bearing => bearing.OpeningId);
         foreach(var match in matches
             .Where(row => row.Opening is not null)) {
             var opening = match.Opening;
@@ -431,10 +440,9 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
                 wall = ReadOptional(() => ReadCutWall(cutWallId));
                 byWall.Add(cutWallId, wall);
             }
-            aboveById.TryGetValue(id, out var upper);
+            facts.AboveById.TryGetValue(id, out var upper);
             sidesById.TryGetValue(id, out var bearing);
-            byOpening.Add(id, calculation.Calculate(opening, wall, upper, bearing, family, config,
-                match.Lintel?.Element.UniqueId));
+            byOpening.Add(id, calculation.Calculate(match, (wall, upper, bearing), family, config));
         }
         return byOpening;
     }
@@ -449,10 +457,14 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
     }
 
     // Материализует экземпляры области с переиспользованием справочных данных за одно чтение.
-    private void ReadFamilySnapshots(FilteredElementCollector collector, ManagerConfigSnapshot config, ElementId phaseId,
-        IReadOnlyDictionary<ElementId, string> phaseNames,
-        ICollection<ManagerOpeningSnapshot> openings, ICollection<ManagerLintelSnapshot> lintels,
+    private void ReadFamilySnapshots(FilteredElementCollector collector, ReadSettings settings,
+        (ICollection<ManagerOpeningSnapshot> Openings, ICollection<ManagerLintelSnapshot> Lintels) snapshots,
         IGeometryReadContext analysis) {
+        var config = settings.Config;
+        var (openings, lintels) = snapshots;
+        var phaseNames = _document.Phases
+            .Cast<Phase>()
+            .ToDictionary(item => item.Id, item => item.Name);
         var elementNames = new Dictionary<ElementId, string>();
         var elementKeys = new Dictionary<ElementId, string>();
         var worksetNames = new Dictionary<WorksetId, string>();
@@ -469,13 +481,14 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
         Func<WorksetId, string> getWorksetName = id => id is null
             ? null
             : GetCachedName(id, worksetNames, readWorksetName);
+        var lookups = new FamilySnapshotLookups(phaseNames, getElementName, getWorksetName);
         void RecordFailure(ElementId id) {
             _failedFamilies.Add(id);
             analysis.SessionCache?.Inputs.TrackUnreadable(id);
         }
         var candidates = collector is null
             ? []
-            : GetMatchingFamilies(collector, config, phaseId, RecordFailure, analysis)
+            : GetMatchingFamilies(collector, settings, RecordFailure, analysis)
                 .ToList();
         if(candidates.Count == 0 && openings.Count == 0 && lintels.Count == 0) {
             return;
@@ -497,14 +510,13 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
                 .Where(candidate => candidate.Type.IsOpening)
                 .Select(candidate => candidate.Instance),
             config,
-            phaseId);
+            settings.PhaseId);
         foreach(var (instance, type, hostId, widthMm) in candidates) {
             try {
-                var element = ReadFamilySnapshot(instance, type, phaseNames, config.FixationParameterName,
-                    getElementName, getWorksetName);
+                var element = ReadFamilySnapshot(instance, type, config.FixationParameterName, lookups);
                 if(type.IsOpening) {
-                    var opening = ReadOpening(instance, element, hostId, widthMm, config,
-                        analysis, nearbyWalls[instance.Id]);
+                    var opening = ReadOpening((instance, hostId, widthMm), element, config,
+                        (analysis, nearbyWalls[instance.Id]));
                     if(opening is not null) {
                         openings.Add(opening);
                         analysis.SessionCache?.Inputs.IncludeCutBounds(instance.Id, opening.Geometry);
@@ -513,7 +525,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
                         }
                     }
                 } else {
-                    lintels.Add(ReadLintel(instance, element, config.ParameterNames, analysis, getElementKey));
+                    lintels.Add(ReadLintel((instance, element), config.ParameterNames, analysis, getElementKey));
                 }
             } catch(Exception exception) when(IsElementReadException(exception)) {
                 RecordFailure(instance.Id);
@@ -524,8 +536,9 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
     // Проверяет стены и диапазоны только для проёмов. Перемычки отбирает по семейству и стадии.
     private IEnumerable<(FamilyInstance Instance, ProjectFamilyType Type, string HostId, double? WidthMm)>
         GetMatchingFamilies(
-            FilteredElementCollector collector, ManagerConfigSnapshot config, ElementId phaseId,
+            FilteredElementCollector collector, ReadSettings settings,
             Action<ElementId> unreadable = null, IGeometryReadContext geometry = null) {
+        var config = settings.Config;
         using var categories = new ElementMulticategoryFilter(
             systemPluginConfig.DefaultOpeningCats
                 .Union(systemPluginConfig.DefaultLintelCats)
@@ -558,7 +571,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
                     continue;
                 }
                 geometry?.SessionCache?.Inputs.TrackInstance(instance, type.IsOpening, geometry);
-                if(!ExistsOnPhase(instance, phaseId)) {
+                if(!ExistsOnPhase(instance, settings.PhaseId)) {
                     continue;
                 }
                 if(type.IsOpening) {
@@ -620,32 +633,33 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
 
     // Материализует сведения элемента, оставляя недоступные поля пустыми.
     private ManagerFamilySnapshot ReadFamilySnapshot(FamilyInstance instance, ProjectFamilyType type,
-        IReadOnlyDictionary<ElementId, string> phaseNames, string fixationParameterName,
-        Func<ElementId, string> getElementName, Func<WorksetId, string> getWorksetName) {
+        string fixationParameterName, FamilySnapshotLookups lookups) {
         var groupId = ReadOptional(() => instance.GroupId);
         bool? isInGroup = groupId is null
             ? null
             : groupId != ElementId.InvalidElementId;
         string groupName = isInGroup == true
-            ? ReadOptional(() => getElementName(groupId))
+            ? ReadOptional(() => lookups.ElementName(groupId))
             : null;
         var information = new ManagerElementInfo(
             type.FamilyName,
-            ReadOptional(() => getWorksetName(instance.WorksetId)),
-            ReadOptional(() => getElementName(instance.LevelId)),
+            ReadOptional(() => lookups.WorksetName(instance.WorksetId)),
+            ReadOptional(() => lookups.ElementName(instance.LevelId)),
             groupName,
             ReadOptional(() => paramService.ReadFixation(instance, fixationParameterName)),
-            instance.Id.GetIdValue(), phases: ReadPhases(instance, phaseNames), isInGroup: isInGroup);
+            instance.Id.GetIdValue(), phases: ReadPhases(instance, lookups.PhaseNames), isInGroup: isInGroup);
         return new ManagerFamilySnapshot(instance.UniqueId, type.FamilyUniqueId, type.TypeUniqueId,
             type.TypeName, information);
     }
 
     // Сохраняет хост Revit и подтверждённую стену выреза отдельно.
-    private ManagerOpeningSnapshot ReadOpening(FamilyInstance instance,
-        ManagerFamilySnapshot element, string hostId, double? widthMm,
-        ManagerConfigSnapshot config, IGeometryReadContext analysis, IEnumerable<Wall> nearbyWalls) {
+    private ManagerOpeningSnapshot ReadOpening((FamilyInstance Instance, string HostId, double? WidthMm) candidate,
+        ManagerFamilySnapshot element, ManagerConfigSnapshot config,
+        (IGeometryReadContext Analysis, IEnumerable<Wall> NearbyWalls) cut) {
+        var (instance, hostId, widthMm) = candidate;
         double? headHeightMm = ReadOptional(() => paramService.ReadOpeningHeadHeightMm(instance));
-        var (wall, geometry) = placements.ReadAdjacentOpeningGeometry(analysis, instance, widthMm, headHeightMm, nearbyWalls);
+        var (wall, geometry) = placements.ReadAdjacentOpeningGeometry(cut.Analysis, instance, (widthMm, headHeightMm),
+            cut.NearbyWalls);
         string cutWallId = wall?.UniqueId ?? hostId;
         if(wall is not null
             && cutWallId != hostId
@@ -717,9 +731,10 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
     }
 
     // Читает настроенные параметры перемычки без вычисления опирания и креплений.
-    private ManagerLintelSnapshot ReadLintel(FamilyInstance instance, ManagerFamilySnapshot element,
+    private ManagerLintelSnapshot ReadLintel((FamilyInstance Instance, ManagerFamilySnapshot Element) lintel,
         IReadOnlyDictionary<LintelParameterRole, string> parameterNames, IGeometryReadContext analysis,
         Func<ElementId, string> getElementKey) {
+        var (instance, element) = lintel;
         double? Length(LintelParameterRole role) =>
             ReadOptional(() => paramService.ReadLengthMm(instance, null, parameterNames[role]));
         int? Flag(LintelParameterRole role) =>
@@ -739,8 +754,9 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
     }
 
     // Читает стены и экземпляры настроенных конструкций в одном проходе по допустимым категориям.
-    private int ReadProjectStructures(ManagerConfigSnapshot config, ElementId phaseId,
+    private int ReadProjectStructures(ReadSettings settings,
         StructureCatalog catalog, IGeometryReadContext geometry, IReadOnlyCollection<ElementId> changed) {
+        var config = settings.Config;
         var concrete = new HashSet<string>(config.ReinforcedConcreteTypes
             .Select(type => type.UniqueId));
         concrete.Remove(null);
@@ -797,7 +813,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
                 if(!possibleUpper && !possibleSide && !isWall) {
                     continue;
                 }
-                if(!ExistsOnPhase(element, phaseId)) {
+                if(!ExistsOnPhase(element, settings.PhaseId)) {
                     continue;
                 }
                 if(typeKey is null) {

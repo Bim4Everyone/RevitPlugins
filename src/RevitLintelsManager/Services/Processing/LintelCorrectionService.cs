@@ -42,7 +42,7 @@ internal sealed class LintelCorrectionService(IProjectSnapshotReader snapshots, 
         }
         WriteDifferences(target, pair, comparison.Differences, token);
         token.ThrowIfCancellationRequested();
-        target.CreatedLockId = source.CreateCentralLock(target.LockGeometry, target.Opening, target.Lintel,
+        target.CreatedLockId = source.CreateCentralLock(target.LockGeometry, (target.Opening, target.Lintel),
             pair, localization);
     }
 
@@ -81,7 +81,7 @@ internal sealed class LintelCorrectionService(IProjectSnapshotReader snapshots, 
         target.BeforeCorrection.ExpectedPose = Transform.CreateRotationAtPoint(XYZ.BasisZ, angle, pose.Origin)
             .Multiply(pose);
         var center = RevitRepository.GetAlignedCenter(target.LockGeometry, target.Opening, instance.Symbol.Family,
-            planes, direction);
+            (planes.Center, direction));
         var delta = center - pose.Origin;
         var move = along * delta.DotProduct(along);
         if(target.Comparison.Differences
@@ -109,7 +109,7 @@ internal sealed class LintelCorrectionService(IProjectSnapshotReader snapshots, 
         var contact = new MatchContact(target.Opening.UniqueId, target.Lintel.UniqueId, deviation);
         var pair = new OpeningLintelMatch(target.Match.Opening, lintel, target.Match.State, [contact]);
         return sideBearings.ReadRetainedEnds(target.LockGeometry, [pair], target.LockGeometry.ProcessingData.EndWalls,
-            config.LintelFamily.UniqueId, target.Calculation.Target.FamilyLeftSign)[0];
+            (config.LintelFamily.UniqueId, target.Calculation.Target.FamilyLeftSign))[0];
     }
 
     // Пишет только конкретные параметры, для которых Compare установил расхождение.

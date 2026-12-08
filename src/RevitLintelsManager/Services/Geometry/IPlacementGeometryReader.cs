@@ -17,10 +17,9 @@ internal interface IPlacementGeometryReader {
     /// <summary>Собирает общий контур по граням экземпляра в соосных стенах кладки.</summary>
     /// <param name="geometry">Общие геометрические ресурсы текущего чтения.</param>
     /// <param name="instance">Экземпляр проёма исходного документа.</param>
-    /// <param name="widthMm">Ширина из системного параметра в миллиметрах.</param>
-    /// <param name="headHeightMm">Встроенная отметка верха относительно уровня для проверки неполного контура в миллиметрах.</param>
+    /// <param name="dimensions">Системная ширина и отметка верха относительно уровня в миллиметрах.</param>
     /// <param name="candidates">Соседние стены, допущенные по стадии и типу.</param>
     /// <returns>Основная стена для подбора и геометрия всего проёма.</returns>
     (Wall Wall, GeometryFacts Geometry) ReadAdjacentOpeningGeometry(IGeometryReadContext geometry,
-        FamilyInstance instance, double? widthMm, double? headHeightMm, IEnumerable<Wall> candidates);
+        FamilyInstance instance, (double? WidthMm, double? HeadHeightMm) dimensions, IEnumerable<Wall> candidates);
 }

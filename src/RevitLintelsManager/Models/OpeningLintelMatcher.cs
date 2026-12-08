@@ -11,19 +11,26 @@ namespace RevitLintelsManager.Models;
 
 /// <summary>Сопоставляет числовые плоскости одного поколения анализа в координатах исходного документа.</summary>
 internal static class OpeningLintelMatcher {
+    internal sealed class Search(MatchLimits limits, double epsilon, Func<string, GeometryBounds> hostBounds) {
+        public MatchLimits Limits { get; } = limits;
+        public double Epsilon { get; } = epsilon;
+        public Func<string, GeometryBounds> HostBounds { get; } = hostBounds;
+    }
+
     /// <summary>Пересопоставляет только связанных кандидатов в старой и новой окрестностях правки.</summary>
-    internal static IReadOnlyList<OpeningLintelMatch> Update(ProcessingReadData previous,
-        IReadOnlyList<OpeningLintelMatch> rows, IReadOnlyList<ManagerOpeningSnapshot> openings,
-        IReadOnlyList<ManagerLintelSnapshot> lintels, ISet<long> changed, MatchLimits limits, double epsilon,
-        Func<string, GeometryBounds> hostBounds) {
+    internal static IReadOnlyList<OpeningLintelMatch> Update(
+        (ProcessingReadData Data, IReadOnlyList<OpeningLintelMatch> Rows) previous,
+        (IReadOnlyList<ManagerOpeningSnapshot> Openings, IReadOnlyList<ManagerLintelSnapshot> Lintels) snapshots,
+        ISet<long> changed, Search search) {
         if(changed.Count == 0) {
-            return rows;
+            return previous.Rows;
         }
-        var oldOpenings = previous.MatchOpenings
+        var (openings, lintels) = snapshots;
+        var oldOpenings = previous.Data.MatchOpenings
             .Where(o => changed.Contains(o.Element.Information.ElementId.Value));
         var newOpenings = openings
             .Where(o => changed.Contains(o.Element.Information.ElementId.Value));
-        var oldLintels = previous.MatchLintels
+        var oldLintels = previous.Data.MatchLintels
             .Where(l => changed.Contains(l.Element.Information.ElementId.Value))
             .ToDictionary(l => l.Element.UniqueId);
         var newLintels = lintels
@@ -37,7 +44,7 @@ internal static class OpeningLintelMatcher {
             && oldLintels
                 .All(pair => newLintels.TryGetValue(pair.Key, out var current)
                     && SameAnchor(pair.Value.Geometry, current.Geometry))) {
-            return rows
+            return previous.Rows
                 .Select(row =>
                     row.Lintel is { } lintel && newLintels.TryGetValue(lintel.Element.UniqueId, out var current)
                         ? new OpeningLintelMatch(row.Opening, current, row.State, row.Contacts, row.LimitationKey,
@@ -62,7 +69,7 @@ internal static class OpeningLintelMatcher {
         if(starts
             .Concat(centers)
             .Any(item => !item.Center.HasValue)) {
-            return Match(openings, lintels, limits, epsilon, false, hostBounds);
+            return Match(snapshots, search, false);
         }
         var openingIndex = new MatchColumns<(string UniqueId, GeometryPoint? Center, bool Opening)>(
             centers
@@ -76,7 +83,7 @@ internal static class OpeningLintelMatcher {
         var affected = starts
             .Select(item => item.UniqueId)
             .ToHashSet();
-        double margin = RevitGeometry.ToInternalLength(limits.SearchMm) * Math.Sqrt(3) + epsilon;
+        double margin = RevitGeometry.ToInternalLength(search.Limits.SearchMm) * Math.Sqrt(3) + search.Epsilon;
         while(queue.Count > 0) {
             var item = queue.Dequeue();
             var point = item.Center.Value;
@@ -89,17 +96,19 @@ internal static class OpeningLintelMatcher {
                 }
             }
         }
-        var updated = Match(
-            openings
-                .Where(o => affected.Contains(o.Element.UniqueId))
-                .ToList(),
-            lintels
-                .Where(l => affected.Contains(l.Element.UniqueId))
-                .ToList(),
-            limits,
-            epsilon,
-            false,
-            hostBounds);
+        var affectedOpenings = openings
+            .Where(o => affected.Contains(o.Element.UniqueId))
+            .ToList();
+        var affectedLintels = lintels
+            .Where(l => affected.Contains(l.Element.UniqueId))
+            .ToList();
+        var updated = Match((affectedOpenings, affectedLintels), search, false);
+        return ReplaceAffectedRows(previous.Rows, updated, affected);
+    }
+
+    // Метод заменяет затронутые строки и сохраняет порядок остальных.
+    private static IReadOnlyList<OpeningLintelMatch> ReplaceAffectedRows(IReadOnlyList<OpeningLintelMatch> rows,
+        IReadOnlyList<OpeningLintelMatch> updated, ISet<string> affected) {
         var replacements = updated
             .SelectMany(row => new[] { row.Opening?.Element.UniqueId, row.Lintel?.Element.UniqueId }
                 .Where(id => id is not null)
@@ -139,10 +148,11 @@ internal static class OpeningLintelMatcher {
     }
 
     /// <summary>Ищет пары в пределах трёх локальных отклонений.</summary>
-    public static IReadOnlyList<OpeningLintelMatch> Match(IReadOnlyList<ManagerOpeningSnapshot> openings,
-        IReadOnlyList<ManagerLintelSnapshot> lintels, MatchLimits limits, double epsilon,
-        bool catalogIncomplete, Func<string, GeometryBounds> hostBounds) {
-        var graph = new OpeningLintelGraph(openings, lintels, epsilon);
+    public static IReadOnlyList<OpeningLintelMatch> Match(
+        (IReadOnlyList<ManagerOpeningSnapshot> Openings, IReadOnlyList<ManagerLintelSnapshot> Lintels) snapshots,
+        Search search, bool catalogIncomplete) {
+        var (openings, lintels) = snapshots;
+        var graph = new OpeningLintelGraph(openings, lintels, search.Epsilon);
         if(catalogIncomplete) {
             return graph.Resolve(true);
         }
@@ -150,7 +160,7 @@ internal static class OpeningLintelMatcher {
             .Where(l => l.Geometry?.Anchor is not null),
             l => l.Geometry.Anchor.Center);
         // Сфера вокруг куба трёх локальных допусков охватывает его при любом повороте стены.
-        double margin = RevitGeometry.ToInternalLength(limits.SearchMm) * Math.Sqrt(3) + epsilon;
+        double margin = RevitGeometry.ToInternalLength(search.Limits.SearchMm) * Math.Sqrt(3) + search.Epsilon;
         bool unknownAnchor = false;
         foreach(var lintel in lintels
             .Where(l => l.Geometry?.Anchor is null)) {
@@ -172,7 +182,7 @@ internal static class OpeningLintelMatcher {
             foreach(var lintel in index.Within(new GeometryBounds(center, center), margin)) {
                 var actual = lintel.Geometry.Anchor;
                 if(Math.Abs(actual.Center.Z - center.Z) <= margin) {
-                    var deviation = new PlaneDeviation(target, actual, limits);
+                    var deviation = new PlaneDeviation(target, actual, search.Limits);
                     if(deviation.InRange) {
                         graph.Record(id, lintel.Element.UniqueId, deviation);
                     }
@@ -182,7 +192,7 @@ internal static class OpeningLintelMatcher {
 
         foreach(var opening in openings
             .Where(o => o.Geometry?.Cut is null)) {
-            var possible = FindPotentialLintels(opening, lintels, index, limits, margin, hostBounds);
+            var possible = FindPotentialLintels(opening, (lintels, index), search, margin);
             bool incomplete = unknownAnchor || opening.Geometry?.OpenTop is null;
             bool hasLocalizedConflict = opening.Geometry is { HasConflictingCut: true, SearchTopCenter: not null,
                 Wall: not null };
@@ -228,21 +238,21 @@ internal static class OpeningLintelMatcher {
 
     // При неизвестном центре верха ограничивает поиск габаритами стены и известной нижней гранью проёма.
     private static IEnumerable<ManagerLintelSnapshot> FindPotentialLintels(ManagerOpeningSnapshot opening,
-        IReadOnlyList<ManagerLintelSnapshot> lintels, MatchColumns<ManagerLintelSnapshot> index, MatchLimits limits,
-        double margin, Func<string, GeometryBounds> hostBounds) {
+        (IReadOnlyList<ManagerLintelSnapshot> All, MatchColumns<ManagerLintelSnapshot> Index) lintels,
+        Search search, double margin) {
         var geometry = opening.Geometry;
         if(geometry?.SearchPlanes is { } target) {
             var center = target.Center;
-            return index.Within(new GeometryBounds(center, center), margin)
-                .Where(lintel => new PlaneDeviation(target, lintel.Geometry.Anchor, limits).InRange);
+            return lintels.Index.Within(new GeometryBounds(center, center), margin)
+                .Where(lintel => new PlaneDeviation(target, lintel.Geometry.Anchor, search.Limits).InRange);
         }
 
         var bounds = opening.CutWallUniqueId is { } host
-            ? hostBounds(host)
+            ? search.HostBounds(host)
             : null;
         var candidates = bounds is null
-            ? lintels
-            : index.Within(bounds, margin)
+            ? lintels.All
+            : lintels.Index.Within(bounds, margin)
                 .Where(lintel => {
                     var location = lintel.Geometry.Anchor.Center;
                     return bounds.Overlaps(location, location, margin);
@@ -250,7 +260,8 @@ internal static class OpeningLintelMatcher {
         if(geometry?.LowestSillElevation is not { } sill) {
             return candidates;
         }
-        double heightTolerance = RevitGeometry.ToInternalLength(limits.SearchMm + SystemPluginConfig.MatchRoundoffMm);
+        double heightTolerance = RevitGeometry.ToInternalLength(
+            search.Limits.SearchMm + SystemPluginConfig.MatchRoundoffMm);
         return candidates
             .Where(lintel => lintel.Geometry?.Anchor is not { } anchor
                 || anchor.Center.Z + heightTolerance >= sill);
