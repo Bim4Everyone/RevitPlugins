@@ -7,17 +7,18 @@
             Source="pack://application:,,,/Wpf.Ui;component/Controls/Button/Button.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <SolidColorBrush x:Key="AccentControlBackgroundBrush" Color="#2E68A0" />
     <SolidColorBrush x:Key="AccentControlForegroundBrush" Color="White" />
 
     <Style
         x:Key="AccentActionButtonStyle"
         TargetType="ui:Button"
         BasedOn="{StaticResource DefaultUiButtonStyle}">
-        <Setter Property="Background" Value="{StaticResource AccentControlBackgroundBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource AccentControlForegroundBrush}" />
-        <Setter Property="MouseOverBackground" Value="#3473AF" />
-        <Setter Property="PressedBackground" Value="#275888" />
-        <Setter Property="PressedForeground" Value="{StaticResource AccentControlForegroundBrush}" />
+        <Setter Property="Appearance" Value="Primary" />
+        <Style.Triggers>
+            <Trigger Property="Appearance" Value="Primary">
+                <Setter Property="Foreground" Value="{StaticResource AccentControlForegroundBrush}" />
+                <Setter Property="PressedForeground" Value="{StaticResource AccentControlForegroundBrush}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 </ResourceDictionary>

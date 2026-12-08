@@ -119,7 +119,7 @@
                             <Setter
                                 TargetName="Frame"
                                 Property="Background"
-                                Value="{DynamicResource AccentControlBackgroundBrush}" />
+                                Value="{DynamicResource AccentButtonBackground}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Frame" Property="Opacity" Value="0.5" />

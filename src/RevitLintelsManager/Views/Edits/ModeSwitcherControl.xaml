@@ -70,7 +70,7 @@
                                 <Setter
                                     TargetName="Border"
                                     Property="Background"
-                                    Value="{DynamicResource AccentControlBackgroundBrush}" />
+                                    Value="{DynamicResource AccentButtonBackground}" />
                                 <Setter
                                     TargetName="Border"
                                     Property="Effect">
