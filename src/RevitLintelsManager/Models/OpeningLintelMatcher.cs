@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
 
 namespace RevitLintelsManager.Models;
@@ -16,9 +17,9 @@ internal static class OpeningLintelMatcher {
         if(changed.Count == 0) {
             return rows;
         }
-        var oldOpenings = previous._matchOpenings.Where(o => changed.Contains(o.Element.Information.ElementId.Value));
+        var oldOpenings = previous.MatchOpenings.Where(o => changed.Contains(o.Element.Information.ElementId.Value));
         var newOpenings = openings.Where(o => changed.Contains(o.Element.Information.ElementId.Value));
-        var oldLintels = previous._matchLintels.Where(l => changed.Contains(l.Element.Information.ElementId.Value))
+        var oldLintels = previous.MatchLintels.Where(l => changed.Contains(l.Element.Information.ElementId.Value))
             .ToDictionary(l => l.Element.UniqueId);
         var newLintels = lintels.Where(l => changed.Contains(l.Element.Information.ElementId.Value))
             .ToDictionary(l => l.Element.UniqueId);
@@ -30,10 +31,10 @@ internal static class OpeningLintelMatcher {
                 : row).ToList();
         }
 
-        var centers = openings.Select(o => (o.Element.UniqueId, Center: o.Geometry?._searchPlanes?.Center, Opening: true))
+        var centers = openings.Select(o => (o.Element.UniqueId, Center: o.Geometry?.SearchPlanes?.Center, Opening: true))
             .Concat(lintels.Select(l => (l.Element.UniqueId, Center: l.Geometry?.Anchor?.Center, Opening: false))).ToList();
         var starts = oldOpenings.Concat(newOpenings)
-            .Select(o => (o.Element.UniqueId, Center: o.Geometry?._searchPlanes?.Center, Opening: true))
+            .Select(o => (o.Element.UniqueId, Center: o.Geometry?.SearchPlanes?.Center, Opening: true))
             .Concat(oldLintels.Values.Concat(newLintels.Values)
                 .Select(l => (l.Element.UniqueId, Center: l.Geometry?.Anchor?.Center, Opening: false))).ToList();
         // Без ограниченной позиции изменение может влиять на любую пару. Геометрию экземпляров повторно не читаем.
@@ -155,7 +156,7 @@ internal static class OpeningLintelMatcher {
         var index = new MatchColumns<ManagerLintelSnapshot>(lintels, lintel => lintel.Geometry.Anchor.Center);
         double margin = RevitGeometry.ToInternalLength(limits.AlignmentMm) * Math.Sqrt(3) + epsilon;
         foreach(var row in rows.Where(row => row.Lintel is null && row.State == MatchState.Incomplete)) {
-            if(row.Opening.Geometry?._searchPlanes is not { } target) {
+            if(row.Opening.Geometry?.SearchPlanes is not { } target) {
                 continue;
             }
             var bounds = new GeometryBounds(target.Center, target.Center);
@@ -175,7 +176,7 @@ internal static class OpeningLintelMatcher {
         IReadOnlyList<ManagerLintelSnapshot> lintels, MatchColumns<ManagerLintelSnapshot> index, MatchLimits limits,
         double margin, Func<string, GeometryBounds> hostBounds) {
         var geometry = opening.Geometry;
-        if(geometry?._searchPlanes is { } target) {
+        if(geometry?.SearchPlanes is { } target) {
             var center = target.Center;
             return index.Within(new GeometryBounds(center, center), margin)
                 .Where(lintel => new PlaneDeviation(target, lintel.Geometry.Anchor, limits).InRange);
@@ -186,7 +187,7 @@ internal static class OpeningLintelMatcher {
             var location = lintel.Geometry.Anchor.Center;
             return bounds.Overlaps(location, location, margin);
         });
-        if(geometry?._lowestSillElevation is not { } sill) {
+        if(geometry?.LowestSillElevation is not { } sill) {
             return candidates;
         }
         double heightTolerance = RevitGeometry.ToInternalLength(limits.SearchMm + SystemPluginConfig.MatchRoundoffMm);

@@ -8,7 +8,7 @@ using RevitLintelsManager.Models.Configs;
 
 namespace RevitLintelsManager.Models.Settings;
 
-public class LintelManagerSettings {
+internal class LintelManagerSettings {
     public LintelFamilySettings LintelFamilySettings { get; set; }
     public OpeningFamilySettings OpeningFamilySettings { get; set; }
     public string LintelConfigRuleName { get; set; }
@@ -24,23 +24,23 @@ public class LintelManagerSettings {
 
     [JsonIgnore]
     public double? MinimalBearingMm {
-        get => ReadBearing(_savedMinimalBearingMm);
-        set => _savedMinimalBearingMm = value.HasValue ? new JValue(value.Value) : null;
+        get => ReadBearing(SavedMinimalBearingMm);
+        set => SavedMinimalBearingMm = value.HasValue ? new JValue(value.Value) : null;
     }
 
     [JsonIgnore]
     public double? MaximumCornerDistanceMm {
-        get => ReadBearing(_savedMaximumCornerDistanceMm);
-        set => _savedMaximumCornerDistanceMm = value.HasValue ? new JValue(value.Value) : null;
+        get => ReadBearing(SavedMaximumCornerDistanceMm);
+        set => SavedMaximumCornerDistanceMm = value.HasValue ? new JValue(value.Value) : null;
     }
 
     // Сохраняет исходное значение JSON при сохранении других полей, даже если его тип не подходит.
     [JsonProperty(nameof(MinimalBearingMm))]
-    private JToken _savedMinimalBearingMm { get; set; }
+    public JToken SavedMinimalBearingMm { get; set; }
 
     // Сохраняет выбранный порог проектов, в которых настройка называлась «Минимальное опирание без уголка».
     [JsonProperty("MinimalBearingWithoutCornerMm")]
-    private JToken _savedMaximumCornerDistanceMm { get; set; }
+    public JToken SavedMaximumCornerDistanceMm { get; set; }
 
     // Отличает отсутствующее значение в старых настройках от явно записанного некорректного.
     private static double? ReadBearing(JToken token) => token?.Type switch {

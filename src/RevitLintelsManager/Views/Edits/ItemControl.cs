@@ -4,7 +4,7 @@ using System.Windows.Controls;
 
 namespace RevitLintelsManager.Views.Edits;
 
-public class ItemControl : Control {
+internal class ItemControl : Control {
 
     public static readonly DependencyProperty ItemNameProperty = DependencyProperty.Register(
         nameof(ItemName), typeof(string), typeof(ItemControl), new PropertyMetadata(default(string)));

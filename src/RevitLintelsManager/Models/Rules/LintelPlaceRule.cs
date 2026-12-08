@@ -4,7 +4,7 @@ using pyRevitLabs.Json;
 
 namespace RevitLintelsManager.Models;
 
-public class LintelPlaceRule {
+internal class LintelPlaceRule {
     public string LintelPlaceRuleName { get; set; }
     public IEnumerable<LintelRule> LintelRules { get; set; }
 

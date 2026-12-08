@@ -9,6 +9,7 @@ using Autodesk.Revit.DB;
 using dosymep.SimpleServices;
 using dosymep.WPF.ViewModels;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Models.Settings;
 
@@ -93,9 +94,9 @@ internal class StructureTypeListViewModel : BaseViewModel {
                 localization.GetLocalizedString("General.Category." + type.Settings.Category),
             _ => type.Settings.Category
         };
-        string name = string.IsNullOrWhiteSpace(type._displayFamilyName)
+        string name = string.IsNullOrWhiteSpace(type.DisplayFamilyName)
             ? type.Settings.TypeName
-            : $"{type._displayFamilyName}: {type.Settings.TypeName}";
+            : $"{type.DisplayFamilyName}: {type.Settings.TypeName}";
         return new StructureTypeViewModel(type, category, name) {
             Name = $"{category} {name}",
             IsChecked = isChecked

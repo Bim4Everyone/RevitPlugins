@@ -9,7 +9,7 @@ using RevitLintelsManager.Models.Configs;
 
 namespace RevitLintelsManager.Models.Rules;
 
-public class LintelConfigRuleResolver : ILintelConfigRuleResolver {
+internal class LintelConfigRuleResolver : ILintelConfigRuleResolver {
     private readonly ILoggerService _loggerService;
     private readonly ILintelConfigRuleStorage _storage;
     private readonly ILintelConfigRuleSerializer _serializer;

@@ -14,19 +14,14 @@ using System.Windows.Threading;
 
 using dosymep.SimpleServices;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Services;
 using RevitLintelsManager.ViewModels;
 
 namespace RevitLintelsManager.Views;
 
-public partial class ManagerWindow {
-    private readonly struct ScrollAnchor(ManagerGroupKey groupKey, ManagerItemKey? itemKey, double offset) {
-        public ManagerGroupKey GroupKey { get; } = groupKey;
-        public ManagerItemKey? ItemKey { get; } = itemKey;
-        public double Offset { get; } = offset;
-    }
-
+internal partial class ManagerWindow {
     private readonly Func<ManagerDetailsPopover> _detailsFactory;
     private readonly WindowPlatformEvents _platformEvents;
     private readonly Dictionary<ManagerScope, ScrollAnchor> _scrollAnchors = new();
@@ -136,7 +131,7 @@ public partial class ManagerWindow {
 
     // Гасит карточку при клике вне кнопки и содержимого, сохраняя само действие клика.
     private void OnDetailsPreviewMouseDown(object sender, MouseButtonEventArgs e) {
-        if(_detailsPopover is { PlacementTarget.IsMouseOver: false, _isPointerOverContent: false }) {
+        if(_detailsPopover is { PlacementTarget.IsMouseOver: false, IsPointerOverContent: false }) {
             CloseDetails();
         }
     }

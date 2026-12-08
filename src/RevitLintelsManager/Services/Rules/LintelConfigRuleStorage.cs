@@ -10,7 +10,7 @@ using RevitLintelsManager.Models.Configs;
 
 namespace RevitLintelsManager.Models.Rules;
 
-public class LintelConfigRuleStorage : ILintelConfigRuleStorage {
+internal class LintelConfigRuleStorage : ILintelConfigRuleStorage {
     private readonly ILoggerService _loggerService;
     private readonly SystemPluginConfig _systemPluginConfig;
 

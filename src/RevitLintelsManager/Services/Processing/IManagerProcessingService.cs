@@ -1,39 +1,9 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
-
-using Autodesk.Revit.DB;
 
 using RevitLintelsManager.Models;
 
 namespace RevitLintelsManager.Services;
-
-/// <summary>Краткоживущие данные проверенной пары только для синхронного вызова в API-контексте.</summary>
-internal sealed class ProcessingTarget(Document document, FamilyInstance opening, FamilyInstance lintel,
-    OpeningLintelMatch match, LintelCalculation calculation) {
-    public Document Document { get; } = document;
-    public FamilyInstance Opening { get; } = opening;
-    public FamilyInstance Lintel { get; } = lintel;
-    public OpeningLintelMatch Match { get; } = match;
-    public OpeningLintelMatch InstalledPair { get; internal set; }
-    internal ManagerLintelSnapshot _correctedLintel { get; set; }
-    public FamilyInstance InstalledLintel { get; internal set; }
-    public LintelCalculation Calculation { get; } = calculation;
-    public LintelComparison Comparison { get; internal set; }
-    public CorrectionSnapshot BeforeCorrection { get; internal set; }
-    public IGeometryReadContext LockGeometry { get; internal set; }
-    public string CreatedLockId { get; internal set; }
-    public IReadOnlyList<(long Owner, long Parameter, bool HasValue, object Value)> OriginalLockParameters { get; internal set; }
-}
-
-/// <summary>Изменение одной строки и проверка результата после регенерации.</summary>
-internal sealed class ProcessingAction(ManagerAction action, Action<ProcessingTarget, CancellationToken> apply,
-    Action<ProcessingTarget> verify) {
-    public ManagerAction Action { get; } = action;
-    public bool ChangesFixation => Action is ManagerAction.SetFixation or ManagerAction.ClearFixation;
-    public Action<ProcessingTarget, CancellationToken> Apply { get; } = apply ?? throw new ArgumentNullException(nameof(apply));
-    public Action<ProcessingTarget> Verify { get; } = verify ?? throw new ArgumentNullException(nameof(verify));
-}
 
 internal interface IManagerProcessingService {
     /// <summary>В одном Execute обрабатывает подтверждённые назначения и объединяет сохранённые изменения.</summary>

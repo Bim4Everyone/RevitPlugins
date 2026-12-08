@@ -2,23 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
 
 namespace RevitLintelsManager.Models;
-
-/// <summary>Физическая сторона проёма относительно направленной оси стены.</summary>
-internal enum BearingSide { Left, Right }
-
-/// <summary>Материал ближайшей ограничивающей конструкции в пределах опирания на данной стороне.</summary>
-internal enum BearingContact { None, Concrete, Steel, Ambiguous, Unavailable }
-
-/// <summary>Расстояния до сечений конструкции в пределах толщины перемычки, в футах от кромки проёма.</summary>
-internal sealed class BearingIntersection(bool concrete, bool steel,
-    IReadOnlyList<double> distances) {
-    public bool Concrete { get; } = concrete;
-    public bool Steel { get; } = steel;
-    public IReadOnlyList<double> Distances { get; } = distances;
-}
 
 /// <summary>Независимые числовые факты одной стороны; null сохраняет неизвестное значение.</summary>
 internal sealed class SideBearingFacts {
@@ -75,11 +62,4 @@ internal sealed class SideBearingFacts {
     public double? RuleMm { get; }
     public BearingContact Contact { get; }
     public string Limitation { get; }
-}
-
-/// <summary>Физические стороны одного проёма до сопоставления с параметрами семейства.</summary>
-internal sealed class OpeningBearingFacts(string openingId, SideBearingFacts left, SideBearingFacts right) {
-    public string OpeningId { get; } = openingId;
-    public SideBearingFacts Left { get; } = left;
-    public SideBearingFacts Right { get; } = right;
 }

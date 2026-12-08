@@ -2,6 +2,7 @@ using System.Collections.Generic;
 
 using Autodesk.Revit.DB;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
 
 namespace RevitLintelsManager.Models;

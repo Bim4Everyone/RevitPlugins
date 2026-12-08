@@ -14,7 +14,7 @@ namespace RevitLintelsManager.Views.Edits;
 [DefaultProperty(nameof(EditControl))]
 [ContentProperty(nameof(EditControl))]
 [TemplatePart(Name = SystemPluginConfig.ExpanderPartName, Type = typeof(CardExpander))]
-public class CustomGroupEditControl : Control {
+internal class CustomGroupEditControl : Control {
 
     public static readonly DependencyProperty IconProperty = DependencyProperty.Register(
         nameof(Icon), typeof(IconElement), typeof(CustomGroupEditControl), new PropertyMetadata(default(IconElement)));

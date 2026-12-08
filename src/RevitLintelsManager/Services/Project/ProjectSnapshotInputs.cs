@@ -58,11 +58,11 @@ internal sealed class ProjectSnapshotInputs {
         _shared.UnionWith(document.Phases.Cast<Phase>().Select(phase => phase.Id));
     }
 
-    internal bool FullRead { get; private set; }
-    internal bool LocksChanged { get; private set; }
-    internal bool StructuresChanged => _changedStructures.Count > 0;
-    internal IReadOnlyCollection<ElementId> ChangedStructures => _changedStructures;
-    internal IReadOnlyCollection<ElementId> Dirty => _dirty;
+    public bool FullRead { get; private set; }
+    public bool LocksChanged { get; private set; }
+    public bool StructuresChanged => _changedStructures.Count > 0;
+    public IReadOnlyCollection<ElementId> ChangedStructures => _changedStructures;
+    public IReadOnlyCollection<ElementId> Dirty => _dirty;
 
     /// <summary>Начинает новый каталог при первом или полном чтении документа.</summary>
     internal void ResetCatalog() {

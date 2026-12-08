@@ -1,10 +1,11 @@
 <core:WpfUIPlatformWindow
     x:Class="RevitLintelsManager.Views.ManagerWindow"
+    x:ClassModifier="internal"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:core="clr-namespace:dosymep.WpfUI.Core"
     xmlns:edits="clr-namespace:RevitLintelsManager.Views.Edits"
-    xmlns:vm="clr-namespace:RevitLintelsManager.ViewModels"
+    xmlns:enums="clr-namespace:RevitLintelsManager.Enum"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
     Title="{me:LocalizationSource Manager.Title}"
@@ -57,7 +58,7 @@
                 Style="{StaticResource ManagerFilterButtonStyle}"
                 IsChecked="{Binding IsAllResultsFilter, Mode=OneWay}"
                 Command="{Binding SelectResultFilterCommand}"
-                CommandParameter="{x:Static vm:ManagerResultFilter.All}">
+                CommandParameter="{x:Static enums:ManagerResultFilter.All}">
                 <DockPanel>
                     <ui:SymbolIcon
                         Symbol="Info24"
@@ -74,7 +75,7 @@
                 Foreground="{DynamicResource ManagerFixedBrush}"
                 IsChecked="{Binding IsFixedResultsFilter, Mode=OneWay}"
                 Command="{Binding SelectResultFilterCommand}"
-                CommandParameter="{x:Static vm:ManagerResultFilter.Fixed}">
+                CommandParameter="{x:Static enums:ManagerResultFilter.Fixed}">
                 <DockPanel>
                     <ui:SymbolIcon
                         Symbol="LockClosed24"
@@ -90,7 +91,7 @@
                 Style="{StaticResource ManagerFilterButtonStyle}"
                 IsChecked="{Binding IsWarningResultsFilter, Mode=OneWay}"
                 Command="{Binding SelectResultFilterCommand}"
-                CommandParameter="{x:Static vm:ManagerResultFilter.Warning}">
+                CommandParameter="{x:Static enums:ManagerResultFilter.Warning}">
                 <DockPanel>
                     <ui:SymbolIcon
                         Symbol="ErrorCircle24"
@@ -106,7 +107,7 @@
                 Style="{StaticResource ManagerFilterButtonStyle}"
                 IsChecked="{Binding IsCorrectResultsFilter, Mode=OneWay}"
                 Command="{Binding SelectResultFilterCommand}"
-                CommandParameter="{x:Static vm:ManagerResultFilter.Correct}">
+                CommandParameter="{x:Static enums:ManagerResultFilter.Correct}">
                 <DockPanel>
                     <ui:SymbolIcon
                         Symbol="CheckmarkCircle24"

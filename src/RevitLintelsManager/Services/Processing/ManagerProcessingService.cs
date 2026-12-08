@@ -10,6 +10,7 @@ using Autodesk.Revit.Exceptions;
 using dosymep.Revit;
 using dosymep.SimpleServices;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
 
@@ -164,7 +165,7 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
         var original = target.Match;
         bool openingPreserved = original.Opening is not { } opening || (target.Opening is { IsValidObject: true }
             && target.Opening.UniqueId == opening.Element.UniqueId && target.Opening.Host?.UniqueId == opening.HostWallUniqueId
-            && opening._cutWallIds.All(id => target.Document.GetElement(id) is Wall));
+            && opening.CutWallIds.All(id => target.Document.GetElement(id) is Wall));
         if(target.Lintel.IsValidObject || target.Document.GetElement(original.Lintel.Element.UniqueId) is not null || !openingPreserved) {
             throw new System.InvalidOperationException(Text("DeletePair"));
         }
@@ -247,7 +248,7 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
                 using var geometry = action.ChangesFixation ? null : openGeometry(source.Document);
                 target.LockGeometry = geometry;
                 if(geometry is not null) {
-                    geometry.ProcessingData = state._analysisContext.Project.ProcessingData;
+                    geometry.ProcessingData = state.AnalysisContext.Project.ProcessingData;
                 }
                 token.ThrowIfCancellationRequested();
                 var tx = new ProcessingTransaction(operation, new Transaction(source.Document), localization);
@@ -255,8 +256,8 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
                 committed = result.Status == ProcessingStatus.Succeeded;
                 if(committed
                     && operation.Action is ManagerAction.Install or ManagerAction.Replace or ManagerAction.Delete or ManagerAction.Correct) {
-                    approved._matchChanges.Record(geometry.ProcessingData, target.Match.Lintel,
-                        target.InstalledPair?.Lintel ?? target._correctedLintel, state.Config.MatchLimits);
+                    approved.MatchChanges.Record(geometry.ProcessingData, target.Match.Lintel,
+                        target.InstalledPair?.Lintel ?? target.CorrectedLintel, state.Config.MatchLimits);
                 }
                 if(result.Status == ProcessingStatus.Pending) {
                     _pending = tx;
@@ -309,17 +310,17 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
         if(document.IsModifiable) {
             throw new System.InvalidOperationException(Text("TransactionAlreadyOpen"));
         }
-        var context = state._analysisContext;
+        var context = state.AnalysisContext;
         if(context is null || context.Generation != approved.Plan.Generation
-            || !context._rowsByKey.TryGetValue(operation.Key, out var current)) {
+            || !context.RowsByKey.TryGetValue(operation.Key, out var current)) {
             throw new System.InvalidOperationException(Text("PairChanged"));
         }
-        var match = current._match;
+        var match = current.Match;
         var opening = Resolve(match.Opening?.Element, match.Opening?.Geometry);
         var lintel = Resolve(match.Lintel?.Element, match.Lintel?.Geometry);
         if(opening?.Symbol.UniqueId != operation.OpeningTypeId || lintel?.Symbol.UniqueId != operation.LintelTypeId
             || (opening is not null && !OpeningIsCurrent(opening, match.Opening))
-            || !approved._matchChanges.PreservesPair(context.Project.ProcessingData, match, state.Config.MatchLimits)) {
+            || !approved.MatchChanges.PreservesPair(context.Project.ProcessingData, match, state.Config.MatchLimits)) {
             throw new System.InvalidOperationException(Text("PairChanged"));
         }
         LintelCalculation calculation = null;
@@ -342,7 +343,7 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
             throw new System.InvalidOperationException(string.Join(" ", new[] { Text("ActionUnavailable") }.Concat(issues)));
         }
         return new ProcessingTarget(document, opening, lintel, match, calculation) {
-            Comparison = current._comparison
+            Comparison = current.Comparison
         };
     }
 
@@ -351,11 +352,11 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
         var document = source.Document;
         var names = state.Config.Parameters;
         return opening.Host?.UniqueId == snapshot.HostWallUniqueId
-            && snapshot._cutWallIds.All(id => document.GetElement(id) is Wall)
+            && snapshot.CutWallIds.All(id => document.GetElement(id) is Wall)
             && document.GetElement(opening.LevelId)?.UniqueId == snapshot.LevelUniqueId
             && parameters.ReadLengthMm(opening, opening.Symbol, names[nameof(OpeningFamilyConfig.LintelOpeningWidth)])
                 == snapshot.WidthMm
-            && parameters.ReadOpeningHeadHeightMm(opening) == snapshot._headHeightMm;
+            && parameters.ReadOpeningHeadHeightMm(opening) == snapshot.HeadHeightMm;
     }
 
     // Разрешает идентификатор только в исходном документе.

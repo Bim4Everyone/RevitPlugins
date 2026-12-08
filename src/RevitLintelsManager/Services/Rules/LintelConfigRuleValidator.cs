@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace RevitLintelsManager.Models.Rules;
 
-public class LintelConfigRuleValidator {
+internal class LintelConfigRuleValidator {
     /// <summary>Сравнивает содержимое двух конфигураций с учётом порядка групп и диапазонов.</summary>
     public bool Validate(LintelConfigRule templateConfigRule, LintelConfigRule configRule) {
         if(templateConfigRule?.LintelPlaceRules is null || configRule?.LintelPlaceRules is null

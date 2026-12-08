@@ -11,6 +11,7 @@ using dosymep.Bim4Everyone.SimpleServices;
 using dosymep.Revit;
 using dosymep.SimpleServices;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
 
 namespace RevitLintelsManager.Models;
@@ -73,7 +74,7 @@ internal class ParamService(IRevitParamFactory revitParamFactory, ILoggerService
         if(HasLengthParameter(family.FamilySymbols.First(), name)) {
             return true;
         }
-        if(family._sampleInstance is { } instance) {
+        if(family.SampleInstance is { } instance) {
             return HasLengthParameter(instance, name);
         }
         // Без образца ширина может быть параметром экземпляра внутри определения семейства.
@@ -193,20 +194,20 @@ internal class ParamService(IRevitParamFactory revitParamFactory, ILoggerService
     private static LintelParameterState InspectParameter(Document project, FamilyInstance sample,
         LintelParameterSpec spec, string name, LintelDefinitionParameter parameter,
         (InternalDefinition Definition, bool Instance)[] projectParameters) {
-        if(parameter._state == LintelParameterState.Ambiguous || projectParameters.Length > 1) {
+        if(parameter.State == LintelParameterState.Ambiguous || projectParameters.Length > 1) {
             return LintelParameterState.Ambiguous;
         }
         if(projectParameters.Length == 1) {
             var (definition, instance) = projectParameters[0];
-            if(parameter._state == LintelParameterState.Missing) {
+            if(parameter.State == LintelParameterState.Missing) {
                 return instance ? InspectProjectInstance(sample, spec, name) : LintelParameterState.Type;
             }
-            if(!parameter._sharedId.HasValue || project.GetElement(definition.Id) is not SharedParameterElement shared
-                || shared.GuidValue != parameter._sharedId || instance != parameter._instance) {
+            if(!parameter.SharedId.HasValue || project.GetElement(definition.Id) is not SharedParameterElement shared
+                || shared.GuidValue != parameter.SharedId || instance != parameter.Instance) {
                 return LintelParameterState.Ambiguous;
             }
         }
-        return parameter._state;
+        return parameter.State;
     }
 
     // У параметров типа, управляемых формулой и отчётных параметров разные причины недоступности.

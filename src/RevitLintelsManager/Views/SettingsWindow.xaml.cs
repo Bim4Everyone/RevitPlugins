@@ -13,7 +13,7 @@ namespace RevitLintelsManager.Views;
 /// <summary>
 /// Класс главного окна плагина.
 /// </summary>
-public partial class SettingsWindow {
+internal partial class SettingsWindow {
     /// <summary>
     /// Иницализирует главное окно плагина.
     /// </summary>

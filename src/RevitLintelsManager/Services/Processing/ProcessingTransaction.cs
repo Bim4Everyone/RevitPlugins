@@ -7,6 +7,7 @@ using Autodesk.Revit.Exceptions;
 using dosymep.Revit;
 using dosymep.SimpleServices;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 
 namespace RevitLintelsManager.Services;

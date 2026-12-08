@@ -4,6 +4,7 @@ using System.Linq;
 
 using Autodesk.Revit.DB;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Rules;
 using RevitLintelsManager.Models.Settings;
 
@@ -50,7 +51,7 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
             LintelConfigRule = config,
             LintelFixParam = paramService.GetFixParam(lintelFamily, openingFamilies, settings.LintelFixParamName),
             MinimalHeightAboveOpeningMm = settings.MinimalHeightAboveOpeningMm,
-            _matchLimits = new MatchLimits(settings.MatchAlignmentMm, settings.MatchSearchMm),
+            MatchLimits = new MatchLimits(settings.MatchAlignmentMm, settings.MatchSearchMm),
             MinimalBearingMm = settings.MinimalBearingMm ?? systemConfig.DefaultMinimalBearingMm,
             MaximumCornerDistanceMm = settings.MaximumCornerDistanceMm
                 ?? systemConfig.DefaultMaximumCornerDistanceMm,
@@ -91,7 +92,7 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
                 rule.LintelRules.Select(range => new LintelRuleSnapshot(range.MinWidth, range.MaxWidth,
                     range.WallSupport, range.LintelType)))), config.MinimalHeightAboveOpeningMm.Value,
             config.MinimalBearingMm, config.MaximumCornerDistanceMm,
-            config.ReinforcedConcreteTypes, config.SteelTypes, config._matchLimits);
+            config.ReinforcedConcreteTypes, config.SteelTypes, config.MatchLimits);
     }
 
     // Разрешает семейство перемычки и сопоставленные параметры.

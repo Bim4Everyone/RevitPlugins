@@ -2,18 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace RevitLintelsManager.Models;
+using RevitLintelsManager.Enum;
 
-/// <summary>Назначение одной строки до подтверждения пользователем.</summary>
-internal readonly struct ProcessingOperation(ManagerItemKey key, ManagerAction action, string openingTypeId,
-    string lintelTypeId, string targetTypeId, ManagerCorrection corrections) {
-    public ManagerItemKey Key { get; } = key;
-    public ManagerAction Action { get; } = action;
-    public string OpeningTypeId { get; } = openingTypeId;
-    public string LintelTypeId { get; } = lintelTypeId;
-    public string TargetTypeId { get; } = targetTypeId;
-    public ManagerCorrection Corrections { get; } = corrections;
-}
+namespace RevitLintelsManager.Models;
 
 /// <summary>Неизменяемый состав операций одного анализа без ссылок на API и ViewModel.</summary>
 internal sealed class ProcessingPlan {
@@ -43,12 +34,4 @@ internal sealed class ProcessingPlan {
         }
         return new ProcessingPlan(documentToken, generation, operations);
     }
-}
-
-/// <summary>Однократное исполнение каждого назначения подтверждённого плана в API-контексте.</summary>
-internal sealed class ApprovedProcessingPlan(ProcessingPlan plan) {
-    internal BatchMatchChanges _matchChanges { get; } = new();
-    public ProcessingPlan Plan { get; } = plan;
-    public long Generation { get; internal set; } = plan.Generation;
-    public bool IsStopped { get; internal set; }
 }

@@ -34,17 +34,17 @@ internal sealed class LintelAnnotationIndex {
     internal static LintelAnnotationIndex ForOwners(IEnumerable<AnnotationLinks> annotations, ISet<long> owners) {
         var index = new LintelAnnotationIndex();
         foreach(var annotation in annotations) {
-            if(annotation._unknownLock) {
-                index._unknownLocks.Add(annotation._uniqueId);
+            if(annotation.UnknownLock) {
+                index._unknownLocks.Add(annotation.UniqueId);
             }
-            foreach(long owner in annotation._owners) {
+            foreach(long owner in annotation.Owners) {
                 if(!owners.Contains(owner)) {
                     continue;
                 }
                 if(!index._byOwner.TryGetValue(owner, out var related)) {
                     index._byOwner.Add(owner, related = []);
                 }
-                related.Add(annotation._uniqueId);
+                related.Add(annotation.UniqueId);
             }
         }
         return index;
@@ -67,21 +67,4 @@ internal sealed class LintelAnnotationIndex {
             .ToArray(),
         _ => null
     });
-}
-
-/// <summary>Локальные владельцы марки или размера, включая неполные ссылки ограничений.</summary>
-internal sealed class AnnotationLinks {
-    /// <summary>Читает владельцев аннотации и отмечает ограничения с неполным набором ссылок.</summary>
-    internal AnnotationLinks(Element annotation) {
-        _id = annotation.Id.GetIdValue();
-        _uniqueId = annotation.UniqueId;
-        var ids = LintelAnnotationIndex.ReadOwners(annotation);
-        _owners = (ids ?? []).OfType<long>().Distinct().ToArray();
-        _unknownLock = annotation is not IndependentTag && (ids is null || ids.Length == 0 || ids.Contains(null));
-    }
-
-    internal long _id { get; }
-    internal string _uniqueId { get; }
-    internal long[] _owners { get; }
-    internal bool _unknownLock { get; }
 }

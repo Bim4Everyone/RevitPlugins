@@ -7,7 +7,7 @@ using System.Windows.Threading;
 namespace RevitLintelsManager.Views;
 
 /// <summary>Карточка сведений, привязанная к кнопке строки менеджера.</summary>
-public partial class ManagerDetailsPopover {
+internal partial class ManagerDetailsPopover {
     public static readonly DependencyProperty IsAnchorProperty = DependencyProperty.RegisterAttached(
         "IsAnchor", typeof(bool), typeof(ManagerDetailsPopover), new PropertyMetadata(false));
 
@@ -18,7 +18,7 @@ public partial class ManagerDetailsPopover {
         DetailsSurface.SizeChanged += (_, _) => QueuePointerUpdate();
     }
 
-    internal bool _isPointerOverContent => DetailsFrame.IsMouseOver;
+    public bool IsPointerOverContent => DetailsFrame.IsMouseOver;
 
     /// <summary>Проверяет, является ли элемент кнопкой открытой карточки.</summary>
     public static bool GetIsAnchor(DependencyObject element) {

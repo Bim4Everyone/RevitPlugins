@@ -2,18 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using RevitLintelsManager.Enum;
+
 namespace RevitLintelsManager.Models;
-
-/// <summary>Степень подтверждения геометрического замка для конкретной пары.</summary>
-internal enum LintelLockState {
-    Confirmed, Absent, UnsuitableDependency, ReferencesUnavailable, Unreadable, Ambiguous, Stale
-}
-
-/// <summary>Причина результата чтения, которую может использовать последующий анализ.</summary>
-internal enum LintelLockReason {
-    None, SourceDocumentUnavailable, PairChanged, OpeningReferenceUnavailable, LintelReferenceUnavailable,
-    MultipleCentralReferences, DependencyUnreadable, UnsupportedDependency, IndirectDependency
-}
 
 /// <summary>Результат одного чтения. Идентификаторы зависимостей относятся к исходному документу.</summary>
 internal sealed class LintelLockFacts(LintelLockState state, LintelLockReason reason = LintelLockReason.None,

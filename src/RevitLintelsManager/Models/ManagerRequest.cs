@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using RevitLintelsManager.Enum;
+
 namespace RevitLintelsManager.Models;
 
 /// <summary>Неизменяемый запрос чтения диапазона или навигации в исходном документе.</summary>

@@ -1,11 +1,10 @@
 using Autodesk.Revit.UI;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
 
 namespace RevitLintelsManager.Services;
-
-internal enum ManagerNavigationResult { Completed, SourceUnavailable, TargetsUnavailable, BoundsUnavailable }
 
 internal interface IManagerNavigationService {
     /// <summary>Получает или подготавливает персональный вид в API-контексте исходной сессии.</summary>

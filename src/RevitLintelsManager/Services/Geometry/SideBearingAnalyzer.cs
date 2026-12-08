@@ -4,6 +4,7 @@ using System.Linq;
 
 using Autodesk.Revit.DB;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
 
 using static RevitLintelsManager.Models.RevitElementRead;
@@ -13,95 +14,6 @@ namespace RevitLintelsManager.Models;
 
 /// <summary>Измеряет кладку и контакты у физических боковых границ проёма.</summary>
 internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
-    private readonly struct WallMaterialInterval(string wallId, MaterialInterval interval) {
-        public string WallId { get; } = wallId;
-        public MaterialInterval Interval { get; } = interval;
-    }
-
-    private sealed class EndProbe(OpeningLintelMatch match, RetainedLintelEnds end,
-        GeometryPoint start, GeometryPoint direction, double bearingFeet) {
-        public OpeningLintelMatch Match { get; } = match;
-        public RetainedLintelEnds End { get; } = end;
-        public GeometryPoint Start { get; } = start;
-        public GeometryPoint Direction { get; } = direction;
-        public double BearingFeet { get; } = bearingFeet;
-        public GeometryPoint Point { get; } = AsPoint(AsXyz(start) + AsXyz(direction) * bearingFeet);
-        public bool InOrdinaryWall { get; set; }
-        public bool InConcreteWall { get; set; }
-    }
-
-    private sealed class SideProbe(BearingSide side, ManagerOpeningSnapshot opening, GeometryPoint? start,
-        GeometryPoint? direction, Func<List<WallMaterialInterval>> readHost, double? ruleMm, double minimumMm,
-        double roundoffFeet) {
-        public ManagerOpeningSnapshot Opening { get; } = opening;
-        public GeometryPoint? Start { get; } = start;
-        public GeometryPoint? Direction { get; } = direction;
-        public bool CanProbe => Start.HasValue && Direction.HasValue && ruleMm.HasValue;
-        public double RuleFeet => ToInternalLength(ruleMm.Value);
-        public double Thickness => Opening.Geometry.Wall.Thickness;
-        public GeometryPoint RuleEnd => AsPoint(AsXyz(Start.Value) + AsXyz(Direction.Value) * RuleFeet);
-        public List<BearingIntersection> Hits { get; } = [];
-        public List<StructureCandidate> AdjoiningWalls { get; } = [];
-
-        /// <summary>Учитывает поперечный размер зоны ЖБ и металла при любой ориентации стены.</summary>
-        public bool OverlapsStructure(GeometryBounds bounds) {
-            var start = Start.Value;
-            var end = RuleEnd;
-            double dx = Math.Abs(Direction.Value.Y) * Thickness / 2;
-            double dy = Math.Abs(Direction.Value.X) * Thickness / 2;
-            return bounds.Overlaps(
-                new GeometryPoint(Math.Min(start.X, end.X) - dx, Math.Min(start.Y, end.Y) - dy, start.Z),
-                new GeometryPoint(Math.Max(start.X, end.X) + dx, Math.Max(start.Y, end.Y) + dy, start.Z),
-                _lengthEpsilon);
-        }
-
-        /// <summary>Проверяет непрерывную кладку только на стороне без ограничивающей конструкции.</summary>
-        public SideBearingFacts Finish(IGeometryReadContext geometry, bool incomplete, bool masonryIncomplete) =>
-            new(side, ruleMm, roundoffFeet, Hits, incomplete, () => ReadMasonry(geometry, masonryIncomplete));
-
-        // Измеряет кладку стен выреза и при необходимости продолжает её по примыкающим стенам.
-        private ContinuousMaterial ReadMasonry(IGeometryReadContext geometry, bool incomplete) {
-            var intervals = readHost();
-            if(intervals is null) {
-                string reason = Start.HasValue ? "Не удалось измерить тело стены от кромки выреза."
-                    : Opening.Geometry?.Limitation ?? "Не определена кромка выреза или ось стены.";
-                return new ContinuousMaterial(null, minimumMm, roundoffFeet, reason);
-            }
-            var host = MeasureMasonry(intervals);
-            if(host.LengthFeet + roundoffFeet >= RuleFeet) {
-                return host;
-            }
-            foreach(var wall in AdjoiningWalls) {
-                var part = ReadSideIntervals(geometry, geometry.Document.GetElement(wall.UniqueId), wall.Bounds,
-                    Start.Value, Direction.Value);
-                if(part is null) {
-                    incomplete = true;
-                } else {
-                    intervals.AddRange(part.Select(interval => new WallMaterialInterval(wall.UniqueId, interval)));
-                }
-            }
-            var masonry = AdjoiningWalls.Count == 0 ? host : MeasureMasonry(intervals);
-            return incomplete && masonry.LengthFeet + roundoffFeet < RuleFeet
-                ? new ContinuousMaterial(null, minimumMm, roundoffFeet, "Не удалось измерить примыкающую кладку.")
-                : masonry;
-        }
-
-        // Продолжает опирание через зазор ниже предела, когда кромки принадлежат разным стенам.
-        private ContinuousMaterial MeasureMasonry(List<WallMaterialInterval> intervals) {
-            bool CanBridgeGap(double end, double start) {
-                return start - end + roundoffFeet < _adjoiningWallGapLimitFeet
-                    && intervals.Any(next => next.Interval.Start == start && (end == 0
-                        ? next.WallId != Opening.CutWallUniqueId
-                        : intervals.Any(previous => previous.Interval.End == end && previous.WallId != next.WallId)));
-            }
-            return new ContinuousMaterial(MaterialInterval.Union(intervals.Select(part => part.Interval)),
-                minimumMm, roundoffFeet, canBridgeGap: CanBridgeGap);
-        }
-    }
-
-    private static readonly double _adjoiningWallGapLimitFeet =
-        ToInternalLength(SystemPluginConfig.AdjoiningWallGapLimitMm);
-
     /// <summary>Ищет ограничивающие конструкции от обеих кромок до длины опирания по правилу.</summary>
     public IReadOnlyList<OpeningBearingFacts> ReadSideBearings(IGeometryReadContext geometry,
         IReadOnlyList<ManagerOpeningSnapshot> openings,
@@ -175,22 +87,22 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
         }
         var index = new MatchColumns<EndProbe>(probes, probe => probe.Point);
         foreach(var wall in walls) {
-            var bounds = wall._bounds;
+            var bounds = wall.Bounds;
             if(bounds is null) {
                 continue;
             }
             foreach(var probe in index.Within(bounds, _lengthEpsilon)) {
                 var point = probe.Point;
-                if(probe.Match.Opening.IsCutWall(wall._uniqueId) || probe.InConcreteWall
-                    || (probe.InOrdinaryWall && !wall._concrete) || !bounds.Overlaps(point, point, _lengthEpsilon)) {
+                if(probe.Match.Opening.IsCutWall(wall.UniqueId) || probe.InConcreteWall
+                    || (probe.InOrdinaryWall && !wall.Concrete) || !bounds.Overlaps(point, point, _lengthEpsilon)) {
                     continue;
                 }
-                var intervals = ReadSideIntervals(geometry, geometry.Document.GetElement(wall._uniqueId), bounds,
+                var intervals = ReadSideIntervals(geometry, geometry.Document.GetElement(wall.UniqueId), bounds,
                     probe.Start, probe.Direction);
                 if(intervals?.Any(interval => interval.Start + _lengthEpsilon < probe.BearingFeet
                     && interval.End + _lengthEpsilon >= probe.BearingFeet) == true) {
-                    probe.InConcreteWall = wall._concrete;
-                    probe.InOrdinaryWall |= !wall._concrete;
+                    probe.InConcreteWall = wall.Concrete;
+                    probe.InOrdinaryWall |= !wall.Concrete;
                 }
             }
         }
@@ -278,7 +190,7 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
             return null;
         }
         var all = intervals.Select(interval => new WallMaterialInterval(opening.CutWallUniqueId, interval)).ToList();
-        foreach(string id in opening.Geometry._additionalCutWallIds) {
+        foreach(string id in opening.Geometry.AdditionalCutWallIds) {
             var wall = geometry.Document.GetElement(id) as Wall;
             var part = ReadSideIntervals(geometry, wall, geometry.GetBounds(wall), start, direction);
             if(part is null) {
@@ -290,7 +202,7 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
     }
 
     // Дальняя проекция рамки ограничивает конечный отрезок. В длину материала входит только внутренность Solid.
-    private static IReadOnlyList<MaterialInterval> ReadSideIntervals(IGeometryReadContext geometry, Element element,
+    internal static IReadOnlyList<MaterialInterval> ReadSideIntervals(IGeometryReadContext geometry, Element element,
         GeometryBounds bounds, GeometryPoint origin, GeometryPoint axis) {
         if(bounds is null) {
             return null;

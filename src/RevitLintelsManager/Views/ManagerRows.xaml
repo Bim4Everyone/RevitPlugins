@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:system="clr-namespace:System;assembly=mscorlib"
     xmlns:vm="clr-namespace:RevitLintelsManager.ViewModels"
-    xmlns:models="clr-namespace:RevitLintelsManager.Models"
+    xmlns:enums="clr-namespace:RevitLintelsManager.Enum"
     xmlns:views="clr-namespace:RevitLintelsManager.Views"
     xmlns:edits="clr-namespace:RevitLintelsManager.Views.Edits"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -353,7 +353,7 @@
             </DockPanel>
         </Border>
         <DataTemplate.Triggers>
-            <DataTrigger Binding="{Binding}" Value="{x:Static models:ManagerElementStatus.Correct}">
+            <DataTrigger Binding="{Binding}" Value="{x:Static enums:ManagerElementStatus.Correct}">
                 <Setter
                     TargetName="RowStatusSurface"
                     Property="Background"
@@ -364,7 +364,7 @@
                     Property="Text"
                     Value="{DynamicResource Manager.RowStatus.Correct}" />
             </DataTrigger>
-            <DataTrigger Binding="{Binding}" Value="{x:Static models:ManagerElementStatus.Warning}">
+            <DataTrigger Binding="{Binding}" Value="{x:Static enums:ManagerElementStatus.Warning}">
                 <Setter
                     TargetName="RowStatusSurface"
                     Property="Background"
@@ -375,7 +375,7 @@
                     Property="Text"
                     Value="{DynamicResource Manager.Status.Warning}" />
             </DataTrigger>
-            <DataTrigger Binding="{Binding}" Value="{x:Static models:ManagerElementStatus.Fixed}">
+            <DataTrigger Binding="{Binding}" Value="{x:Static enums:ManagerElementStatus.Fixed}">
                 <Setter
                     TargetName="RowStatusSurface"
                     Property="Background"

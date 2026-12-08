@@ -4,6 +4,7 @@ using System.Linq;
 
 using dosymep.Bim4Everyone;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Rules;
 
 namespace RevitLintelsManager.Models.Configs;
@@ -34,7 +35,7 @@ internal class LintelManagerConfigValidator(ISettingsCatalog repository) : ILint
             || config.MinimalHeightAboveOpeningMm.Value < 0) {
             errors.Add("Validation.MinimalHeight");
         }
-        if(!config._matchLimits.IsValid) {
+        if(!config.MatchLimits.IsValid) {
             errors.Add("Validation.MatchLimits");
         }
         if(!IsValidMinimalBearing(config.MinimalBearingMm)) {

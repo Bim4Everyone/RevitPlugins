@@ -7,6 +7,7 @@ using Autodesk.Revit.DB;
 
 using dosymep.Revit;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Services;
 
@@ -21,25 +22,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
     IAboveOpeningAnalyzer aboveOpenings, ISideBearingAnalyzer sideBearings,
     ILintelFamilyFactsReader lintelFamilyFacts, ILintelCalculationService calculation, ILintelLockReader lockReader)
     : IProjectSnapshotReader {
-    private sealed class StructureCatalog {
-        public List<StructureCandidate> Upper { get; } = [];
-        public List<StructureCandidate> Sides { get; } = [];
-        public List<StructureCandidate> EndWalls { get; } = [];
-        public bool UpperIncomplete { get; set; }
-        public bool SidesIncomplete { get; set; }
-        public int UnreadableCount { get; set; }
-    }
-
-    private sealed class ProjectFamilyType(FamilySymbol symbol, Family family, bool isOpening) {
-        public FamilySymbol Symbol { get; } = symbol;
-        public string FamilyUniqueId { get; } = family.UniqueId;
-        public string FamilyName { get; } = family.Name;
-        public string TypeUniqueId { get; } = symbol.UniqueId;
-        public string TypeName { get; } = symbol.Name;
-        public bool IsOpening { get; } = isOpening;
-    }
-
-    private Document _document => source.Document;
+    public Document Document => source.Document;
     private ProjectReadCache _cache;
     private ManagerProjectSnapshot _previous;
     private ElementId _phaseId;
@@ -52,10 +35,10 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
 
     /// <inheritdoc />
     public ProjectReadCache TrackDocumentChanges(ManagerConfigSnapshot config) {
-        if(_cache is { _isTracking: true }) {
+        if(_cache is { IsTracking: true }) {
             throw new InvalidOperationException("Отслеживание изменений документа уже включено.");
         }
-        _cache = new ProjectReadCache(_document, config, openGeometry);
+        _cache = new ProjectReadCache(Document, config, openGeometry);
         _previous = null;
         lintelFamilyFacts.SessionCache = _cache;
         return _cache;
@@ -64,12 +47,12 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
     /// <inheritdoc />
     public ManagerLintelSnapshot ReadInstalledLintel(FamilyInstance instance, IGeometryReadContext geometry,
         ManagerConfigSnapshot config) {
-        using var worksets = _document.GetWorksetTable();
-        var phases = _document.Phases.Cast<Phase>().ToDictionary(phase => phase.Id, phase => phase.Name);
+        using var worksets = Document.GetWorksetTable();
+        var phases = Document.Phases.Cast<Phase>().ToDictionary(phase => phase.Id, phase => phase.Name);
         var type = new ProjectFamilyType(instance.Symbol, instance.Symbol.Family, false);
         var element = ReadFamilySnapshot(instance, type, phases, config.Parameters,
-            id => _document.GetElement(id)?.Name, id => worksets.GetWorkset(id)?.Name);
-        return ReadLintel(instance, element, config.Parameters, geometry, id => _document.GetElement(id)?.UniqueId);
+            id => Document.GetElement(id)?.Name, id => worksets.GetWorkset(id)?.Name);
+        return ReadLintel(instance, element, config.Parameters, geometry, id => Document.GetElement(id)?.UniqueId);
     }
 
     /// <inheritdoc />
@@ -94,7 +77,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
             scopeIds = GetScopeIds(collector);
             if(scopeIds.Count == 0) {
                 return new ManagerProjectSnapshot([], 0, new Dictionary<string, LintelCalculation>(), null) {
-                    _scopeIds = scopeIds
+                    ScopeIds = scopeIds
                 };
             }
         }
@@ -108,8 +91,8 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
 
     // Собирает новое поколение из неизменённых снимков и актуальных данных затронутых экземпляров.
     private ManagerProjectSnapshot ReadSnapshot(ManagerConfigSnapshot config, ElementId phaseId, ISet<long> scopeIds) {
-        using var analysis = openGeometry(_document);
-        analysis.SessionCache = _cache is { _isTracking: true } ? _cache : null;
+        using var analysis = openGeometry(Document);
+        analysis.SessionCache = _cache is { IsTracking: true } ? _cache : null;
         var inputs = analysis.SessionCache?.Inputs;
         var previous = inputs is { FullRead: false } && _phaseId == phaseId ? _previous : null;
         var old = previous?.ProcessingData;
@@ -124,53 +107,53 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
         var changedIds = _failedFamilies.Concat(inputs?.Dirty ?? []).ToHashSet();
         _failedFamilies.Clear();
         var dirty = changedIds.Select(id => (long) id.GetIdValue()).ToHashSet();
-        var openings = old?._matchOpenings.Where(o => !dirty.Contains(o.Element.Information.ElementId.Value))
+        var openings = old?.MatchOpenings.Where(o => !dirty.Contains(o.Element.Information.ElementId.Value))
             .ToList() ?? [];
-        var lintels = old?._matchLintels.Where(l => !dirty.Contains(l.Element.Information.ElementId.Value))
+        var lintels = old?.MatchLintels.Where(l => !dirty.Contains(l.Element.Information.ElementId.Value))
             .ToList() ?? [];
         if(old is not null) {
             foreach(var opening in openings) {
                 string key = opening.Element.UniqueId;
-                if(old._openingPlanes.TryGetValue(key, out var plane)) {
-                    analysis.ProcessingData._openingPlanes.Add(key, plane);
+                if(old.OpeningPlanes.TryGetValue(key, out var plane)) {
+                    analysis.ProcessingData.OpeningPlanes.Add(key, plane);
                 }
             }
         }
-        var changed = changedIds.Where(id => _document.GetElement(id) is not null).ToArray();
+        var changed = changedIds.Where(id => Document.GetElement(id) is not null).ToArray();
         foreach(var id in changedIds) {
             inputs?.ForgetInstance(id);
         }
-        using var families = old is null ? new FilteredElementCollector(_document)
-            : changed.Length > 0 ? new FilteredElementCollector(_document, changed) : null;
-        var phaseNames = _document.Phases.Cast<Phase>().ToDictionary(item => item.Id, item => item.Name);
+        using var families = old is null ? new FilteredElementCollector(Document)
+            : changed.Length > 0 ? new FilteredElementCollector(Document, changed) : null;
+        var phaseNames = Document.Phases.Cast<Phase>().ToDictionary(item => item.Id, item => item.Name);
         ReadFamilySnapshots(families, config, phaseId, phaseNames, openings, lintels, analysis);
         bool complete = _failedFamilies.Count == 0;
         var seeds = scopeIds is null ? null : openings.Select(o => o.Element).Concat(lintels.Select(l => l.Element))
             .Where(element => element.Information.ElementId is long id && scopeIds.Contains(id))
             .Select(element => element.UniqueId).ToHashSet();
         var data = analysis.ProcessingData;
-        data._matchOpenings = openings.AsReadOnly();
-        data._matchLintels = lintels.AsReadOnly();
-        bool sameOpenings = old is not null && openings.Count == old._matchOpenings.Count
-            && openings.SequenceEqual(old._matchOpenings);
-        data._openingCenters = sameOpenings ? old._openingCenters :
+        data.MatchOpenings = openings.AsReadOnly();
+        data.MatchLintels = lintels.AsReadOnly();
+        bool sameOpenings = old is not null && openings.Count == old.MatchOpenings.Count
+            && openings.SequenceEqual(old.MatchOpenings);
+        data.OpeningCenters = sameOpenings ? old.OpeningCenters :
             new MatchColumns<ManagerOpeningSnapshot>(openings.Where(o => o.Geometry?.Cut is not null),
                 opening => opening.Geometry.Cut.TargetPlanes.Center);
         if(old is not null) {
-            foreach(var pair in old._matchHostBounds) {
+            foreach(var pair in old.MatchHostBounds) {
                 var bounds = pair.Value;
                 if(inputs.StructuresChanged) {
-                    var host = _document.GetElement(pair.Key);
+                    var host = Document.GetElement(pair.Key);
                     if(host is null || inputs.ChangedStructures.Contains(host.Id)) {
                         bounds = ReadOptional(() => analysis.GetBounds(host));
                     }
                 }
-                data._matchHostBounds.Add(pair.Key, bounds);
+                data.MatchHostBounds.Add(pair.Key, bounds);
             }
         }
         GeometryBounds HostBounds(string key) {
-            if(!data._matchHostBounds.TryGetValue(key, out var bounds)) {
-                data._matchHostBounds[key] = bounds = ReadOptional(() => analysis.GetBounds(_document.GetElement(key)));
+            if(!data.MatchHostBounds.TryGetValue(key, out var bounds)) {
+                data.MatchHostBounds[key] = bounds = ReadOptional(() => analysis.GetBounds(Document.GetElement(key)));
             }
             return bounds;
         }
@@ -183,15 +166,15 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
         var catalog = old is not null && !inputs.StructuresChanged ? _structures : UpdateStructures(config, phaseId,
             analysis, old is null ? null : inputs.ChangedStructures);
         var calculations = UpdateCalculations(config, phaseId, analysis, matches, previous, catalog);
-        data._endWalls = catalog == _structures && old is not null ? old._endWalls : catalog.EndWalls
+        data.EndWalls = catalog == _structures && old is not null ? old.EndWalls : catalog.EndWalls
             .Select(wall => new EndWallSnapshot(wall.UniqueId, wall.Bounds, wall.Concrete)).ToList();
         var checkedEnds = UpdateRetainedEnds(analysis, matches);
         var result = new ManagerProjectSnapshot(checkedEnds, _failedFamilies.Count + catalog.UnreadableCount,
-            calculations, data) { _scopeIds = scopeIds };
+            calculations, data) { ScopeIds = scopeIds };
         _geometricRows = geometricRows;
         _structures = catalog;
         _phaseId = phaseId;
-        analysis.SessionCache?.AcceptSnapshot(data._matchLintels);
+        analysis.SessionCache?.AcceptSnapshot(data.MatchLintels);
         _previous = result;
         return result;
     }
@@ -219,8 +202,8 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
         ManagerProjectSnapshot previous, StructureCatalog catalog) {
         var previousOpenings = previous?.Matches.Where(row => row.Opening is not null)
             .ToDictionary(row => row.Opening);
-        var family = analysis.ProcessingData._lintelFamily;
-        bool sameDesign = family?.HasSameDesignInputs(previous?.ProcessingData._lintelFamily) == true
+        var family = analysis.ProcessingData.LintelFamily;
+        bool sameDesign = family?.HasSameDesignInputs(previous?.ProcessingData.LintelFamily) == true
             && catalog.UpperIncomplete == _structures.UpperIncomplete
             && catalog.SidesIncomplete == _structures.SidesIncomplete;
         var calculations = new Dictionary<string, LintelCalculation>();
@@ -258,9 +241,9 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
     private IReadOnlyList<OpeningLintelMatch> UpdateRetainedEnds(IGeometryReadContext analysis,
         IReadOnlyList<OpeningLintelMatch> matches) {
         var data = analysis.ProcessingData;
-        var family = data._lintelFamily;
+        var family = data.LintelFamily;
         var changedEnds = matches.Where(row => !_ends.ContainsKey(row)).ToList();
-        var checkedEnds = sideBearings.ReadRetainedEnds(analysis, changedEnds, data._endWalls,
+        var checkedEnds = sideBearings.ReadRetainedEnds(analysis, changedEnds, data.EndWalls,
             family?.FamilyId, family?.FamilyLeftSign);
         for(int i = 0; i < changedEnds.Count; i++) {
             _ends.Add(changedEnds[i], checkedEnds[i]);
@@ -310,7 +293,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
             }
             if(match.Lintel is { } lintel) {
                 owners.UnionWith(_lintelOwners.GetValue(lintel, item => {
-                    var instance = _document.GetElement(item.Element.UniqueId);
+                    var instance = Document.GetElement(item.Element.UniqueId);
                     var ids = geometry.GetGeometryOwners(instance).OfType<FamilyInstance>().Select(f => f.Id).ToList();
                     foreach(var id in ids) {
                         geometry.SessionCache?.Inputs.TrackLintelOwner(instance.Id, id);
@@ -319,8 +302,8 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
                 }));
             }
         }
-        geometry.ProcessingData._annotations = geometry.SessionCache?.ReadAnnotations(owners)
-            ?? LintelAnnotationIndex.Read(_document, owners);
+        geometry.ProcessingData.Annotations = geometry.SessionCache?.ReadAnnotations(owners)
+            ?? LintelAnnotationIndex.Read(Document, owners);
     }
 
     // Для каждой стены выреза читает тип и толщину один раз, включая партнёров вне диапазона.
@@ -352,7 +335,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
 
     // Читает тип и толщину фактической стены выреза.
     private ManagerWallSnapshot ReadCutWall(string id) {
-        if(_document.GetElement(id) is not Wall wall) {
+        if(Document.GetElement(id) is not Wall wall) {
             return null;
         }
         double? width = ReadOptional<double?>(() => ToMillimeters(wall.Width));
@@ -367,9 +350,9 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
         var elementNames = new Dictionary<ElementId, string>();
         var elementKeys = new Dictionary<ElementId, string>();
         var worksetNames = new Dictionary<WorksetId, string>();
-        using var worksets = _document.GetWorksetTable();
-        Func<ElementId, string> readElementName = id => _document.GetElement(id)?.Name;
-        Func<ElementId, string> readElementKey = id => _document.GetElement(id)?.UniqueId;
+        using var worksets = Document.GetWorksetTable();
+        Func<ElementId, string> readElementName = id => Document.GetElement(id)?.Name;
+        Func<ElementId, string> readElementKey = id => Document.GetElement(id)?.UniqueId;
         Func<WorksetId, string> readWorksetName = id => worksets.GetWorkset(id)?.Name;
         Func<ElementId, string> getElementName = id => id is null || id == ElementId.InvalidElementId
             ? null : GetCachedName(id, elementNames, readElementName);
@@ -390,7 +373,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
             .Concat(candidates.Where(c => !c.Type.IsOpening)
                 .Select(c => (Id: (long) c.Instance.Id.GetIdValue(), c.Instance.UniqueId)))
             .OrderBy(item => item.Id).FirstOrDefault().UniqueId;
-        analysis.ProcessingData._lintelFamily = lintelFamilyFacts.ReadLintelFamilyFacts(config, sample);
+        analysis.ProcessingData.LintelFamily = lintelFamilyFacts.ReadLintelFamilyFacts(config, sample);
         analysis.ReadOpeningPlanes(candidates.Where(candidate => candidate.Type.IsOpening)
             .Select(candidate => candidate.Instance));
         var nearbyWalls = IndexNearbyRuleWalls(analysis, candidates.Where(candidate => candidate.Type.IsOpening)
@@ -405,8 +388,8 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
                     if(opening is not null) {
                         openings.Add(opening);
                         analysis.SessionCache?.Inputs.IncludeCutBounds(instance.Id, opening.Geometry);
-                        foreach(string key in opening._cutWallIds) {
-                            analysis.SessionCache?.Inputs.AddDependency(instance.Id, _document.GetElement(key)?.Id);
+                        foreach(string key in opening.CutWallIds) {
+                            analysis.SessionCache?.Inputs.AddDependency(instance.Id, Document.GetElement(key)?.Id);
                         }
                     }
                 } else {
@@ -432,7 +415,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
         var placementRules = PlacementRuleLookup.For(config);
         config.Parameters.TryGetValue(nameof(OpeningFamilyConfig.LintelOpeningWidth), out string widthParameter);
         Func<ElementId, string> readWallTypeKey = id =>
-            ReadOptional(() => (_document.GetElement(id) as WallType)?.UniqueId);
+            ReadOptional(() => (Document.GetElement(id) as WallType)?.UniqueId);
         collector.WherePasses(categories).OfClass(typeof(FamilyInstance)).WhereElementIsNotElementType();
         foreach(FamilyInstance instance in collector) {
             ProjectFamilyType type;
@@ -484,7 +467,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
     private HashSet<ElementId> GetConcreteWallTypeIds(ManagerConfigSnapshot config) {
         return config.ReinforcedConcreteTypes
             .Where(type => type.Resolution == StructureTypeResolution.Resolved && type.Settings?.IsWallType() == true)
-            .Select(type => _document.GetElement(type.UniqueId))
+            .Select(type => Document.GetElement(type.UniqueId))
             .OfType<WallType>()
             .Select(type => type.Id)
             .ToHashSet();
@@ -493,7 +476,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
     // Сопоставляет тип с настроенным семейством по UniqueId.
     private ProjectFamilyType ResolveProjectFamilyType(ElementId typeId, HashSet<string> openingFamilies,
         string lintelFamily) {
-        if(_document.GetElement(typeId) is not FamilySymbol symbol || symbol.Family is not Family family
+        if(Document.GetElement(typeId) is not FamilySymbol symbol || symbol.Family is not Family family
             || symbol.Category is not Category category) {
             return null;
         }
@@ -535,11 +518,11 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
             .Resolve(wall.WallType.UniqueId, widthMm).Issue == CalculationIssueCode.NoWidthRule) {
             return null;
         }
-        string level = ReadOptional(() => (_document.GetElement(instance.LevelId) as Level)?.UniqueId);
+        string level = ReadOptional(() => (Document.GetElement(instance.LevelId) as Level)?.UniqueId);
         double? height = geometry?.Cut?.Height ?? geometry?.OpenTop?.JambHeight;
         double? heightMm = height.HasValue ? ToMillimeters(height.Value) : null;
         return new ManagerOpeningSnapshot(element, hostId, widthMm, heightMm, geometry, level, cutWallId) {
-            _headHeightMm = headHeightMm
+            HeadHeightMm = headHeightMm
         };
     }
 
@@ -558,7 +541,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
                 new XYZ(openings.Min(o => o.Bounds.Min.X), openings.Min(o => o.Bounds.Min.Y), openings.Min(o => o.Bounds.Min.Z)),
                 new XYZ(openings.Max(o => o.Bounds.Max.X), openings.Max(o => o.Bounds.Max.Y), openings.Max(o => o.Bounds.Max.Z)));
             using var nearby = new BoundingBoxIntersectsFilter(outline, _lengthEpsilon);
-            using var collector = new FilteredElementCollector(_document);
+            using var collector = new FilteredElementCollector(Document);
             foreach(Wall wall in collector.OfClass(typeof(Wall)).WherePasses(nearby)) {
                 string typeId = ReadOptional(() => wall.WallType?.UniqueId);
                 if(!rules.HasWallType(typeId) || concrete.Contains(typeId) || !ReadOptional(() => ExistsOnPhase(wall, phaseId))
@@ -612,12 +595,12 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
                 or BuiltInCategory.OST_Walls
                 || selectedCategories.Contains(category.ToString()));
         using var filter = new ElementMulticategoryFilter(categories.ToList());
-        var remaining = changed?.Where(id => _document.GetElement(id) is not null).ToList();
+        var remaining = changed?.Where(id => Document.GetElement(id) is not null).ToList();
         if(remaining?.Count == 0) {
             return 0;
         }
-        using var collector = remaining is null ? new FilteredElementCollector(_document)
-            : new FilteredElementCollector(_document, remaining);
+        using var collector = remaining is null ? new FilteredElementCollector(Document)
+            : new FilteredElementCollector(Document, remaining);
         var typeKeys = new Dictionary<ElementId, string>();
         int unreadableCount = 0;
         foreach(var element in collector.WherePasses(filter).WhereElementIsNotElementType()) {
@@ -630,7 +613,7 @@ internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPlugin
                 possibleSide = category == BuiltInCategory.OST_Walls || selectedCategories.Contains(category.ToString());
                 var typeId = element.GetTypeId();
                 if(!typeKeys.TryGetValue(typeId, out string typeKey)) {
-                    typeKey = typeId == ElementId.InvalidElementId ? null : _document.GetElement(typeId)?.UniqueId;
+                    typeKey = typeId == ElementId.InvalidElementId ? null : Document.GetElement(typeId)?.UniqueId;
                     typeKeys.Add(typeId, typeKey);
                 }
                 bool isConcrete = concrete.Contains(typeKey);

@@ -1,6 +1,6 @@
 ﻿namespace RevitLintelsManager.Models;
 
-public class LintelRule {
+internal class LintelRule {
     public int MinWidth { get; set; }
     public int MaxWidth { get; set; }
     public int WallSupport { get; set; }

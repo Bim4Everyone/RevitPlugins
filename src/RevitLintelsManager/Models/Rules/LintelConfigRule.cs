@@ -2,7 +2,7 @@
 
 namespace RevitLintelsManager.Models;
 
-public class LintelConfigRule {
+internal class LintelConfigRule {
     public string RuleConfigName { get; set; }
     public IEnumerable<LintelPlaceRule> LintelPlaceRules { get; set; }
 }

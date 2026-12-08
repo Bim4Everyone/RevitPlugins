@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using RevitLintelsManager.Enum;
+
 namespace RevitLintelsManager.Models;
 
 /// <summary>Учитывает только сохранённые изменения привязок между строками одного пакета.</summary>
@@ -22,7 +24,7 @@ internal sealed class BatchMatchChanges {
         _currentPairs = null;
         foreach(var anchor in new[] { previous?.Geometry?.Anchor, current?.Geometry?.Anchor }.Where(a => a is not null)) {
             double margin = RevitGeometry.ToInternalLength(limits.SearchMm) * Math.Sqrt(3) + RevitGeometry._lengthEpsilon;
-            foreach(var opening in data._openingCenters.Within(new GeometryBounds(anchor.Center, anchor.Center), margin)) {
+            foreach(var opening in data.OpeningCenters.Within(new GeometryBounds(anchor.Center, anchor.Center), margin)) {
                 if(new PlaneDeviation(opening.Geometry.Cut.TargetPlanes, anchor, limits).InRange) {
                     _affectedOpenings.Add(opening.Element.UniqueId);
                 }
@@ -37,11 +39,11 @@ internal sealed class BatchMatchChanges {
             return true;
         }
         if(_currentPairs is null) {
-            var lintels = data._matchLintels.Where(lintel => !_changes.ContainsKey(lintel.Element.UniqueId))
+            var lintels = data.MatchLintels.Where(lintel => !_changes.ContainsKey(lintel.Element.UniqueId))
                 .Concat(_changes.Values.Where(lintel => lintel is not null)).ToList();
-            _currentPairs = OpeningLintelMatcher.Match(data._matchOpenings, lintels, limits,
+            _currentPairs = OpeningLintelMatcher.Match(data.MatchOpenings, lintels, limits,
                     RevitGeometry._lengthEpsilon, false,
-                    id => data._matchHostBounds.TryGetValue(id, out var bounds) ? bounds : null)
+                    id => data.MatchHostBounds.TryGetValue(id, out var bounds) ? bounds : null)
                 .Select(row => (row.Opening?.Element.UniqueId, row.Lintel?.Element.UniqueId, row.State)).ToHashSet();
         }
         return _currentPairs.Contains((match.Opening?.Element.UniqueId, match.Lintel?.Element.UniqueId, match.State));

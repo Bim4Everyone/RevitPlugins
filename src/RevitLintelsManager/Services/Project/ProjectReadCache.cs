@@ -32,15 +32,15 @@ internal sealed class ProjectReadCache : IDisposable {
         _application.DocumentChanged += OnDocumentChanged;
         try {
             _application.FamilyLoadedIntoDocument += OnFamilyLoaded;
-            _isTracking = true;
+            IsTracking = true;
         } catch {
             _application.DocumentChanged -= OnDocumentChanged;
             throw;
         }
     }
 
-    internal bool _isTracking { get; private set; }
-    internal ProjectSnapshotInputs Inputs { get; }
+    public bool IsTracking { get; private set; }
+    public ProjectSnapshotInputs Inputs { get; }
     internal event Action<DocumentChangedEventArgs, bool> Changed;
 
     /// <summary>Завершает учёт транзакций после принятия их результата в новом снимке.</summary>
@@ -68,10 +68,10 @@ internal sealed class ProjectReadCache : IDisposable {
 
     /// <inheritdoc />
     public void Dispose() {
-        if(!_isTracking) {
+        if(!IsTracking) {
             return;
         }
-        _isTracking = false;
+        IsTracking = false;
         _application.FamilyLoadedIntoDocument -= OnFamilyLoaded;
         _application.DocumentChanged -= OnDocumentChanged;
         _families.Clear();
@@ -92,15 +92,6 @@ internal sealed class ProjectReadCache : IDisposable {
         _openingPlanes[instance.Id.GetIdValue()] = new OpeningPlaneEntry(instance, plane);
     }
 
-    private sealed class OpeningPlaneEntry(FamilyInstance instance, (string Name, double Offset) plane) {
-        internal readonly string _key = instance.UniqueId;
-        internal readonly long _familyId = instance.Symbol.Family.Id.GetIdValue();
-        internal readonly long _typeId = instance.GetTypeId().GetIdValue();
-        internal readonly long? _hostId = instance.Host?.Id.GetIdValue();
-        internal readonly long? _hostTypeId = instance.Host?.GetTypeId().GetIdValue();
-        internal readonly (string Name, double Offset) _plane = plane;
-    }
-
     /// <summary>Читает геометрию опираний и схему параметров настроенного семейства перемычек.</summary>
     internal LintelDefinitionFacts ReadDefinition(Family family, ManagerConfigSnapshot config,
         Func<LintelDefinitionFacts> read) {
@@ -109,17 +100,9 @@ internal sealed class ProjectReadCache : IDisposable {
             return entry._definition;
         }
         var facts = read();
-        entry._definition = facts._complete ? facts : null;
+        entry._definition = facts.Complete ? facts : null;
         entry._config = config;
         return facts;
-    }
-
-    private sealed class FamilyEntry(Family family) {
-        internal readonly string _key = family.UniqueId;
-        internal readonly HashSet<long> _types = family.GetFamilySymbolIds()
-            .Select(id => (long) id.GetIdValue()).ToHashSet();
-        internal ManagerConfigSnapshot _config;
-        internal LintelDefinitionFacts _definition;
     }
 
     // Возвращает данные текущего определения семейства по идентификатору.
@@ -226,12 +209,12 @@ internal sealed class ProjectReadCache : IDisposable {
         if(_annotations is not null) {
             _changedIds.Add(id.GetIdValue());
         }
-        if(previous?._unknownLock == true || current?._unknownLock == true) {
+        if(previous?.UnknownLock == true || current?.UnknownLock == true) {
             Inputs.InvalidateLocks();
             return true;
         }
         bool relevant = false;
-        foreach(long owner in (previous?._owners ?? []).Concat(current?._owners ?? [])) {
+        foreach(long owner in (previous?.Owners ?? []).Concat(current?.Owners ?? [])) {
             relevant |= Inputs.MarkAnnotationOwner(ToElementId(owner));
         }
         return relevant;
@@ -281,66 +264,6 @@ internal sealed class ProjectReadCache : IDisposable {
                 _annotations.Replace(id, new AnnotationLinks(element));
             } else {
                 _annotations.Replace(id, null);
-            }
-        }
-    }
-
-    // Обратный индекс позволяет выбирать аннотации владельца без обхода остальных связей документа.
-    private sealed class AnnotationCatalog {
-        private readonly Dictionary<long, AnnotationLinks> _byId = [];
-        private readonly Dictionary<long, HashSet<long>> _byOwner = [];
-        private readonly HashSet<long> _unknownLocks = [];
-
-        /// <summary>Индексирует исходные марки и зависимости по владельцам.</summary>
-        internal AnnotationCatalog(IEnumerable<AnnotationLinks> annotations) {
-            foreach(var item in annotations) {
-                Replace(item._id, item);
-            }
-        }
-
-        /// <summary>Собирает зависимости выбранных владельцев и ограничения с неизвестными ссылками.</summary>
-        internal LintelAnnotationIndex ForOwners(ISet<long> owners) =>
-            LintelAnnotationIndex.ForOwners(GetRelatedIds(owners).OrderBy(id => id).Select(id => _byId[id]), owners);
-
-        /// <summary>Возвращает владельцев связи до изменения или удаления аннотации.</summary>
-        internal AnnotationLinks GetLinks(long id) => _byId.TryGetValue(id, out var links) ? links : null;
-
-        /// <summary>Находит кандидатов на повторное чтение при изменении владельцев.</summary>
-        internal HashSet<long> GetRelatedIds(IEnumerable<long> owners) {
-            var ids = new HashSet<long>(_unknownLocks);
-            foreach(long owner in owners) {
-                if(_byOwner.TryGetValue(owner, out var related)) {
-                    ids.UnionWith(related);
-                }
-            }
-            return ids;
-        }
-
-        /// <summary>Обновляет прямой и обратные индексы одной аннотации после изменения или удаления.</summary>
-        internal void Replace(long id, AnnotationLinks current) {
-            if(_byId.TryGetValue(id, out var previous)) {
-                _byId.Remove(id);
-                _unknownLocks.Remove(id);
-                foreach(long owner in previous._owners) {
-                    var related = _byOwner[owner];
-                    related.Remove(id);
-                    if(related.Count == 0) {
-                        _byOwner.Remove(owner);
-                    }
-                }
-            }
-            if(current is null) {
-                return;
-            }
-            _byId.Add(id, current);
-            if(current._unknownLock) {
-                _unknownLocks.Add(id);
-            }
-            foreach(long owner in current._owners) {
-                if(!_byOwner.TryGetValue(owner, out var related)) {
-                    _byOwner.Add(owner, related = []);
-                }
-                related.Add(id);
             }
         }
     }

@@ -1,89 +1,10 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
 
 namespace RevitLintelsManager.Models;
-
-/// <summary>Причины, блокирующие применение расчёта.</summary>
-internal enum CalculationIssueCode {
-    WallTypeUnresolved, NoPlacementGroup, ConflictingPlacementGroups, NoWidthRule, ConflictingRules,
-    InvalidConfiguration, InvalidDimensions, LintelTypeUnavailable, GeometryUnavailable, GeometryAmbiguous,
-    InsufficientCentralMasonry, InsufficientSideMasonry, NoEligibleAttachment, FamilySemanticsUnavailable,
-    ParameterUnavailable, InvalidPlacementContext, OpeningCutUnavailable
-}
-
-internal sealed class CalculationIssue(CalculationIssueCode code, BearingSide? side = null, string detail = null) {
-    public CalculationIssueCode Code { get; } = code;
-    public BearingSide? Side { get; } = side;
-    public string Detail { get; } = detail;
-}
-
-/// <summary>Исходные и итоговые длины в мм, контакты и крепления одной физической стороны.</summary>
-internal sealed class BearingResult(BearingSide side, double availableMm,
-    double bearingMm, double minimumMm, BearingContact contact, bool? corner, bool? welding) {
-    public BearingSide Side { get; } = side;
-    public double AvailableMm { get; } = availableMm;
-    public double BearingMm { get; } = bearingMm;
-    public double MinimumMm { get; } = minimumMm;
-    public BearingContact Contact { get; } = contact;
-    public bool? Corner { get; } = corner;
-    public bool? Welding { get; } = welding;
-}
-
-/// <summary>Геометрическая привязка и направление стороны, обозначенной левой в семействе.</summary>
-internal sealed class LintelTarget(AlignmentPlanes planes, int familyLeftSign) {
-    public AlignmentPlanes Planes { get; } = planes;
-    public int FamilyLeftSign { get; } = familyLeftSign;
-    public BearingSide FamilyLeftAtTarget => FamilyLeftSign < 0 ? BearingSide.Left : BearingSide.Right;
-
-    /// <summary>Разрешает физическую сторону для левого параметра при известном преобразовании экземпляра.</summary>
-    public BearingSide? GetPhysicalLeft(AlignmentPlanes placement) {
-        if(placement is null) {
-            return null;
-        }
-        double x = Dot(placement.CenterNormal, Planes.CenterNormal);
-        double z = Dot(placement.HeightNormal, Planes.HeightNormal);
-        double limit = Math.Cos(SystemPluginConfig.MatchAngleToleranceDegrees * Math.PI / 180)
-            - SystemPluginConfig.CoordinateRoundoffFactor;
-        if(!IsParallel(Math.Abs(x), limit) || !IsParallel(z, limit)) {
-            return null;
-        }
-        // BasisX включает результат отражения и flips. Повторное применение флагов поменяло бы стороны дважды.
-        return x * FamilyLeftSign < 0 ? BearingSide.Left : BearingSide.Right;
-    }
-
-    // Проверяет сопоставимость направлений с учётом машинной погрешности скалярного произведения.
-    private static bool IsParallel(double dot, double limit) {
-        return dot >= limit && dot <= 1 + SystemPluginConfig.CoordinateRoundoffFactor;
-    }
-
-    // Возвращает косинус угла между единичными направлениями.
-    private static double Dot(GeometryPoint a, GeometryPoint b) {
-        return a.X * b.X + a.Y * b.Y + a.Z * b.Z;
-    }
-}
-
-/// <summary>Подготовленное значение сопоставленного параметра экземпляра.</summary>
-internal sealed class LintelParameterValue(string key, string name, LintelParameterKind kind, double? lengthMm,
-    bool? yesNo) {
-    public string Key { get; } = key;
-    public string Name { get; } = name;
-    public LintelParameterKind Kind { get; } = kind;
-    public double? LengthMm { get; } = lengthMm;
-    public bool? YesNo { get; } = yesNo;
-}
-
-/// <summary>Размещение по идентификаторам исходного документа. Стадия сноса может быть не назначена.</summary>
-internal sealed class LintelPlacementContext(string levelId, string createdPhaseId, long demolishedPhaseId,
-    long activeWorksetId, LintelParameterValue fixation) {
-    public string LevelId { get; } = levelId;
-    public string CreatedPhaseId { get; } = createdPhaseId;
-    public long DemolishedPhaseId { get; } = demolishedPhaseId;
-    public long ActiveWorksetId { get; } = activeWorksetId;
-    public LintelParameterValue Fixation { get; } = fixation;
-}
 
 /// <summary>Расчётное положение и параметры для установки, замены и сравнения.</summary>
 internal sealed class LintelCalculation(

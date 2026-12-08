@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 
 namespace RevitLintelsManager.Services;

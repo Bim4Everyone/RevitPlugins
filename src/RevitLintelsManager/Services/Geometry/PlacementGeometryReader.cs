@@ -6,6 +6,7 @@ using Autodesk.Revit.DB;
 
 using dosymep.Revit;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
 
 using static RevitLintelsManager.Models.RevitElementRead;
@@ -15,16 +16,6 @@ namespace RevitLintelsManager.Models;
 
 /// <summary>Определяет фактический вырез проёма и плоскости привязки перемычки.</summary>
 internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
-    private enum RevealSide { Left, Right, Head, Sill }
-
-    private sealed class Reveal(RevealSide side, double xmin, double xmax, double zmin, double zmax) {
-        public RevealSide Side { get; } = side;
-        public double XMin { get; } = xmin;
-        public double XMax { get; } = xmax;
-        public double ZMin { get; } = zmin;
-        public double ZMax { get; } = zmax;
-    }
-
     /// <summary>Возвращает привязку экземпляра, если три центральные плоскости задают начало семейства.</summary>
     public GeometryFacts ReadLintelGeometry(IGeometryReadContext geometry, FamilyInstance instance) {
         var placement = ReadOptional(() => GetPlacement(instance));
@@ -54,8 +45,8 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
             && ReadOptional(() => HasConflictingCut(geometry, instance, wall, frame));
         return new GeometryFacts(placement, frame, "Не подтверждён замкнутый сверху вырез стены-хоста.",
             openTop, searchTop?.Center, hasConflictingCut) {
-            _cutClippedAtWallEnd = searchTop?.ClippedAtWallEnd == true,
-            _lowestSillElevation = openTop.HasValue || searchTop.HasValue ? null
+            CutClippedAtWallEnd = searchTop?.ClippedAtWallEnd == true,
+            LowestSillElevation = openTop.HasValue || searchTop.HasValue ? null
                 : ReadOptional(() => ReadLowestSillElevation(geometry, instance, [wall]))
         };
     }
@@ -110,7 +101,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
             widthMm, headHeightMm));
         return (primary, combined ?? new GeometryFacts(hostFacts.Placement, frame, null, null,
             "Грани проёма в нескольких стенах не образуют непрерывный прямоугольный вырез.") {
-            _lowestSillElevation = ReadOptional(() => ReadLowestSillElevation(geometry, instance, walls))
+            LowestSillElevation = ReadOptional(() => ReadLowestSillElevation(geometry, instance, walls))
         });
     }
 
@@ -156,7 +147,7 @@ internal sealed class PlacementGeometryReader : IPlacementGeometryReader {
         }
         var facts = cut is null ? new GeometryFacts(placement, frame, "Открытый верх выреза в нескольких стенах.", openTop)
             : new GeometryFacts(placement, frame, cut, null, null);
-        facts._additionalCutWallIds = walls.Skip(1).Select(w => w.UniqueId).ToArray();
+        facts.AdditionalCutWallIds = walls.Skip(1).Select(w => w.UniqueId).ToArray();
         return facts;
     }
 

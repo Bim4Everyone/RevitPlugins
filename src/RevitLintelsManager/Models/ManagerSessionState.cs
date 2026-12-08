@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
 
 namespace RevitLintelsManager.Models;
@@ -20,7 +21,7 @@ internal sealed class ManagerSessionState(ManagerConfigSnapshot config,
     public bool IsBlocked { get; internal set; }
     public bool IsClosing { get; internal set; }
     public ManagerNavigationStamp NavigationStamp { get; internal set; }
-    internal ManagerDocumentContext _analysisContext { get; set; }
+    public ManagerDocumentContext AnalysisContext { get; set; }
     public long Generation => Interlocked.Read(ref _generation);
 
     /// <summary>Инвалидирует прежние запросы и возвращает следующее поколение данных.</summary>

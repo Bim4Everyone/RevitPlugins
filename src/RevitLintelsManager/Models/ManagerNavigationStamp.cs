@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 
+using RevitLintelsManager.Enum;
+
 namespace RevitLintelsManager.Models;
 
 /// <summary>Ожидаемый контекст Revit после навигации, без живых API-объектов.</summary>

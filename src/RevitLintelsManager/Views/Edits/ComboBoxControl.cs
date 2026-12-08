@@ -4,7 +4,7 @@ using System.Windows.Controls;
 
 namespace RevitLintelsManager.Views.Edits;
 
-public class ComboBoxControl : Control {
+internal class ComboBoxControl : Control {
 
     public static readonly DependencyProperty WidthTextBlockProperty = DependencyProperty.Register(
         nameof(WidthTextBlock), typeof(double), typeof(ComboBoxControl), new PropertyMetadata(0d));

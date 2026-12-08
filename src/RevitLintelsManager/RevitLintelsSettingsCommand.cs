@@ -11,7 +11,7 @@ using RevitLintelsManager.Services;
 namespace RevitLintelsManager;
 
 [Transaction(TransactionMode.Manual)]
-public class RevitLintelsSettingsCommand : BasePluginCommand {
+internal class RevitLintelsSettingsCommand : BasePluginCommand {
     /// <summary>Создаёт самостоятельную команду настроек.</summary>
     public RevitLintelsSettingsCommand() {
         PluginName = "Менеджер перемычек";

@@ -7,7 +7,7 @@ using System.Windows.Input;
 namespace RevitLintelsManager.Views.Edits;
 
 /// <summary>Переключатель диапазонов на основе реализации RevitRoundingOfAreas.</summary>
-public partial class ModeSwitcherControl : UserControl {
+internal partial class ModeSwitcherControl : UserControl {
     public static readonly DependencyProperty ItemsSourceProperty = DependencyProperty.Register(
         nameof(ItemsSource), typeof(IEnumerable), typeof(ModeSwitcherControl), new PropertyMetadata(null));
     public static readonly DependencyProperty SelectedItemProperty = DependencyProperty.Register(

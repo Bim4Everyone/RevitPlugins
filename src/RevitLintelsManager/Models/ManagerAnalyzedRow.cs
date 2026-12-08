@@ -6,6 +6,6 @@ internal sealed class ManagerAnalyzedRow(ManagerItemSnapshot snapshot, ManagerEl
     public ManagerItemSnapshot Snapshot { get; } = snapshot;
     public ManagerElementPresentation Opening { get; } = opening;
     public ManagerElementPresentation Lintel { get; } = lintel;
-    internal OpeningLintelMatch _match { get; } = match;
-    internal LintelComparison _comparison { get; } = comparison;
+    public OpeningLintelMatch Match { get; } = match;
+    public LintelComparison Comparison { get; } = comparison;
 }

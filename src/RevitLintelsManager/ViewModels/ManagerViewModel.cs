@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Collections.Specialized;
-using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -12,6 +10,7 @@ using System.Windows.Threading;
 using dosymep.SimpleServices;
 using dosymep.WPF.ViewModels;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Services;
 
@@ -19,26 +18,7 @@ using RevitLintelsManager.Models.Configs;
 
 namespace RevitLintelsManager.ViewModels;
 
-internal enum ManagerResultFilter { All, Fixed, Warning, Correct }
-
 internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
-    private sealed class VisibleRowCollection : ObservableCollection<ManagerRowViewModel> {
-        /// <summary>Выполняет массовое обновление одним поддерживаемым WPF событием.</summary>
-        public void ReplaceRows(IReadOnlyList<ManagerRowViewModel> rows) {
-            CheckReentrancy();
-            bool countChanged = Count != rows.Count;
-            Items.Clear();
-            foreach(var row in rows) {
-                Items.Add(row);
-            }
-            if(countChanged) {
-                OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));
-            }
-            OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
-            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
-        }
-    }
-
     public event Action CloseRequested;
     public event Func<ProcessingPlan, Task<ProcessingBatchResult>> ProcessingRequested;
     public event Action<ManagerDetailsViewModel> DetailsRequested;
@@ -88,7 +68,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         _requests = requests;
         _dispatcher = dispatcher;
         _localization = localization;
-        Scopes = Enum.GetValues(typeof(ManagerScope)).Cast<ManagerScope>()
+        Scopes = System.Enum.GetValues(typeof(ManagerScope)).Cast<ManagerScope>()
             .Select(scope => new ManagerScopeViewModel(scope, localization)).ToList().AsReadOnly();
         _selectedScope = Scopes.First(scope => scope.Scope == state.InitialScope);
         _projectionScope = state.InitialScope;
@@ -151,8 +131,8 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     public int ProcessingCount => _processingCount;
     public string ProcessText => string.Format(CultureInfo.CurrentCulture,
         _localization.GetLocalizedString("Manager.ProcessCount"), ProcessingCount);
-    public bool CanEditRows => !_disposed && !IsBlocked && !State.IsClosing && !_isBusy;
-    internal bool _isBusy => IsRefreshing || _isNavigating || _isProcessing;
+    public bool CanEditRows => !_disposed && !IsBlocked && !State.IsClosing && !IsBusy;
+    public bool IsBusy => IsRefreshing || _isNavigating || _isProcessing;
     public string GeneralMessage => State.IsClosing ? _localization.GetLocalizedString("Manager.Closing")
         : IsBlocked ? _localization.GetLocalizedString("Manager.DocumentChanged")
         : _isProcessing ? _localization.GetLocalizedString("Processing.Batch")

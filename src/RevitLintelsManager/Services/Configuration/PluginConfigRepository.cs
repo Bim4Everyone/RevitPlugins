@@ -4,6 +4,7 @@ using System.Linq;
 
 using Autodesk.Revit.DB;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Settings;
 
 namespace RevitLintelsManager.Models.Configs;
@@ -79,7 +80,7 @@ internal class PluginConfigRepository : IPluginConfigRepository {
         var fragments = names.ToArray();
         var candidates = catalog.Select(group => group.First()).Where(type => fragments.Any(fragment =>
             type.Settings.TypeName?.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0
-            || type._displayFamilyName?.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0))
+            || type.DisplayFamilyName?.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0))
             .Select(type => type.Settings);
         return LintelManagerConfigResolver.ResolveStructureTypes(candidates, categories, catalog)
             .Where(type => type.Resolution == StructureTypeResolution.Resolved).Select(type => type.Settings);

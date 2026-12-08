@@ -17,6 +17,7 @@ using dosymep.SimpleServices;
 
 using Ninject;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.ViewModels;
 using RevitLintelsManager.Views;
@@ -29,13 +30,6 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
     ManagerViewModel viewModel, WindowPlatformEvents platformEvents, ILoggerService logger,
     ILocalizationService localization, IManagerRequestDispatcher requests, IManagerProcessingService processing,
     IProgressDialogFactory progressFactory) : IManagerSession {
-    /// <summary>Передаёт число обработанных строк в окно, которое принимает индекс с нуля.</summary>
-    private sealed class BatchProgress(IProgress<int> dialogProgress) : IProgress<int> {
-        /// <inheritdoc />
-        public void Report(int completed) {
-            dialogProgress.Report(completed - 1);
-        }
-    }
 
     private IKernel _kernel;
     private ProjectReadCache _readTracking;
@@ -287,7 +281,7 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
         }
         if(!repository.IsSourceDocumentActive(repository.UIApplication)) {
             SetDocumentBlocked(true);
-        } else if(resume && !viewModel._isBusy) {
+        } else if(resume && !viewModel.IsBusy) {
             SetDocumentBlocked(false);
         }
     }

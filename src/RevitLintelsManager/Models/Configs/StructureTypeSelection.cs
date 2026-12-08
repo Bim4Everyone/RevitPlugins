@@ -1,17 +1,10 @@
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Settings;
 
 namespace RevitLintelsManager.Models.Configs;
 
-/// <summary>Результат разрешения сохранённого выбора в исходном документе.</summary>
-public enum StructureTypeResolution {
-    Resolved,
-    Ambiguous = 2,
-    Invalid,
-    UnsupportedCategory
-}
-
 /// <summary>Хранит исходный ключ и результат разрешения без ссылок на объекты Revit.</summary>
-public sealed class StructureTypeSelection {
+internal sealed class StructureTypeSelection {
     /// <summary>Создаёт неизменяемый результат для одного сохранённого ключа.</summary>
     public StructureTypeSelection(StructureTypeSettings settings, StructureTypeResolution resolution,
         string uniqueId = null) : this(settings, resolution, uniqueId, settings?.FamilyName) {
@@ -23,11 +16,11 @@ public sealed class StructureTypeSelection {
         Settings = settings;
         Resolution = resolution;
         UniqueId = uniqueId;
-        _displayFamilyName = displayFamilyName;
+        DisplayFamilyName = displayFamilyName;
     }
 
     public StructureTypeSettings Settings { get; }
     public StructureTypeResolution Resolution { get; }
     public string UniqueId { get; }
-    internal string _displayFamilyName { get; }
+    public string DisplayFamilyName { get; }
 }

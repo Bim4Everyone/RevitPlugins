@@ -1,29 +1,19 @@
 using System.Collections.Generic;
 using System.Linq;
 
+using RevitLintelsManager.Enum;
+
 namespace RevitLintelsManager.Models;
 
 /// <summary>Разрешает конкуренцию за пару по всему документу до проекции результата на диапазон менеджера.</summary>
 internal sealed class OpeningLintelGraph {
-    private sealed class Vertex(ManagerOpeningSnapshot opening, ManagerLintelSnapshot lintel) {
-        public ManagerOpeningSnapshot Opening { get; } = opening;
-        public ManagerLintelSnapshot Lintel { get; } = lintel;
-        public string Id => Opening?.Element.UniqueId ?? Lintel.Element.UniqueId;
-        public List<MatchContact> Contacts { get; } = [];
-        public MatchContact Best { get; set; }
-        public int NearestCount { get; set; }
-        public int ClaimCount { get; set; }
-        public string Limitation { get; set; }
-        public bool HasConflictingCut { get; set; }
-    }
-
-    private readonly Dictionary<string, Vertex> _vertices;
+    private readonly Dictionary<string, OpeningLintelVertex> _vertices;
     private readonly double _epsilon;
 
     /// <summary>Регистрирует обе стороны независимо от выбранного диапазона.</summary>
     public OpeningLintelGraph(IEnumerable<ManagerOpeningSnapshot> openings, IEnumerable<ManagerLintelSnapshot> lintels,
         double epsilon) {
-        _vertices = openings.Select(o => new Vertex(o, null)).Concat(lintels.Select(l => new Vertex(null, l)))
+        _vertices = openings.Select(o => new OpeningLintelVertex(o, null)).Concat(lintels.Select(l => new OpeningLintelVertex(null, l)))
             .ToDictionary(v => v.Id);
         _epsilon = epsilon;
     }
@@ -73,7 +63,7 @@ internal sealed class OpeningLintelGraph {
     }
 
     // Предпочитает совпавшие плоскости, затем ближайшую привязку. Все равноудалённые кандидаты получают претензию.
-    private void CountClaims(Vertex source) {
+    private void CountClaims(OpeningLintelVertex source) {
         if(source.Contacts.Count == 0) {
             return;
         }
@@ -88,7 +78,7 @@ internal sealed class OpeningLintelGraph {
     }
 
     // Проверяет взаимность и число претендентов до объединения элементов в одну строку.
-    private MatchState Classify(Vertex source, bool catalogIncomplete, out string reason, out OpeningConflict conflict) {
+    private MatchState Classify(OpeningLintelVertex source, bool catalogIncomplete, out string reason, out OpeningConflict conflict) {
         reason = source.Limitation;
         conflict = OpeningConflict.None;
         if(catalogIncomplete || reason is not null) {
@@ -123,7 +113,7 @@ internal sealed class OpeningLintelGraph {
     }
 
     // Возвращает второй конец данного геометрического контакта.
-    private Vertex Other(Vertex source, MatchContact contact) {
+    private OpeningLintelVertex Other(OpeningLintelVertex source, MatchContact contact) {
         return _vertices[source.Opening is null ? contact.OpeningId : contact.LintelId];
     }
 }

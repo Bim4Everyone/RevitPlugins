@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 
+using RevitLintelsManager.Enum;
+
 namespace RevitLintelsManager.Models;
 
 /// <summary>Исходные данные диапазона для сравнения с текущим контекстом Revit.</summary>

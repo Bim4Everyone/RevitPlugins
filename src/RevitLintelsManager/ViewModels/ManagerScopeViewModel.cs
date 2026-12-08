@@ -1,7 +1,7 @@
 using dosymep.SimpleServices;
 using dosymep.WPF.ViewModels;
 
-using RevitLintelsManager.Models;
+using RevitLintelsManager.Enum;
 
 namespace RevitLintelsManager.ViewModels;
 

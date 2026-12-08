@@ -410,23 +410,23 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
 
     /// <inheritdoc />
     public (string X, string Y, string Z)? GetOriginPlanes(Family family) {
-        var lintel = ProcessingData._lintelFamily;
-        return lintel?.FamilyId == family.UniqueId ? lintel._origin.Full : null;
+        var lintel = ProcessingData.LintelFamily;
+        return lintel?.FamilyId == family.UniqueId ? lintel.Origin.Full : null;
     }
 
     /// <inheritdoc />
     public (string Name, double Offset)? GetWidthPlane(FamilyInstance instance) {
-        if(ProcessingData._openingPlanes.TryGetValue(instance.UniqueId, out var width)) {
+        if(ProcessingData.OpeningPlanes.TryGetValue(instance.UniqueId, out var width)) {
             return width;
         }
-        var lintel = ProcessingData._lintelFamily;
-        return lintel?.FamilyId == instance.Symbol.Family.UniqueId ? lintel._origin.Width : null;
+        var lintel = ProcessingData.LintelFamily;
+        return lintel?.FamilyId == instance.Symbol.Family.UniqueId ? lintel.Origin.Width : null;
     }
 
     /// <inheritdoc />
     public double? GetWidthOriginOffset(Family family) {
-        var lintel = ProcessingData._lintelFamily;
-        return lintel?.FamilyId == family.UniqueId ? lintel._origin.Width?.Offset : null;
+        var lintel = ProcessingData.LintelFamily;
+        return lintel?.FamilyId == family.UniqueId ? lintel.Origin.Width?.Offset : null;
     }
 
     /// <inheritdoc />
@@ -434,7 +434,7 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
         var missing = new List<FamilyInstance>();
         foreach(var instance in openings) {
             if(SessionCache?.GetOpeningPlane(instance) is { } cached) {
-                ProcessingData._openingPlanes[instance.UniqueId] = cached;
+                ProcessingData.OpeningPlanes[instance.UniqueId] = cached;
             } else {
                 missing.Add(instance);
             }
@@ -451,7 +451,7 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
         try {
             foreach(var instance in missing) {
                 if(ReadOptional(() => MeasureWidthPlane(instance)) is { } width) {
-                    ProcessingData._openingPlanes[instance.UniqueId] = width;
+                    ProcessingData.OpeningPlanes[instance.UniqueId] = width;
                 }
             }
         } finally {
@@ -462,7 +462,7 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
             }
         }
         foreach(var instance in missing) {
-            if(ProcessingData._openingPlanes.TryGetValue(instance.UniqueId, out var width)) {
+            if(ProcessingData.OpeningPlanes.TryGetValue(instance.UniqueId, out var width)) {
                 SessionCache?.StoreOpeningPlane(instance, width);
             }
         }

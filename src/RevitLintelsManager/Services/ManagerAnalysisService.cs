@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
 
@@ -226,7 +227,7 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
 
     // Указывает причину, когда торец стены обрезает вырез.
     private static string GetOpeningCutDiagnostic(GeometryFacts geometry) {
-        return geometry?._cutClippedAtWallEnd == true ? "OpeningCutClippedAtWallEnd" : "OpeningCutUnavailable";
+        return geometry?.CutClippedAtWallEnd == true ? "OpeningCutClippedAtWallEnd" : "OpeningCutUnavailable";
     }
 
     // Добавляет допустимые операции над перемычкой и выбирает действие по умолчанию.

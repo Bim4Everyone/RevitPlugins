@@ -1,5 +1,6 @@
 using Autodesk.Revit.UI;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
 
 namespace RevitLintelsManager.Models;

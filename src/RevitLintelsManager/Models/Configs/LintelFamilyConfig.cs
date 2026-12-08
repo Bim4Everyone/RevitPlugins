@@ -2,7 +2,7 @@
 
 namespace RevitLintelsManager.Models.Configs;
 
-public class LintelFamilyConfig {
+internal class LintelFamilyConfig {
     public RevitFamily RevitLintelFamily { get; set; }
     public RevitParam LintelWidth { get; set; }
     public RevitParam LintelThickness { get; set; }

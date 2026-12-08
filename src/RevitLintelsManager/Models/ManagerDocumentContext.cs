@@ -15,7 +15,7 @@ internal sealed class ManagerDocumentContext {
         ScopeStamp = scopeStamp;
         RemovedKeys = removedKeys.ToList().AsReadOnly();
         AnalyzedRows = rows.ToList().AsReadOnly();
-        _rowsByKey = AnalyzedRows.ToDictionary(row => row.Snapshot.Key);
+        RowsByKey = AnalyzedRows.ToDictionary(row => row.Snapshot.Key);
     }
 
     public Guid DocumentToken { get; }
@@ -24,5 +24,5 @@ internal sealed class ManagerDocumentContext {
     public ManagerScopeStamp ScopeStamp { get; }
     public IReadOnlyList<ManagerItemKey> RemovedKeys { get; }
     public IReadOnlyList<ManagerAnalyzedRow> AnalyzedRows { get; }
-    internal IReadOnlyDictionary<ManagerItemKey, ManagerAnalyzedRow> _rowsByKey { get; }
+    public IReadOnlyDictionary<ManagerItemKey, ManagerAnalyzedRow> RowsByKey { get; }
 }

@@ -5,6 +5,7 @@ using Autodesk.Revit.DB;
 
 using dosymep.Revit;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Models.Settings;
 
@@ -18,13 +19,13 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
     private IEnumerable<WallType> _wallTypes;
     private IReadOnlyList<StructureTypeSelection> _structureTypes;
 
-    private Document _document => source.Document;
-    public string ProjectTitle => _document.Title;
-    public IEnumerable<string> PhaseNames => _document.Phases.Cast<Phase>().Select(phase => phase.Name);
+    public Document Document => source.Document;
+    public string ProjectTitle => Document.Title;
+    public IEnumerable<string> PhaseNames => Document.Phases.Cast<Phase>().Select(phase => phase.Name);
 
     /// <inheritdoc />
     public ConfigElementKey GetPhaseKey(ElementId id) {
-        var phase = _document.GetElement(id);
+        var phase = Document.GetElement(id);
         return new ConfigElementKey(phase.UniqueId, phase.Name);
     }
 
@@ -46,7 +47,7 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
 
     /// <inheritdoc />
     public ElementId ResolvePhaseId(string name) {
-        var phases = _document.Phases.Cast<Phase>().ToArray();
+        var phases = Document.Phases.Cast<Phase>().ToArray();
         return (phases.FirstOrDefault(phase => phase.Name == name) ?? phases.LastOrDefault())?.Id;
     }
 
@@ -67,7 +68,7 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
     private IReadOnlyList<StructureTypeSelection> ReadStructureTypes() {
         var categories = systemPluginConfig.ReinforcedConcreteCategories.Union(systemPluginConfig.SteelCategories);
         using var filter = new ElementMulticategoryFilter(categories.ToList());
-        using var collector = new FilteredElementCollector(_document);
+        using var collector = new FilteredElementCollector(Document);
         return collector.WherePasses(filter).WhereElementIsElementType().Cast<ElementType>()
             .Where(type => type.Category is not null)
             .Select(type => (Type: type, Category: type.Category.GetBuiltInCategory()))
@@ -87,7 +88,7 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
     // Читает заданный класс элементов только из допустимых категорий.
     private T[] ReadFamilyElements<T>(IList<BuiltInCategory> categories) where T : Element {
         using var filter = new ElementMulticategoryFilter(categories);
-        using var collector = new FilteredElementCollector(_document);
+        using var collector = new FilteredElementCollector(Document);
         return collector.WherePasses(filter).OfClass(typeof(T)).Cast<T>().ToArray();
     }
 
@@ -106,15 +107,15 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
                 instancesByFamilyId.TryGetValue(group.Key, out var firstInstance);
 
                 return new RevitFamily(firstSymbol.Family, group.ToList(),
-                    () => paramService.CreateRevitParams(_document, firstSymbol, firstInstance)) {
-                    _sampleInstance = firstInstance
+                    () => paramService.CreateRevitParams(Document, firstSymbol, firstInstance)) {
+                    SampleInstance = firstInstance
                 };
             }).ToArray();
     }
 
     // Читает типы стен для назначения правил и проверки настроек.
     private WallType[] GetWallTypes() {
-        using var collector = new FilteredElementCollector(_document);
+        using var collector = new FilteredElementCollector(Document);
         return collector.OfClass(typeof(WallType)).Cast<WallType>().ToArray();
     }
 }

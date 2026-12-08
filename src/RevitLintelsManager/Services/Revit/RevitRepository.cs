@@ -10,6 +10,7 @@ using Autodesk.Revit.UI;
 using dosymep.Revit;
 using dosymep.SimpleServices;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
 
 using static RevitLintelsManager.Models.RevitGeometry;
@@ -134,7 +135,7 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
             owners.Remove(opening.Id);
             owners.Remove(opening.Host?.Id);
         }
-        var annotations = FindLintelAnnotations(owners, geometry.ProcessingData._annotations);
+        var annotations = FindLintelAnnotations(owners, geometry.ProcessingData.Annotations);
         if(annotations.Count > 0) {
             var deleted = Document.Delete(annotations);
             CheckCascade(deleted, annotations, lintel.Id, localization);
@@ -221,13 +222,13 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
         if(IsAlignmentView(active)) {
             return active;
         }
-        if(data._alignmentViewId is not null && Document.GetElement(data._alignmentViewId) is View cached
+        if(data.AlignmentViewId is not null && Document.GetElement(data.AlignmentViewId) is View cached
             && IsAlignmentView(cached)) {
             return cached;
         }
         using var views = new FilteredElementCollector(Document);
         var view = views.OfClass(typeof(View)).Cast<View>().FirstOrDefault(IsAlignmentView);
-        data._alignmentViewId = view?.UniqueId;
+        data.AlignmentViewId = view?.UniqueId;
         return view;
 
         static bool IsAlignmentView(View candidate) =>

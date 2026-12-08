@@ -34,7 +34,7 @@ using Wpf.Ui.Abstractions;
 namespace RevitLintelsManager;
 
 [Transaction(TransactionMode.Manual)]
-public class RevitLintelsManagerCommand : BasePluginCommand {
+internal class RevitLintelsManagerCommand : BasePluginCommand {
     /// <summary>Создаёт основную команду менеджера.</summary>
     public RevitLintelsManagerCommand() {
         PluginName = "Менеджер перемычек";

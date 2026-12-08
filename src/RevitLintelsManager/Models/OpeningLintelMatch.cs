@@ -1,25 +1,9 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using RevitLintelsManager.Enum;
+
 namespace RevitLintelsManager.Models;
-
-/// <summary>Технический результат поиска, независимый от статусов и действий менеджера.</summary>
-internal enum MatchState { Confirmed, Shifted, NoCandidate, OneWay, Ambiguous, Incomplete }
-
-/// <summary>Подтверждённая причина конфликта проёмов в несопоставленной строке.</summary>
-internal enum OpeningConflict { None, IntersectingCuts, CompetingOpenings }
-
-/// <summary>Концы существующего семейства, подтверждённые в примыкающей стене вне перечня ЖБ.</summary>
-[Flags]
-internal enum RetainedLintelEnds { None = 0, Left = 1, Right = 2 }
-
-/// <summary>Измерения для двух конкретных наборов плоскостей.</summary>
-internal sealed class MatchContact(string openingId, string lintelId, PlaneDeviation deviation) {
-    public string OpeningId { get; } = openingId;
-    public string LintelId { get; } = lintelId;
-    public PlaneDeviation Deviation { get; } = deviation;
-}
 
 /// <summary>Одна строка диапазона. Два снимка вместе публикуются при взаимно однозначной связи.</summary>
 internal sealed class OpeningLintelMatch(ManagerOpeningSnapshot opening, ManagerLintelSnapshot lintel,

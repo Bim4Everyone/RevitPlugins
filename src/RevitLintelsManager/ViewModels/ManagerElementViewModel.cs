@@ -4,6 +4,7 @@ using System.Linq;
 using dosymep.SimpleServices;
 using dosymep.WPF.ViewModels;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 
 namespace RevitLintelsManager.ViewModels;

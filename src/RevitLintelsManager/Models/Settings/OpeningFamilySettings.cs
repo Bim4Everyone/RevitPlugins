@@ -2,6 +2,6 @@
 
 namespace RevitLintelsManager.Models.Settings;
 
-public class OpeningFamilySettings {
+internal class OpeningFamilySettings {
     public IEnumerable<string> FamilyNames { get; set; }
 }

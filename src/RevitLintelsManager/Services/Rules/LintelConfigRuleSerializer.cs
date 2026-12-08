@@ -5,7 +5,7 @@ using dosymep.Bim4Everyone.ProjectConfigs;
 
 namespace RevitLintelsManager.Models.Rules;
 
-public class LintelConfigRuleSerializer : ILintelConfigRuleSerializer {
+internal class LintelConfigRuleSerializer : ILintelConfigRuleSerializer {
     private readonly IConfigSerializer _serializer;
     
     /// <summary>Создаёт LintelConfigRuleSerializer с переданными зависимостями.</summary>

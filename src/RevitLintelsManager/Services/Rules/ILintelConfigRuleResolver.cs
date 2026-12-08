@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace RevitLintelsManager.Models.Rules;
 
 /// <summary>Разрешает выбранные правила с учётом шаблона и файлов проекта.</summary>
-public interface ILintelConfigRuleResolver {
+internal interface ILintelConfigRuleResolver {
     IList<string> LoadErrors { get; }
     IList<LintelConfigRule> LintelConfigRules { get; }
 

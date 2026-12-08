@@ -8,7 +8,7 @@ using dosymep.Bim4Everyone;
 namespace RevitLintelsManager.Models;
 
 /// <summary>Семейство каталога с отложенным чтением параметров по типу и первому экземпляру.</summary>
-public sealed class RevitFamily(Family family, IEnumerable<FamilySymbol> symbols,
+internal sealed class RevitFamily(Family family, IEnumerable<FamilySymbol> symbols,
     Func<(IList<RevitParam> Parameters, IList<RevitParam> InstanceParameters)> readParameters) {
     private readonly Lazy<(IList<RevitParam> Parameters, IList<RevitParam> InstanceParameters)> _parameters =
         new(readParameters);
@@ -17,5 +17,5 @@ public sealed class RevitFamily(Family family, IEnumerable<FamilySymbol> symbols
     public IEnumerable<FamilySymbol> FamilySymbols { get; } = symbols;
     public IEnumerable<RevitParam> OrderedParams => _parameters.Value.Parameters;
     public IEnumerable<RevitParam> InstanceParams => _parameters.Value.InstanceParameters;
-    internal FamilyInstance _sampleInstance { get; set; }
+    public FamilyInstance SampleInstance { get; set; }
 }

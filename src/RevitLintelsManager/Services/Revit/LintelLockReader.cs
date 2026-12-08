@@ -7,6 +7,7 @@ using Autodesk.Revit.DB;
 using dosymep.Revit;
 using dosymep.SimpleServices;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
 
 using static RevitLintelsManager.Models.RevitElementRead;
@@ -29,7 +30,7 @@ internal sealed class LintelLockReader(RevitRepository source, ILoggerService lo
             return false;
         }
         var owners = instances.Select(instance => (long) instance.Id.GetIdValue()).ToHashSet();
-        var annotations = geometry.ProcessingData._annotations ?? LintelAnnotationIndex.Read(document, owners);
+        var annotations = geometry.ProcessingData.Annotations ?? LintelAnnotationIndex.Read(document, owners);
         using var filter = new ElementClassFilter(typeof(Dimension));
         var candidates = annotations.GetElements(document, owners, false).Select(item => item.Id)
             .Concat(instances.SelectMany(instance => instance.GetDependentElements(filter))).Append(created.Id)
@@ -61,7 +62,7 @@ internal sealed class LintelLockReader(RevitRepository source, ILoggerService lo
             })
             .OfType<long>().ToHashSet();
         var index = new Lazy<LintelLockIndex>(() => {
-            var annotations = geometry.ProcessingData._annotations ?? LintelAnnotationIndex.Read(geometry.Document, owners);
+            var annotations = geometry.ProcessingData.Annotations ?? LintelAnnotationIndex.Read(geometry.Document, owners);
             return ReadIndex(geometry.Document, owners, annotations.GetElements(geometry.Document, owners, true));
         });
         return matches.Select(row => IsPair(row) ? new OpeningLintelMatch(row, ReadPair(geometry, row, index)) : row)
@@ -83,7 +84,7 @@ internal sealed class LintelLockReader(RevitRepository source, ILoggerService lo
                 || opening.Host?.UniqueId != match.Opening.HostWallUniqueId) {
                 return new LintelLockFacts(LintelLockState.Stale, LintelLockReason.PairChanged);
             }
-            var (openingRef, openingIssue) = ReadCenter(geometry, opening, match.Opening.Geometry?._searchPlanes,
+            var (openingRef, openingIssue) = ReadCenter(geometry, opening, match.Opening.Geometry?.SearchPlanes,
                 LintelLockReason.OpeningReferenceUnavailable);
             if(openingIssue is not null) {
                 return openingIssue;

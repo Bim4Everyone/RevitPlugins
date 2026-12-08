@@ -8,6 +8,7 @@ using Autodesk.Revit.UI;
 
 using dosymep.SimpleServices;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 
 namespace RevitLintelsManager.Services;
@@ -378,26 +379,5 @@ internal sealed class ManagerExternalEventHandler : IManagerRequestDispatcher, I
         } else {
             batch.Completion.TrySetException(batch.Error);
         }
-    }
-
-    /// <summary>Пакет остаётся у очереди до выхода из обработчика и завершения pending failures.</summary>
-    private sealed class PendingBatch(ApprovedProcessingPlan approved, ManagerScope scope,
-        IProgress<int> progress, CancellationToken token) {
-        public ApprovedProcessingPlan Approved { get; } = approved;
-        public ManagerScope Scope { get; } = scope;
-        public IProgress<int> Progress { get; } = progress;
-        public CancellationTokenSource Cancellation { get; } = CancellationTokenSource.CreateLinkedTokenSource(token);
-        public TaskCompletionSource<ProcessingBatchResult> Completion { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public ProcessingBatchResult Result { get; set; }
-        public Exception Error { get; set; }
-        public bool Returned { get; set; }
-    }
-
-    /// <summary>Запрос и однократно завершаемый результат.</summary>
-    private sealed class PendingRequest(ManagerRequest request) {
-        public ManagerRequest Request { get; } = request;
-        public TaskCompletionSource<ManagerDocumentContext> Completion { get; } =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 }

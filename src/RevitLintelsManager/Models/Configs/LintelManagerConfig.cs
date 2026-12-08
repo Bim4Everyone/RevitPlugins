@@ -6,13 +6,13 @@ using dosymep.Bim4Everyone;
 
 namespace RevitLintelsManager.Models.Configs;
 
-public class LintelManagerConfig {
+internal class LintelManagerConfig {
+    public MatchLimits MatchLimits { get; set; } = MatchLimits.Default;
     public LintelFamilyConfig LintelFamilyConfig { get; set; }
     public OpeningFamilyConfig OpeningFamilyConfig { get; set; }
     public LintelConfigRule LintelConfigRule { get; set; }
     public RevitParam LintelFixParam { get; set; }
     public double? MinimalHeightAboveOpeningMm { get; set; }
-    internal MatchLimits _matchLimits { get; set; } = MatchLimits.Default;
     public double MinimalBearingMm { get; set; }
     public double MaximumCornerDistanceMm { get; set; }
     public IReadOnlyList<StructureTypeSelection> ReinforcedConcreteTypes { get; set; } = [];

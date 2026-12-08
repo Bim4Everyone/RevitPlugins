@@ -1,0 +1,9 @@
+namespace RevitLintelsManager.Models;
+
+/// <summary>Границы прямоугольного выреза в футах и плоскости установки перемычки.</summary>
+internal sealed class OpeningCut(AlignmentPlanes targetPlanes, double width, double height) {
+    public AlignmentPlanes TargetPlanes { get; } = targetPlanes;
+    public GeometryPoint TopCenter => TargetPlanes.Center;
+    public double Width { get; } = width;
+    public double Height { get; } = height;
+}
