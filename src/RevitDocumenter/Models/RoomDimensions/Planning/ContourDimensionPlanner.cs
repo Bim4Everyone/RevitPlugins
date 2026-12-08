@@ -423,7 +423,8 @@ internal class ContourDimensionPlanner {
     }
 
     private static double GetLocalTierStep(VirtualDimension chain, VirtualDimension neighbor, PlanningOptions options) {
-        if(chain.Kind != "Overall" && neighbor.Kind != "Overall") {
+        if(chain.Kind != "Overall" && neighbor.Kind != "Overall"
+           && chain.Kind != "Openings" && neighbor.Kind != "Openings") {
             return options.TierStep;
         }
         double currentDistance = Math.Abs(neighbor.LinePosition - chain.LinePosition);

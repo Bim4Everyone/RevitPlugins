@@ -101,6 +101,8 @@ internal static class OpeningDimensionPlanner {
                 || Math.Abs(d.LinePosition - (basis.LinePosition + basis.SideSign * step))
                 <= options.DuplicateMaxDistance + options.CoordinateTolerance));
         var others = room.Dimensions.Where(d => d != replaced).ToList();
+        List<VirtualDimension> layout = [..others, chain, total];
+        var movable = new HashSet<VirtualDimension> { chain, total };
         double original = total.LinePosition;
         double firstTier = basis.LinePosition;
         var originalOffsets = total.TextOffsets.ToList();
@@ -109,25 +111,12 @@ internal static class OpeningDimensionPlanner {
             for(int i = 0; i <= _extraHalfTiers; i++) {
                 RestoreTotal();
                 chain.LinePosition = firstTier + chain.SideSign * i * step / 2;
-                chain.TextOffsets.Clear();
                 if(!IsFirstTier(chain, others, options)
                    || !IsFit(shape, chain, chain.LinePosition, others, options)) {
                     continue;
                 }
-                double nextTier = chain.LinePosition + chain.SideSign * step;
-                double target = existing != null && (original - nextTier) * chain.SideSign > 0 ? original : nextTier;
-                if(!IsFit(shape, total, target, others, options)) {
-                    continue;
-                }
-                total.LinePosition = target;
-                if(Math.Abs(target - original) > options.CoordinateTolerance) {
-                    total.TextOffsets.Clear();
-                }
-                List<VirtualDimension> layout = [..others, chain, total];
-                var log = new List<string>();
-                TextConflictCounter.Place(layout, shape.ContainsShape, shape.Segments, options, log,
-                    new HashSet<VirtualDimension> { chain, total });
-                if(!TextConflictCounter.GetLayoutProblems(layout, shape.ContainsShape, options).IsSubsetOf(baseline)) {
+                var log = PlaceWallDimension();
+                if(log is null) {
                     continue;
                 }
                 if(!verifyDimension(room, chain)) {
@@ -143,6 +132,33 @@ internal static class OpeningDimensionPlanner {
             if(!accepted) {
                 RestoreTotal();
             }
+        }
+
+        List<string> PlaceWallDimension() {
+            // Сначала проверяем увеличенный просвет над подписями. В тесном месте оставляем обычный ярус.
+            var targets = new[] { options.PreferredOverallTierStep, step }
+                .Select(gap => chain.LinePosition + chain.SideSign * gap)
+                .Select(position => existing != null && (original - position) * chain.SideSign > 0
+                    ? original : position)
+                .Distinct();
+            foreach(double target in targets) {
+                RestoreTotal();
+                if(!IsFit(shape, total, target, others, options)) {
+                    continue;
+                }
+                total.LinePosition = target;
+                chain.TextOffsets.Clear();
+                if(Math.Abs(target - original) > options.CoordinateTolerance) {
+                    total.TextOffsets.Clear();
+                }
+                var log = new List<string>();
+                TextConflictCounter.Place(layout, shape.ContainsShape, shape.Segments, options, log, movable);
+                var problems = TextConflictCounter.GetLayoutProblems(layout, shape.ContainsShape, options);
+                if(problems.IsSubsetOf(baseline)) {
+                    return log;
+                }
+            }
+            return null;
         }
 
         void RestoreTotal() {
