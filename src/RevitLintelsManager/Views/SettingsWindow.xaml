@@ -109,14 +109,14 @@
             HorizontalAlignment="Right">
             <ui:TextBlock
                 Margin="8"
-                Foreground="Orange"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                 VerticalAlignment="Center"
                 TextWrapping="Wrap"
                 Text="{Binding ErrorText}" />
             <ui:Button
                 Margin="8,0"
                 MinWidth="110"
-                Appearance="Info"
+                Style="{StaticResource AccentActionButtonStyle}"
                 IsDefault="True"
                 Content="{me:LocalizationSource MainWindow.ButtonOk}"
                 Command="{Binding AcceptViewCommand}" />

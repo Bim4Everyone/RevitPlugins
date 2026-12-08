@@ -22,14 +22,6 @@ internal sealed class ManagerElementViewModel(ManagerElementPresentation element
         && element is null
         && absentStatus == ManagerElementStatus.LintelNotRequired;
     public bool IsLintelMissing => !isOpening && element is null && absentStatus == ManagerElementStatus.Missing;
-    public bool IsStatusPlaceholder => IsLintelNotRequired
-        || IsLintelMissing
-        || _hasOpeningConflict
-        || (element is null
-            && !IsAnalysisPending
-            && (isOpening
-                ? absentStatus == ManagerElementStatus.Missing
-                : absentStatus == ManagerElementStatus.Warning));
     public bool IsFixed => rowIsFixed;
     public bool IsAnalysisPending => analysisPending;
     public bool ShowInformation => showInformation && element is not null;

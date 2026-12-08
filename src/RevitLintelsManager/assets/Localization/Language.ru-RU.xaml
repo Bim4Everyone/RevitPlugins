@@ -108,7 +108,6 @@
     <system:String x:Key="Manager.Validation.StructureRuleConflict">Тип железобетонной стены не может одновременно иметь правило расстановки.</system:String>
     <system:String x:Key="Manager.SettingsCommandHint">Проверьте настройки отдельной командой «Настройки менеджера перемычек».</system:String>
     <system:String x:Key="Manager.StartFailed">Не удалось загрузить конфигурацию или открыть менеджер. Подробности записаны в журнал.</system:String>
-    <system:String x:Key="Manager.Refresh">Обновить данные</system:String>
     <system:String x:Key="Manager.SignalRejected">Не удалось передать запрос в Revit. Повторите обновление.</system:String>
     <system:String x:Key="Manager.ReadFailed">Не удалось прочитать данные проекта. Повторите обновление.</system:String>
     <system:String x:Key="Manager.ViewPreparationFailed">

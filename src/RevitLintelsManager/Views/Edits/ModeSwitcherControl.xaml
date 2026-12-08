@@ -35,6 +35,9 @@
                 Property="HorizontalContentAlignment"
                 Value="Center" />
             <Setter
+                Property="Foreground"
+                Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter
                 Property="Template">
                 <Setter.Value>
                     <ControlTemplate
@@ -49,7 +52,8 @@
                             Padding="{TemplateBinding Padding}">
                             <ContentPresenter
                                 VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                TextElement.Foreground="{TemplateBinding Foreground}" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger
@@ -66,7 +70,7 @@
                                 <Setter
                                     TargetName="Border"
                                     Property="Background"
-                                    Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                    Value="{DynamicResource AccentControlBackgroundBrush}" />
                                 <Setter
                                     TargetName="Border"
                                     Property="Effect">
@@ -79,8 +83,8 @@
                                     </Setter.Value>
                                 </Setter>
                                 <Setter
-                                    Property="TextElement.Foreground"
-                                    Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                    Property="Foreground"
+                                    Value="{DynamicResource AccentControlForegroundBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

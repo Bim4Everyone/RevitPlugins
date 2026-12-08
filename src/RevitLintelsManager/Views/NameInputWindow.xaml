@@ -14,6 +14,9 @@
     WindowStartupLocation="CenterOwner"
     ShowInTaskbar="False"
     Loaded="OnLoaded">
+    <Window.Resources>
+        <ResourceDictionary Source="AccentControls.xaml" />
+    </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -41,7 +44,7 @@
             <ui:TextBlock
                 Grid.Row="2"
                 Margin="0,8,0,0"
-                Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                 TextWrapping="Wrap"
                 Text="{Binding ErrorText}">
                 <ui:TextBlock.Style>
@@ -62,7 +65,7 @@
                 <ui:Button
                     MinWidth="100"
                     Margin="0,0,8,0"
-                    Appearance="Primary"
+                    Style="{StaticResource AccentActionButtonStyle}"
                     IsDefault="True"
                     Content="{me:LocalizationSource Common.Ok}"
                     Command="{Binding AcceptCommand}" />

@@ -50,7 +50,7 @@
                         Text="{me:LocalizationSource FamilySettingsPage.LintelFamilies}" />
                     <TextBlock
                         FontSize="11"
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding LintelFamiliesHint}" />
                 </StackPanel>
             </edits:CustomGroupEditControl.HeaderContent>
@@ -208,7 +208,7 @@
                                 Text="{me:LocalizationSource FamilySettingsPage.OpeningFamilies}" />
                             <TextBlock
                                 FontSize="11"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                 Text="{Binding OpeningFamiliesHint}" />
                         </StackPanel>
                     </edits:CustomGroupEditControl.HeaderContent>

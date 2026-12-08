@@ -12,7 +12,7 @@
             Background="{DynamicResource SubtleFillColorSecondaryBrush}">
             <TextBlock
                 FontSize="11"
-                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                 Text="{Binding}" />
         </Border>
     </DataTemplate>

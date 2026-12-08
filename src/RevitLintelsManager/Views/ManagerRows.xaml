@@ -15,6 +15,7 @@
             Source="ManagerStatusStyles.xaml" />
     </ResourceDictionary.MergedDictionaries>
     <system:Double x:Key="ManagerToolbarControlHeight">36</system:Double>
+    <Thickness x:Key="ManagerHeaderItemMargin">0,0,12,0</Thickness>
     <system:Double x:Key="ManagerRowFieldHeight">36</system:Double>
     <system:Double x:Key="ManagerActionStatusColumnMinWidth">180</system:Double>
     <GridLength x:Key="ManagerActionStatusColumnWidth">0.6*</GridLength>
@@ -30,20 +31,22 @@
     </Style>
     <Style
         x:Key="ManagerFilterLabelStyle"
-        TargetType="TextBlock">
-        <Setter Property="FontSize" Value="15" />
-        <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Style.Triggers>
-            <DataTrigger
-                Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}"
-                Value="True">
-                <Setter
-                    Property="Foreground"
-                    Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
-            </DataTrigger>
-        </Style.Triggers>
+        TargetType="ContentControl">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Viewbox
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        StretchDirection="DownOnly">
+                        <TextBlock
+                            FontSize="15"
+                            FontWeight="Bold"
+                            Text="{TemplateBinding Content}" />
+                    </Viewbox>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
     <Style
         x:Key="ManagerFilterIconStyle"
@@ -68,7 +71,7 @@
                 Value="True">
                 <Setter
                     Property="Foreground"
-                    Value="White" />
+                    Value="{DynamicResource AccentControlForegroundBrush}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
@@ -76,7 +79,7 @@
         x:Key="ManagerFilterButtonStyle"
         TargetType="RadioButton">
         <Setter Property="MinHeight" Value="67" />
-        <Setter Property="Margin" Value="0,0,12,0" />
+        <Setter Property="Margin" Value="{StaticResource ManagerHeaderItemMargin}" />
         <Setter Property="Padding" Value="20,6,4,6" />
         <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -92,7 +95,9 @@
                         BorderThickness="1"
                         CornerRadius="5"
                         SnapsToDevicePixels="True">
-                        <ContentPresenter VerticalAlignment="Center" />
+                        <ContentPresenter
+                            VerticalAlignment="Center"
+                            TextElement.Foreground="{TemplateBinding Foreground}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -109,9 +114,12 @@
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter
+                                Property="Foreground"
+                                Value="{DynamicResource AccentControlForegroundBrush}" />
+                            <Setter
                                 TargetName="Frame"
                                 Property="Background"
-                                Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                Value="{DynamicResource AccentControlBackgroundBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Frame" Property="Opacity" Value="0.5" />
@@ -429,7 +437,7 @@
             <TextBlock
                 x:Name="ElementName"
                 VerticalAlignment="Center"
-                Style="{StaticResource ManagerElementCaptionStyle}"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                 Text="{Binding TypeName}"
                 TextTrimming="CharacterEllipsis">
                 <TextBlock.ToolTip>
@@ -525,15 +533,13 @@
                             <ColumnDefinition
                                 Width="48" />
                             <ColumnDefinition
-                                Width="*" />
+                                Width="{Binding ActualWidth, ElementName=OpeningColumnHeader}" />
                             <ColumnDefinition
-                                Width="*" />
+                                Width="{Binding ActualWidth, ElementName=LintelColumnHeader}" />
                             <ColumnDefinition
-                                MinWidth="{StaticResource ManagerActionStatusColumnMinWidth}"
-                                Width="{StaticResource ManagerActionStatusColumnWidth}" />
+                                Width="{Binding ActualWidth, ElementName=ActionsColumnHeader}" />
                             <ColumnDefinition
-                                MinWidth="{StaticResource ManagerActionStatusColumnMinWidth}"
-                                Width="{StaticResource ManagerActionStatusColumnWidth}" />
+                                Width="{Binding ActualWidth, ElementName=StatusColumnHeader}" />
                             <ColumnDefinition
                                 Width="{StaticResource ManagerQuantityColumnWidth}" />
                         </Grid.ColumnDefinitions>
@@ -591,7 +597,7 @@
                                 IsHitTestVisible="False"
                                 Text="{Binding MixedActionsText}"
                                 TextTrimming="CharacterEllipsis"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                         </Grid>
                         <ContentControl
                             Grid.Column="5"
@@ -604,7 +610,7 @@
                         <TextBlock
                             Grid.Column="6"
                             FontWeight="Normal"
-                            HorizontalAlignment="Center"
+                            TextAlignment="Center"
                             VerticalAlignment="Center"
                             Text="{Binding CountText}"
                             ToolTip="{Binding CountText}"
@@ -682,15 +688,13 @@
                             <ColumnDefinition
                                 Width="48" />
                             <ColumnDefinition
-                                Width="*" />
+                                Width="{Binding ActualWidth, ElementName=OpeningColumnHeader}" />
                             <ColumnDefinition
-                                Width="*" />
+                                Width="{Binding ActualWidth, ElementName=LintelColumnHeader}" />
                             <ColumnDefinition
-                                MinWidth="{StaticResource ManagerActionStatusColumnMinWidth}"
-                                Width="{StaticResource ManagerActionStatusColumnWidth}" />
+                                Width="{Binding ActualWidth, ElementName=ActionsColumnHeader}" />
                             <ColumnDefinition
-                                MinWidth="{StaticResource ManagerActionStatusColumnMinWidth}"
-                                Width="{StaticResource ManagerActionStatusColumnWidth}" />
+                                Width="{Binding ActualWidth, ElementName=StatusColumnHeader}" />
                             <ColumnDefinition
                                 Width="{StaticResource ManagerQuantityColumnWidth}" />
                             <ColumnDefinition

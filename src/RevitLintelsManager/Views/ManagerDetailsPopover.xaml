@@ -45,6 +45,9 @@
                     Property="IsReadOnly"
                     Value="True" />
                 <Setter
+                    Property="Foreground"
+                    Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Setter
                     Property="OverridesDefaultStyle"
                     Value="True" />
                 <Setter Property="Template">
@@ -166,7 +169,6 @@
                                         Margin="0,3,0,0"
                                         FontSize="12"
                                         TextWrapping="Wrap"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                         Style="{StaticResource DetailsSelectableTextStyle}"
                                         Text="{Binding FamilyCaption, Mode=OneWay}"
                                         Visibility="{Binding HasFamilyCaption, Converter={StaticResource DetailsVisibility}}" />
@@ -197,8 +199,7 @@
                                                 Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RichTextBox}}">
                                                 <Paragraph
                                                     Margin="0"
-                                                    FontSize="12"
-                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                                    FontSize="12">
                                                     <Run Text="{Binding Label, Mode=OneWay}" />
                                                 </Paragraph>
                                                 <Paragraph
