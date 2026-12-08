@@ -197,11 +197,12 @@
                     Command="{Binding DeleteCommand}"
                     Content="{ui:SymbolIcon Symbol=Delete20}" />
                 <ui:TextBlock
-                    Margin="12 0 0 0"
+                    Margin="8 0 0 0"
                     VerticalAlignment="Center"
-                    FontWeight="SemiBold"
+                    FontWeight="Bold"
+                    FontSize="{DynamicResource ControlContentThemeFontSize}"
                     Visibility="{Binding SelectedReport.HasUnsavedChanges, Converter={StaticResource BoolToVisibilityConverter}, FallbackValue=Collapsed}"
-                    Text="{me:LocalizationSource NavigatorPage.UnsavedChanges}" />
+                    Text="{me:LocalizationSource PageMenu.SaveChangesPrompt}" />
             </DockPanel>
         </Border>
 
