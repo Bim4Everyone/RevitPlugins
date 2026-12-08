@@ -5,9 +5,9 @@ using Autodesk.Revit.DB;
 
 using dosymep.Revit;
 
-using static RevitLintelsManager.Models.RevitElementRead;
+using static RevitLintelsManager.Services.Revit.RevitElementRead;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Revit;
 
 /// <summary>Связи размеров, замков и марок с владельцами выбранного диапазона на всех видах.</summary>
 internal sealed class LintelAnnotationIndex {

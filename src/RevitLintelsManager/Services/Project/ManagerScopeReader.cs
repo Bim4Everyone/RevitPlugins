@@ -8,12 +8,14 @@ using Autodesk.Revit.UI;
 using dosymep.Revit;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
-using RevitLintelsManager.Services;
+using RevitLintelsManager.Services.Revit;
+using RevitLintelsManager.Struct;
 
-using static RevitLintelsManager.Models.RevitElementRead;
+using static RevitLintelsManager.Services.Revit.RevitElementRead;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Project;
 
 /// <summary>Захватывает диапазон сессии и читает его снимок в допустимом контексте Revit.</summary>
 internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapshotReader snapshots,

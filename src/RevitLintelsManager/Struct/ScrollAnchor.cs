@@ -1,6 +1,4 @@
-using RevitLintelsManager.Models;
-
-namespace RevitLintelsManager.Views;
+namespace RevitLintelsManager.Struct;
 
 internal readonly struct ScrollAnchor(ManagerGroupKey groupKey, ManagerItemKey? itemKey, double offset) {
     public ManagerGroupKey GroupKey { get; } = groupKey;

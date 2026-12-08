@@ -1,6 +1,6 @@
 ﻿namespace RevitLintelsManager.ViewModels;
 
-internal class WallTypeViewModel : ItemCheckViewModel {
+internal class WallTypeViewModel(string name) : ItemCheckViewModel(name) {
     private bool _isAvailable = true;
 
     public bool IsAvailable {

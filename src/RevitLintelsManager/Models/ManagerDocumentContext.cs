@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using RevitLintelsManager.Struct;
+
 namespace RevitLintelsManager.Models;
 
 /// <summary>Результат чтения контекста; не содержит объектов Revit API.</summary>

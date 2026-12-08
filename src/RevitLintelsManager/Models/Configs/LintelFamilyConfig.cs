@@ -2,14 +2,16 @@
 
 namespace RevitLintelsManager.Models.Configs;
 
-internal class LintelFamilyConfig {
-    public RevitFamily RevitLintelFamily { get; set; }
-    public RevitParam LintelWidth { get; set; }
-    public RevitParam LintelThickness { get; set; }
-    public RevitParam LintelRightOffset { get; set; }
-    public RevitParam LintelLeftOffset { get; set; }
-    public RevitParam LintelRightCorner { get; set; }
-    public RevitParam LintelLeftCorner { get; set; }
-    public RevitParam LintelRightWelding { get; set; }
-    public RevitParam LintelLeftWelding { get; set; }
+internal class LintelFamilyConfig(RevitFamily revitLintelFamily, RevitParam lintelWidth, RevitParam lintelThickness,
+    RevitParam lintelRightOffset, RevitParam lintelLeftOffset, RevitParam lintelRightCorner, RevitParam lintelLeftCorner,
+    RevitParam lintelRightWelding, RevitParam lintelLeftWelding) {
+    public RevitFamily RevitLintelFamily { get; } = revitLintelFamily;
+    public RevitParam LintelWidth { get; } = lintelWidth;
+    public RevitParam LintelThickness { get; } = lintelThickness;
+    public RevitParam LintelRightOffset { get; } = lintelRightOffset;
+    public RevitParam LintelLeftOffset { get; } = lintelLeftOffset;
+    public RevitParam LintelRightCorner { get; } = lintelRightCorner;
+    public RevitParam LintelLeftCorner { get; } = lintelLeftCorner;
+    public RevitParam LintelRightWelding { get; } = lintelRightWelding;
+    public RevitParam LintelLeftWelding { get; } = lintelLeftWelding;
 }

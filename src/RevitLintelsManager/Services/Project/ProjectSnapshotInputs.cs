@@ -6,9 +6,12 @@ using Autodesk.Revit.DB;
 
 using dosymep.Revit;
 
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Geometry;
+using RevitLintelsManager.Struct;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Project;
 
 /// <summary>Связывает изменения документа с экземплярами и конструкциями последнего чтения.</summary>
 internal sealed class ProjectSnapshotInputs {

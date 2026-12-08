@@ -1,8 +1,10 @@
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models;
+using RevitLintelsManager.Struct;
 
-using static RevitLintelsManager.Models.RevitGeometry;
+using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Geometry;
 
 internal sealed class EndProbe(OpeningLintelMatch match, RetainedLintelEnds end,
     GeometryPoint start, GeometryPoint direction, double bearingFeet) {

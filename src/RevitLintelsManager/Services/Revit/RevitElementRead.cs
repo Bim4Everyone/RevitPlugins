@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 using RevitExceptions = Autodesk.Revit.Exceptions;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Revit;
 
 internal static class RevitElementRead {
     // Разрешает часто повторяющиеся справочные имена один раз за чтение.

@@ -1,6 +1,6 @@
 using RevitLintelsManager.Enum;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Struct;
 
 /// <summary>Назначение одной строки до подтверждения пользователем.</summary>
 internal readonly struct ProcessingOperation(ManagerItemKey key, ManagerAction action, string openingTypeId,

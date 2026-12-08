@@ -10,8 +10,12 @@ using dosymep.SimpleServices;
 
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
+using RevitLintelsManager.Services.Navigation;
+using RevitLintelsManager.Services.Processing;
+using RevitLintelsManager.Services.Project;
+using RevitLintelsManager.Services.Revit;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Session;
 
 /// <summary>Сериализует чтение и навигацию, владеет ExternalEvent до закрытия.</summary>
 internal sealed class ManagerExternalEventHandler : IManagerRequestDispatcher, IExternalEventHandler {

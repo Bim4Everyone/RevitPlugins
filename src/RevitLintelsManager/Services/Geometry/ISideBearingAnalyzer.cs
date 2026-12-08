@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Geometry;
 
 /// <summary>Измеряет кладку и контакты у физических боковых границ проёма.</summary>
 internal interface ISideBearingAnalyzer {

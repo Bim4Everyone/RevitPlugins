@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 using Autodesk.Revit.DB;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Собирает причины сбоев Revit и требует отката при неразрешённой ошибке.</summary>
 internal sealed class ManagerFailuresPreprocessor : IFailuresPreprocessor, ITransactionFinalizer {

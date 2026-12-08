@@ -4,7 +4,7 @@ using Autodesk.Revit.DB;
 
 using dosymep.Revit;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Revit;
 
 /// <summary>Локальные владельцы марки или размера, включая неполные ссылки ограничений.</summary>
 internal sealed class AnnotationLinks {

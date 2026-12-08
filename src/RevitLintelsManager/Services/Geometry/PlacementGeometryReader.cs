@@ -7,12 +7,14 @@ using Autodesk.Revit.DB;
 using dosymep.Revit;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Struct;
 
-using static RevitLintelsManager.Models.RevitElementRead;
-using static RevitLintelsManager.Models.RevitGeometry;
+using static RevitLintelsManager.Services.Revit.RevitElementRead;
+using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Geometry;
 
 /// <summary>Определяет фактический вырез проёма и плоскости привязки перемычки.</summary>
 internal sealed class PlacementGeometryReader : IPlacementGeometryReader {

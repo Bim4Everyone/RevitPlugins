@@ -3,15 +3,12 @@ using System.IO;
 
 using dosymep.Bim4Everyone.ProjectConfigs;
 
-namespace RevitLintelsManager.Models.Rules;
+using RevitLintelsManager.Models.Rules;
 
-internal class LintelConfigRuleSerializer : ILintelConfigRuleSerializer {
-    private readonly IConfigSerializer _serializer;
-    
-    /// <summary>Создаёт LintelConfigRuleSerializer с переданными зависимостями.</summary>
-    public LintelConfigRuleSerializer(IConfigSerializer serializer) {
-        _serializer = serializer;
-    }
+namespace RevitLintelsManager.Services.Rules;
+
+internal class LintelConfigRuleSerializer(IConfigSerializer serializer) : ILintelConfigRuleSerializer {
+    private readonly IConfigSerializer _serializer = serializer;
 
     /// <inheritdoc />
     public LintelConfigRule LoadConfigRule(string configPath) {

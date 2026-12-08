@@ -3,7 +3,7 @@ using Autodesk.Revit.UI;
 
 using RevitLintelsManager.Models.Configs;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Navigation;
 
 /// <summary>Операции только над собственным 3D-видом менеджера.</summary>
 internal interface IManagerViewService {

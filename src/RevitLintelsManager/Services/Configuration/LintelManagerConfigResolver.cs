@@ -5,10 +5,15 @@ using System.Linq;
 using Autodesk.Revit.DB;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models;
+using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Models.Rules;
 using RevitLintelsManager.Models.Settings;
+using RevitLintelsManager.Services.Revit;
+using RevitLintelsManager.Services.Rules;
+using RevitLintelsManager.Services.Settings;
 
-namespace RevitLintelsManager.Models.Configs;
+namespace RevitLintelsManager.Services.Configuration;
 
 internal class LintelManagerConfigResolver(ISettingsCatalog repository,
     ILintelConfigRuleResolver ruleResolver, IParamService paramService, SystemPluginConfig systemConfig)
@@ -30,37 +35,33 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
         var openingFamilies = BuildOpeningFamilyConfig(settings.OpeningFamilySettings);
         var source = ruleResolver.GetLintelConfigRule(settings.LintelConfigRuleName);
         var wallNames = source is null ? [] : repository.WallTypes.Select(wall => wall.Name).ToHashSet();
-        var config = source is null ? null : new LintelConfigRule {
-            RuleConfigName = source.RuleConfigName,
-            LintelPlaceRules = source.LintelPlaceRules?.Select(rule => new LintelPlaceRule {
-                LintelPlaceRuleName = rule?.LintelPlaceRuleName,
-                LintelRules = rule?.LintelRules?.Select(range => range is null ? null : new LintelRule {
-                    MinWidth = range.MinWidth, MaxWidth = range.MaxWidth,
-                    WallSupport = range.WallSupport, LintelType = range.LintelType
-                }).ToArray(),
-                WallTypeNames = (settings.LintelWallSettings ?? []).Where(wallSettings =>
+        var config = source is null ? null : new LintelConfigRule(source.RuleConfigName,
+            source.LintelPlaceRules?.Select(rule => new LintelPlaceRule(
+                rule?.LintelPlaceRuleName,
+                rule?.LintelRules?.Select(range => range is null ? null : new LintelRule(
+                    minWidth: range.MinWidth, maxWidth: range.MaxWidth,
+                    wallSupport: range.WallSupport, lintelType: range.LintelType)).ToArray(),
+                wallTypeNames: (settings.LintelWallSettings ?? []).Where(wallSettings =>
                     wallSettings is not null && string.Equals(wallSettings.RuleConfigName, source.RuleConfigName,
                         StringComparison.OrdinalIgnoreCase)
                     && wallSettings.LintelPlaceRuleName == rule?.LintelPlaceRuleName)
-                    .SelectMany(wallSettings => wallSettings.WallTypeNames ?? []).Where(wallNames.Contains).ToArray()
-            }).ToArray()
-        };
-        return new LintelManagerConfig {
-            LintelFamilyConfig = lintelFamily,
-            OpeningFamilyConfig = openingFamilies,
-            LintelConfigRule = config,
-            LintelFixParam = paramService.GetFixParam(lintelFamily, openingFamilies, settings.LintelFixParamName),
-            MinimalHeightAboveOpeningMm = settings.MinimalHeightAboveOpeningMm,
-            MatchLimits = new MatchLimits(settings.MatchAlignmentMm, settings.MatchSearchMm),
-            MinimalBearingMm = settings.MinimalBearingMm ?? systemConfig.DefaultMinimalBearingMm,
-            MaximumCornerDistanceMm = settings.MaximumCornerDistanceMm
+                    .SelectMany(wallSettings => wallSettings.WallTypeNames ?? []).Where(wallNames.Contains).ToArray()))
+                .ToArray());
+        return new LintelManagerConfig(
+            lintelFamilyConfig: lintelFamily,
+            openingFamilyConfig: openingFamilies,
+            lintelConfigRule: config,
+            lintelFixParam: paramService.GetFixParam(lintelFamily, openingFamilies, settings.LintelFixParamName),
+            minimalHeightAboveOpeningMm: settings.MinimalHeightAboveOpeningMm,
+            matchLimits: new MatchLimits(settings.MatchAlignmentMm, settings.MatchSearchMm),
+            minimalBearingMm: settings.MinimalBearingMm ?? systemConfig.DefaultMinimalBearingMm,
+            maximumCornerDistanceMm: settings.MaximumCornerDistanceMm
                 ?? systemConfig.DefaultMaximumCornerDistanceMm,
-            ReinforcedConcreteTypes = concrete,
-            SteelTypes = steel,
-            StructureWalls = structuralWallIds.Count == 0 ? []
+            reinforcedConcreteTypes: concrete,
+            steelTypes: steel,
+            structureWalls: structuralWallIds.Count == 0 ? []
                 : repository.WallTypes.Where(wall => structuralWallIds.Contains(wall.UniqueId)).ToArray(),
-            PhaseId = repository.ResolvePhaseId(settings.PhaseName)
-        };
+            phaseId: repository.ResolvePhaseId(settings.PhaseName));
     }
 
     /// <inheritdoc />
@@ -101,17 +102,16 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
             return null;
         }
         var family = repository.LintelFamilies.FirstOrDefault(item => item.Family.Name == settings.LintelFamily);
-        return family is null ? null : new LintelFamilyConfig {
-            RevitLintelFamily = family,
-            LintelWidth = paramService.GetLintelParam(family, settings.LintelWidth, StorageType.Double),
-            LintelThickness = paramService.GetLintelParam(family, settings.LintelThickness, StorageType.Double),
-            LintelRightOffset = paramService.GetLintelParam(family, settings.LintelRightOffset, StorageType.Double),
-            LintelLeftOffset = paramService.GetLintelParam(family, settings.LintelLeftOffset, StorageType.Double),
-            LintelRightCorner = paramService.GetLintelParam(family, settings.LintelRightCorner, StorageType.Integer),
-            LintelLeftCorner = paramService.GetLintelParam(family, settings.LintelLeftCorner, StorageType.Integer),
-            LintelRightWelding = paramService.GetLintelParam(family, settings.LintelRightWelding, StorageType.Integer),
-            LintelLeftWelding = paramService.GetLintelParam(family, settings.LintelLeftWelding, StorageType.Integer)
-        };
+        return family is null ? null : new LintelFamilyConfig(
+            revitLintelFamily: family,
+            lintelWidth: paramService.GetLintelParam(family, settings.LintelWidth, StorageType.Double),
+            lintelThickness: paramService.GetLintelParam(family, settings.LintelThickness, StorageType.Double),
+            lintelRightOffset: paramService.GetLintelParam(family, settings.LintelRightOffset, StorageType.Double),
+            lintelLeftOffset: paramService.GetLintelParam(family, settings.LintelLeftOffset, StorageType.Double),
+            lintelRightCorner: paramService.GetLintelParam(family, settings.LintelRightCorner, StorageType.Integer),
+            lintelLeftCorner: paramService.GetLintelParam(family, settings.LintelLeftCorner, StorageType.Integer),
+            lintelRightWelding: paramService.GetLintelParam(family, settings.LintelRightWelding, StorageType.Integer),
+            lintelLeftWelding: paramService.GetLintelParam(family, settings.LintelLeftWelding, StorageType.Integer));
     }
 
     // Разрешает сохранённые семейства проёмов, доступные в текущем проекте.
@@ -121,10 +121,7 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
         if(families.Length == 0) {
             return null;
         }
-        return new OpeningFamilyConfig {
-            RevitOpeningFamily = families,
-            LintelOpeningWidth = systemConfig.OpeningWidthParamName
-        };
+        return new OpeningFamilyConfig(families, systemConfig.OpeningWidthParamName);
     }
 
     /// <summary>Разрешает составные ключи в допустимых категориях и пропускает отсутствующие типы.</summary>

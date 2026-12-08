@@ -5,7 +5,7 @@ using Ninject.Syntax;
 
 using Wpf.Ui.Abstractions;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Settings;
 
 internal sealed class NavigationViewPageProvider(IResolutionRoot resolutionRoot) : INavigationViewPageProvider {
     /// <inheritdoc />

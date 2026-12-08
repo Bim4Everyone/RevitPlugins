@@ -7,6 +7,8 @@ using dosymep.Bim4Everyone.SimpleServices;
 using Ninject;
 
 using RevitLintelsManager.Services;
+using RevitLintelsManager.Services.Session;
+using RevitLintelsManager.Services.Settings;
 
 namespace RevitLintelsManager;
 

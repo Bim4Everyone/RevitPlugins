@@ -10,8 +10,9 @@ using dosymep.SimpleServices;
 
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
+using RevitLintelsManager.Struct;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Владеет одной группой и удерживает результаты дочерних транзакций до её завершения.</summary>
 internal sealed class ProcessingBatch(Document document, ILocalizationService localization, ILoggerService logger) {

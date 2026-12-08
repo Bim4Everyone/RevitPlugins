@@ -3,11 +3,15 @@ using System.Linq;
 
 using Autodesk.Revit.DB;
 
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Geometry;
+using RevitLintelsManager.Services.Project;
+using RevitLintelsManager.Struct;
 
-using static RevitLintelsManager.Models.RevitElementRead;
+using static RevitLintelsManager.Services.Revit.RevitElementRead;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Revit;
 
 /// <summary>Читает факты семейства перемычек для расчёта размещения.</summary>
 internal sealed class LintelFamilyFactsReader(RevitRepository source, IParamService parameters)

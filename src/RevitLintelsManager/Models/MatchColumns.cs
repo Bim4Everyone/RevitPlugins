@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using RevitLintelsManager.Struct;
+
 namespace RevitLintelsManager.Models;
 
 /// <summary>Индекс центров привязок одного поколения, отсортированных по X и Y.</summary>

@@ -9,8 +9,9 @@ using dosymep.SimpleServices;
 
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
+using RevitLintelsManager.Struct;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Владеет транзакцией одного назначения до известного конечного статуса.</summary>
 internal sealed class ProcessingTransaction(ProcessingOperation operation, Transaction transaction,

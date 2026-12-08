@@ -3,7 +3,7 @@ using System.Globalization;
 
 using dosymep.SimpleServices;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Settings;
 
 internal class SettingsDialogContext(IUIThemeService themeService, ILanguageService languageService,
     IUIThemeUpdaterService themeUpdaterService, ILocalizationService localizationService)

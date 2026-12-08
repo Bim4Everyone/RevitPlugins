@@ -3,7 +3,7 @@ using System.Windows;
 
 using dosymep.SimpleServices;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Processing;
 
 // Dosymep запрашивает подписи по фиксированным ключам. Переадресация действует только в этом диалоге.
 internal sealed class ButtonLocalization(ILocalizationService source) : ILocalizationService {

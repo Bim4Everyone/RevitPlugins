@@ -1,6 +1,8 @@
 using System;
 
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Geometry;
+using RevitLintelsManager.Struct;
 
 namespace RevitLintelsManager.Models;
 

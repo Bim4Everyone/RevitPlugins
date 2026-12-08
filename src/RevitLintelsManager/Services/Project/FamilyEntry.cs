@@ -5,9 +5,10 @@ using Autodesk.Revit.DB;
 
 using dosymep.Revit;
 
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Project;
 
 internal sealed class FamilyEntry(Family family) {
     internal readonly string _key = family.UniqueId;

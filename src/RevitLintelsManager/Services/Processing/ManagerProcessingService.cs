@@ -13,8 +13,11 @@ using dosymep.SimpleServices;
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Geometry;
+using RevitLintelsManager.Services.Revit;
+using RevitLintelsManager.Struct;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Связывает утверждённые назначения с исходным документом и одной локальной транзакцией.</summary>
 internal sealed class ManagerProcessingService(RevitRepository source, ManagerSessionState state,

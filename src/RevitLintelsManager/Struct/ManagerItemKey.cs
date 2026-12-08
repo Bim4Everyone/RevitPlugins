@@ -1,6 +1,6 @@
 using System;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Struct;
 
 /// <summary>Составной ключ строки в исходном документе.</summary>
 internal readonly struct ManagerItemKey(Guid documentToken, string openingUniqueId, string lintelUniqueId)

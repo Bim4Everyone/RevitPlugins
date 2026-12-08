@@ -12,6 +12,7 @@ using dosymep.WPF.ViewModels;
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Models.Settings;
+using RevitLintelsManager.Services.Configuration;
 
 namespace RevitLintelsManager.ViewModels;
 
@@ -97,10 +98,7 @@ internal class StructureTypeListViewModel : BaseViewModel {
         string name = string.IsNullOrWhiteSpace(type.DisplayFamilyName)
             ? type.Settings.TypeName
             : $"{type.DisplayFamilyName}: {type.Settings.TypeName}";
-        return new StructureTypeViewModel(type, category, name) {
-            Name = $"{category} {name}",
-            IsChecked = isChecked
-        };
+        return new StructureTypeViewModel(type, category, name, isChecked);
     }
 
     // Передаёт изменение отметки подписчикам редактора.

@@ -1,9 +1,14 @@
 using System.Collections.Generic;
-using Autodesk.Revit.DB;
-using dosymep.Bim4Everyone;
-using RevitLintelsManager.Models.Configs;
 
-namespace RevitLintelsManager.Models;
+using Autodesk.Revit.DB;
+
+using dosymep.Bim4Everyone;
+
+using RevitLintelsManager.Models;
+using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Struct;
+
+namespace RevitLintelsManager.Services.Revit;
 
 /// <summary>Читает, проверяет и записывает параметры по сопоставлениям проекта.</summary>
 internal interface IParamService {

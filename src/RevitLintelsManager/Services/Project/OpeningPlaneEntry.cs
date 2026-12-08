@@ -2,7 +2,7 @@ using Autodesk.Revit.DB;
 
 using dosymep.Revit;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Project;
 
 internal sealed class OpeningPlaneEntry(FamilyInstance instance, (string Name, double Offset) plane) {
     internal readonly string _key = instance.UniqueId;

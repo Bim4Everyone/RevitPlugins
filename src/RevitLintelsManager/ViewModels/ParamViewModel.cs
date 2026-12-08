@@ -2,6 +2,6 @@
 
 namespace RevitLintelsManager.ViewModels;
 
-internal class ParamViewModel : ItemViewModel{
-    public RevitParam RevitParam { get; set; }
+internal class ParamViewModel(string name, RevitParam revitParam = null) : ItemViewModel(name) {
+    public RevitParam RevitParam { get; } = revitParam;
 }

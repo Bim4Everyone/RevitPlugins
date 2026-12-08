@@ -7,12 +7,15 @@ using Autodesk.Revit.DB;
 using dosymep.Revit;
 using dosymep.SimpleServices;
 
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Project;
+using RevitLintelsManager.Struct;
 
-using static RevitLintelsManager.Models.RevitElementRead;
-using static RevitLintelsManager.Models.RevitGeometry;
+using static RevitLintelsManager.Services.Revit.RevitElementRead;
+using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Geometry;
 
 /// <summary>Владеет геометрией и кэшами исходного документа до конца одного чтения.</summary>
 internal sealed class GeometryReadContext(Document document, ILocalizationService localization) : IGeometryReadContext {

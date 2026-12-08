@@ -5,9 +5,12 @@ using System.Linq;
 using dosymep.Bim4Everyone;
 
 using RevitLintelsManager.Enum;
-using RevitLintelsManager.Models.Rules;
+using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Revit;
+using RevitLintelsManager.Services.Rules;
+using RevitLintelsManager.Services.Settings;
 
-namespace RevitLintelsManager.Models.Configs;
+namespace RevitLintelsManager.Services.Configuration;
 
 internal class LintelManagerConfigValidator(ISettingsCatalog repository) : ILintelManagerConfigValidator {
     /// <inheritdoc />

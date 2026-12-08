@@ -2,7 +2,7 @@ using System.Threading;
 
 using RevitLintelsManager.Models.Configs;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Исправление существующей перемычки и проверка постусловий операции.</summary>
 internal interface ILintelCorrectionService {

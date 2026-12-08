@@ -3,23 +3,16 @@
 using dosymep.WPF.ViewModels;
 
 using RevitLintelsManager.Models;
+using RevitLintelsManager.Models.Rules;
 
 namespace RevitLintelsManager.ViewModels;
 
-internal class LintelRuleViewModel : BaseViewModel {
-    private string _minWidthText;
-    private string _maxWidthText;
-    private string _wallSupportText;
-    private string _lintelType;
+internal class LintelRuleViewModel(LintelRule rule) : BaseViewModel {
+    private string _minWidthText = rule.MinWidth.ToString(CultureInfo.InvariantCulture);
+    private string _maxWidthText = rule.MaxWidth.ToString(CultureInfo.InvariantCulture);
+    private string _wallSupportText = rule.WallSupport.ToString(CultureInfo.InvariantCulture);
+    private string _lintelType = rule.LintelType;
     private string _errorText;
-
-    /// <summary>Подготавливает текстовые поля существующего диапазона к редактированию.</summary>
-    public LintelRuleViewModel(LintelRule rule) {
-        MinWidthText = rule.MinWidth.ToString(CultureInfo.InvariantCulture);
-        MaxWidthText = rule.MaxWidth.ToString(CultureInfo.InvariantCulture);
-        WallSupportText = rule.WallSupport.ToString(CultureInfo.InvariantCulture);
-        LintelType = rule.LintelType;
-    }
 
     public string MinWidthText {
         get => _minWidthText;
@@ -65,12 +58,7 @@ internal class LintelRuleViewModel : BaseViewModel {
                 out int wallSupport)) {
             return false;
         }
-        rule = new LintelRule {
-            MinWidth = minWidth,
-            MaxWidth = maxWidth,
-            WallSupport = wallSupport,
-            LintelType = LintelType
-        };
+        rule = new LintelRule(minWidth: minWidth, maxWidth: maxWidth, wallSupport: wallSupport, lintelType: LintelType);
         return true;
     }
 }

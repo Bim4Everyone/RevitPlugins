@@ -4,7 +4,11 @@ using System.Linq;
 
 using Autodesk.Revit.DB;
 
-namespace RevitLintelsManager.Models;
+using RevitLintelsManager.Models;
+using RevitLintelsManager.Services.Project;
+using RevitLintelsManager.Struct;
+
+namespace RevitLintelsManager.Services.Geometry;
 
 /// <summary>Геометрические ресурсы одного чтения в API-контексте исходного документа.</summary>
 internal interface IGeometryReadContext : IDisposable {

@@ -19,10 +19,14 @@ using Ninject;
 
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
+using RevitLintelsManager.Services.Navigation;
+using RevitLintelsManager.Services.Processing;
+using RevitLintelsManager.Services.Project;
+using RevitLintelsManager.Services.Revit;
 using RevitLintelsManager.ViewModels;
 using RevitLintelsManager.Views;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Session;
 
 /// <summary>Владелец окна и контейнера; API доступен только команде и callbacks Revit.</summary>
 internal sealed class ManagerSession(RevitRepository repository, IManagerScopeReader scopeReader,

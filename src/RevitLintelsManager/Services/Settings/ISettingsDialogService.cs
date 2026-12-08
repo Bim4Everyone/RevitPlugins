@@ -1,7 +1,7 @@
 using System;
 using System.Threading.Tasks;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Settings;
 
 /// <summary>Запрашивает и проверяет имя в модальном диалоге настроек.</summary>
 internal interface ISettingsDialogService {

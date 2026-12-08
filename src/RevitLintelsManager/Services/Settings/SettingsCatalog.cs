@@ -6,10 +6,12 @@ using Autodesk.Revit.DB;
 using dosymep.Revit;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Models.Settings;
+using RevitLintelsManager.Services.Revit;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Settings;
 
 /// <summary>Каталоги семейств, стен, стадий и типов конструкций для настройки проекта.</summary>
 internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig systemPluginConfig,

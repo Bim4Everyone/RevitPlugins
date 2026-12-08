@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 
-namespace RevitLintelsManager.Models;
+using RevitLintelsManager.Models;
+using RevitLintelsManager.Services.Geometry;
+
+namespace RevitLintelsManager.Services.Revit;
 
 /// <summary>Читает действующие геометрические замки проёмов и перемычек.</summary>
 internal interface ILintelLockReader {

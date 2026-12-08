@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using Autodesk.Revit.DB;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models;
+using RevitLintelsManager.Struct;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Geometry;
 
 internal sealed class UpperStructureSource(Element element, string uniqueId, BuiltInCategory category,
     IGeometryReadContext geometry, Transform fromProject = null,

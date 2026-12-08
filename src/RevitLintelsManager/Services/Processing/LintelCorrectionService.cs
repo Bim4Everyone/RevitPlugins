@@ -4,15 +4,19 @@ using System.Linq;
 using System.Threading;
 
 using Autodesk.Revit.DB;
+
 using dosymep.SimpleServices;
 
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Geometry;
+using RevitLintelsManager.Services.Project;
+using RevitLintelsManager.Services.Revit;
 
-using static RevitLintelsManager.Models.RevitGeometry;
+using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Исправляет только различия экземпляра, подтверждённые сравнением существующей пары.</summary>
 internal sealed class LintelCorrectionService(IProjectSnapshotReader snapshots, IParamService parameters,

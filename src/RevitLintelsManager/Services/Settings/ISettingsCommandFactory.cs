@@ -2,7 +2,7 @@ using System;
 using System.Threading.Tasks;
 using System.Windows.Input;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Settings;
 
 /// <summary>Создаёт команды настроек с общей обработкой ошибок и отмены.</summary>
 internal interface ISettingsCommandFactory {

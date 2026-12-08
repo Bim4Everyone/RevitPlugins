@@ -5,6 +5,10 @@ using System.Linq;
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Configuration;
+using RevitLintelsManager.Services.Geometry;
+using RevitLintelsManager.Services.Rules;
+using RevitLintelsManager.Struct;
 
 namespace RevitLintelsManager.Services;
 

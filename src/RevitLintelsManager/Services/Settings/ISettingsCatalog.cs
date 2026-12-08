@@ -2,9 +2,10 @@ using System.Collections.Generic;
 
 using Autodesk.Revit.DB;
 
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Settings;
 
 /// <summary>Справочные данные исходного проекта для двух команд настроек и менеджера.</summary>
 internal interface ISettingsCatalog {

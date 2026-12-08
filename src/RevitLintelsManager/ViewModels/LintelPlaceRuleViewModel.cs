@@ -8,7 +8,9 @@ using System.Windows.Input;
 using dosymep.WPF.ViewModels;
 
 using RevitLintelsManager.Models;
+using RevitLintelsManager.Models.Rules;
 using RevitLintelsManager.Services;
+using RevitLintelsManager.Services.Settings;
 
 namespace RevitLintelsManager.ViewModels;
 
@@ -102,13 +104,10 @@ internal class LintelPlaceRuleViewModel : BaseViewModel {
 
     /// <summary>Собирает диапазоны и назначенные типы стен одной группы.</summary>
     public LintelPlaceRule GetRule() {
-        return new LintelPlaceRule {
-            LintelPlaceRuleName = Name,
-            LintelRules = Rules.Select(row => {
-                row.TryGetRule(out var rule);
-                return rule;
-            }).ToArray()
-        };
+        return new LintelPlaceRule(Name, Rules.Select(row => {
+            row.TryGetRule(out var rule);
+            return rule;
+        }).ToArray());
     }
 
     // Сообщает об изменении редактируемых значений группы.

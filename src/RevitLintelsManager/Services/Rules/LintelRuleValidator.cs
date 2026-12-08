@@ -1,6 +1,8 @@
 ﻿using System.Collections.Generic;
 
-namespace RevitLintelsManager.Models.Rules;
+using RevitLintelsManager.Models.Rules;
+
+namespace RevitLintelsManager.Services.Rules;
 
 internal static class LintelRuleValidator {
     /// <summary>Проверяет диапазон и доступность типоразмера в проекте.</summary>

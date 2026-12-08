@@ -15,6 +15,9 @@ using RevitLintelsManager.Models;
 using RevitLintelsManager.Services;
 
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Session;
+using RevitLintelsManager.Services.Settings;
+using RevitLintelsManager.Struct;
 
 namespace RevitLintelsManager.ViewModels;
 

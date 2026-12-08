@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 
+using RevitLintelsManager.Struct;
+
 namespace RevitLintelsManager.Models;
 
 /// <summary>Числовые факты загруженного семейства и контекст размещения.</summary>

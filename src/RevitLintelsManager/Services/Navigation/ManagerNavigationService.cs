@@ -11,11 +11,12 @@ using dosymep.SimpleServices;
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Revit;
 
-using static RevitLintelsManager.Models.RevitElementRead;
-using static RevitLintelsManager.Models.RevitGeometry;
+using static RevitLintelsManager.Services.Revit.RevitElementRead;
+using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Navigation;
 
 /// <summary>Разрешает цели навигации, выделяет их и приближает в собственном виде менеджера.</summary>
 internal sealed class ManagerNavigationService(RevitRepository source, IManagerViewService views,

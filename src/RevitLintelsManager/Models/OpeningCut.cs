@@ -1,3 +1,5 @@
+using RevitLintelsManager.Struct;
+
 namespace RevitLintelsManager.Models;
 
 /// <summary>Границы прямоугольного выреза в футах и плоскости установки перемычки.</summary>

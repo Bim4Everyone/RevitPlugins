@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Struct;
 
 /// <summary>Дистанции от начала направленного конечного отрезка во внутренних единицах Revit.</summary>
 internal readonly struct MaterialInterval(double start, double end) {

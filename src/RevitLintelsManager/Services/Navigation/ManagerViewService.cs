@@ -10,10 +10,10 @@ using Autodesk.Revit.UI;
 using dosymep.Revit;
 using dosymep.SimpleServices;
 
-using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Revit;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Navigation;
 
 /// <summary>Подготавливает персональный 3D-вид менеджера и управляет его транзакциями.</summary>
 internal sealed class ManagerViewService(RevitRepository source, SystemPluginConfig systemPluginConfig,

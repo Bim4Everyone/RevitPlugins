@@ -3,7 +3,9 @@ using System.Windows;
 using dosymep.SimpleServices;
 using dosymep.WpfUI.Core.SimpleServices;
 
-namespace RevitLintelsManager.Services;
+using RevitLintelsManager.Services.Settings;
+
+namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Корпоративный диалог с собственными подписями кнопок в пределах одного подтверждения.</summary>
 internal sealed class ProcessingConfirmation(IUIThemeService theme, ILanguageService language,

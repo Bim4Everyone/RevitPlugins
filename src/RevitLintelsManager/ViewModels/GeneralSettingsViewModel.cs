@@ -11,6 +11,9 @@ using dosymep.WPF.ViewModels;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Models.Settings;
+using RevitLintelsManager.Services.Configuration;
+using RevitLintelsManager.Services.Revit;
+using RevitLintelsManager.Services.Settings;
 
 namespace RevitLintelsManager.ViewModels;
 
@@ -38,8 +41,7 @@ internal class GeneralSettingsViewModel : BaseViewModel {
         _paramService = paramService;
         _familySettings = familySettings;
         _fixParameterName = settings.LintelFixParamName;
-        Phases = new ObservableCollection<ItemViewModel>(repository.PhaseNames.Select(name =>
-            new ItemViewModel { Name = name }));
+        Phases = new ObservableCollection<ItemViewModel>(repository.PhaseNames.Select(name => new ItemViewModel(name)));
         SelectedPhase = Phases.FirstOrDefault(phase => phase.Name == settings.PhaseName) ?? Phases.LastOrDefault();
         MinimalHeightText = settings.MinimalHeightAboveOpeningMm.ToString(CultureInfo.CurrentCulture);
         double minimalBearing = settings.MinimalBearingMm ?? systemConfig.DefaultMinimalBearingMm;
@@ -188,11 +190,9 @@ internal class GeneralSettingsViewModel : BaseViewModel {
     // Подбирает параметры фиксации, общие для выбранных семейств.
     private void RefreshFixParameters() {
         FixParameters = new ObservableCollection<ParamViewModel>(new[] {
-            new ParamViewModel {
-                Name = _localizationService.GetLocalizedString("FamilySettingsViewModel.ParamNoSelect")
-            }
+            new ParamViewModel(_localizationService.GetLocalizedString("FamilySettingsViewModel.ParamNoSelect"))
         }.Concat(_paramService.GetCommonFixParams(_familySettings.GetSelectedFamilies())
-            .Select(param => new ParamViewModel { Name = param.Name, RevitParam = param })));
+            .Select(param => new ParamViewModel(param.Name, param))));
         SelectedFixParameter = FixParameters.FirstOrDefault(param => param.RevitParam?.Name == _fixParameterName)
                                ?? FixParameters.First();
     }

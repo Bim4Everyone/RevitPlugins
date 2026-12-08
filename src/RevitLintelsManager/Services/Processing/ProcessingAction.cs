@@ -3,7 +3,7 @@ using System.Threading;
 
 using RevitLintelsManager.Enum;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Изменение одной строки и проверка результата после регенерации.</summary>
 internal sealed class ProcessingAction(ManagerAction action, Action<ProcessingTarget, CancellationToken> apply,

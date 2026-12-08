@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Session;
 
 /// <summary>Контракт очереди чтения и навигации и безопасного освобождения ExternalEvent.</summary>
 /// <remarks>Kernel вызывает Dispose после TryDisposeInApiContext; при ошибке до старта — в API-контексте команды.</remarks>

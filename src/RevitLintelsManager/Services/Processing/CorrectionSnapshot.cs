@@ -2,11 +2,12 @@ using System.Collections.Generic;
 using System.Linq;
 
 using Autodesk.Revit.DB;
+
 using dosymep.Revit;
 
 using RevitLintelsManager.Enum;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Исходные данные, которые Correct обязан сохранить до фиксации транзакции.</summary>
 internal sealed class CorrectionSnapshot {

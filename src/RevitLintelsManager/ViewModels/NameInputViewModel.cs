@@ -5,6 +5,7 @@ using dosymep.SimpleServices;
 using dosymep.WPF.ViewModels;
 
 using RevitLintelsManager.Services;
+using RevitLintelsManager.Services.Settings;
 
 namespace RevitLintelsManager.ViewModels;
 

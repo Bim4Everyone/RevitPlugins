@@ -5,29 +5,20 @@ using System.Linq;
 using Autodesk.Revit.DB;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Models.Settings;
+using RevitLintelsManager.Services.Revit;
+using RevitLintelsManager.Services.Settings;
 
-namespace RevitLintelsManager.Models.Configs;
+namespace RevitLintelsManager.Services.Configuration;
 
-internal class PluginConfigRepository : IPluginConfigRepository {
-    private readonly PluginConfig _pluginConfig;
-    private readonly SystemPluginConfig _systemPluginConfig;
-    private readonly RevitRepository _revitRepository;
-    private readonly ISettingsCatalog _settingsCatalog;
+internal class PluginConfigRepository(PluginConfig pluginConfig, SystemPluginConfig systemPluginConfig,
+    RevitRepository revitRepository, ISettingsCatalog settingsCatalog) : IPluginConfigRepository {
+    private readonly PluginConfig _pluginConfig = pluginConfig;
+    private readonly SystemPluginConfig _systemPluginConfig = systemPluginConfig;
+    private readonly RevitRepository _revitRepository = revitRepository;
+    private readonly ISettingsCatalog _settingsCatalog = settingsCatalog;
 
-    /// <summary>Создаёт PluginConfigRepository с переданными зависимостями.</summary>
-    public PluginConfigRepository(
-        PluginConfig pluginConfig, 
-        SystemPluginConfig systemPluginConfig, 
-        RevitRepository revitRepository,
-        ISettingsCatalog settingsCatalog) {
-        _pluginConfig = pluginConfig;
-        _systemPluginConfig = systemPluginConfig;
-        _revitRepository = revitRepository;
-        _settingsCatalog = settingsCatalog;
-    }
-    
-    
     public string ConfigPath => _pluginConfig.ProjectConfigPath;
 
     /// <inheritdoc />
@@ -88,23 +79,20 @@ internal class PluginConfigRepository : IPluginConfigRepository {
 
     // Создаёт настройки семейства перемычки по умолчанию.
     private LintelFamilySettings GetLintelFamilySettings() {
-        return  new LintelFamilySettings {
-            LintelFamily = _systemPluginConfig.DefaultLintelFamilyName,
-            LintelWidth = _systemPluginConfig.LintelWidthParamName,
-            LintelThickness = _systemPluginConfig.LintelThicknessParamName,
-            LintelRightOffset = _systemPluginConfig.LintelRightOffsetParamName,
-            LintelLeftOffset = _systemPluginConfig.LintelLeftOffsetParamName,
-            LintelRightCorner = _systemPluginConfig.LintelRightCornerParamName,
-            LintelLeftCorner = _systemPluginConfig.LintelLeftCornerParamName,
-            LintelRightWelding = _systemPluginConfig.LintelRightWeldingParamName,
-            LintelLeftWelding = _systemPluginConfig.LintelLeftWeldingParamName
-        };
+        return new LintelFamilySettings(
+            lintelFamily: _systemPluginConfig.DefaultLintelFamilyName,
+            lintelWidth: _systemPluginConfig.LintelWidthParamName,
+            lintelThickness: _systemPluginConfig.LintelThicknessParamName,
+            lintelRightOffset: _systemPluginConfig.LintelRightOffsetParamName,
+            lintelLeftOffset: _systemPluginConfig.LintelLeftOffsetParamName,
+            lintelRightCorner: _systemPluginConfig.LintelRightCornerParamName,
+            lintelLeftCorner: _systemPluginConfig.LintelLeftCornerParamName,
+            lintelRightWelding: _systemPluginConfig.LintelRightWeldingParamName,
+            lintelLeftWelding: _systemPluginConfig.LintelLeftWeldingParamName);
     }
 
     // Создаёт настройки семейств проёмов по умолчанию.
     private OpeningFamilySettings GetOpeningFamilySettings() {
-        return new OpeningFamilySettings {
-            FamilyNames = _systemPluginConfig.DefaultOpeningFamilyNames
-        };
+        return new OpeningFamilySettings(_systemPluginConfig.DefaultOpeningFamilyNames);
     }
 }

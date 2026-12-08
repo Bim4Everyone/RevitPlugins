@@ -1,3 +1,5 @@
+using RevitLintelsManager.Struct;
+
 namespace RevitLintelsManager.Models;
 
 /// <summary>Правая система прямой вертикальной стены с началом посередине между боковыми плоскостями.</summary>

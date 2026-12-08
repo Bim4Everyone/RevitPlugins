@@ -6,6 +6,7 @@ using System.Linq;
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Struct;
 
 namespace RevitLintelsManager.Services;
 

@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 
-namespace RevitLintelsManager.Models;
+using RevitLintelsManager.Models;
+using RevitLintelsManager.Struct;
+
+namespace RevitLintelsManager.Services.Geometry;
 
 internal sealed class OpeningProbeColumn(ManagerOpeningSnapshot opening, GeometryPoint origin) {
     public ManagerOpeningSnapshot Opening { get; } = opening;

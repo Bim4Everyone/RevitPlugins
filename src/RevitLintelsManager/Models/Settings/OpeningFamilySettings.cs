@@ -1,7 +1,10 @@
 ﻿using System.Collections.Generic;
 
+using pyRevitLabs.Json;
+
 namespace RevitLintelsManager.Models.Settings;
 
-internal class OpeningFamilySettings {
-    public IEnumerable<string> FamilyNames { get; set; }
+[method: JsonConstructor]
+internal class OpeningFamilySettings(IEnumerable<string> familyNames) {
+    public IEnumerable<string> FamilyNames { get; } = familyNames;
 }

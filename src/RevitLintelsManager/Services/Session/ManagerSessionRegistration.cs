@@ -7,7 +7,7 @@ using Autodesk.Revit.UI;
 
 using RevitLintelsManager.Models.Configs;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Session;
 
 /// <summary>Удерживает единственную сессию и её WPF-ресурсы при загрузке копий плагина.</summary>
 internal sealed class ManagerSessionRegistration : IDisposable {

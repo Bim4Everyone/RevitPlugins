@@ -2,7 +2,7 @@ using System.Threading;
 
 using RevitLintelsManager.Models.Configs;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Установка перемычки внутри транзакции вызывающего действия.</summary>
 internal interface ILintelInstallationService {

@@ -1,6 +1,6 @@
 using RevitLintelsManager.Enum;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Geometry;
 
 internal sealed class Reveal(RevealSide side, double xmin, double xmax, double zmin, double zmax) {
     public RevealSide Side { get; } = side;

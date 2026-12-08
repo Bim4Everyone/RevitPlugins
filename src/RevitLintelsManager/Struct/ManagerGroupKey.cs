@@ -1,6 +1,6 @@
 using RevitLintelsManager.Enum;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Struct;
 
 /// <summary>Ключ группировки по типам, статусам и фиксации.</summary>
 internal readonly struct ManagerGroupKey(string openingTypeUniqueId, string lintelTypeUniqueId,

@@ -6,25 +6,18 @@ using System.Linq;
 using dosymep.SimpleServices;
 
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Models.Rules;
 
-namespace RevitLintelsManager.Models.Rules;
+namespace RevitLintelsManager.Services.Rules;
 
-internal class LintelConfigRuleResolver : ILintelConfigRuleResolver {
-    private readonly ILoggerService _loggerService;
-    private readonly ILintelConfigRuleStorage _storage;
-    private readonly ILintelConfigRuleSerializer _serializer;
-    private readonly SystemPluginConfig _systemPluginConfig;
+internal class LintelConfigRuleResolver(ILoggerService loggerService, ILintelConfigRuleStorage storage,
+    ILintelConfigRuleSerializer serializer, SystemPluginConfig systemPluginConfig) : ILintelConfigRuleResolver {
+    private readonly ILoggerService _loggerService = loggerService;
+    private readonly ILintelConfigRuleStorage _storage = storage;
+    private readonly ILintelConfigRuleSerializer _serializer = serializer;
+    private readonly SystemPluginConfig _systemPluginConfig = systemPluginConfig;
     private readonly LintelConfigRuleValidator _validator = new();
     private IList<LintelConfigRule> _configs;
-
-    /// <summary>Создаёт LintelConfigRuleResolver с переданными зависимостями.</summary>
-    public LintelConfigRuleResolver(ILoggerService loggerService, ILintelConfigRuleStorage storage,
-        ILintelConfigRuleSerializer serializer, SystemPluginConfig systemPluginConfig) {
-        _loggerService = loggerService;
-        _storage = storage;
-        _serializer = serializer;
-        _systemPluginConfig = systemPluginConfig;
-    }
 
     public IList<string> LoadErrors { get; } = new List<string>();
     public IList<LintelConfigRule> LintelConfigRules => _configs ??= LoadConfigs();

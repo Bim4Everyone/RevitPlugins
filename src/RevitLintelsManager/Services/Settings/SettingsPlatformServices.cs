@@ -1,5 +1,4 @@
 using System;
-
 using System.Windows;
 
 using dosymep.SimpleServices;
@@ -12,7 +11,7 @@ using Ninject;
 
 using RevitLintelsManager.Views;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Settings;
 
 internal static class SettingsPlatformServices {
     /// <summary>Настраивает платформенные сервисы окна.</summary>

@@ -1,6 +1,7 @@
+using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Models.Settings;
 
-namespace RevitLintelsManager.Models.Configs;
+namespace RevitLintelsManager.Services.Configuration;
 
 /// <summary>Разрешает сохранённые имена и создаёт независимый снимок запуска.</summary>
 internal interface ILintelManagerConfigResolver {

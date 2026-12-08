@@ -7,12 +7,14 @@ using Autodesk.Revit.DB;
 using dosymep.Revit;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Struct;
 
-using static RevitLintelsManager.Models.RevitElementRead;
-using static RevitLintelsManager.Models.RevitGeometry;
+using static RevitLintelsManager.Services.Revit.RevitElementRead;
+using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Geometry;
 
 /// <summary>Измеряет кладку и конструкции над верхним центром проёма.</summary>
 internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> openGeometry) : IAboveOpeningAnalyzer {

@@ -1,6 +1,6 @@
 using Autodesk.Revit.DB;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Project;
 
 internal sealed class ProjectFamilyType(FamilySymbol symbol, Family family, bool isOpening) {
     public FamilySymbol Symbol { get; } = symbol;

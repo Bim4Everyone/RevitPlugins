@@ -3,7 +3,7 @@ using System.Globalization;
 
 using dosymep.SimpleServices;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Session;
 
 /// <summary>Отсоединяемые publishers для анонимных подписок платформенного окна.</summary>
 internal sealed class WindowPlatformEvents : ILanguageService, IUIThemeService, IDisposable {

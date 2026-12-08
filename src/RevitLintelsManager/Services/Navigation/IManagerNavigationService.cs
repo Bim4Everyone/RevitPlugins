@@ -4,7 +4,7 @@ using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Navigation;
 
 internal interface IManagerNavigationService {
     /// <summary>Получает или подготавливает персональный вид в API-контексте исходной сессии.</summary>

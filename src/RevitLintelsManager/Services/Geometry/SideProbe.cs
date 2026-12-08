@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Struct;
 
-using static RevitLintelsManager.Models.RevitGeometry;
+using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Geometry;
 
 internal sealed class SideProbe(BearingSide side, ManagerOpeningSnapshot opening, GeometryPoint? start,
     GeometryPoint? direction, Func<List<WallMaterialInterval>> readHost, double? ruleMm, double minimumMm,

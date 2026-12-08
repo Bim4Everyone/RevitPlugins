@@ -1,6 +1,8 @@
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Project;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Revit;
 
 /// <summary>Читает сведения о семействе перемычек для расчёта размещения.</summary>
 internal interface ILintelFamilyFactsReader {

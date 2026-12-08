@@ -4,6 +4,8 @@ using System.Linq;
 
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Geometry;
+using RevitLintelsManager.Struct;
 
 namespace RevitLintelsManager.Models;
 

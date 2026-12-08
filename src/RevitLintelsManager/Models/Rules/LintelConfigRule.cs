@@ -1,8 +1,11 @@
 ﻿using System.Collections.Generic;
 
-namespace RevitLintelsManager.Models;
+using pyRevitLabs.Json;
 
-internal class LintelConfigRule {
-    public string RuleConfigName { get; set; }
-    public IEnumerable<LintelPlaceRule> LintelPlaceRules { get; set; }
+namespace RevitLintelsManager.Models.Rules;
+
+[method: JsonConstructor]
+internal class LintelConfigRule(string ruleConfigName, IEnumerable<LintelPlaceRule> lintelPlaceRules) {
+    public string RuleConfigName { get; set; } = ruleConfigName;
+    public IEnumerable<LintelPlaceRule> LintelPlaceRules { get; } = lintelPlaceRules;
 }

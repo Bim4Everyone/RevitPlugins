@@ -1,6 +1,6 @@
 using System;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Session;
 
 /// <summary>Передаёт число обработанных строк в окно, которое принимает индекс с нуля.</summary>
 internal sealed class BatchProgress(IProgress<int> dialogProgress) : IProgress<int> {

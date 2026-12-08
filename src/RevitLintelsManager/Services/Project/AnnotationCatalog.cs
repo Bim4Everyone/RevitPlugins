@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace RevitLintelsManager.Models;
+using RevitLintelsManager.Services.Revit;
+
+namespace RevitLintelsManager.Services.Project;
 
 // Обратный индекс позволяет выбирать аннотации владельца без обхода остальных связей документа.
 internal sealed class AnnotationCatalog {

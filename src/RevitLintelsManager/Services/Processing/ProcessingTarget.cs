@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using Autodesk.Revit.DB;
 
 using RevitLintelsManager.Models;
+using RevitLintelsManager.Services.Geometry;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Краткоживущие данные проверенной пары только для синхронного вызова в API-контексте.</summary>
 internal sealed class ProcessingTarget(Document document, FamilyInstance opening, FamilyInstance lintel,

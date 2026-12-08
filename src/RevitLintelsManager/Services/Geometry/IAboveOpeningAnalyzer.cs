@@ -2,7 +2,9 @@ using System.Collections.Generic;
 
 using Autodesk.Revit.DB;
 
-namespace RevitLintelsManager.Models;
+using RevitLintelsManager.Models;
+
+namespace RevitLintelsManager.Services.Geometry;
 
 /// <summary>Измеряет кладку и конструкции над верхним центром проёма.</summary>
 internal interface IAboveOpeningAnalyzer {

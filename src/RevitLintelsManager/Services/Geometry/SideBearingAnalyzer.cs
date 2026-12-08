@@ -5,12 +5,15 @@ using System.Linq;
 using Autodesk.Revit.DB;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Rules;
+using RevitLintelsManager.Struct;
 
-using static RevitLintelsManager.Models.RevitElementRead;
-using static RevitLintelsManager.Models.RevitGeometry;
+using static RevitLintelsManager.Services.Revit.RevitElementRead;
+using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Geometry;
 
 /// <summary>Измеряет кладку и контакты у физических боковых границ проёма.</summary>
 internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {

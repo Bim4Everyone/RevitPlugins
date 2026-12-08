@@ -1,6 +1,6 @@
 using Autodesk.Revit.DB;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Navigation;
 
 // Ошибки создания или настройки вида откатываются без диалога исправления модели.
 internal sealed class ManagerViewFailures : IFailuresPreprocessor {

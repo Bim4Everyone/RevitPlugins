@@ -1,9 +1,10 @@
 using Autodesk.Revit.UI;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Project;
 
 /// <summary>Диапазон немодальной сессии и результат его чтения в исходном документе.</summary>
 internal interface IManagerScopeReader {

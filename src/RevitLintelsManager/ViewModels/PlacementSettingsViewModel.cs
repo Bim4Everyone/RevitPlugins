@@ -16,6 +16,8 @@ using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Models.Rules;
 using RevitLintelsManager.Models.Settings;
 using RevitLintelsManager.Services;
+using RevitLintelsManager.Services.Rules;
+using RevitLintelsManager.Services.Settings;
 
 namespace RevitLintelsManager.ViewModels;
 
@@ -116,11 +118,10 @@ internal class PlacementSettingsViewModel : BaseViewModel {
 
     /// <summary>Собирает назначения типов стен по конфигурациям и группам.</summary>
     public LintelWallSettings[] GetWallSettings() {
-        return Configs.SelectMany(config => config.PlaceRules.Select(rule => new LintelWallSettings {
-            RuleConfigName = config.Name,
-            LintelPlaceRuleName = rule.Name,
-            WallTypeNames = rule.Walls.Where(wall => wall.IsChecked).Select(wall => wall.Name).ToArray()
-        })).ToArray();
+        return Configs.SelectMany(config => config.PlaceRules.Select(rule => new LintelWallSettings(
+            ruleConfigName: config.Name,
+            lintelPlaceRuleName: rule.Name,
+            wallTypeNames: rule.Walls.Where(wall => wall.IsChecked).Select(wall => wall.Name).ToArray()))).ToArray();
     }
 
     /// <summary>Возвращает первую ошибку выбранного набора правил.</summary>
@@ -159,10 +160,8 @@ internal class PlacementSettingsViewModel : BaseViewModel {
 
     // Восстанавливает группы правил и отмечает только типы стен текущего проекта.
     private LintelConfigRuleViewModel CreateConfigViewModel(LintelConfigRule source) {
-        var config = new LintelConfigRuleViewModel {
-            Name = source.RuleConfigName,
-            IsReadOnly = SameName(source.RuleConfigName, _systemConfig.DefaultLintelConfigRuleName)
-        };
+        var config = new LintelConfigRuleViewModel(source.RuleConfigName,
+            isReadOnly: SameName(source.RuleConfigName, _systemConfig.DefaultLintelConfigRuleName));
         foreach(var sourceRule in source.LintelPlaceRules ?? []) {
             var rule = CreatePlaceRule(config, sourceRule?.LintelPlaceRuleName ?? string.Empty,
                 sourceRule?.LintelRules ?? []);
@@ -183,7 +182,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
     private LintelPlaceRuleViewModel CreatePlaceRule(LintelConfigRuleViewModel config, string name,
         IEnumerable<LintelRule> rules) {
         var rule = new LintelPlaceRuleViewModel(name, rules, _repository.WallTypes
-            .OrderBy(wall => wall.Name).Select(wall => new WallTypeViewModel { Name = wall.Name }),
+            .OrderBy(wall => wall.Name).Select(wall => new WallTypeViewModel(wall.Name)),
             _commandFactory);
         rule.Changed += () => {
             if(_updating) {
@@ -290,7 +289,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         if(name is null) {
             return;
         }
-        var config = CreateConfigViewModel(new LintelConfigRule { RuleConfigName = name, LintelPlaceRules = [] });
+        var config = CreateConfigViewModel(new LintelConfigRule(name, []));
         Configs.Add(config);
         SelectedConfig = config;
         AddPlaceRule(config, Text("LintelConfigRuleResolver.DefaultRuleWallName"));
@@ -441,12 +440,11 @@ internal class PlacementSettingsViewModel : BaseViewModel {
 
     // Добавляет группу и обновляет доступные для назначения стены.
     private void AddPlaceRule(LintelConfigRuleViewModel config, string name) {
-        var rule = CreatePlaceRule(config, name, [new LintelRule {
-            MinWidth = (int) _systemConfig.DefaultMinWidthMm,
-            MaxWidth = (int) _systemConfig.DefaultMaxWidthMm,
-            WallSupport = (int) _systemConfig.DefaultWallSupportMm,
-            LintelType = _systemConfig.DefaultLintelType
-        }]);
+        var rule = CreatePlaceRule(config, name, [new LintelRule(
+            minWidth: (int) _systemConfig.DefaultMinWidthMm,
+            maxWidth: (int) _systemConfig.DefaultMaxWidthMm,
+            wallSupport: (int) _systemConfig.DefaultWallSupportMm,
+            lintelType: _systemConfig.DefaultLintelType)]);
         config.PlaceRules.Add(rule);
         config.SelectedRule = rule;
         config.IsDirty = true;
@@ -493,12 +491,11 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         int max = hasPreviousMaxWidth
             ? (int) Math.Min((long) previousMaxWidth + SystemPluginConfig.WidthRangeStepMm, int.MaxValue)
             : (int) _systemConfig.DefaultMaxWidthMm;
-        rules.Add(new LintelRuleViewModel(new LintelRule {
-            MinWidth = min,
-            MaxWidth = max,
-            WallSupport = (int) _systemConfig.DefaultWallSupportMm,
-            LintelType = rules.LastOrDefault()?.LintelType ?? string.Empty
-        }));
+        rules.Add(new LintelRuleViewModel(new LintelRule(
+            minWidth: min,
+            maxWidth: max,
+            wallSupport: (int) _systemConfig.DefaultWallSupportMm,
+            lintelType: rules.LastOrDefault()?.LintelType ?? string.Empty)));
     }
 
     // Удаляет выбранный диапазон из группы правил.

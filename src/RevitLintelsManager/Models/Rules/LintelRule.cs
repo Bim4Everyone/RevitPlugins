@@ -1,8 +1,11 @@
-﻿namespace RevitLintelsManager.Models;
+﻿using pyRevitLabs.Json;
 
-internal class LintelRule {
-    public int MinWidth { get; set; }
-    public int MaxWidth { get; set; }
-    public int WallSupport { get; set; }
-    public string LintelType { get; set; }
+namespace RevitLintelsManager.Models.Rules;
+
+[method: JsonConstructor]
+internal class LintelRule(int minWidth = 0, int maxWidth = 0, int wallSupport = 0, string lintelType = null) {
+    public int MinWidth { get; } = minWidth;
+    public int MaxWidth { get; } = maxWidth;
+    public int WallSupport { get; } = wallSupport;
+    public string LintelType { get; } = lintelType;
 }

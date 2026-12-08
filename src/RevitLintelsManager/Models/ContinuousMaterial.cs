@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 
+using RevitLintelsManager.Services.Geometry;
+using RevitLintelsManager.Struct;
+
 namespace RevitLintelsManager.Models;
 
 /// <summary>Непрерывный начальный участок вдоль заданного направления.</summary>

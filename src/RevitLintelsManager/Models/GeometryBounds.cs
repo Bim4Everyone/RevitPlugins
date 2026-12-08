@@ -1,5 +1,7 @@
 using System;
 
+using RevitLintelsManager.Struct;
+
 namespace RevitLintelsManager.Models;
 
 /// <summary>Мировые границы для предварительного отбора и выбора конечного предела поиска.</summary>

@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 
-namespace RevitLintelsManager.Models;
+using RevitLintelsManager.Models;
+
+namespace RevitLintelsManager.Services.Project;
 
 internal sealed class StructureCatalog {
     public List<StructureCandidate> Upper { get; } = [];

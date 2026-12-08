@@ -5,18 +5,11 @@ using pyRevitLabs.Json;
 namespace RevitLintelsManager.Models.Settings;
 
 /// <summary>Переносимый ключ типа конструкции без идентификатора элемента другого документа.</summary>
-internal sealed class StructureTypeSettings {
-    /// <summary>Создаёт ключ из кода категории и точных имён семейства и типа.</summary>
-    [JsonConstructor]
-    public StructureTypeSettings(string category, string familyName, string typeName) {
-        Category = category;
-        FamilyName = familyName;
-        TypeName = typeName;
-    }
-
-    public string Category { get; }
-    public string FamilyName { get; }
-    public string TypeName { get; }
+[method: JsonConstructor]
+internal sealed class StructureTypeSettings(string category, string familyName, string typeName) {
+    public string Category { get; } = category;
+    public string FamilyName { get; } = familyName;
+    public string TypeName { get; } = typeName;
 
     /// <summary>Создаёт ключ системного WallType из имени в старых настройках.</summary>
     internal static StructureTypeSettings FromLegacyWall(string typeName) {

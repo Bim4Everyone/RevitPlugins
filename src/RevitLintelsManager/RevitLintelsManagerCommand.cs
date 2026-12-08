@@ -23,9 +23,17 @@ using pyRevitLabs.Json;
 
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
-using RevitLintelsManager.Models.Rules;
 using RevitLintelsManager.Models.Settings;
 using RevitLintelsManager.Services;
+using RevitLintelsManager.Services.Configuration;
+using RevitLintelsManager.Services.Geometry;
+using RevitLintelsManager.Services.Navigation;
+using RevitLintelsManager.Services.Processing;
+using RevitLintelsManager.Services.Project;
+using RevitLintelsManager.Services.Revit;
+using RevitLintelsManager.Services.Rules;
+using RevitLintelsManager.Services.Session;
+using RevitLintelsManager.Services.Settings;
 using RevitLintelsManager.ViewModels;
 using RevitLintelsManager.Views;
 

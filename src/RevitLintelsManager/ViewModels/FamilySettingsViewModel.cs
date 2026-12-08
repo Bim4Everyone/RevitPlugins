@@ -15,6 +15,7 @@ using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Models.Settings;
 using RevitLintelsManager.Services;
+using RevitLintelsManager.Services.Settings;
 
 namespace RevitLintelsManager.ViewModels;
 
@@ -208,24 +209,21 @@ internal class FamilySettingsViewModel : BaseViewModel {
 
     /// <summary>Собирает выбранное семейство и восемь сопоставленных ролей параметров.</summary>
     public LintelFamilySettings GetLintelSettings() {
-        return new LintelFamilySettings {
-            LintelFamily = SelectedLintelFamilyViewModel?.Name,
-            LintelWidth = SelectedLintelWidthParam?.RevitParam?.Name,
-            LintelThickness = SelectedLintelThicknessParam?.RevitParam?.Name,
-            LintelRightOffset = SelectedLintelRightOffsetParam?.RevitParam?.Name,
-            LintelLeftOffset = SelectedLintelLeftOffsetParam?.RevitParam?.Name,
-            LintelRightCorner = SelectedLintelRightCornerParam?.RevitParam?.Name,
-            LintelLeftCorner = SelectedLintelLeftCornerParam?.RevitParam?.Name,
-            LintelRightWelding = SelectedLintelRightWeldingParam?.RevitParam?.Name,
-            LintelLeftWelding = SelectedLintelLeftWeldingParam?.RevitParam?.Name
-        };
+        return new LintelFamilySettings(
+            lintelFamily: SelectedLintelFamilyViewModel?.Name,
+            lintelWidth: SelectedLintelWidthParam?.RevitParam?.Name,
+            lintelThickness: SelectedLintelThicknessParam?.RevitParam?.Name,
+            lintelRightOffset: SelectedLintelRightOffsetParam?.RevitParam?.Name,
+            lintelLeftOffset: SelectedLintelLeftOffsetParam?.RevitParam?.Name,
+            lintelRightCorner: SelectedLintelRightCornerParam?.RevitParam?.Name,
+            lintelLeftCorner: SelectedLintelLeftCornerParam?.RevitParam?.Name,
+            lintelRightWelding: SelectedLintelRightWeldingParam?.RevitParam?.Name,
+            lintelLeftWelding: SelectedLintelLeftWeldingParam?.RevitParam?.Name);
     }
 
     /// <summary>Собирает имена отмеченных семейств проёмов для сохранения.</summary>
     public OpeningFamilySettings GetOpeningSettings() {
-        return new OpeningFamilySettings {
-            FamilyNames = SelectedOpeningFamilyViewModels.Select(family => family.Name).ToArray()
-        };
+        return new OpeningFamilySettings(SelectedOpeningFamilyViewModels.Select(family => family.Name).ToArray());
     }
 
     /// <summary>Возвращает первую ошибку выбора семейств или сопоставления параметров.</summary>
@@ -248,11 +246,10 @@ internal class FamilySettingsViewModel : BaseViewModel {
 
     // Сохраняет отображаемое имя категории семейства из каталога Revit.
     private static FamilyViewModel CreateFamilyViewModel(RevitFamily family) {
-        return new FamilyViewModel {
-            Name = family.Family.Name,
-            CategoryName = family.Family.FamilyCategory?.Name ?? family.FamilySymbols?.FirstOrDefault()?.Category?.Name,
-            RevitFamily = family
-        };
+        return new FamilyViewModel(
+            name: family.Family.Name,
+            categoryName: family.Family.FamilyCategory?.Name ?? family.FamilySymbols?.FirstOrDefault()?.Category?.Name,
+            revitFamily: family);
     }
 
     // Фильтрует доступные семейства перемычек по тексту поиска.
@@ -274,13 +271,9 @@ internal class FamilySettingsViewModel : BaseViewModel {
     // Создаёт варианты выбора параметра вместе с пустой позицией списка.
     private ObservableCollection<ParamViewModel> CreateParameters(IEnumerable<RevitParam> parameters) {
         return new ObservableCollection<ParamViewModel>(new[] {
-            new ParamViewModel {
-                Name = _localizationService.GetLocalizedString("FamilySettingsViewModel.ParamNoSelect")
-            }
-        }.Concat(parameters.Distinct().OrderBy(param => param.Name).Select(param => new ParamViewModel {
-            Name = param.Name,
-            RevitParam = param
-        })));
+            new ParamViewModel(_localizationService.GetLocalizedString("FamilySettingsViewModel.ParamNoSelect"))
+        }.Concat(parameters.Distinct().OrderBy(param => param.Name)
+            .Select(param => new ParamViewModel(param.Name, param))));
     }
 
     // Восстанавливает выбор по имени либо возвращает пустую позицию.
@@ -295,16 +288,16 @@ internal class FamilySettingsViewModel : BaseViewModel {
         LintelParametersDouble = CreateParameters(parameters.Where(param => param.StorageType == StorageType.Double));
         LintelParametersInteger = CreateParameters(parameters.Where(param => param.StorageType == StorageType.Integer));
         _familySettings.TryGetValue(SelectedLintelFamilyViewModel?.Name ?? string.Empty, out var settings);
-        settings ??= new LintelFamilySettings {
-            LintelWidth = _systemPluginConfig.LintelWidthParamName,
-            LintelThickness = _systemPluginConfig.LintelThicknessParamName,
-            LintelRightOffset = _systemPluginConfig.LintelRightOffsetParamName,
-            LintelLeftOffset = _systemPluginConfig.LintelLeftOffsetParamName,
-            LintelRightCorner = _systemPluginConfig.LintelRightCornerParamName,
-            LintelLeftCorner = _systemPluginConfig.LintelLeftCornerParamName,
-            LintelRightWelding = _systemPluginConfig.LintelRightWeldingParamName,
-            LintelLeftWelding = _systemPluginConfig.LintelLeftWeldingParamName
-        };
+        settings ??= new LintelFamilySettings(
+            lintelFamily: null,
+            lintelWidth: _systemPluginConfig.LintelWidthParamName,
+            lintelThickness: _systemPluginConfig.LintelThicknessParamName,
+            lintelRightOffset: _systemPluginConfig.LintelRightOffsetParamName,
+            lintelLeftOffset: _systemPluginConfig.LintelLeftOffsetParamName,
+            lintelRightCorner: _systemPluginConfig.LintelRightCornerParamName,
+            lintelLeftCorner: _systemPluginConfig.LintelLeftCornerParamName,
+            lintelRightWelding: _systemPluginConfig.LintelRightWeldingParamName,
+            lintelLeftWelding: _systemPluginConfig.LintelLeftWeldingParamName);
         SelectedLintelWidthParam = SelectParameter(LintelParametersDouble, settings.LintelWidth);
         SelectedLintelThicknessParam = SelectParameter(LintelParametersDouble, settings.LintelThickness);
         SelectedLintelRightOffsetParam = SelectParameter(LintelParametersDouble, settings.LintelRightOffset);

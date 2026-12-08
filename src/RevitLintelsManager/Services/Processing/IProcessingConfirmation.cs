@@ -1,4 +1,4 @@
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Processing;
 
 internal interface IProcessingConfirmation {
     /// <summary>Запрашивает согласие на указанные количества удаления и замены.</summary>

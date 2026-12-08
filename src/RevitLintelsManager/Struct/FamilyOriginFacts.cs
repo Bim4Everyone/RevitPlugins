@@ -1,4 +1,4 @@
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Struct;
 
 /// <summary>Имена опорных плоскостей и координата плоскости ширины в определении семейства.</summary>
 internal readonly struct FamilyOriginFacts((string X, string Y, string Z)? full, (string Name, double Offset)? width) {

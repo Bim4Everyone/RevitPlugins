@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 
+using RevitLintelsManager.Struct;
+
 namespace RevitLintelsManager.Models;
 
 /// <summary>Сведения из редактора семейства, зависящие от сопоставлений параметров сессии.</summary>

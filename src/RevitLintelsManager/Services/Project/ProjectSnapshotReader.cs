@@ -8,13 +8,16 @@ using Autodesk.Revit.DB;
 using dosymep.Revit;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
-using RevitLintelsManager.Services;
+using RevitLintelsManager.Services.Geometry;
+using RevitLintelsManager.Services.Revit;
+using RevitLintelsManager.Services.Rules;
 
-using static RevitLintelsManager.Models.RevitElementRead;
-using static RevitLintelsManager.Models.RevitGeometry;
+using static RevitLintelsManager.Services.Revit.RevitElementRead;
+using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Project;
 
 /// <summary>Собирает независимые снимки элементов и объединяет результаты анализа одного чтения.</summary>
 internal sealed class ProjectSnapshotReader(RevitRepository source, SystemPluginConfig systemPluginConfig,

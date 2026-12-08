@@ -1,3 +1,5 @@
+using RevitLintelsManager.Struct;
+
 namespace RevitLintelsManager.Models;
 
 /// <summary>Три плоскости установки заданы общей точкой и единичными нормалями в координатах модели.</summary>

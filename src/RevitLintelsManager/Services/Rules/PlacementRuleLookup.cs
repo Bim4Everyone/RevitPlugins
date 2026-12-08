@@ -3,9 +3,10 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Rules;
 
 /// <summary>Подбирает группу и диапазон для измерения контактов и расчёта перемычки.</summary>
 internal sealed class PlacementRuleLookup(ManagerConfigSnapshot config) {

@@ -7,9 +7,11 @@ using dosymep.SimpleServices;
 using dosymep.WPF.ViewModels;
 
 using RevitLintelsManager.Models.Configs;
-using RevitLintelsManager.Models.Rules;
 using RevitLintelsManager.Models.Settings;
 using RevitLintelsManager.Services;
+using RevitLintelsManager.Services.Configuration;
+using RevitLintelsManager.Services.Rules;
+using RevitLintelsManager.Services.Settings;
 
 namespace RevitLintelsManager.ViewModels;
 

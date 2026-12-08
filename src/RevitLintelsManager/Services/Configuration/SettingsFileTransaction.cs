@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Configuration;
 
 internal static class SettingsFileTransaction {
     /// <summary>Восстанавливает прежнее содержимое каждого файла при ошибке общего сохранения.</summary>

@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Session;
 
 /// <summary>Пакет остаётся у очереди до выхода из обработчика и завершения pending failures.</summary>
 internal sealed class PendingBatch(ApprovedProcessingPlan approved, ManagerScope scope,

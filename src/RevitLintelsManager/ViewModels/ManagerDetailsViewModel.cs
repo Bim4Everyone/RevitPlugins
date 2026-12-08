@@ -6,6 +6,7 @@ using System.Linq;
 using dosymep.SimpleServices;
 
 using RevitLintelsManager.Models;
+using RevitLintelsManager.Struct;
 
 namespace RevitLintelsManager.ViewModels;
 

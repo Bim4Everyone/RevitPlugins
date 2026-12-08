@@ -8,17 +8,12 @@ using dosymep.SimpleServices;
 
 using RevitLintelsManager.Models.Configs;
 
-namespace RevitLintelsManager.Models.Rules;
+namespace RevitLintelsManager.Services.Rules;
 
-internal class LintelConfigRuleStorage : ILintelConfigRuleStorage {
-    private readonly ILoggerService _loggerService;
-    private readonly SystemPluginConfig _systemPluginConfig;
-
-    /// <summary>Создаёт LintelConfigRuleStorage с переданными зависимостями.</summary>
-    public LintelConfigRuleStorage(ILoggerService loggerService, SystemPluginConfig systemPluginConfig) {
-        _loggerService = loggerService;
-        _systemPluginConfig = systemPluginConfig;
-    }
+internal class LintelConfigRuleStorage(ILoggerService loggerService, SystemPluginConfig systemPluginConfig)
+    : ILintelConfigRuleStorage {
+    private readonly ILoggerService _loggerService = loggerService;
+    private readonly SystemPluginConfig _systemPluginConfig = systemPluginConfig;
     
     // Путь папки пользовательских конфигов
     public string ProjectConfigRuleDirectory => GetProjectConfigRuleDirectory();

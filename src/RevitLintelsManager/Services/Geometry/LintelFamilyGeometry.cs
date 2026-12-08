@@ -8,11 +8,12 @@ using Autodesk.Revit.DB;
 using dosymep.Revit;
 
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Struct;
 
-using static RevitLintelsManager.Models.RevitElementRead;
-using static RevitLintelsManager.Models.RevitGeometry;
+using static RevitLintelsManager.Services.Revit.RevitElementRead;
+using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Geometry;
 
 /// <summary>Читает признаки поддерживаемой схемы семейства из загруженного определения.</summary>
 internal static class LintelFamilyGeometry {

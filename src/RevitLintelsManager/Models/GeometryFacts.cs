@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 
+using RevitLintelsManager.Struct;
+
 namespace RevitLintelsManager.Models;
 
 /// <summary>Факты экземпляра и техническая причина недоступности привязки для последующего анализа.</summary>
@@ -34,7 +36,6 @@ internal sealed class GeometryFacts(AlignmentPlanes placement, WallFrame wall, O
 
     /// <summary>Нижняя граница отметки верха по фактической нижней грани незамкнутого выреза, в футах модели.</summary>
     public double? LowestSillElevation { get; set; }
-
     public AlignmentPlanes Anchor { get; } = anchor;
     public string Limitation { get; } = limitation;
     public bool HasConflictingCut { get; }

@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using Autodesk.Revit.DB;
 
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Struct;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Geometry;
 
 /// <summary>Числовая точность, координаты и мировые границы Revit.</summary>
 internal static class RevitGeometry {

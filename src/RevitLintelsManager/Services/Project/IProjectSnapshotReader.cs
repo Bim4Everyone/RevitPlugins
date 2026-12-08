@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using Autodesk.Revit.DB;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Geometry;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Project;
 
 /// <summary>Применяет фильтры семейств и стадии, собирает снимок для анализа менеджером.</summary>
 internal interface IProjectSnapshotReader {

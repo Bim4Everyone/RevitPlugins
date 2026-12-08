@@ -7,7 +7,7 @@ using Ninject.Syntax;
 using RevitLintelsManager.ViewModels;
 using RevitLintelsManager.Views;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Settings;
 
 internal class SettingsDialogService(IResolutionRoot resolutionRoot) : ISettingsDialogService {
     /// <inheritdoc />

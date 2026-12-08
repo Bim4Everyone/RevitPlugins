@@ -5,21 +5,17 @@ using System.Windows.Input;
 using dosymep.WPF.ViewModels;
 
 using RevitLintelsManager.Models;
+using RevitLintelsManager.Models.Rules;
 
 namespace RevitLintelsManager.ViewModels;
 
-internal class LintelConfigRuleViewModel : BaseViewModel {
-    private string _name;
+internal class LintelConfigRuleViewModel(string name, bool isReadOnly) : BaseViewModel {
     private LintelPlaceRuleViewModel _selectedRule;
 
     public ObservableCollection<LintelPlaceRuleViewModel> PlaceRules { get; } = [];
-    public bool IsReadOnly { get; set; }
+    public bool IsReadOnly { get; } = isReadOnly;
     public bool IsDirty { get; set; }
-
-    public string Name {
-        get => _name;
-        set => RaiseAndSetIfChanged(ref _name, value);
-    }
+    public string Name { get; } = name;
 
     public LintelPlaceRuleViewModel SelectedRule {
         get => _selectedRule;
@@ -31,9 +27,6 @@ internal class LintelConfigRuleViewModel : BaseViewModel {
 
     /// <summary>Собирает конфигурацию правил из редактируемых групп.</summary>
     public LintelConfigRule GetConfig() {
-        return new LintelConfigRule {
-            RuleConfigName = Name,
-            LintelPlaceRules = PlaceRules.Select(rule => rule.GetRule()).ToArray()
-        };
+        return new LintelConfigRule(Name, PlaceRules.Select(rule => rule.GetRule()).ToArray());
     }
 }

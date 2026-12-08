@@ -6,17 +6,13 @@ using RevitLintelsManager.Enum;
 namespace RevitLintelsManager.Models;
 
 /// <summary>Разрешает конкуренцию за пару по всему документу до проекции результата на диапазон менеджера.</summary>
-internal sealed class OpeningLintelGraph {
-    private readonly Dictionary<string, OpeningLintelVertex> _vertices;
-    private readonly double _epsilon;
-
-    /// <summary>Регистрирует обе стороны независимо от выбранного диапазона.</summary>
-    public OpeningLintelGraph(IEnumerable<ManagerOpeningSnapshot> openings, IEnumerable<ManagerLintelSnapshot> lintels,
-        double epsilon) {
-        _vertices = openings.Select(o => new OpeningLintelVertex(o, null)).Concat(lintels.Select(l => new OpeningLintelVertex(null, l)))
-            .ToDictionary(v => v.Id);
-        _epsilon = epsilon;
-    }
+internal sealed class OpeningLintelGraph(IEnumerable<ManagerOpeningSnapshot> openings,
+    IEnumerable<ManagerLintelSnapshot> lintels, double epsilon) {
+    private readonly Dictionary<string, OpeningLintelVertex> _vertices = openings
+        .Select(opening => new OpeningLintelVertex(opening, null))
+        .Concat(lintels.Select(lintel => new OpeningLintelVertex(null, lintel)))
+        .ToDictionary(vertex => vertex.Id);
+    private readonly double _epsilon = epsilon;
 
     /// <summary>Одно сравнение плоскостей служит общей мерой для независимого выбора с обеих сторон.</summary>
     public void Record(string opening, string lintel, PlaneDeviation deviation) {

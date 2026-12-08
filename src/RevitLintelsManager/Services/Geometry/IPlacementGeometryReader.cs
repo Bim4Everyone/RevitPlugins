@@ -2,7 +2,9 @@ using System.Collections.Generic;
 
 using Autodesk.Revit.DB;
 
-namespace RevitLintelsManager.Models;
+using RevitLintelsManager.Models;
+
+namespace RevitLintelsManager.Services.Geometry;
 
 /// <summary>Геометрические факты для сопоставления проёма и перемычки в текущем чтении.</summary>
 internal interface IPlacementGeometryReader {

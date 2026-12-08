@@ -2,6 +2,7 @@ using System;
 
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Struct;
 
 namespace RevitLintelsManager.Models;
 

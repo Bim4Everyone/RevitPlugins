@@ -8,9 +8,12 @@ using Autodesk.Revit.DB.Events;
 
 using dosymep.Revit;
 
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Geometry;
+using RevitLintelsManager.Services.Revit;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Project;
 
 /// <summary>Хранит результаты чтения одного документа, пока сессия получает события Revit.</summary>
 internal sealed class ProjectReadCache : IDisposable {

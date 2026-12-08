@@ -11,11 +11,13 @@ using dosymep.Revit;
 using dosymep.SimpleServices;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Geometry;
 
-using static RevitLintelsManager.Models.RevitGeometry;
+using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Revit;
 
 /// <summary>Приложение и исходный документ, зафиксированный при запуске команды.</summary>
 internal sealed class RevitRepository(UIApplication uiApplication) {

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace RevitLintelsManager.Models.Rules;
+namespace RevitLintelsManager.Services.Rules;
 
 /// <summary>Определяет расположение шаблона и файлов правил проекта.</summary>
 public interface ILintelConfigRuleStorage {

@@ -3,7 +3,7 @@ using System.Threading;
 
 using RevitLintelsManager.Models;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Processing;
 
 internal interface IManagerProcessingService {
     /// <summary>В одном Execute обрабатывает подтверждённые назначения и объединяет сохранённые изменения.</summary>

@@ -5,7 +5,7 @@ using System.Windows.Input;
 
 using dosymep.SimpleServices;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Settings;
 
 internal class SettingsCommandFactory(IMessageBoxService messages, ILoggerService logger,
     ILocalizationService localization) : ISettingsCommandFactory {

@@ -11,10 +11,13 @@ using dosymep.SimpleServices;
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Services.Geometry;
+using RevitLintelsManager.Services.Project;
+using RevitLintelsManager.Services.Revit;
 
-using static RevitLintelsManager.Models.RevitGeometry;
+using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Применяет один расчёт к создаваемой перемычке в транзакции Install или Replace.</summary>
 internal sealed class LintelInstallationService(RevitRepository source, IParamService parameters,

@@ -5,6 +5,7 @@ using dosymep.SimpleServices;
 
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
+using RevitLintelsManager.Struct;
 
 namespace RevitLintelsManager.ViewModels;
 

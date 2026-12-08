@@ -1,6 +1,6 @@
 using RevitLintelsManager.Models.Settings;
 
-namespace RevitLintelsManager.Models.Configs;
+namespace RevitLintelsManager.Services.Configuration;
 
 /// <summary>Загружает и сохраняет настройки исходного документа.</summary>
 internal interface IPluginConfigRepository {

@@ -2,7 +2,9 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace RevitLintelsManager.Models.Rules;
+using RevitLintelsManager.Models.Rules;
+
+namespace RevitLintelsManager.Services.Rules;
 
 internal class LintelConfigRuleValidator {
     /// <summary>Сравнивает содержимое двух конфигураций с учётом порядка групп и диапазонов.</summary>

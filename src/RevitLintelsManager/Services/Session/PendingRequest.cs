@@ -2,7 +2,7 @@ using System.Threading.Tasks;
 
 using RevitLintelsManager.Models;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Session;
 
 /// <summary>Запрос и однократно завершаемый результат.</summary>
 internal sealed class PendingRequest(ManagerRequest request) {

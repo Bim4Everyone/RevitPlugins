@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Services.Geometry;
 
 namespace RevitLintelsManager.Models;
 

@@ -12,9 +12,11 @@ using dosymep.Revit;
 using dosymep.SimpleServices;
 
 using RevitLintelsManager.Enum;
+using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Struct;
 
-namespace RevitLintelsManager.Models;
+namespace RevitLintelsManager.Services.Revit;
 
 internal class ParamService(IRevitParamFactory revitParamFactory, ILoggerService loggerService) : IParamService {
     /// <inheritdoc />

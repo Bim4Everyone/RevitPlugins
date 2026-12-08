@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 
-namespace RevitLintelsManager.Models.Configs;
+using RevitLintelsManager.Models.Configs;
+
+namespace RevitLintelsManager.Services.Configuration;
 
 /// <summary>Проверяет полноту и совместимость настроек менеджера.</summary>
 internal interface ILintelManagerConfigValidator {

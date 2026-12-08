@@ -2,26 +2,20 @@ using System;
 using System.Threading.Tasks;
 using System.Windows.Input;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Settings;
 
 // Execute команд платформы зависит от RevitAPIUI и глобальных уведомлений.
 // Окно настроек использует только сервисы своего контейнера.
-internal sealed class SettingsCommand : ICommand {
-    private readonly Action<object> _execute;
+internal sealed class SettingsCommand(Action<object> execute, Func<object, bool> canExecute) : ICommand {
+    private readonly Action<object> _execute = execute;
     private readonly Func<object, Task> _executeAsync;
-    private readonly Func<object, bool> _canExecute;
+    private readonly Func<object, bool> _canExecute = canExecute;
     private bool _isExecuting;
 
-    /// <summary>Создаёт SettingsCommand с переданными зависимостями.</summary>
-    public SettingsCommand(Action<object> execute, Func<object, bool> canExecute) {
-        _execute = execute;
-        _canExecute = canExecute;
-    }
-
-    /// <summary>Создаёт SettingsCommand с переданными зависимостями.</summary>
-    public SettingsCommand(Func<object, Task> executeAsync, Func<object, bool> canExecute) {
+    /// <summary>Создаёт команду с асинхронным действием.</summary>
+    public SettingsCommand(Func<object, Task> executeAsync, Func<object, bool> canExecute)
+        : this(execute: null, canExecute: canExecute) {
         _executeAsync = executeAsync;
-        _canExecute = canExecute;
     }
 
     public event EventHandler CanExecuteChanged {

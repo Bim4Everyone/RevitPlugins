@@ -17,6 +17,8 @@ using dosymep.SimpleServices;
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Services;
+using RevitLintelsManager.Services.Session;
+using RevitLintelsManager.Struct;
 using RevitLintelsManager.ViewModels;
 
 namespace RevitLintelsManager.Views;

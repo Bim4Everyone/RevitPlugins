@@ -5,7 +5,7 @@ using Ninject;
 
 using RevitLintelsManager.Models;
 
-namespace RevitLintelsManager.Services;
+namespace RevitLintelsManager.Services.Session;
 
 internal interface IManagerSession {
     event Action Released;
