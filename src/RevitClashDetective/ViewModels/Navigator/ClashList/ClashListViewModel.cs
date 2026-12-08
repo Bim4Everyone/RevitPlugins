@@ -116,8 +116,14 @@ internal class ClashListViewModel : BaseViewModel {
         UpdateVisibleCount();
     }
 
-    public void RefreshAfterClashChange() {
-        if(HasListOptions || !string.IsNullOrWhiteSpace(SearchText) || Clashes.View?.SortDescriptions.Count > 0) {
+    public void RefreshAfterClashChange(string propertyName) {
+        string propertyKey = propertyName == $"{nameof(IClashViewModel.Comments)}.Count"
+            ? nameof(IClashViewModel.Comments)
+            : propertyName;
+        if(!string.IsNullOrWhiteSpace(SearchText)
+            || _groupingKeys.Contains(propertyKey)
+            || _filter.UsesProperty(propertyKey)
+            || Clashes.View?.SortDescriptions.Any(sort => sort.PropertyName == propertyName) == true) {
             _searchDelay.Action();
         }
     }

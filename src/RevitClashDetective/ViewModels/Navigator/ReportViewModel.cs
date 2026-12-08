@@ -160,7 +160,7 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
         return _allClashes ?? [];
     }
 
-    public event EventHandler ClashesChanged;
+    public event PropertyChangedEventHandler ClashesChanged;
 
     public void ResetClashes(IEnumerable<ClashViewModel> clashes) {
         ShowImaginaryClashes = false;
@@ -328,9 +328,9 @@ internal class ReportViewModel : BaseViewModel, INamedEntity, IEquatable<ReportV
                 _revitRepository.ConvertToM3(e.GetSolids().Sum(s => s.GetVolumeOrDefault(0) ?? 0))))];
     }
 
-    private void OnClashChanged(object sender, EventArgs e) {
+    private void OnClashChanged(object sender, PropertyChangedEventArgs e) {
         HasUnsavedChanges = true;
-        ClashesChanged?.Invoke(this, EventArgs.Empty);
+        ClashesChanged?.Invoke(this, e);
     }
 
     private void SelectClashes(IList clashes) {

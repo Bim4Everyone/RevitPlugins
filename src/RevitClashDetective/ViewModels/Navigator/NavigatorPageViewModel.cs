@@ -277,8 +277,8 @@ internal class NavigatorPageViewModel : BaseViewModel, IDisposable {
             : view?.OfType<IClashViewModel>().FirstOrDefault();
     }
 
-    private void OnSelectedReportClashesChanged(object sender, EventArgs e) {
-        ClashList.RefreshAfterClashChange();
+    private void OnSelectedReportClashesChanged(object sender, PropertyChangedEventArgs e) {
+        ClashList.RefreshAfterClashChange(e.PropertyName);
     }
 
     private string GetReportsDirectory() {

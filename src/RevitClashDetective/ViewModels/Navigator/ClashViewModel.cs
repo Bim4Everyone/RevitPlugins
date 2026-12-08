@@ -71,7 +71,7 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
     /// <summary>
     /// Событие изменения данных коллизии, которые сохраняются в отчет: названия, статуса или комментариев
     /// </summary>
-    public event EventHandler Changed;
+    public event PropertyChangedEventHandler Changed;
 
     public ICommand AddCommentCommand { get; }
 
@@ -83,7 +83,7 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
             if(value != ClashStatus.Imaginary && value != _clashStatus) {
                 RaiseAndSetIfChanged(ref _clashStatus, value);
                 RaisePropertyChanged(nameof(ClashStatusName));
-                Changed?.Invoke(this, EventArgs.Empty);
+                Changed?.Invoke(this, new PropertyChangedEventArgs(nameof(ClashStatus)));
             }
         }
     }
@@ -105,7 +105,7 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
         set {
             if(value != _clashName) {
                 RaiseAndSetIfChanged(ref _clashName, value);
-                Changed?.Invoke(this, EventArgs.Empty);
+                Changed?.Invoke(this, new PropertyChangedEventArgs(nameof(ClashName)));
             }
         }
     }
@@ -307,12 +307,12 @@ internal class ClashViewModel : BaseViewModel, IClashViewModel, IEquatable<Clash
         foreach(var comment in e.NewItems?.OfType<ClashCommentViewModel>() ?? []) {
             comment.PropertyChanged += OnCommentPropertyChanged;
         }
-        Changed?.Invoke(this, EventArgs.Empty);
+        Changed?.Invoke(this, new PropertyChangedEventArgs($"{nameof(Comments)}.{nameof(Comments.Count)}"));
     }
 
     private void OnCommentPropertyChanged(object sender, PropertyChangedEventArgs e) {
         if(e.PropertyName == nameof(ClashCommentViewModel.Body)) {
-            Changed?.Invoke(this, EventArgs.Empty);
+            Changed?.Invoke(this, new PropertyChangedEventArgs(nameof(Comments)));
         }
     }
 

@@ -21,6 +21,10 @@ internal class ClashFilter {
     public IReadOnlyList<ClashFilterRule> Rules { get; }
     public int ActiveRuleCount => _activeRules.Length;
 
+    public bool UsesProperty(string propertyKey) {
+        return _activeRules.Any(entry => entry.Property.Key == propertyKey);
+    }
+
     public bool IsMatch(IClashViewModel clash) {
         foreach(var (rule, property) in _activeRules) {
             if(rule.IsMatch(property.GetText(clash)) != MatchAll) {
