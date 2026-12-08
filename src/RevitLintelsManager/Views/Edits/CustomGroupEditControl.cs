@@ -41,27 +41,22 @@ internal class CustomGroupEditControl : Control {
         get => (IconElement) GetValue(IconProperty);
         set => SetValue(IconProperty, value);
     }
-
     public string Header {
         get => (string) GetValue(HeaderProperty);
         set => SetValue(HeaderProperty, value);
     }
-
     public object HeaderContent {
         get => GetValue(HeaderContentProperty);
         set => SetValue(HeaderContentProperty, value);
     }
-
     public Thickness ContentPadding {
         get => (Thickness) GetValue(ContentPaddingProperty);
         set => SetValue(ContentPaddingProperty, value);
     }
-
     public object EditControl {
         get => GetValue(EditControlProperty);
         set => SetValue(EditControlProperty, value);
     }
-
     public bool IsExpanded {
         get => (bool) GetValue(IsExpandedProperty);
         set => SetValue(IsExpandedProperty, value);
@@ -91,7 +86,8 @@ internal class CustomGroupEditControl : Control {
             expander.SetBinding(BackgroundProperty, new Binding(nameof(Background)) { Source = this });
         }
         if(VisualTreeHelper.GetChildrenCount(expander) > 0
-            && VisualTreeHelper.GetChild(expander, 0) is Grid grid && grid.RowDefinitions.Count > 1) {
+            && VisualTreeHelper.GetChild(expander, 0) is Grid grid
+            && grid.RowDefinitions.Count > 1) {
             // WPF UI 4.0 задаёт Auto для содержимого; спискам нужна ограниченная строка.
             grid.RowDefinitions[1].Height = EditControl is null
                 ? new GridLength(0)

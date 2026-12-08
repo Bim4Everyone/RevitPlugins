@@ -16,7 +16,9 @@ internal sealed class LintelAnnotationIndex {
 
     /// <summary>Читает ссылки аннотаций один раз, включая ограничения с неизвестными владельцами.</summary>
     internal static LintelAnnotationIndex Read(Document document, ISet<long> owners) =>
-        owners.Count == 0 ? new LintelAnnotationIndex() : ForOwners(Collect(document), owners);
+        owners.Count == 0
+            ? new LintelAnnotationIndex()
+            : ForOwners(Collect(document), owners);
 
     /// <summary>Собирает аннотации документа для первого чтения, включая аннотации за пределами текущего диапазона.</summary>
     internal static IEnumerable<AnnotationLinks> Collect(Document document) {
@@ -52,18 +54,30 @@ internal sealed class LintelAnnotationIndex {
 
     /// <summary>Возвращает существующие аннотации по устойчивым идентификаторам снимка.</summary>
     internal IEnumerable<Element> GetElements(Document document, IEnumerable<long> owners, bool includeUnknownLocks) {
-        var ids = owners.Where(_byOwner.ContainsKey).SelectMany(id => _byOwner[id]);
+        var ids = owners
+            .Where(_byOwner.ContainsKey)
+            .SelectMany(id => _byOwner[id]);
         if(includeUnknownLocks) {
-            ids = ids.Concat(_unknownLocks);
+            ids = ids
+                .Concat(_unknownLocks);
         }
-        return ids.Distinct().Select(id => document.GetElement(id)).Where(element => element is not null);
+        return ids
+            .Distinct()
+            .Select(id => document.GetElement(id))
+            .Where(element => element is not null);
     }
 
     /// <summary>Читает локальных владельцев, оставляя неопределённую ссылку для диагностики замка.</summary>
     internal static long?[] ReadOwners(Element element) => ReadOptional(() => element switch {
-        IndependentTag tag => tag.GetTaggedLocalElementIds().Select(id => (long?) id.GetIdValue()).ToArray(),
-        Dimension dimension => dimension.References?.Cast<Reference>().Select(reference =>
-            reference?.ElementId is { } id && id != ElementId.InvalidElementId ? (long?) id.GetIdValue() : null)
+        IndependentTag tag => tag.GetTaggedLocalElementIds()
+            .Select(id => (long?) id.GetIdValue())
+            .ToArray(),
+        Dimension dimension => dimension.References?
+            .Cast<Reference>()
+            .Select(reference =>
+                reference?.ElementId is { } id && id != ElementId.InvalidElementId
+                    ? (long?) id.GetIdValue()
+                    : null)
             .ToArray(),
         _ => null
     });

@@ -26,11 +26,17 @@ internal abstract class ManagerRowViewModel : BaseViewModel {
             groupKey.OpeningStatus, rowIsFixed: groupKey.IsFixed);
         Lintel = new ManagerElementViewModel(lintel, false, localization, showInformation, analysisPending,
             groupKey.LintelStatus, rowIsFixed: groupKey.IsFixed);
-        _actions = actions.Distinct().OrderBy(value => value != ManagerAction.Correct).Select(value => {
-            string key = value == ManagerAction.Correct && correctionTitleKey is not null
-                ? correctionTitleKey : "Manager.Action." + value;
-            return new ManagerActionViewModel(value, key, localization);
-        }).ToList().AsReadOnly();
+        _actions = actions
+            .Distinct()
+            .OrderBy(value => value != ManagerAction.Correct)
+            .Select(value => {
+                string key = value == ManagerAction.Correct && correctionTitleKey is not null
+                    ? correctionTitleKey
+                    : "Manager.Action." + value;
+                return new ManagerActionViewModel(value, key, localization);
+            })
+            .ToList()
+            .AsReadOnly();
     }
 
     public ManagerElementViewModel Opening { get; }
@@ -41,7 +47,7 @@ internal abstract class ManagerRowViewModel : BaseViewModel {
     public abstract bool? IsChecked { get; set; }
     public bool IsInLastVisibleGroup {
         get => _isInLastVisibleGroup;
-        internal set => RaiseAndSetIfChanged(ref _isInLastVisibleGroup, value);
+        set => RaiseAndSetIfChanged(ref _isInLastVisibleGroup, value);
     }
 
     /// <summary>Обновляет подписи, сохраняя внутренние enum и назначенные действия.</summary>

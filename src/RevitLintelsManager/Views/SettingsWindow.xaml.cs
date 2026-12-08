@@ -44,9 +44,8 @@ internal partial class SettingsWindow {
             _rootNavigationView.Navigate(typeof(FamilySettingsPage));
         });
     }
-    
+
     public override string PluginName => nameof(RevitLintelsManager);
-    
     public override string ProjectConfigName => nameof(SettingsWindow);
     
     // Завершает модальные настройки после успешного сохранения.

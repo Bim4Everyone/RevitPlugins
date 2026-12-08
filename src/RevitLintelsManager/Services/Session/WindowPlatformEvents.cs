@@ -25,6 +25,7 @@ internal sealed class WindowPlatformEvents : ILanguageService, IUIThemeService, 
 
     public event Action<CultureInfo> LanguageChanged;
     public event Action<UIThemes> UIThemeChanged;
+
     public CultureInfo HostLanguage => _hostLanguage;
     public UIThemes HostTheme => _hostTheme;
 

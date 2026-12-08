@@ -12,7 +12,6 @@ internal class LintelWallSettings(string ruleConfigName, string lintelPlaceRuleN
 
     public string RuleConfigName { get; } = ruleConfigName;
     public string LintelPlaceRuleName { get; } = lintelPlaceRuleName;
-
     [JsonProperty]
     public IEnumerable<string> WallTypeNames { get; private set; } = wallTypeNames;
 }

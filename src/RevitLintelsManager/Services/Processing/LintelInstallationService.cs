@@ -61,18 +61,20 @@ internal sealed class LintelInstallationService(RevitRepository source, IParamSe
         var instance = target.InstalledLintel;
         var calculation = target.Calculation;
         var context = calculation.Context;
-        if(instance.Symbol.UniqueId != calculation.Type.UniqueId || instance.Symbol.Family.UniqueId != calculation.Family.UniqueId
-            || instance.LevelId != target.Opening.LevelId || instance.WorksetId.IntegerValue != context.ActiveWorksetId
+        if(instance.Symbol.UniqueId != calculation.Type.UniqueId
+            || instance.Symbol.Family.UniqueId != calculation.Family.UniqueId
+            || instance.LevelId != target.Opening.LevelId
+            || instance.WorksetId.IntegerValue != context.ActiveWorksetId
             || target.Document.GetElement(instance.CreatedPhaseId)?.UniqueId != context.CreatedPhaseId
             || instance.DemolishedPhaseId != target.Opening.DemolishedPhaseId
             || instance.DemolishedPhaseId.GetIdValue() != context.DemolishedPhaseId) {
             throw new InvalidOperationException(localization.GetLocalizedString("Processing.InstallAttributes"));
         }
         foreach(var value in GetValues(target)) {
-            bool matches = value.Kind == LintelParameterKind.LengthMm
-                ? parameters.ReadLengthMm(instance, null, value.Name) is double actual
-                    && Math.Abs(actual - value.LengthMm.Value) <= SystemPluginConfig.MatchRoundoffMm
-                : parameters.ReadYesNo(instance, value.Name) == value.YesNo;
+            bool matches = value.LengthMm != null && (value.Kind == LintelParameterKind.LengthMm
+                ? parameters.ReadLengthMm(instance, null, value.Name) is { } actual
+                  && Math.Abs(actual - value.LengthMm.Value) <= SystemPluginConfig.MatchRoundoffMm
+                : parameters.ReadYesNo(instance, value.Name) == value.YesNo);
             if(!matches) {
                 throw new InvalidOperationException(localization.GetLocalizedString("Processing.InstallValue", value.Name));
             }
@@ -86,15 +88,18 @@ internal sealed class LintelInstallationService(RevitRepository source, IParamSe
     private IEnumerable<LintelParameterValue> GetValues(ProcessingTarget target) {
         var geometry = placements.ReadLintelGeometry(target.LockGeometry, target.InstalledLintel);
         var expected = target.Calculation.Target.Planes;
-        if(geometry.Anchor is not { } anchor || AsXyz(anchor.Center).DistanceTo(AsXyz(expected.Center)) > _lengthEpsilon
+        if(geometry.Anchor is not { } anchor
+            || AsXyz(anchor.Center).DistanceTo(AsXyz(expected.Center)) > _lengthEpsilon
             || !AsXyz(anchor.CenterNormal).IsAlmostEqualTo(AsXyz(expected.CenterNormal))
             || !AsXyz(anchor.HeightNormal).IsAlmostEqualTo(AsXyz(expected.HeightNormal))) {
             throw new InvalidOperationException(localization.GetLocalizedString("Processing.InstallPosition"));
         }
         var values = target.Calculation.GetParametersFor(geometry.Placement);
-        if(values.Count + 1 != LintelParameterSpec.All.Count || target.Calculation.Context.Fixation is not { } fixation) {
+        if(values.Count + 1 != LintelParameterSpec.All.Count
+            || target.Calculation.Context.Fixation is not { } fixation) {
             throw new InvalidOperationException(localization.GetLocalizedString("Processing.InstallValues"));
         }
-        return values.Append(fixation);
+        return values
+            .Append(fixation);
     }
 }

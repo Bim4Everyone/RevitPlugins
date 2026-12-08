@@ -26,8 +26,9 @@ internal class LintelPlaceRuleViewModel : BaseViewModel {
     public LintelPlaceRuleViewModel(string name, IEnumerable<LintelRule> rules,
         IEnumerable<WallTypeViewModel> walls, ISettingsCommandFactory commandFactory) {
         Name = name;
-        Rules = new ObservableCollection<LintelRuleViewModel>(rules.Select(rule =>
-            new LintelRuleViewModel(rule ?? new LintelRule())));
+        Rules = new ObservableCollection<LintelRuleViewModel>(rules
+            .Select(rule =>
+                new LintelRuleViewModel(rule ?? new LintelRule())));
         Walls = new ObservableCollection<WallTypeViewModel>(walls);
         SearchWallsCommand = commandFactory.Create(ApplySearchWalls);
         ApplySearchWalls();
@@ -69,22 +70,18 @@ internal class LintelPlaceRuleViewModel : BaseViewModel {
     public ObservableCollection<LintelRuleViewModel> Rules { get; }
     public ObservableCollection<WallTypeViewModel> Walls { get; }
     public ICommand SearchWallsCommand { get; }
-
     public ObservableCollection<WallTypeViewModel> FilteredWalls {
         get => _filteredWalls;
         private set => RaiseAndSetIfChanged(ref _filteredWalls, value);
     }
-
     public string Name {
         get => _name;
         set => RaiseAndSetIfChanged(ref _name, value);
     }
-
     public string SearchText {
         get => _searchText;
         set => RaiseAndSetIfChanged(ref _searchText, value);
     }
-
     public string ErrorText {
         get => _errorText;
         set {
@@ -92,22 +89,24 @@ internal class LintelPlaceRuleViewModel : BaseViewModel {
             RaisePropertyChanged(nameof(HasErrors));
         }
     }
-
     public bool HasErrors => !string.IsNullOrEmpty(ErrorText);
 
     /// <summary>Отбирает доступные типы стен по строке поиска.</summary>
     public void ApplySearchWalls() {
-        FilteredWalls = new ObservableCollection<WallTypeViewModel>(Walls.Where(wall => wall.IsAvailable)
+        FilteredWalls = new ObservableCollection<WallTypeViewModel>(Walls
+            .Where(wall => wall.IsAvailable)
             .Where(wall => string.IsNullOrEmpty(SearchText)
                 || wall.Name.IndexOf(SearchText, StringComparison.OrdinalIgnoreCase) >= 0));
     }
 
     /// <summary>Собирает диапазоны и назначенные типы стен одной группы.</summary>
     public LintelPlaceRule GetRule() {
-        return new LintelPlaceRule(Name, Rules.Select(row => {
-            row.TryGetRule(out var rule);
-            return rule;
-        }).ToArray());
+        return new LintelPlaceRule(Name, Rules
+            .Select(row => {
+                row.TryGetRule(out var rule);
+                return rule;
+            })
+            .ToArray());
     }
 
     // Сообщает об изменении редактируемых значений группы.

@@ -20,7 +20,8 @@ namespace RevitLintelsManager.Services.Project;
 /// <summary>Захватывает диапазон сессии и читает его снимок в допустимом контексте Revit.</summary>
 internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapshotReader snapshots,
     IManagerAnalysisService analysis) : IManagerScopeReader {
-    public Document Document => source.Document;
+
+    private Document _document => source.Document;
 
     /// <summary>Запоминает исходные вид и выделение и определяет диапазон по подходящим экземплярам.</summary>
     public ManagerSessionState CaptureInitialState(ManagerConfigSnapshot config) {
@@ -28,18 +29,23 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
         var view = uiDocument.ActiveView;
         var selection = uiDocument.Selection.GetElementIds();
         var phaseId = source.GetReadPhaseId(config);
-        var scope = HasScopeElements(ManagerScope.Selected, view, selection, config, phaseId) ? ManagerScope.Selected
-            : HasScopeElements(ManagerScope.View, view, selection, config, phaseId) ? ManagerScope.View
-            : ManagerScope.Project;
+        var scope = HasScopeElements(ManagerScope.Selected, view, selection, config, phaseId)
+            ? ManagerScope.Selected
+            : HasScopeElements(ManagerScope.View, view, selection, config, phaseId)
+                ? ManagerScope.View
+                : ManagerScope.Project;
         return new ManagerSessionState(config, view?.UniqueId, GetSelectionUniqueIds(selection), scope);
     }
 
     /// <summary>Читает контекст действующего диапазона из проверки исходного документа на Idling.</summary>
     public ManagerScopeStamp CaptureScopeStamp(ManagerScope scope) {
         var uiDocument = source.ActiveUIDocument;
-        var selection = scope == ManagerScope.Selected ? uiDocument.Selection.GetElementIds()
+        var selection = scope == ManagerScope.Selected
+            ? uiDocument.Selection.GetElementIds()
             : Array.Empty<ElementId>();
-        string viewUniqueId = scope == ManagerScope.View ? uiDocument.ActiveView?.UniqueId : null;
+        string viewUniqueId = scope == ManagerScope.View
+            ? uiDocument.ActiveView?.UniqueId
+            : null;
         return CreateScopeStamp(scope, viewUniqueId, selection);
     }
 
@@ -56,10 +62,15 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
             return false;
         }
         if(data is null) {
-            return collector is not null && snapshots.HasMatchingFamilies(collector, config, source.GetReadPhaseId(config));
+            return collector is not null
+                && snapshots.HasMatchingFamilies(collector, config, source.GetReadPhaseId(config));
         }
-        return data.MatchOpenings.Select(o => o.Element).Concat(data.MatchLintels.Select(l => l.Element))
-            .Select(element => element.Information.ElementId.Value).Any(id => current.Contains(id) != previous.Contains(id));
+        return data.MatchOpenings
+            .Select(o => o.Element)
+            .Concat(data.MatchLintels
+                .Select(l => l.Element))
+            .Select(element => element.Information.ElementId.Value)
+            .Any(id => current.Contains(id) != previous.Contains(id));
     }
 
     /// <summary>Читает снимки выбранного диапазона только из Execute обработчика ExternalEvent.</summary>
@@ -70,33 +81,42 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
     public ManagerDocumentContext ReadDocumentContext(UIApplication app, ManagerRequest request,
         ManagerSessionState state) {
         var activeDocument = app.ActiveUIDocument;
-        if(!Document.IsValidObject || activeDocument?.Document?.IsValidObject != true
-            || !Document.Equals(activeDocument.Document) || Document.IsReadOnly || Document.IsModifiable) {
+        if(!_document.IsValidObject
+            || activeDocument?.Document?.IsValidObject != true
+            || !_document.Equals(activeDocument.Document)
+            || _document.IsReadOnly
+            || _document.IsModifiable) {
             return null;
         }
         var phaseId = source.GetReadPhaseId(state.Config);
         var view = activeDocument.ActiveView;
         if(request.UseInitialContext && request.Scope == ManagerScope.View) {
             view = state.InitialViewUniqueId is string initialView
-                ? ReadOptional(() => Document.GetElement(initialView) as View) : null;
+                ? ReadOptional(() => _document.GetElement(initialView) as View)
+                : null;
         }
         var selection = GetScopeSelection(activeDocument, request, state);
         using var collector = CreateScopeCollector(request.Scope, view, selection);
         var project = snapshots.ReadScopeSnapshot(state.Config, phaseId, request.Scope, collector);
         var previous = state.AnalysisContext;
-        var rows = project.Matches.Select(row => {
-            LintelCalculation calculation = null;
-            if(row.Opening is not null) {
-                project.Calculations.TryGetValue(row.Opening.Element.UniqueId, out calculation);
-            }
-            var key = new ManagerItemKey(request.DocumentToken, row.Opening?.Element.UniqueId, row.Lintel?.Element.UniqueId);
-            if(previous is not null && previous.RowsByKey.TryGetValue(key, out var saved) && saved.Match == row
-                && (row.Opening is null || (previous.Project.Calculations.TryGetValue(key.OpeningUniqueId, out var prior)
-                    && calculation == prior))) {
-                return saved;
-            }
-            return analysis.Analyze(request.DocumentToken, row, calculation, state.Config);
-        });
+        var rows = project.Matches
+            .Select(row => {
+                LintelCalculation calculation = null;
+                if(row.Opening is not null) {
+                    project.Calculations.TryGetValue(row.Opening.Element.UniqueId, out calculation);
+                }
+                var key = new ManagerItemKey(request.DocumentToken,
+                    row.Opening?.Element.UniqueId, row.Lintel?.Element.UniqueId);
+                if(previous is not null
+                    && previous.RowsByKey.TryGetValue(key, out var saved)
+                    && saved.Match == row
+                    && (row.Opening is null
+                        || (previous.Project.Calculations.TryGetValue(key.OpeningUniqueId, out var prior)
+                            && calculation == prior))) {
+                    return saved;
+                }
+                return analysis.Analyze(request.DocumentToken, row, calculation, state.Config);
+            });
         string viewUniqueId = view?.UniqueId;
         var context = new ManagerDocumentContext(request.DocumentToken, request.Generation, project,
             CreateScopeStamp(request.Scope, viewUniqueId, selection), GetRemovedKeys(request), rows);
@@ -108,13 +128,15 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
 
     // Уточняет исчезновение по UniqueId, чтобы сохранить состояние после Undo до обновления.
     private IEnumerable<ManagerItemKey> GetRemovedKeys(ManagerRequest request) {
-        return request.DeletionCandidates.Where(key => key.DocumentToken == request.DocumentToken
-            && (IsMissing(key.OpeningUniqueId) || IsMissing(key.LintelUniqueId)));
+        return request.DeletionCandidates
+            .Where(key => key.DocumentToken == request.DocumentToken
+                && (IsMissing(key.OpeningUniqueId)
+                    || IsMissing(key.LintelUniqueId)));
     }
 
     // Проверка выполняется только в исходном документе и в том же запросе, что и чтение диапазона.
     private bool IsMissing(string uniqueId) {
-        return uniqueId is not null && Document.GetElement(uniqueId)?.IsValidObject != true;
+        return uniqueId is not null && _document.GetElement(uniqueId)?.IsValidObject != true;
     }
 
     // Проверяет стартовый диапазон теми же фильтрами, что и последующее чтение.
@@ -129,15 +151,21 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
         ICollection<ElementId> selection) {
         switch(scope) {
             case ManagerScope.Selected:
-                var ids = new HashSet<ElementId>(selection.Where(id => id is not null
-                    && id != ElementId.InvalidElementId
-                    && ReadOptional(() => Document.GetElement(id)?.IsValidObject == true)));
-                return ids.Count == 0 ? null : new FilteredElementCollector(Document, ids);
+                var ids = new HashSet<ElementId>(selection
+                    .Where(id => id is not null
+                        && id != ElementId.InvalidElementId
+                        && ReadOptional(() => _document.GetElement(id)?.IsValidObject == true)));
+                return ids.Count == 0
+                    ? null
+                    : new FilteredElementCollector(_document, ids);
             case ManagerScope.View:
-                return view?.IsValidObject == true && FilteredElementCollector.IsViewValidForElementIteration(
-                    Document, view.Id) ? new FilteredElementCollector(Document, view.Id) : null;
+                return view?.IsValidObject == true
+                    && FilteredElementCollector.IsViewValidForElementIteration(
+                        _document, view.Id)
+                    ? new FilteredElementCollector(_document, view.Id)
+                    : null;
             case ManagerScope.Project:
-                return new FilteredElementCollector(Document);
+                return new FilteredElementCollector(_document);
             default:
                 throw new ArgumentOutOfRangeException(nameof(scope));
         }
@@ -152,22 +180,32 @@ internal sealed class ManagerScopeReader(RevitRepository source, IProjectSnapsho
         if(!request.UseInitialContext) {
             return uiDocument.Selection.GetElementIds();
         }
-        return state.InitialSelectionUniqueIds.Select(key => ReadOptional(() => Document.GetElement(key)?.Id))
-            .Where(id => id is not null).ToArray();
+        return state.InitialSelectionUniqueIds
+            .Select(key => ReadOptional(() => _document.GetElement(key)?.Id))
+            .Where(id => id is not null)
+            .ToArray();
     }
 
     // Сохраняет ключи доступных элементов выделения для чтения стартового диапазона.
     private string[] GetSelectionUniqueIds(IEnumerable<ElementId> selection) {
-        return selection.Where(id => id is not null && id != ElementId.InvalidElementId)
-            .Select(id => ReadOptional(() => Document.GetElement(id)?.UniqueId))
-            .Where(key => key is not null).Distinct().ToArray();
+        return selection
+            .Where(id => id is not null && id != ElementId.InvalidElementId)
+            .Select(id => ReadOptional(() => _document.GetElement(id)?.UniqueId))
+            .Where(key => key is not null)
+            .Distinct()
+            .ToArray();
     }
 
     // Сохраняет только те признаки контекста, изменение которых влияет на данный диапазон.
     private static ManagerScopeStamp CreateScopeStamp(ManagerScope scope, string viewUniqueId,
         IEnumerable<ElementId> selection) {
-        return new ManagerScopeStamp(scope, scope == ManagerScope.View ? viewUniqueId : null,
-            scope == ManagerScope.Selected ? selection.Where(id => id is not null).Select(id => (long) id.GetIdValue())
+        return new ManagerScopeStamp(scope, scope == ManagerScope.View
+            ? viewUniqueId
+            : null,
+            scope == ManagerScope.Selected
+                ? selection
+                    .Where(id => id is not null)
+                    .Select(id => (long) id.GetIdValue())
                 : Array.Empty<long>());
     }
 }

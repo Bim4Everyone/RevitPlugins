@@ -66,8 +66,9 @@ internal sealed class ProjectReadCache : IDisposable {
 
     /// <summary>Опознаёт уведомление об откате собственного измерения плоскостей.</summary>
     internal bool IsPlaneMeasurementRollback(DocumentChangedEventArgs args) =>
-        _rollingBackPlaneMeasurement && args.Operation == UndoOperation.TransactionRolledBack
-        && _document.Equals(args.GetDocument());
+        _rollingBackPlaneMeasurement
+            && args.Operation == UndoOperation.TransactionRolledBack
+            && _document.Equals(args.GetDocument());
 
     /// <inheritdoc />
     public void Dispose() {
@@ -87,7 +88,8 @@ internal sealed class ProjectReadCache : IDisposable {
     /// <summary>Возвращает измерение именно этого экземпляра после последней правки.</summary>
     internal (string Name, double Offset)? GetOpeningPlane(FamilyInstance instance) {
         return _openingPlanes.TryGetValue(instance.Id.GetIdValue(), out var entry) && entry._key == instance.UniqueId
-            ? entry._plane : null;
+            ? entry._plane
+            : null;
     }
 
     /// <summary>Сохраняет числовой результат после отката измерительной транзакции.</summary>
@@ -103,7 +105,9 @@ internal sealed class ProjectReadCache : IDisposable {
             return entry._definition;
         }
         var facts = read();
-        entry._definition = facts.Complete ? facts : null;
+        entry._definition = facts.Complete
+            ? facts
+            : null;
         entry._config = config;
         return facts;
     }
@@ -152,13 +156,17 @@ internal sealed class ProjectReadCache : IDisposable {
 
     // Собирает локальные изменения, пока исходные элементы доступны в контексте события.
     private bool RecordChanges(DocumentChangedEventArgs args) {
-        var ids = args.GetModifiedElementIds().Concat(args.GetDeletedElementIds()).Concat(args.GetAddedElementIds())
+        var ids = args.GetModifiedElementIds()
+            .Concat(args.GetDeletedElementIds())
+            .Concat(args.GetAddedElementIds())
             .ToHashSet();
         // Revit может сообщить об откате группы без ID вложенных транзакций.
         if(args.Operation == UndoOperation.TransactionGroupRolledBack) {
             ids.UnionWith(_transactionIds);
         }
-        var changed = ids.Select(id => (long) id.GetIdValue()).ToHashSet();
+        var changed = ids
+            .Select(id => (long) id.GetIdValue())
+            .ToHashSet();
         bool relevant = false;
         foreach(var id in ids) {
             var element = _document.GetElement(id);
@@ -182,19 +190,26 @@ internal sealed class ProjectReadCache : IDisposable {
                 changed.Add(symbol.Family.Id.GetIdValue());
             }
         }
-        foreach(long id in _families.Where(pair => changed.Contains(pair.Key) || pair.Value._types.Overlaps(changed))
-            .Select(pair => pair.Key).ToArray()) {
+        foreach(long id in _families
+            .Where(pair => changed.Contains(pair.Key) || pair.Value._types.Overlaps(changed))
+            .Select(pair => pair.Key)
+            .ToArray()) {
             _families.Remove(id);
             relevant = true;
         }
         if(!relevant) {
             return false;
         }
-        foreach(long id in _openingPlanes.Where(pair => changed.Contains(pair.Key)
-                || changed.Contains(pair.Value._familyId) || changed.Contains(pair.Value._typeId)
-                || (pair.Value._hostId is long host && changed.Contains(host))
-                || (pair.Value._hostTypeId is long type && changed.Contains(type)))
-            .Select(pair => pair.Key).ToArray()) {
+        foreach(long id in _openingPlanes
+            .Where(pair => changed.Contains(pair.Key)
+                || changed.Contains(pair.Value._familyId)
+                || changed.Contains(pair.Value._typeId)
+                || (pair.Value._hostId is long host
+                    && changed.Contains(host))
+                || (pair.Value._hostTypeId is long type
+                    && changed.Contains(type)))
+            .Select(pair => pair.Key)
+            .ToArray()) {
             _openingPlanes.Remove(id);
         }
         return true;
@@ -203,9 +218,11 @@ internal sealed class ProjectReadCache : IDisposable {
     // Учитывает прежних и новых владельцев переназначенного размера, марки или замка.
     private bool RecordAnnotationOwners(Element element, ElementId id) {
         var previous = _annotations?.GetLinks(id.GetIdValue());
-        var current = element is Dimension or IndependentTag || (element is not null and not ElementType
-            && element.Category?.GetBuiltInCategory() == BuiltInCategory.OST_Constraints)
-            ? new AnnotationLinks(element) : null;
+        var current = element is Dimension or IndependentTag
+            || (element is not null and not ElementType
+                && element.Category?.GetBuiltInCategory() == BuiltInCategory.OST_Constraints)
+            ? new AnnotationLinks(element)
+            : null;
         if(previous is null && current is null) {
             return false;
         }
@@ -217,7 +234,8 @@ internal sealed class ProjectReadCache : IDisposable {
             return true;
         }
         bool relevant = false;
-        foreach(long owner in (previous?.Owners ?? []).Concat(current?.Owners ?? [])) {
+        foreach(long owner in (previous?.Owners ?? [])
+            .Concat(current?.Owners ?? [])) {
             relevant |= Inputs.MarkAnnotationOwner(ToElementId(owner));
         }
         return relevant;
@@ -239,8 +257,10 @@ internal sealed class ProjectReadCache : IDisposable {
             foreach(var id in new[] { args.OriginalFamilyId, args.NewFamilyId }) {
                 if(id is not null && id != ElementId.InvalidElementId) {
                     _families.Remove(id.GetIdValue());
-                    foreach(long key in _openingPlanes.Where(pair => pair.Value._familyId == id.GetIdValue())
-                        .Select(pair => pair.Key).ToArray()) {
+                    foreach(long key in _openingPlanes
+                        .Where(pair => pair.Value._familyId == id.GetIdValue())
+                        .Select(pair => pair.Key)
+                        .ToArray()) {
                         _openingPlanes.Remove(key);
                     }
                     if(Inputs.Record(_document.GetElement(id), id)) {
@@ -262,8 +282,9 @@ internal sealed class ProjectReadCache : IDisposable {
         affected.UnionWith(_changedIds);
         foreach(long id in affected) {
             var element = _document.GetElement(ToElementId(id));
-            if(element is Dimension or IndependentTag || (element is not null and not ElementType
-                && element.Category?.GetBuiltInCategory() == BuiltInCategory.OST_Constraints)) {
+            if(element is Dimension or IndependentTag
+                || (element is not null and not ElementType
+                    && element.Category?.GetBuiltInCategory() == BuiltInCategory.OST_Constraints)) {
                 _annotations.Replace(id, new AnnotationLinks(element));
             } else {
                 _annotations.Replace(id, null);

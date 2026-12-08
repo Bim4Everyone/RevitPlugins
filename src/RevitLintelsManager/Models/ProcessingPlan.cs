@@ -24,11 +24,17 @@ internal sealed class ProcessingPlan {
     public static ProcessingPlan Create(Guid documentToken, long generation, IEnumerable<ProcessingOperation> rows) {
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var operations = new List<ProcessingOperation>();
-        foreach(var operation in rows.Where(row => row.Action != ManagerAction.Skip).Distinct()) {
+        foreach(var operation in rows
+            .Where(row => row.Action != ManagerAction.Skip)
+            .Distinct()) {
             var key = operation.Key;
-            if(key.DocumentToken != documentToken || (key.OpeningUniqueId is null && key.LintelUniqueId is null)
-                || (key.OpeningUniqueId is not null && !ids.Add(key.OpeningUniqueId))
-                || (key.LintelUniqueId is not null && !ids.Add(key.LintelUniqueId))) {
+            if(key.DocumentToken != documentToken
+                || (key.OpeningUniqueId is null
+                    && key.LintelUniqueId is null)
+                || (key.OpeningUniqueId is not null
+                    && !ids.Add(key.OpeningUniqueId))
+                || (key.LintelUniqueId is not null
+                    && !ids.Add(key.LintelUniqueId))) {
                 return null;
             }
             operations.Add(operation);

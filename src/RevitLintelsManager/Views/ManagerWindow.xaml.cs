@@ -88,7 +88,8 @@ internal partial class ManagerWindow {
 
     // Запоминает кнопку перед синхронным вызовом уже привязанной команды.
     private void OnDetailsButtonClick(object sender, RoutedEventArgs e) {
-        if(e.OriginalSource is ButtonBase button && _viewModel is not null
+        if(e.OriginalSource is ButtonBase button
+            && _viewModel is not null
             && (ReferenceEquals(button.Command, _viewModel.ShowInformationCommand)
                 || ReferenceEquals(button.Command, _viewModel.ShowWarningsCommand))) {
             _requestedDetailsButton = button;
@@ -207,13 +208,18 @@ internal partial class ManagerWindow {
             return;
         }
         var scrollViewer = FindVisualChild<ScrollViewer>(RowsList);
-        var viewport = scrollViewer is null ? null : FindVisualChild<ScrollContentPresenter>(scrollViewer);
-        var panel = viewport is null ? null : FindVisualChild<VirtualizingStackPanel>(viewport);
+        var viewport = scrollViewer is null
+            ? null
+            : FindVisualChild<ScrollContentPresenter>(scrollViewer);
+        var panel = viewport is null
+            ? null
+            : FindVisualChild<VirtualizingStackPanel>(viewport);
         if(panel is null || scrollViewer.VerticalOffset == 0) {
             _scrollAnchors.Remove(scope);
             return;
         }
-        foreach(var container in panel.Children.OfType<ListBoxItem>()) {
+        foreach(var container in panel.Children
+            .OfType<ListBoxItem>()) {
             double offset = container.TranslatePoint(new Point(), viewport).Y;
             if(offset + container.ActualHeight <= 0 || offset >= viewport.ActualHeight) {
                 continue;
@@ -268,12 +274,18 @@ internal partial class ManagerWindow {
         }
         var rows = _viewModel.VisibleRows;
         ManagerRowViewModel row = anchor.ItemKey is ManagerItemKey key
-            ? rows.OfType<ManagerItemViewModel>().FirstOrDefault(item => item.Snapshot.Key.Equals(key))
+            ? rows
+                .OfType<ManagerItemViewModel>()
+                .FirstOrDefault(item => item.Snapshot.Key.Equals(key))
             : null;
         double offset = anchor.Offset;
         if(row is null) {
-            row = rows.OfType<ManagerGroupViewModel>().FirstOrDefault(group => group.Key.Equals(anchor.GroupKey));
-            offset = anchor.ItemKey.HasValue ? 0 : anchor.Offset;
+            row = rows
+                .OfType<ManagerGroupViewModel>()
+                .FirstOrDefault(group => group.Key.Equals(anchor.GroupKey));
+            offset = anchor.ItemKey.HasValue
+                ? 0
+                : anchor.Offset;
         }
         if(row is null) {
             scrollViewer.ScrollToTop();

@@ -23,7 +23,8 @@ internal class LintelManagerConfigValidator(ISettingsCatalog repository) : ILint
         if(family?.RevitLintelFamily is null) {
             errors.Add("Manager.Validation.LintelFamily");
         }
-        if(config.OpeningFamilyConfig?.RevitOpeningFamily?.Any() != true) {
+        if(config.OpeningFamilyConfig?.RevitOpeningFamily?
+            .Any() != true) {
             errors.Add("Validation.SelectOpeningFamilies");
         }
         if(config.PhaseId is null) {
@@ -56,22 +57,35 @@ internal class LintelManagerConfigValidator(ISettingsCatalog repository) : ILint
             family?.LintelWidth, family?.LintelThickness, family?.LintelRightOffset, family?.LintelLeftOffset,
             family?.LintelRightCorner, family?.LintelLeftCorner, family?.LintelRightWelding, family?.LintelLeftWelding
         ];
-        if(parameters.Any(parameter => parameter is null)) {
+        if(parameters
+            .Any(parameter => parameter is null)) {
             errors.Add("Manager.Validation.Parameters");
         }
-        var rules = config.LintelConfigRule?.LintelPlaceRules?.ToArray();
+        var rules = config.LintelConfigRule?.LintelPlaceRules?
+            .ToArray();
         if(rules is null || rules.Length == 0) {
             errors.Add("Manager.Validation.Rules");
-            return errors.Distinct().ToList().AsReadOnly();
+            return errors
+                .Distinct()
+                .ToList()
+                .AsReadOnly();
         }
-        var types = (family?.RevitLintelFamily?.FamilySymbols ?? []).Select(symbol => symbol.Name).ToHashSet();
-        var wallNames = repository.WallTypes.ToLookup(wall => wall.Name);
-        var structureNames = (config.StructureWalls ?? []).Select(wall => wall.Name).ToHashSet();
+        var types = (family?.RevitLintelFamily?.FamilySymbols ?? [])
+            .Select(symbol => symbol.Name)
+            .ToHashSet();
+        var wallNames = repository.WallTypes
+            .ToLookup(wall => wall.Name);
+        var structureNames = (config.StructureWalls ?? [])
+            .Select(wall => wall.Name)
+            .ToHashSet();
         var usedWalls = new HashSet<string>();
         var ruleNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach(var rule in rules) {
-            if(rule is null || string.IsNullOrWhiteSpace(rule.LintelPlaceRuleName)
-                || !ruleNames.Add(rule.LintelPlaceRuleName) || rule.LintelRules?.Any() != true) {
+            if(rule is null
+                || string.IsNullOrWhiteSpace(rule.LintelPlaceRuleName)
+                || !ruleNames.Add(rule.LintelPlaceRuleName)
+                || rule.LintelRules?
+                    .Any() != true) {
                 errors.Add("Manager.Validation.Rules");
                 continue;
             }
@@ -84,7 +98,8 @@ internal class LintelManagerConfigValidator(ISettingsCatalog repository) : ILint
                 previousMax = range?.MaxWidth;
             }
             foreach(string name in rule.WallTypeNames ?? []) {
-                int matches = wallNames[name].Count();
+                int matches = wallNames[name]
+                    .Count();
                 if(matches == 0) {
                     continue;
                 }
@@ -100,7 +115,10 @@ internal class LintelManagerConfigValidator(ISettingsCatalog repository) : ILint
         if(usedWalls.Count == 0) {
             errors.Add("Manager.Validation.PlacementWalls");
         }
-        return errors.Distinct().ToList().AsReadOnly();
+        return errors
+            .Distinct()
+            .ToList()
+            .AsReadOnly();
     }
 
     /// <summary>Проверяет нижнюю границу и конечность пользовательского опирания в миллиметрах.</summary>

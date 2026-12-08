@@ -13,6 +13,7 @@ internal class LintelManagerConfig(LintelFamilyConfig lintelFamilyConfig, Openin
     MatchLimits matchLimits, double minimalBearingMm, double maximumCornerDistanceMm,
     IReadOnlyList<StructureTypeSelection> reinforcedConcreteTypes, IReadOnlyList<StructureTypeSelection> steelTypes,
     IEnumerable<WallType> structureWalls, ElementId phaseId) {
+
     public MatchLimits MatchLimits { get; } = matchLimits;
     public LintelFamilyConfig LintelFamilyConfig { get; } = lintelFamilyConfig;
     public OpeningFamilyConfig OpeningFamilyConfig { get; } = openingFamilyConfig;

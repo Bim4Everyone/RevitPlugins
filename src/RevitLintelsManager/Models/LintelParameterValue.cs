@@ -3,9 +3,10 @@ using RevitLintelsManager.Enum;
 namespace RevitLintelsManager.Models;
 
 /// <summary>Подготовленное значение сопоставленного параметра экземпляра.</summary>
-internal sealed class LintelParameterValue(string key, string name, LintelParameterKind kind, double? lengthMm,
-    bool? yesNo) {
-    public string Key { get; } = key;
+internal sealed class LintelParameterValue(LintelParameterRole role, string name, LintelParameterKind kind,
+    double? lengthMm, bool? yesNo) {
+
+    public LintelParameterRole Role { get; } = role;
     public string Name { get; } = name;
     public LintelParameterKind Kind { get; } = kind;
     public double? LengthMm { get; } = lengthMm;

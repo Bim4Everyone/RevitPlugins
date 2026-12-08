@@ -28,7 +28,8 @@ internal sealed class CorrectionSnapshot {
         _openingParameters = ReadUserValues(target.Opening);
         ExpectedPose = lintel.GetTransform();
         _workset = lintel.WorksetId;
-        _heightChanged = target.Comparison.Differences.Any(diff => diff.Code == LintelDifferenceCode.Height);
+        _heightChanged = target.Comparison.Differences
+            .Any(diff => diff.Code == LintelDifferenceCode.Height);
         _mirrored = lintel.Mirrored;
         _handFlipped = lintel.HandFlipped;
         _facingFlipped = lintel.FacingFlipped;
@@ -45,26 +46,45 @@ internal sealed class CorrectionSnapshot {
         using var pose = target.Opening.GetTransform();
         using var lintelPose = lintel.GetTransform();
         var openingParameters = ReadUserValues(target.Opening);
-        return lintel.UniqueId == initial.Element.UniqueId && lintel.Id.GetIdValue() == initial.Element.Information.ElementId
-            && lintel.Symbol.UniqueId == initial.Element.TypeUniqueId && lintel.Symbol.Family.UniqueId == initial.Element.FamilyUniqueId
+        return lintel.UniqueId == initial.Element.UniqueId
+            && lintel.Id.GetIdValue() == initial.Element.Information.ElementId
+            && lintel.Symbol.UniqueId == initial.Element.TypeUniqueId
+            && lintel.Symbol.Family.UniqueId == initial.Element.FamilyUniqueId
             && target.Document.GetElement(lintel.LevelId)?.UniqueId == initial.LevelUniqueId
             && target.Document.GetElement(lintel.CreatedPhaseId)?.UniqueId == initial.CreatedPhaseUniqueId
             && lintel.DemolishedPhaseId.GetIdValue() == initial.Element.Information.Phases.DemolishedId
-            && lintel.WorksetId.Equals(_workset) && lintel.Mirrored == _mirrored
-            && lintel.HandFlipped == _handFlipped && lintel.FacingFlipped == _facingFlipped
-            && target.Opening.Host?.UniqueId == target.Match.Opening.HostWallUniqueId && pose.AlmostEqual(_openingPose)
-            && lintelPose.AlmostEqual(ExpectedPose) && _openingParameters.Count == openingParameters.Count
-            && _openingParameters.All(entry => openingParameters.TryGetValue(entry.Key, out var value) && entry.Value.Equals(value))
-            && current.Count == _parameters.Count && _parameters.All(entry => current.TryGetValue(entry.Key, out var actual)
-                && (WrittenParameters.Contains(entry.Key) || IsHeightOffset(entry.Key) || entry.Value.Equals(actual)));
+            && lintel.WorksetId.Equals(_workset)
+            && lintel.Mirrored == _mirrored
+            && lintel.HandFlipped == _handFlipped
+            && lintel.FacingFlipped == _facingFlipped
+            && target.Opening.Host?.UniqueId == target.Match.Opening.HostWallUniqueId
+            && pose.AlmostEqual(_openingPose)
+            && lintelPose.AlmostEqual(ExpectedPose)
+            && _openingParameters.Count == openingParameters.Count
+            && _openingParameters
+                .All(entry => openingParameters
+                    .TryGetValue(entry.Key, out var value) && entry.Value.Equals(value))
+            && current.Count == _parameters.Count
+            && _parameters
+                .All(entry => current.TryGetValue(entry.Key, out var actual)
+                    && (WrittenParameters.Contains(entry.Key)
+                        || IsHeightOffset(entry.Key)
+                        || entry.Value.Equals(actual)));
     }
 
     // Перенос по Z изменяет собственное смещение экземпляра относительно сохранённого уровня.
-    private bool IsHeightOffset(ElementId id) => _heightChanged && (id.GetIdValue() == (long) BuiltInParameter.INSTANCE_ELEVATION_PARAM
-        || id.GetIdValue() == (long) BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM);
+    private bool IsHeightOffset(ElementId id) => _heightChanged
+        && (id.GetIdValue() == (long) BuiltInParameter.INSTANCE_ELEVATION_PARAM
+            || id.GetIdValue() == (long) BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM);
 
     // Вычисляемые Revit значения (например, объём тела) следуют за геометрией при регенерации.
     private static Dictionary<ElementId, (bool, object)> ReadUserValues(FamilyInstance lintel) =>
-        lintel.Parameters.Cast<Parameter>().Where(parameter => !parameter.IsReadOnly).ToDictionary(
-            parameter => parameter.Id, parameter => (parameter.HasValue, parameter.HasValue ? parameter.AsObject() : null));
+        lintel.Parameters
+            .Cast<Parameter>()
+            .Where(parameter => !parameter.IsReadOnly)
+            .ToDictionary(
+                parameter => parameter.Id,
+                parameter => (parameter.HasValue, parameter.HasValue
+                    ? parameter.AsObject()
+                    : null));
 }

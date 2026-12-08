@@ -13,7 +13,10 @@ internal sealed class ManagerNavigationStamp(Guid documentToken, long generation
 
     /// <summary>Сверяет поколение и ожидаемое изменение источника выбранного диапазона.</summary>
     public bool Matches(ManagerSessionState state, ManagerScopeStamp current) {
-        return state.DocumentToken == documentToken && state.Generation == generation
-            && (current.Scope == ManagerScope.View ? _view.Matches(current) : _selection.Matches(current));
+        return state.DocumentToken == documentToken
+            && state.Generation == generation
+            && (current.Scope == ManagerScope.View
+                ? _view.Matches(current)
+                : _selection.Matches(current));
     }
 }

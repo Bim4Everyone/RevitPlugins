@@ -45,7 +45,7 @@ namespace RevitLintelsManager;
 internal class RevitLintelsManagerCommand : BasePluginCommand {
     /// <summary>Создаёт основную команду менеджера.</summary>
     public RevitLintelsManagerCommand() {
-        PluginName = "Менеджер перемычек";
+        PluginName = nameof(RevitLintelsManager);
     }
 
     /// <summary>Проверяет настройки и передаёт владение контейнером немодальной сессии.</summary>
@@ -56,11 +56,12 @@ internal class RevitLintelsManagerCommand : BasePluginCommand {
         }
         IKernel kernel = null;
         try {
-            registration.KeepWindowResources();
             kernel = uiApplication.CreatePlatformServices();
             ConfigureDependencies(kernel);
+            registration.KeepWindowResources(key => kernel.Get<ILocalizationService>().GetLocalizedString(key));
             var messages = kernel.Get<WpfUIMessageBoxService>();
             var localization = kernel.Get<ILocalizationService>();
+            PluginName = localization.GetLocalizedString("Manager.Title");
             if(uiApplication.ActiveUIDocument is null || uiApplication.ActiveUIDocument.Document.IsFamilyDocument) {
                 ShowSettingsWarning(messages, localization, ["Manager.Validation.ProjectRequired"]);
                 return;
@@ -106,9 +107,10 @@ internal class RevitLintelsManagerCommand : BasePluginCommand {
     // Сохраняет штатное сообщение команды и для отложенного открытия окна.
     private static void ReportStartupFailure(ILoggerService logger, IMessageBoxService messages,
         ILocalizationService localization, Exception exception) {
-        logger.Warning(exception, "Ошибка запуска менеджера перемычек.");
+        logger.Warning(exception, localization.GetLocalizedString("Manager.StartFailed"));
         string message = IsInvalidSettingsJson(exception)
-            ? "Manager.Validation.InvalidSettingsJson" : "Manager.StartFailed";
+            ? "Manager.Validation.InvalidSettingsJson"
+            : "Manager.StartFailed";
         ShowSettingsWarning(messages, localization, [message]);
     }
 
@@ -159,8 +161,12 @@ internal class RevitLintelsManagerCommand : BasePluginCommand {
         kernel.Bind<ILintelManagerConfigValidator>().To<LintelManagerConfigValidator>().InSingletonScope();
         kernel.Bind<ISettingsCommandFactory>().To<SettingsCommandFactory>().InSingletonScope();
         string assemblyName = Assembly.GetExecutingAssembly().GetName().Name;
+        var hostLanguage = kernel.Get<ILanguageService>().HostLanguage;
+        var defaultCulture = CultureInfo.GetCultureInfo(hostLanguage?.TwoLetterISOLanguageName == "en"
+            ? "en-US"
+            : "ru-RU");
         kernel.UseWpfLocalization($"/{assemblyName};component/assets/Localization/Language.xaml",
-            CultureInfo.GetCultureInfo("ru-RU"));
+            defaultCulture);
     }
 
     // Регистрирует единый контур окна и API-очереди для неизменяемой конфигурации запуска.
@@ -197,7 +203,8 @@ internal class RevitLintelsManagerCommand : BasePluginCommand {
     // Показывает локализованные причины отказа и предлагает отдельную команду настроек.
     private static void ShowSettingsWarning(IMessageBoxService messages, ILocalizationService localization,
         System.Collections.Generic.IEnumerable<string> errors) {
-        string reasons = string.Join(Environment.NewLine, errors.Select(localization.GetLocalizedString));
+        string reasons = string.Join(Environment.NewLine, errors
+            .Select(localization.GetLocalizedString));
         messages.Show(reasons + Environment.NewLine + Environment.NewLine
             + localization.GetLocalizedString("Manager.SettingsCommandHint"),
             localization.GetLocalizedString("RevitLintelsManagerCommand.SettingsCheckNecessaryMessageTitle"),

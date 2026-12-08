@@ -14,16 +14,15 @@ internal class ItemControl : Control {
 
     public static readonly DependencyProperty IsCheckedProperty = DependencyProperty.Register(
         nameof(IsChecked), typeof(bool), typeof(ItemControl), new PropertyMetadata(true));
+
     public string ItemName {
         get => (string) GetValue(ItemNameProperty);
         set => SetValue(ItemNameProperty, value);
     }
-
     public string CategoryName {
         get => (string) GetValue(CategoryNameProperty);
         set => SetValue(CategoryNameProperty, value);
     }
-
     public bool IsChecked {
         get => (bool) GetValue(IsCheckedProperty);
         set => SetValue(IsCheckedProperty, value);

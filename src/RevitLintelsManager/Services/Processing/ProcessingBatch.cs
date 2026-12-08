@@ -43,10 +43,18 @@ internal sealed class ProcessingBatch(Document document, ILocalizationService lo
                 }
                 progress?.Report(rows.Count);
             }
-            bool canceled = token.IsCancellationRequested || rows.Any(row => row.Status == ProcessingStatus.Canceled);
-            bool commit = !canceled && rows.Any(row => row.Status == ProcessingStatus.Succeeded);
-            var expected = commit ? TransactionStatus.Committed : TransactionStatus.RolledBack;
-            var reported = commit ? group.Assimilate() : group.RollBack();
+            bool canceled = token.IsCancellationRequested
+                || rows
+                    .Any(row => row.Status == ProcessingStatus.Canceled);
+            bool commit = !canceled
+                && rows
+                    .Any(row => row.Status == ProcessingStatus.Succeeded);
+            var expected = commit
+                ? TransactionStatus.Committed
+                : TransactionStatus.RolledBack;
+            var reported = commit
+                ? group.Assimilate()
+                : group.RollBack();
             if(reported != expected || group.GetStatus() != expected) {
                 throw new InvalidOperationException(StatusMessage(reported));
             }
@@ -54,8 +62,12 @@ internal sealed class ProcessingBatch(Document document, ILocalizationService lo
                 return Discard(rows, ProcessingStatus.Canceled,
                     localization.GetLocalizedString("Processing.StaleOrCanceled"));
             }
-            var status = rows.Any(row => row.Status == ProcessingStatus.Failed)
-                ? ProcessingStatus.Failed : commit ? ProcessingStatus.Succeeded : ProcessingStatus.Skipped;
+            var status = rows
+                .Any(row => row.Status == ProcessingStatus.Failed)
+                ? ProcessingStatus.Failed
+                : commit
+                    ? ProcessingStatus.Succeeded
+                    : ProcessingStatus.Skipped;
             return new ProcessingBatchResult(status, rows);
         } catch(Exception error) {
             logger.Warning(error, localization.GetLocalizedString("Processing.Batch"));
@@ -77,9 +89,15 @@ internal sealed class ProcessingBatch(Document document, ILocalizationService lo
     // Не публикует успешные ID, когда группа откатилась или её конечный исход неизвестен.
     private static ProcessingBatchResult Discard(IEnumerable<ProcessingResult> rows, ProcessingStatus status,
         string diagnostic) {
-        return new ProcessingBatchResult(status, rows.Select(row => row.Status == ProcessingStatus.Succeeded
-            ? new ProcessingResult(row.Operation, status, row.Diagnostics.Concat([diagnostic]), userMessage: diagnostic)
-            : row));
+        return new ProcessingBatchResult(status, rows
+            .Select(row => row.Status == ProcessingStatus.Succeeded
+                ? new ProcessingResult(
+                    row.Operation,
+                    status,
+                    row.Diagnostics
+                        .Concat([diagnostic]),
+                    userMessage: diagnostic)
+                : row));
     }
 
     // В режиме failures группа принадлежит finalizer. Этот путь не начинает следующий API-запрос.
@@ -100,12 +118,14 @@ internal sealed class ProcessingBatch(Document document, ILocalizationService lo
     // Сверяет фактический статус группы после аварийного отката.
     private void RollBack(TransactionGroup group) {
         if(group.GetStatus() == TransactionStatus.Started
-            && (group.RollBack() != TransactionStatus.RolledBack || group.GetStatus() != TransactionStatus.RolledBack)) {
+            && (group.RollBack() != TransactionStatus.RolledBack
+                || group.GetStatus() != TransactionStatus.RolledBack)) {
             throw new InvalidOperationException(StatusMessage(group.GetStatus()));
         }
     }
 
     // Групповой исход отличим от статуса дочерней транзакции в диагностике.
     private string StatusMessage(TransactionStatus status) =>
-        localization.GetLocalizedString("Processing.BatchStatus", status);
+        localization.GetLocalizedString("Processing.BatchStatus",
+            localization.GetLocalizedString($"Processing.TransactionStatus.{status}"));
 }

@@ -268,7 +268,7 @@
                                                     Grid.Column="1"
                                                     VerticalAlignment="Center"
                                                     HorizontalAlignment="Center"
-                                                    Text="–" />
+                                                    Text="{DynamicResource Rule.RangeSeparator}" />
                                                 <TextBox
                                                     Grid.Column="2"
                                                     Padding="4"

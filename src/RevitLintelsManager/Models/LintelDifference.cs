@@ -4,6 +4,7 @@ namespace RevitLintelsManager.Models;
 
 internal sealed class LintelDifference(LintelDifferenceCode code, string parameter = null,
     ManagerCorrection dimension = ManagerCorrection.None) {
+
     public LintelDifferenceCode Code { get; } = code;
     public string Parameter { get; } = parameter;
     public ManagerCorrection Correction { get; } = code switch {

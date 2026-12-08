@@ -27,7 +27,8 @@ internal partial class FamilySettingsPage {
             return;
         }
         Dispatcher.BeginInvoke(DispatcherPriority.Input, () => {
-            if(!list.IsLoaded || !list.IsVisible
+            if(!list.IsLoaded
+                || !list.IsVisible
                 || DataContext is not FamilySettingsViewModel viewModel) {
                 return;
             }
@@ -40,7 +41,9 @@ internal partial class FamilySettingsPage {
             if(list.ItemContainerGenerator.ContainerFromItem(family) is ListBoxItem item) {
                 FindVisualChild<RadioButton>(item)?.Focus();
                 var scrollViewer = FindVisualChild<ScrollViewer>(list);
-                var viewport = scrollViewer is null ? null : FindVisualChild<ScrollContentPresenter>(scrollViewer);
+                var viewport = scrollViewer is null
+                    ? null
+                    : FindVisualChild<ScrollContentPresenter>(scrollViewer);
                 if(viewport is not null) {
                     double offset = item.TranslatePoint(new Point(0, item.ActualHeight / 2), viewport).Y
                         - viewport.ActualHeight / 2;

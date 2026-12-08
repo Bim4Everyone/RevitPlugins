@@ -44,12 +44,17 @@ internal class PluginConfigRepository(PluginConfig pluginConfig, SystemPluginCon
     
     /// <inheritdoc />
     public LintelManagerSettings GetDefaultLintelManagerSettings() {
-        var catalog = _settingsCatalog.GetStructureTypes().ToLookup(type => type.Settings.GetKey());
+        var catalog = _settingsCatalog.GetStructureTypes()
+            .ToLookup(type => type.Settings.GetKey());
         var concrete = FindDefaultTypes(catalog, _systemPluginConfig.ReinforcedConcreteCategories,
-            _systemPluginConfig.DefaultConcreteNames).ToArray();
-        var concreteKeys = concrete.Select(type => type.GetKey()).ToHashSet();
+            _systemPluginConfig.DefaultConcreteNames)
+            .ToArray();
+        var concreteKeys = concrete
+            .Select(type => type.GetKey())
+            .ToHashSet();
         var steel = FindDefaultTypes(catalog, _systemPluginConfig.SteelCategories, _systemPluginConfig.DefaultMetalNames)
-            .Where(type => !concreteKeys.Contains(type.GetKey())).ToArray();
+            .Where(type => !concreteKeys.Contains(type.GetKey()))
+            .ToArray();
         return new LintelManagerSettings {
             LintelFamilySettings = GetLintelFamilySettings(),
             OpeningFamilySettings = GetOpeningFamilySettings(),
@@ -68,13 +73,19 @@ internal class PluginConfigRepository(PluginConfig pluginConfig, SystemPluginCon
     private static IEnumerable<StructureTypeSettings> FindDefaultTypes(
         ILookup<(string Category, string FamilyName, string TypeName), StructureTypeSelection> catalog,
         IReadOnlyList<BuiltInCategory> categories, IEnumerable<string> names) {
-        var fragments = names.ToArray();
-        var candidates = catalog.Select(group => group.First()).Where(type => fragments.Any(fragment =>
-            type.Settings.TypeName?.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0
-            || type.DisplayFamilyName?.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0))
+        string[] fragments = names
+            .ToArray();
+        var candidates = catalog
+            .Select(group => group
+                .First())
+            .Where(type => fragments
+                .Any(fragment =>
+                    type.Settings.TypeName?.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0
+                        || type.DisplayFamilyName?.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0))
             .Select(type => type.Settings);
         return LintelManagerConfigResolver.ResolveStructureTypes(candidates, categories, catalog)
-            .Where(type => type.Resolution == StructureTypeResolution.Resolved).Select(type => type.Settings);
+            .Where(type => type.Resolution == StructureTypeResolution.Resolved)
+            .Select(type => type.Settings);
     }
 
     // Создаёт настройки семейства перемычки по умолчанию.

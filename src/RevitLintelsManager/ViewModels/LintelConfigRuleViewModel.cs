@@ -16,7 +16,6 @@ internal class LintelConfigRuleViewModel(string name, bool isReadOnly) : BaseVie
     public bool IsReadOnly { get; } = isReadOnly;
     public bool IsDirty { get; set; }
     public string Name { get; } = name;
-
     public LintelPlaceRuleViewModel SelectedRule {
         get => _selectedRule;
         set {
@@ -27,6 +26,8 @@ internal class LintelConfigRuleViewModel(string name, bool isReadOnly) : BaseVie
 
     /// <summary>Собирает конфигурацию правил из редактируемых групп.</summary>
     public LintelConfigRule GetConfig() {
-        return new LintelConfigRule(Name, PlaceRules.Select(rule => rule.GetRule()).ToArray());
+        return new LintelConfigRule(Name, PlaceRules
+            .Select(rule => rule.GetRule())
+            .ToArray());
     }
 }

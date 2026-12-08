@@ -13,8 +13,15 @@ internal sealed class AnnotationLinks {
         Id = annotation.Id.GetIdValue();
         UniqueId = annotation.UniqueId;
         var ids = LintelAnnotationIndex.ReadOwners(annotation);
-        Owners = (ids ?? []).OfType<long>().Distinct().ToArray();
-        UnknownLock = annotation is not IndependentTag && (ids is null || ids.Length == 0 || ids.Contains(null));
+        Owners = (ids ?? [])
+            .OfType<long>()
+            .Distinct()
+            .ToArray();
+        UnknownLock = annotation is not IndependentTag
+            && (ids is null
+                || ids.Length == 0
+                || ids
+                    .Contains(null));
     }
 
     public long Id { get; }

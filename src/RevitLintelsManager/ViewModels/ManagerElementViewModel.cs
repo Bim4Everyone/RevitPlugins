@@ -13,43 +13,66 @@ namespace RevitLintelsManager.ViewModels;
 internal sealed class ManagerElementViewModel(ManagerElementPresentation element, bool isOpening,
     ILocalizationService localization, bool showInformation = true, bool analysisPending = false,
     ManagerElementStatus absentStatus = ManagerElementStatus.Missing, bool rowIsFixed = false) : BaseViewModel {
+
     public ManagerElementPresentation Element => element;
     public bool IsOpening => isOpening;
     public IReadOnlyList<ManagerDiagnostic> RowDiagnostics { get; private set; } =
         new List<ManagerDiagnostic>().AsReadOnly();
-    public bool IsLintelNotRequired => !isOpening && element is null
+    public bool IsLintelNotRequired => !isOpening
+        && element is null
         && absentStatus == ManagerElementStatus.LintelNotRequired;
     public bool IsLintelMissing => !isOpening && element is null && absentStatus == ManagerElementStatus.Missing;
-    public bool HasOpeningConflict => element is null && !IsAnalysisPending
-        && absentStatus is ManagerElementStatus.MultipleOpenings or ManagerElementStatus.OpeningConflict;
-    public bool IsStatusPlaceholder => IsLintelNotRequired || IsLintelMissing || HasOpeningConflict
-        || (element is null && !IsAnalysisPending
-            && (isOpening ? absentStatus == ManagerElementStatus.Missing : absentStatus == ManagerElementStatus.Warning));
+    public bool IsStatusPlaceholder => IsLintelNotRequired
+        || IsLintelMissing
+        || _hasOpeningConflict
+        || (element is null
+            && !IsAnalysisPending
+            && (isOpening
+                ? absentStatus == ManagerElementStatus.Missing
+                : absentStatus == ManagerElementStatus.Warning));
     public bool IsFixed => rowIsFixed;
     public bool IsAnalysisPending => analysisPending;
     public bool ShowInformation => showInformation && element is not null;
     public bool ShowStatus => element is not null || !IsAnalysisPending;
-    public string TypeName => element is null ? localization.GetLocalizedString(GetPlaceholderKey())
+    public string TypeName => element is null
+        ? localization.GetLocalizedString(GetPlaceholderKey())
         : string.IsNullOrWhiteSpace(element.TypeName)
-            ? localization.GetLocalizedString("Manager.Unavailable") : element.TypeName;
-    public ManagerElementStatus Status => IsFixed ? ManagerElementStatus.Fixed : element?.Status
-        ?? (IsAnalysisPending ? ManagerElementStatus.NotAnalyzed
-            : HasOpeningConflict ? ManagerElementStatus.Warning : absentStatus);
-    public string StatusText => IsLintelMissing && !IsAnalysisPending && !IsFixed ? TypeName
-        : localization.GetLocalizedString("Manager.Status." + Status);
+            ? localization.GetLocalizedString("Manager.Unavailable")
+            : element.TypeName;
+    public string StatusText => IsLintelMissing && !IsAnalysisPending && !IsFixed
+        ? TypeName
+        : localization.GetLocalizedString("Manager.Status." + _status);
     public string InformationToolTip => localization.GetLocalizedString("Manager.Information");
-    public string StatusToolTip => IsAnalysisPending || Status == ManagerElementStatus.Fixed ? StatusText
-        : localization.GetLocalizedString(HasWarnings ? "Manager.HasWarnings" : "Manager.NoWarnings");
-    public bool HasWarnings => !IsAnalysisPending && ((!IsLintelNotRequired && Status != ManagerElementStatus.Correct)
-        || element?.Diagnostics.Count > 0
-        || RowDiagnostics.Any(diagnostic => !diagnostic.IsInformational));
+    public string StatusToolTip => IsAnalysisPending || _status == ManagerElementStatus.Fixed
+        ? StatusText
+        : localization.GetLocalizedString(HasWarnings
+            ? "Manager.HasWarnings"
+            : "Manager.NoWarnings");
+    public bool HasWarnings => !IsAnalysisPending
+        && ((!IsLintelNotRequired
+                && _status != ManagerElementStatus.Correct)
+            || element?.Diagnostics.Count > 0
+            || RowDiagnostics
+                .Any(diagnostic => !diagnostic.IsInformational));
+    private bool _hasOpeningConflict => element is null
+        && !IsAnalysisPending
+        && absentStatus is ManagerElementStatus.MultipleOpenings or ManagerElementStatus.OpeningConflict;
+    private ManagerElementStatus _status => IsFixed
+        ? ManagerElementStatus.Fixed
+        : element?.Status
+            ?? (IsAnalysisPending
+                ? ManagerElementStatus.NotAnalyzed
+                : _hasOpeningConflict
+                    ? ManagerElementStatus.Warning
+                    : absentStatus);
 
     /// <summary>Привязывает диагностику строки, видимую в поле проёма или перемычки.</summary>
     /// <param name="diagnostics">Диагностика пары или агрегированного заголовка.</param>
     public void SetRowDiagnostics(IEnumerable<ManagerDiagnostic> diagnostics) {
         RowDiagnostics = diagnostics
             .Where(diagnostic => !isOpening || diagnostic.LocalizationKey != "Manager.Diagnostic.LintelMissing")
-            .ToList().AsReadOnly();
+            .ToList()
+            .AsReadOnly();
         RaisePropertyChanged(nameof(HasWarnings));
         RaisePropertyChanged(nameof(StatusToolTip));
     }

@@ -12,8 +12,7 @@ using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 namespace RevitLintelsManager.Services.Geometry;
 
 internal sealed class SideProbe(BearingSide side, ManagerOpeningSnapshot opening, GeometryPoint? start,
-    GeometryPoint? direction, Func<List<WallMaterialInterval>> readHost, double? ruleMm, double minimumMm,
-    double roundoffFeet) {
+    GeometryPoint? direction, Func<List<WallMaterialInterval>> readHost, double? ruleMm, double roundoffFeet) {
     private static readonly double _adjoiningWallGapLimitFeet =
         ToInternalLength(SystemPluginConfig.AdjoiningWallGapLimitMm);
 
@@ -47,9 +46,10 @@ internal sealed class SideProbe(BearingSide side, ManagerOpeningSnapshot opening
     private ContinuousMaterial ReadMasonry(IGeometryReadContext geometry, bool incomplete) {
         var intervals = readHost();
         if(intervals is null) {
-            string reason = Start.HasValue ? "Не удалось измерить тело стены от кромки выреза."
-                : Opening.Geometry?.Limitation ?? "Не определена кромка выреза или ось стены.";
-            return new ContinuousMaterial(null, minimumMm, roundoffFeet, reason);
+            string limitationKey = Start.HasValue
+                ? "Geometry.Limitation.MasonryFromCutEdgeUnavailable"
+                : Opening.Geometry?.LimitationKey ?? "Geometry.Limitation.CutEdgeOrWallAxisUnavailable";
+            return new ContinuousMaterial(null, roundoffFeet, limitationKey);
         }
         var host = MeasureMasonry(intervals);
         if(host.LengthFeet + roundoffFeet >= RuleFeet) {
@@ -61,12 +61,15 @@ internal sealed class SideProbe(BearingSide side, ManagerOpeningSnapshot opening
             if(part is null) {
                 incomplete = true;
             } else {
-                intervals.AddRange(part.Select(interval => new WallMaterialInterval(wall.UniqueId, interval)));
+                intervals.AddRange(part
+                    .Select(interval => new WallMaterialInterval(wall.UniqueId, interval)));
             }
         }
-        var masonry = AdjoiningWalls.Count == 0 ? host : MeasureMasonry(intervals);
+        var masonry = AdjoiningWalls.Count == 0
+            ? host
+            : MeasureMasonry(intervals);
         return incomplete && masonry.LengthFeet + roundoffFeet < RuleFeet
-            ? new ContinuousMaterial(null, minimumMm, roundoffFeet, "Не удалось измерить примыкающую кладку.")
+            ? new ContinuousMaterial(null, roundoffFeet, "Geometry.Limitation.AdjoiningMasonryUnavailable")
             : masonry;
     }
 
@@ -74,11 +77,15 @@ internal sealed class SideProbe(BearingSide side, ManagerOpeningSnapshot opening
     private ContinuousMaterial MeasureMasonry(List<WallMaterialInterval> intervals) {
         bool CanBridgeGap(double end, double start) {
             return start - end + roundoffFeet < _adjoiningWallGapLimitFeet
-                && intervals.Any(next => next.Interval.Start == start && (end == 0
-                    ? next.WallId != Opening.CutWallUniqueId
-                    : intervals.Any(previous => previous.Interval.End == end && previous.WallId != next.WallId)));
+                && intervals
+                    .Any(next => next.Interval.Start == start
+                        && (end == 0
+                            ? next.WallId != Opening.CutWallUniqueId
+                            : intervals
+                                .Any(previous => previous.Interval.End == end && previous.WallId != next.WallId)));
         }
-        return new ContinuousMaterial(MaterialInterval.Union(intervals.Select(part => part.Interval)),
-            minimumMm, roundoffFeet, canBridgeGap: CanBridgeGap);
+        return new ContinuousMaterial(MaterialInterval.Union(intervals
+            .Select(part => part.Interval)),
+            roundoffFeet, canBridgeGap: CanBridgeGap);
     }
 }

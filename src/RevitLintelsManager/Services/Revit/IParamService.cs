@@ -4,6 +4,7 @@ using Autodesk.Revit.DB;
 
 using dosymep.Bim4Everyone;
 
+using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Struct;
@@ -80,8 +81,8 @@ internal interface IParamService {
     /// <param name="familyDocument">Открытое определение выбранного семейства.</param>
     /// <param name="mappings">Сопоставления параметров сессии.</param>
     /// <returns>Сведения о параметрах по ролям.</returns>
-    IReadOnlyDictionary<string, LintelDefinitionParameter> ReadDefinitionParameters(Document familyDocument,
-        IReadOnlyDictionary<string, string> mappings);
+    IReadOnlyDictionary<LintelParameterRole, LintelDefinitionParameter> ReadDefinitionParameters(
+        Document familyDocument, IReadOnlyDictionary<LintelParameterRole, string> mappings);
 
     /// <summary>Проверяет доступность сопоставлений для будущей записи в экземпляр перемычки.</summary>
     /// <param name="project">Исходная модель для проверки проектных привязок.</param>
@@ -90,7 +91,7 @@ internal interface IParamService {
     /// <param name="sample">Необязательный экземпляр для проверки проектных параметров.</param>
     /// <param name="mappings">Неизменяемые сопоставления сессии.</param>
     /// <returns>Доступность параметров по ролям.</returns>
-    IReadOnlyDictionary<string, LintelParameterFact> ReadLintelParameterFacts(Document project,
-        IReadOnlyDictionary<string, LintelDefinitionParameter> familyParameters, Family family,
-        FamilyInstance sample, IReadOnlyDictionary<string, string> mappings);
+    IReadOnlyDictionary<LintelParameterRole, LintelParameterFact> ReadLintelParameterFacts(Document project,
+        IReadOnlyDictionary<LintelParameterRole, LintelDefinitionParameter> familyParameters, Family family,
+        FamilyInstance sample, IReadOnlyDictionary<LintelParameterRole, string> mappings);
 }

@@ -12,6 +12,7 @@ namespace RevitLintelsManager.Services.Geometry;
 
 /// <summary>Геометрические ресурсы одного чтения в API-контексте исходного документа.</summary>
 internal interface IGeometryReadContext : IDisposable {
+
     Document Document { get; }
     ProcessingReadData ProcessingData { get; set; }
     ProjectReadCache SessionCache { get; set; }

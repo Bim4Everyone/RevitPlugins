@@ -17,7 +17,9 @@ internal class SettingsDialogService(IResolutionRoot resolutionRoot) : ISettings
         viewModel.Initialize(title, initialName, validate);
         window.Owner = resolutionRoot.Get<SettingsWindow>();
 
-        string result = window.ShowDialog() == true ? viewModel.Name.Trim() : null;
+        string result = window.ShowDialog() == true
+            ? viewModel.Name.Trim()
+            : null;
         return Task.FromResult(result);
     }
 }

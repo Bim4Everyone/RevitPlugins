@@ -10,6 +10,7 @@ namespace RevitLintelsManager.Services.Session;
 /// <summary>Пакет остаётся у очереди до выхода из обработчика и завершения pending failures.</summary>
 internal sealed class PendingBatch(ApprovedProcessingPlan approved, ManagerScope scope,
     IProgress<int> progress, CancellationToken token) {
+
     public ApprovedProcessingPlan Approved { get; } = approved;
     public ManagerScope Scope { get; } = scope;
     public IProgress<int> Progress { get; } = progress;

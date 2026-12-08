@@ -52,7 +52,6 @@ internal sealed class ManagerExternalEventHandler : IManagerRequestDispatcher, I
         _externalEvent = ExternalEvent.Create(this);
     }
 
-    /// <inheritdoc />
     public bool IsPreparingManagerView { get; private set; }
 
     /// <inheritdoc />
@@ -88,9 +87,18 @@ internal sealed class ManagerExternalEventHandler : IManagerRequestDispatcher, I
     public Task<ProcessingBatchResult> EnqueueBatch(ApprovedProcessingPlan approved, ManagerScope scope,
         CancellationToken token, IProgress<int> progress) {
         lock(_sync) {
-            if(approved is null || !_accepting || _disposed || _closing || _executing || _queue.Count != 0
-                || _batch is not null || _state.IsClosing || _state.IsBlocked || approved.IsStopped
-                || approved.Plan.DocumentToken != _state.DocumentToken || approved.Generation != _state.Generation) {
+            if(approved is null
+                || !_accepting
+                || _disposed
+                || _closing
+                || _executing
+                || _queue.Count != 0
+                || _batch is not null
+                || _state.IsClosing
+                || _state.IsBlocked
+                || approved.IsStopped
+                || approved.Plan.DocumentToken != _state.DocumentToken
+                || approved.Generation != _state.Generation) {
                 throw new InvalidOperationException(_localization.GetLocalizedString("Processing.RequestUnavailable"));
             }
             var batch = new PendingBatch(approved, scope, progress, token);
@@ -180,9 +188,11 @@ internal sealed class ManagerExternalEventHandler : IManagerRequestDispatcher, I
             if(batch is { Returned: false }) {
                 try {
                     var selection = batch.Scope == ManagerScope.Selected && _repository.IsSourceDocumentActive(app)
-                        ? _repository.CaptureSelectedElements() : null;
+                        ? _repository.CaptureSelectedElements()
+                        : null;
                     batch.Result = _processing.ExecuteBatch(batch.Approved, batch.Cancellation.Token, batch.Progress);
-                    if(selection is { Length: > 0 } && batch.Result.Status is not (ProcessingStatus.Fatal or ProcessingStatus.Pending)) {
+                    if(selection is { Length: > 0 }
+                        && batch.Result.Status is not (ProcessingStatus.Fatal or ProcessingStatus.Pending)) {
                         try {
                             _repository.RestoreBatchSelection(selection, batch.Result);
                         } catch(Exception error) {
@@ -229,8 +239,12 @@ internal sealed class ManagerExternalEventHandler : IManagerRequestDispatcher, I
 
     // Проверяет только независимое состояние; вызывается под блокировкой очереди.
     private bool IsCurrent(ManagerRequest request) {
-        return !_closing && !_disposed && !_state.IsClosing && !_state.IsBlocked
-            && request.DocumentToken == _state.DocumentToken && request.Generation == _state.Generation;
+        return !_closing
+            && !_disposed
+            && !_state.IsClosing
+            && !_state.IsBlocked
+            && request.DocumentToken == _state.DocumentToken
+            && request.Generation == _state.Generation;
     }
 
     // Сигнализирует под блокировкой; отказ завершает все ожидающие задачи без повторного цикла Raise.
@@ -277,11 +291,15 @@ internal sealed class ManagerExternalEventHandler : IManagerRequestDispatcher, I
                 } else {
                     pending.Completion.TrySetException(!isNavigation && _managerViewPrepared
                         ? new InvalidOperationException(_localization.GetLocalizedString("Manager.ReadFailed"),
-                            exception) : exception);
+                            exception)
+                        : exception);
                 }
             }
-            string errorKey = isNavigation ? "Manager.NavigationFailed"
-                : _managerViewPrepared ? "Manager.ReadFailed" : "Manager.ViewPreparationFailed";
+            string errorKey = isNavigation
+                ? "Manager.NavigationFailed"
+                : _managerViewPrepared
+                    ? "Manager.ReadFailed"
+                    : "Manager.ViewPreparationFailed";
             _logger.Warning(exception, _localization.GetLocalizedString(errorKey));
         } finally {
             lock(_sync) {
@@ -371,9 +389,16 @@ internal sealed class ManagerExternalEventHandler : IManagerRequestDispatcher, I
                 return;
             }
             string reason = _localization.GetLocalizedString("Processing.BatchAborted");
-            var rows = batch.Result.Operations.Select(row => row.Status == ProcessingStatus.Pending
-                ? new ProcessingResult(row.Operation, ProcessingStatus.Fatal,
-                    row.Diagnostics.Concat(final?.Diagnostics ?? []).Concat([reason]), userMessage: reason) : row);
+            var rows = batch.Result.Operations
+                .Select(row => row.Status == ProcessingStatus.Pending
+                    ? new ProcessingResult(
+                        row.Operation,
+                        ProcessingStatus.Fatal,
+                        row.Diagnostics
+                            .Concat(final?.Diagnostics ?? [])
+                            .Concat([reason]),
+                        userMessage: reason)
+                    : row);
             batch.Result = new ProcessingBatchResult(ProcessingStatus.Fatal, rows);
         }
         _batch = null;

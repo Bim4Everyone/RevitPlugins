@@ -21,19 +21,28 @@ internal static class RevitGeometry {
 
     // Переводит внутренние футы в миллиметры, сохраняя неконечные значения для проверок геометрии.
     internal static double ToMillimeters(double feet) {
-        return IsFiniteCoordinate(feet) ? UnitUtils.ConvertFromInternalUnits(feet, UnitTypeId.Millimeters) : feet;
+        return IsFiniteCoordinate(feet)
+            ? UnitUtils.ConvertFromInternalUnits(feet, UnitTypeId.Millimeters)
+            : feet;
     }
 
     // Проверяет локальные границы, включая случай плоской геометрии.
     internal static bool HasValidBounds(XYZ minimum, XYZ maximum) {
-        return IsFinitePoint(minimum) && IsFinitePoint(maximum)
-            && minimum.X <= maximum.X && minimum.Y <= maximum.Y && minimum.Z <= maximum.Z
-            && (minimum.X < maximum.X || minimum.Y < maximum.Y || minimum.Z < maximum.Z);
+        return IsFinitePoint(minimum)
+            && IsFinitePoint(maximum)
+            && minimum.X <= maximum.X
+            && minimum.Y <= maximum.Y
+            && minimum.Z <= maximum.Z
+            && (minimum.X < maximum.X
+                || minimum.Y < maximum.Y
+                || minimum.Z < maximum.Z);
     }
 
     // Проверяет числовые координаты перед формированием рамки.
     internal static bool IsFinitePoint(XYZ point) {
-        return point is not null && IsFiniteCoordinate(point.X) && IsFiniteCoordinate(point.Y)
+        return point is not null
+            && IsFiniteCoordinate(point.X)
+            && IsFiniteCoordinate(point.Y)
             && IsFiniteCoordinate(point.Z);
     }
 

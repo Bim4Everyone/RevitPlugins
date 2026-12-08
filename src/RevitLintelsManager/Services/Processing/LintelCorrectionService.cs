@@ -32,7 +32,8 @@ internal sealed class LintelCorrectionService(IProjectSnapshotReader snapshots, 
         var pair = ReadPair(target, config);
         var comparison = calculations.Compare(pair, target.Calculation, config);
         // Изменение пролёта смещает оба конца. Опирания и крепления определяются по новой геометрии.
-        var width = comparison.Differences.FirstOrDefault(diff => diff.Code == LintelDifferenceCode.Width);
+        var width = comparison.Differences
+            .FirstOrDefault(diff => diff.Code == LintelDifferenceCode.Width);
         if(width is not null) {
             WriteDifferences(target, pair, [width], token);
             target.Document.Regenerate();
@@ -52,9 +53,11 @@ internal sealed class LintelCorrectionService(IProjectSnapshotReader snapshots, 
             throw new InvalidOperationException(localization.GetLocalizedString("Processing.LockFailed"));
         }
         var comparison = calculations.Compare(pair, target.Calculation, config);
-        if(comparison.RequiresCorrection || !comparison.PositionKnown
-            || comparison.Differences.Any(diff => diff.Code is LintelDifferenceCode.ParameterUnavailable
-                or LintelDifferenceCode.SideParametersUnavailable)) {
+        if(comparison.RequiresCorrection
+            || !comparison.PositionKnown
+            || comparison.Differences
+                .Any(diff => diff.Code is LintelDifferenceCode.ParameterUnavailable
+                    or LintelDifferenceCode.SideParametersUnavailable)) {
             throw new InvalidOperationException(localization.GetLocalizedString("Processing.CorrectIncomplete"));
         }
         if(!target.BeforeCorrection.IsPreserved(target)) {
@@ -71,7 +74,9 @@ internal sealed class LintelCorrectionService(IProjectSnapshotReader snapshots, 
         var across = AsXyz(planes.LongitudinalNormal);
         var height = AsXyz(planes.HeightNormal);
         using var pose = instance.GetTransform();
-        var direction = pose.BasisX.DotProduct(along) < 0 ? -along : along;
+        var direction = pose.BasisX.DotProduct(along) < 0
+            ? -along
+            : along;
         double angle = RevitRepository.RotateLintel(instance, pose, direction);
         target.BeforeCorrection.ExpectedPose = Transform.CreateRotationAtPoint(XYZ.BasisZ, angle, pose.Origin)
             .Multiply(pose);
@@ -79,10 +84,12 @@ internal sealed class LintelCorrectionService(IProjectSnapshotReader snapshots, 
             planes, direction);
         var delta = center - pose.Origin;
         var move = along * delta.DotProduct(along);
-        if(target.Comparison.Differences.Any(diff => diff.Code == LintelDifferenceCode.Across)) {
+        if(target.Comparison.Differences
+            .Any(diff => diff.Code == LintelDifferenceCode.Across)) {
             move += across * delta.DotProduct(across);
         }
-        if(target.Comparison.Differences.Any(diff => diff.Code == LintelDifferenceCode.Height)) {
+        if(target.Comparison.Differences
+            .Any(diff => diff.Code == LintelDifferenceCode.Height)) {
             move += height * delta.DotProduct(height);
         }
         if(move.GetLength() > SystemPluginConfig.LockCoincidenceToleranceFeet) {
@@ -110,11 +117,13 @@ internal sealed class LintelCorrectionService(IProjectSnapshotReader snapshots, 
         CancellationToken token) {
         var values = target.Calculation.GetComparableParameters(pair.Lintel.Geometry.Placement)
             .ToDictionary(value => value.Name, StringComparer.Ordinal);
-        foreach(var diff in differences.Where(item => item.Correction != ManagerCorrection.None
+        foreach(var diff in differences
+            .Where(item => item.Correction != ManagerCorrection.None
                 && item.Parameter is not null)) {
             token.ThrowIfCancellationRequested();
             var mapped = target.Lintel.GetParameters(diff.Parameter);
-            if(mapped.Count != 1 || !values.TryGetValue(diff.Parameter, out var value)
+            if(mapped.Count != 1
+                || !values.TryGetValue(diff.Parameter, out var value)
                 || !parameters.WriteInstanceValue(target.Lintel, value)) {
                 throw new InvalidOperationException(localization.GetLocalizedString("Processing.Parameter", diff.Parameter));
             }

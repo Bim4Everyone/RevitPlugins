@@ -12,7 +12,6 @@ using dosymep.SimpleServices;
 
 using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
-using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Services.Geometry;
 using RevitLintelsManager.Services.Revit;
 using RevitLintelsManager.Struct;
@@ -47,64 +46,75 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
 
     // Меняет признак фиксации у участников строки и проверяет их после регенерации.
     private ProcessingAction CreateFixationAction(ManagerAction action) {
-        string key = nameof(LintelManagerConfig.LintelFixParam);
-        string name = state.Config.Parameters[key];
+        string name = state.Config.FixationParameterName;
         bool isFixed = action == ManagerAction.SetFixation;
-        var value = new LintelParameterValue(key, name, LintelParameterKind.YesNo, null, isFixed);
-        return new ProcessingAction(action, (target, token) => {
-            var instances = GetActionInstances(target, action).ToArray();
-            if(instances.Length == 0) {
-                throw new System.InvalidOperationException(localization.GetLocalizedString("Processing.Parameter", name));
-            }
-            foreach(var instance in instances) {
-                token.ThrowIfCancellationRequested();
-                if(parameters.ReadFixation(instance, name) == isFixed) {
-                    continue;
+        var value = new LintelParameterValue(LintelParameterRole.Fixation, name, LintelParameterKind.YesNo,
+            lengthMm: null, yesNo: isFixed);
+        return new ProcessingAction(
+            action,
+            (target, token) => {
+                var instances = GetActionInstances(target, action)
+                    .ToArray();
+                if(instances.Length == 0) {
+                    throw new System.InvalidOperationException(
+                        localization.GetLocalizedString("Processing.Parameter", name));
                 }
-                try {
-                    if(parameters.WriteInstanceValue(instance, value)) {
+                foreach(var instance in instances) {
+                    token.ThrowIfCancellationRequested();
+                    if(parameters.ReadFixation(instance, name) == isFixed) {
                         continue;
                     }
-                } catch(Exception error) when(instance.GroupId != ElementId.InvalidElementId && error is
-                    Autodesk.Revit.Exceptions.InvalidOperationException or System.InvalidOperationException
-                    or Autodesk.Revit.Exceptions.ArgumentException) {
-                    throw new System.InvalidOperationException(Text("FixationGroup"), error);
+                    try {
+                        if(parameters.WriteInstanceValue(instance, value)) {
+                            continue;
+                        }
+                    } catch(Exception error) when(instance.GroupId != ElementId.InvalidElementId
+                        && error is
+                            Autodesk.Revit.Exceptions.InvalidOperationException or System.InvalidOperationException
+                            or Autodesk.Revit.Exceptions.ArgumentException) {
+                        throw new System.InvalidOperationException(Text("FixationGroup"), error);
+                    }
+                    throw new System.InvalidOperationException(instance.GroupId != ElementId.InvalidElementId
+                        ? Text("FixationGroup")
+                        : localization.GetLocalizedString("Processing.Parameter", name));
                 }
-                throw new System.InvalidOperationException(instance.GroupId != ElementId.InvalidElementId
-                    ? Text("FixationGroup") : localization.GetLocalizedString("Processing.Parameter", name));
-            }
-        }, target => {
-            foreach(var instance in GetActionInstances(target, action)) {
-                if(parameters.ReadFixation(instance, name) != isFixed) {
-                    throw new System.InvalidOperationException(Text(instance.GroupId != ElementId.InvalidElementId
-                        ? "FixationGroup" : "FixationFailed"));
+            },
+            target => {
+                foreach(var instance in GetActionInstances(target, action)) {
+                    if(parameters.ReadFixation(instance, name) != isFixed) {
+                        throw new System.InvalidOperationException(Text(instance.GroupId != ElementId.InvalidElementId
+                            ? "FixationGroup"
+                            : "FixationFailed"));
+                    }
                 }
-            }
-        });
+            });
     }
 
     // При изменении фиксации обрабатывает существующие элементы строки с подтверждённым параметром.
     private static IEnumerable<FamilyInstance> GetActionInstances(ProcessingTarget target, ManagerAction action) {
         bool changesFixation = action is ManagerAction.SetFixation or ManagerAction.ClearFixation;
         if(target.Opening is { } opening
-            && (!changesFixation || target.Match.Opening.Element.Information.IsFixed.HasValue)) {
+            && (!changesFixation
+                || target.Match.Opening.Element.Information.IsFixed.HasValue)) {
             yield return opening;
         }
         if(target.Lintel is { } lintel
-            && (!changesFixation || target.Match.Lintel.Element.Information.IsFixed.HasValue)) {
+            && (!changesFixation
+                || target.Match.Lintel.Element.Information.IsFixed.HasValue)) {
             yield return lintel;
         }
     }
 
     // Указывает участников группы, которым нужно изменить параметр фиксации.
     private string[] GetFixationGroupRestrictions(ProcessingTarget target, ManagerAction action) {
-        string name = state.Config.Parameters[nameof(LintelManagerConfig.LintelFixParam)];
+        string name = state.Config.FixationParameterName;
         bool isFixed = action == ManagerAction.SetFixation;
         return GetActionInstances(target, action)
             .Where(instance => instance.GroupId != ElementId.InvalidElementId
                 && parameters.ReadFixation(instance, name) != isFixed)
             .Select(instance => localization.GetLocalizedString(instance.Id == target.Opening?.Id
-                    ? "Processing.FixationOpeningGroup" : "Processing.FixationLintelGroup",
+                ? "Processing.FixationOpeningGroup"
+                : "Processing.FixationLintelGroup",
                 instance.Id.GetIdValue(), instance.GroupId.GetIdValue()))
             .ToArray();
     }
@@ -166,10 +176,15 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
     // Проверяет отсутствие исходного экземпляра и сохранность проёма, его хоста и стены выреза.
     private void VerifyDelete(ProcessingTarget target) {
         var original = target.Match;
-        bool openingPreserved = original.Opening is not { } opening || (target.Opening is { IsValidObject: true }
-            && target.Opening.UniqueId == opening.Element.UniqueId && target.Opening.Host?.UniqueId == opening.HostWallUniqueId
-            && opening.CutWallIds.All(id => target.Document.GetElement(id) is Wall));
-        if(target.Lintel.IsValidObject || target.Document.GetElement(original.Lintel.Element.UniqueId) is not null || !openingPreserved) {
+        bool openingPreserved = original.Opening is not { } opening
+            || (target.Opening is { IsValidObject: true }
+                && target.Opening.UniqueId == opening.Element.UniqueId
+                && target.Opening.Host?.UniqueId == opening.HostWallUniqueId
+                && opening.CutWallIds
+                    .All(id => target.Document.GetElement(id) is Wall));
+        if(target.Lintel.IsValidObject
+            || target.Document.GetElement(original.Lintel.Element.UniqueId) is not null
+            || !openingPreserved) {
             throw new System.InvalidOperationException(Text("DeletePair"));
         }
     }
@@ -195,27 +210,37 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
         if(!lockReader.ConfirmsCreatedLock(target.LockGeometry, target.Match, target.CreatedLockId)) {
             throw new System.InvalidOperationException(Text("LockFailed"));
         }
-        if(target.OriginalLockParameters is not null && !target.OriginalLockParameters.SequenceEqual(
-                RevitRepository.ReadLockParameters(target.Opening, target.Lintel))) {
+        if(target.OriginalLockParameters is not null
+            && !target.OriginalLockParameters
+                .SequenceEqual(
+                        RevitRepository.ReadLockParameters(target.Opening, target.Lintel))) {
             throw new System.InvalidOperationException(Text("LockParametersChanged"));
         }
     }
 
     /// <inheritdoc />
     public ApprovedProcessingPlan Confirm(ProcessingPlan plan) {
-        if(plan is null || !IsCurrent(plan.DocumentToken, plan.Generation) || _faulted
+        if(plan is null
+            || !IsCurrent(plan.DocumentToken, plan.Generation)
+            || _faulted
             || Interlocked.CompareExchange(ref _busy, 1, 0) != 0) {
             return null;
         }
         try {
             if(_receipts.TryGetValue(plan, out var previous)) {
-                return ReferenceEquals(previous, _approved) && !previous.IsStopped ? previous : null;
+                return ReferenceEquals(previous, _approved) && !previous.IsStopped
+                    ? previous
+                    : null;
             }
             _approved = null;
-            int deletes = plan.Operations.Count(item => item.Action == ManagerAction.Delete);
-            int replacements = plan.Operations.Count(item => item.Action == ManagerAction.Replace);
-            if((deletes + replacements > 0 && !confirmation.Show(deletes, replacements))
-                || !IsCurrent(plan.DocumentToken, plan.Generation) || _faulted) {
+            int deletes = plan.Operations
+                .Count(item => item.Action == ManagerAction.Delete);
+            int replacements = plan.Operations
+                .Count(item => item.Action == ManagerAction.Replace);
+            if((deletes + replacements > 0
+                    && !confirmation.Show(deletes, replacements))
+                || !IsCurrent(plan.DocumentToken, plan.Generation)
+                || _faulted) {
                 return null;
             }
             var approved = new ApprovedProcessingPlan(plan);
@@ -240,7 +265,8 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
             } else {
                 var target = Revalidate(approved, operation);
                 var groupRestrictions = action.ChangesFixation
-                    ? GetFixationGroupRestrictions(target, operation.Action) : [];
+                    ? GetFixationGroupRestrictions(target, operation.Action)
+                    : [];
                 if(groupRestrictions.Length > 0) {
                     return new ProcessingResult(operation, ProcessingStatus.Skipped, groupRestrictions,
                         userMessage: string.Join(" ", groupRestrictions));
@@ -248,7 +274,9 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
                 foreach(var instance in GetActionInstances(target, operation.Action)) {
                     EnsureWritable(instance);
                 }
-                using var geometry = action.ChangesFixation ? null : openGeometry(source.Document);
+                using var geometry = action.ChangesFixation
+                    ? null
+                    : openGeometry(source.Document);
                 target.LockGeometry = geometry;
                 if(geometry is not null) {
                     geometry.ProcessingData = state.AnalysisContext.Project.ProcessingData;
@@ -259,23 +287,35 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
                 committed = result.Status == ProcessingStatus.Succeeded;
                 if(committed
                     && operation.Action is ManagerAction.Install or ManagerAction.Replace or ManagerAction.Delete or ManagerAction.Correct) {
-                    approved.MatchChanges.Record(geometry.ProcessingData, target.Match.Lintel,
-                        target.InstalledPair?.Lintel ?? target.CorrectedLintel, state.Config.MatchLimits);
+                    if(geometry != null) {
+                        approved.MatchChanges.Record(
+                            geometry.ProcessingData,
+                            target.Match.Lintel,
+                            target.InstalledPair?.Lintel ?? target.CorrectedLintel,
+                            state.Config.MatchLimits);
+                    }
                 }
-                if(result.Status == ProcessingStatus.Pending) {
-                    _pending = tx;
-                }
-                // DocumentChanged собственной завершённой транзакции может продвинуть поколение в этом callback.
-                if(result.Status is ProcessingStatus.Succeeded or ProcessingStatus.Failed) {
-                    approved.Generation = state.Generation;
+                switch (result.Status)
+                {
+                    case ProcessingStatus.Pending:
+                        _pending = tx;
+                        break;
+                    // DocumentChanged собственной завершённой транзакции может продвинуть поколение в этом callback.
+                    case ProcessingStatus.Succeeded or ProcessingStatus.Failed:
+                        approved.Generation = state.Generation;
+                        break;
                 }
             }
         } catch(Exception error) {
-            var status = committed ? ProcessingStatus.Fatal : error switch {
-                RegenerationFailedException or InternalException or ModificationForbiddenException => ProcessingStatus.Fatal,
-                System.OperationCanceledException or Autodesk.Revit.Exceptions.OperationCanceledException => ProcessingStatus.Canceled,
-                _ => ProcessingStatus.Failed
-            };
+            var status = committed
+                ? ProcessingStatus.Fatal
+                : error switch {
+                    RegenerationFailedException or InternalException or ModificationForbiddenException =>
+                        ProcessingStatus.Fatal,
+                    System.OperationCanceledException or Autodesk.Revit.Exceptions.OperationCanceledException =>
+                        ProcessingStatus.Canceled,
+                    _ => ProcessingStatus.Failed
+                };
             result = new ProcessingResult(operation, status, [error.Message]);
             logger.Warning(error, Text("ValidationFailed"));
         }
@@ -292,16 +332,20 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
         if(result.Status != ProcessingStatus.Pending) {
             _pending = null;
             result = new ProcessingResult(result.Operation, ProcessingStatus.Fatal,
-                result.Diagnostics.Concat([Text("BatchAborted")]));
+                result.Diagnostics
+                    .Concat([Text("BatchAborted")]));
         }
         return Report(result);
     }
 
     // Сверяет поколение и действующий исходный документ до получения любых элементов для записи.
     private bool CanExecute(ApprovedProcessingPlan approved) =>
-        ReferenceEquals(_approved, approved) && IsCurrent(approved.Plan.DocumentToken, approved.Generation)
-        && source.IsSourceDocumentActive(source.UIApplication) && !source.Document.IsReadOnly
-        && !source.Document.IsReadOnlyFile && !source.Document.IsFamilyDocument;
+        ReferenceEquals(_approved, approved)
+            && IsCurrent(approved.Plan.DocumentToken, approved.Generation)
+            && source.IsSourceDocumentActive(source.UIApplication)
+            && !source.Document.IsReadOnly
+            && !source.Document.IsReadOnlyFile
+            && !source.Document.IsFamilyDocument;
 
     // Проверяет состояние сессии, не обращаясь к документу из интерфейса.
     private bool IsCurrent(Guid token, long generation) =>
@@ -314,15 +358,18 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
             throw new System.InvalidOperationException(Text("TransactionAlreadyOpen"));
         }
         var context = state.AnalysisContext;
-        if(context is null || context.Generation != approved.Plan.Generation
+        if(context is null
+            || context.Generation != approved.Plan.Generation
             || !context.RowsByKey.TryGetValue(operation.Key, out var current)) {
             throw new System.InvalidOperationException(Text("PairChanged"));
         }
         var match = current.Match;
         var opening = Resolve(match.Opening?.Element, match.Opening?.Geometry);
         var lintel = Resolve(match.Lintel?.Element, match.Lintel?.Geometry);
-        if(opening?.Symbol.UniqueId != operation.OpeningTypeId || lintel?.Symbol.UniqueId != operation.LintelTypeId
-            || (opening is not null && !OpeningIsCurrent(opening, match.Opening))
+        if(opening?.Symbol.UniqueId != operation.OpeningTypeId
+            || lintel?.Symbol.UniqueId != operation.LintelTypeId
+            || (opening is not null
+                && !OpeningIsCurrent(opening, match.Opening))
             || !approved.MatchChanges.PreservesPair(context.Project.ProcessingData, match, state.Config.MatchLimits)) {
             throw new System.InvalidOperationException(Text("PairChanged"));
         }
@@ -336,14 +383,22 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
                 throw new System.InvalidOperationException(Text("PairChanged"));
             }
         }
-        if(!current.Snapshot.AllowedActions.Contains(operation.Action)
+        if(!current.Snapshot.AllowedActions
+            .Contains(operation.Action)
             || (operation.Action is ManagerAction.Install or ManagerAction.Replace
-                && (calculation?.Type is null || calculation.Type.UniqueId != operation.TargetTypeId))
-            || (operation.Action == ManagerAction.Correct && operation.Corrections != current.Snapshot.Corrections)) {
-            var issues = current.Snapshot.Diagnostics.Concat(current.Opening?.Diagnostics ?? [])
-                .Concat(current.Lintel?.Diagnostics ?? []).Select(issue =>
-                    localization.GetLocalizedString(issue.LocalizationKey, issue.Arguments.Cast<object>().ToArray()));
-            throw new System.InvalidOperationException(string.Join(" ", new[] { Text("ActionUnavailable") }.Concat(issues)));
+                && (calculation?.Type is null
+                    || calculation.Type.UniqueId != operation.TargetTypeId))
+            || (operation.Action == ManagerAction.Correct
+                && operation.Corrections != current.Snapshot.Corrections)) {
+            var issues = current.Snapshot.Diagnostics
+                .Concat(current.Opening?.Diagnostics ?? [])
+                .Concat(current.Lintel?.Diagnostics ?? [])
+                .Select(issue =>
+                    localization.GetLocalizedString(issue.LocalizationKey, issue.Arguments
+                        .Cast<object>()
+                        .ToArray()));
+            throw new System.InvalidOperationException(string.Join(" ", new[] { Text("ActionUnavailable") }
+                .Concat(issues)));
         }
         return new ProcessingTarget(document, opening, lintel, match, calculation) {
             Comparison = current.Comparison
@@ -353,11 +408,11 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
     // Проверяет сохранённые параметры и привязки проёма перед операцией.
     private bool OpeningIsCurrent(FamilyInstance opening, ManagerOpeningSnapshot snapshot) {
         var document = source.Document;
-        var names = state.Config.Parameters;
         return opening.Host?.UniqueId == snapshot.HostWallUniqueId
-            && snapshot.CutWallIds.All(id => document.GetElement(id) is Wall)
+            && snapshot.CutWallIds
+                .All(id => document.GetElement(id) is Wall)
             && document.GetElement(opening.LevelId)?.UniqueId == snapshot.LevelUniqueId
-            && parameters.ReadLengthMm(opening, opening.Symbol, names[nameof(OpeningFamilyConfig.LintelOpeningWidth)])
+            && parameters.ReadLengthMm(opening, opening.Symbol, state.Config.OpeningWidthParameterName)
                 == snapshot.WidthMm
             && parameters.ReadOpeningHeadHeightMm(opening) == snapshot.HeadHeightMm;
     }
@@ -373,7 +428,7 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
         }
         var info = snapshot.Information;
         if(!LintelLockReader.MatchesInstance(instance, snapshot, geometry)
-            || parameters.ReadFixation(instance, state.Config.Parameters[nameof(LintelManagerConfig.LintelFixParam)]) != info.IsFixed
+            || parameters.ReadFixation(instance, state.Config.FixationParameterName) != info.IsFixed
             || (instance.GroupId != ElementId.InvalidElementId) != info.IsInGroup
             || instance.CreatedPhaseId.GetIdValue() != info.Phases.CreatedId
             || instance.DemolishedPhaseId.GetIdValue() != info.Phases.DemolishedId) {
@@ -388,8 +443,10 @@ internal sealed class ManagerProcessingService(RevitRepository source, ManagerSe
             return;
         }
         var document = source.Document;
-        if(document.IsWorkshared && (WorksharingUtils.GetCheckoutStatus(document, instance.Id) == CheckoutStatus.OwnedByOtherUser
-            || WorksharingUtils.GetModelUpdatesStatus(document, instance.Id) != ModelUpdatesStatus.CurrentWithCentral)) {
+        if(document.IsWorkshared
+            && (WorksharingUtils.GetCheckoutStatus(document, instance.Id) == CheckoutStatus.OwnedByOtherUser
+                || WorksharingUtils.GetModelUpdatesStatus(document, instance.Id)
+                    != ModelUpdatesStatus.CurrentWithCentral)) {
             throw new System.InvalidOperationException(localization.GetLocalizedString("Processing.Ownership", instance.UniqueId));
         }
     }

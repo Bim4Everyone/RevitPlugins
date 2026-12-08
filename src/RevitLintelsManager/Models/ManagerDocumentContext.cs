@@ -15,9 +15,14 @@ internal sealed class ManagerDocumentContext {
         Generation = generation;
         Project = project;
         ScopeStamp = scopeStamp;
-        RemovedKeys = removedKeys.ToList().AsReadOnly();
-        AnalyzedRows = rows.ToList().AsReadOnly();
-        RowsByKey = AnalyzedRows.ToDictionary(row => row.Snapshot.Key);
+        RemovedKeys = removedKeys
+            .ToList()
+            .AsReadOnly();
+        AnalyzedRows = rows
+            .ToList()
+            .AsReadOnly();
+        RowsByKey = AnalyzedRows
+            .ToDictionary(row => row.Snapshot.Key);
     }
 
     public Guid DocumentToken { get; }

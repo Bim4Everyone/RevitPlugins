@@ -7,6 +7,7 @@ namespace RevitLintelsManager.ViewModels;
 
 /// <summary>Локализованная подпись диапазона для переключателя, аналогичного RevitRoundingOfAreas.</summary>
 internal sealed class ManagerScopeViewModel(ManagerScope scope, ILocalizationService localization) : BaseViewModel {
+
     public ManagerScope Scope { get; } = scope;
     public string Name => localization.GetLocalizedString($"Manager.{Scope}");
 

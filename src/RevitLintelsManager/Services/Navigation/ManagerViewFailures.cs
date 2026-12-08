@@ -7,6 +7,7 @@ internal sealed class ManagerViewFailures : IFailuresPreprocessor {
     /// <inheritdoc />
     public FailureProcessingResult PreprocessFailures(FailuresAccessor failures) {
         return failures.GetSeverity() >= FailureSeverity.Error
-            ? FailureProcessingResult.ProceedWithRollBack : FailureProcessingResult.Continue;
+            ? FailureProcessingResult.ProceedWithRollBack
+            : FailureProcessingResult.Continue;
     }
 }

@@ -53,22 +53,18 @@ internal class SettingsViewModel : BaseViewModel {
     public FamilySettingsViewModel FamilySettingsViewModel { get; }
     public PlacementSettingsViewModel PlacementSettingsViewModel { get; }
     public GeneralSettingsViewModel GeneralSettingsViewModel { get; }
-
     public string ErrorText {
         get => _errorText;
         private set => RaiseAndSetIfChanged(ref _errorText, value);
     }
-
     public bool HasFamilySettingsErrors {
         get => _hasFamilySettingsErrors;
         private set => RaiseAndSetIfChanged(ref _hasFamilySettingsErrors, value);
     }
-
     public bool HasPlacementSettingsErrors {
         get => _hasPlacementSettingsErrors;
         private set => RaiseAndSetIfChanged(ref _hasPlacementSettingsErrors, value);
     }
-
     public bool HasGeneralSettingsErrors {
         get => _hasGeneralSettingsErrors;
         private set => RaiseAndSetIfChanged(ref _hasGeneralSettingsErrors, value);
@@ -113,13 +109,16 @@ internal class SettingsViewModel : BaseViewModel {
         settings.MinimalHeightAboveOpeningMm = GeneralSettingsViewModel.GetMinimalHeight();
         settings.PhaseName = GeneralSettingsViewModel.SelectedPhase.Name;
         try {
-            SettingsFileTransaction.Execute(PlacementSettingsViewModel.GetPendingPaths()
-                .Append(_configRepository.ConfigPath), () => {
+            SettingsFileTransaction.Execute(
+                PlacementSettingsViewModel.GetPendingPaths()
+                    .Append(_configRepository.ConfigPath),
+                () => {
                     PlacementSettingsViewModel.SaveConfigs();
                     _configRepository.SaveSettings(settings);
                 });
         } catch(Exception ex) {
-            _messages.Show(ex.Message, _localization.GetLocalizedString("Common.Error"),
+            _messages.Show(_localization.GetLocalizedString("MainWindow.SaveFailed", ex.Message),
+                _localization.GetLocalizedString("Common.Error"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }

@@ -26,13 +26,16 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
         var probes = new List<SideProbe>();
         var hostTypes = new Dictionary<ElementId, string>();
         foreach(var opening in openings) {
-            var host = opening.CutWallUniqueId is null ? null
+            var host = opening.CutWallUniqueId is null
+                ? null
                 : ReadOptional(() => geometry.Document.GetElement(opening.CutWallUniqueId) as Wall);
-            string type = host is null ? null : ReadOptional(() =>
-                GetCachedName(host.GetTypeId(), hostTypes, id => geometry.Document.GetElement(id)?.UniqueId));
+            string type = host is null
+                ? null
+                : ReadOptional(() =>
+                    GetCachedName(host.GetTypeId(), hostTypes, id => geometry.Document.GetElement(id)?.UniqueId));
             double? ruleMm = rules.Resolve(type, opening.WidthMm).Rule?.WallSupport;
-            var left = MeasureSide(geometry, opening, host, BearingSide.Left, config.MinimalBearingMm, ruleMm);
-            var right = MeasureSide(geometry, opening, host, BearingSide.Right, config.MinimalBearingMm, ruleMm);
+            var left = MeasureSide(geometry, opening, host, BearingSide.Left, ruleMm);
+            var right = MeasureSide(geometry, opening, host, BearingSide.Right, ruleMm);
             rows.Add((opening.Element.UniqueId, left, right));
             if(left.CanProbe) {
                 probes.Add(left);
@@ -46,11 +49,14 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
         var unlocatedMasonry = new HashSet<string>();
         if(probes.Count > 0) {
             var index = new MatchColumns<SideProbe>(probes, probe => probe.Start.Value);
-            double margin = probes.Max(probe => probe.RuleFeet + probe.Thickness / 2) + _lengthEpsilon;
+            double margin = probes
+                .Max(probe => probe.RuleFeet + probe.Thickness / 2) + _lengthEpsilon;
             foreach(var candidate in candidates) {
                 var bounds = candidate.Bounds;
                 if(bounds is null) {
-                    (candidate.Masonry ? unlocatedMasonry : unlocated).Add(candidate.UniqueId);
+                    (candidate.Masonry
+                        ? unlocatedMasonry
+                        : unlocated).Add(candidate.UniqueId);
                     continue;
                 }
                 foreach(var probe in index.Within(bounds, margin)) {
@@ -70,12 +76,18 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
             }
         }
 
-        return rows.Select(row => {
-            bool incomplete = catalogIncomplete || unlocated.Any(id => !row.Left.Opening.IsCutWall(id));
-            bool masonryIncomplete = unlocatedMasonry.Any(id => !row.Left.Opening.IsCutWall(id));
-            return new OpeningBearingFacts(row.Id, row.Left.Finish(geometry, incomplete, masonryIncomplete),
-                row.Right.Finish(geometry, incomplete, masonryIncomplete));
-        }).ToList().AsReadOnly();
+        return rows
+            .Select(row => {
+                bool incomplete = catalogIncomplete
+                    || unlocated
+                        .Any(id => !row.Left.Opening.IsCutWall(id));
+                bool masonryIncomplete = unlocatedMasonry
+                    .Any(id => !row.Left.Opening.IsCutWall(id));
+                return new OpeningBearingFacts(row.Id, row.Left.Finish(geometry, incomplete, masonryIncomplete),
+                    row.Right.Finish(geometry, incomplete, masonryIncomplete));
+            })
+            .ToList()
+            .AsReadOnly();
     }
 
     /// <inheritdoc />
@@ -84,7 +96,9 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
         if(leftSign is not (-1 or 1) || walls.Count == 0) {
             return matches;
         }
-        var probes = matches.SelectMany(match => GetFreeEndProbes(geometry, match, familyId, leftSign.Value)).ToList();
+        var probes = matches
+            .SelectMany(match => GetFreeEndProbes(geometry, match, familyId, leftSign.Value))
+            .ToList();
         if(probes.Count == 0) {
             return matches;
         }
@@ -96,26 +110,36 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
             }
             foreach(var probe in index.Within(bounds, _lengthEpsilon)) {
                 var point = probe.Point;
-                if(probe.Match.Opening.IsCutWall(wall.UniqueId) || probe.InConcreteWall
-                    || (probe.InOrdinaryWall && !wall.Concrete) || !bounds.Overlaps(point, point, _lengthEpsilon)) {
+                if(probe.Match.Opening.IsCutWall(wall.UniqueId)
+                    || probe.InConcreteWall
+                    || (probe.InOrdinaryWall
+                        && !wall.Concrete)
+                    || !bounds.Overlaps(point, point, _lengthEpsilon)) {
                     continue;
                 }
                 var intervals = ReadSideIntervals(geometry, geometry.Document.GetElement(wall.UniqueId), bounds,
                     probe.Start, probe.Direction);
-                if(intervals?.Any(interval => interval.Start + _lengthEpsilon < probe.BearingFeet
-                    && interval.End + _lengthEpsilon >= probe.BearingFeet) == true) {
+                if(intervals?
+                    .Any(interval => interval.Start + _lengthEpsilon < probe.BearingFeet
+                        && interval.End + _lengthEpsilon >= probe.BearingFeet) == true) {
                     probe.InConcreteWall = wall.Concrete;
                     probe.InOrdinaryWall |= !wall.Concrete;
                 }
             }
         }
 
-        var retained = probes.Where(probe => probe.InOrdinaryWall && !probe.InConcreteWall)
+        var retained = probes
+            .Where(probe => probe.InOrdinaryWall && !probe.InConcreteWall)
             .GroupBy(probe => probe.Match)
-            .ToDictionary(group => group.Key, group => group.Aggregate(RetainedLintelEnds.None,
-                (ends, probe) => ends | probe.End));
-        return matches.Select(match => retained.TryGetValue(match, out var ends)
-            ? new OpeningLintelMatch(match, ends) : match).ToList().AsReadOnly();
+            .ToDictionary(group => group.Key, group => group
+                .Aggregate(RetainedLintelEnds.None,
+                    (ends, probe) => ends | probe.End));
+        return matches
+            .Select(match => retained.TryGetValue(match, out var ends)
+                ? new OpeningLintelMatch(match, ends)
+                : match)
+            .ToList()
+            .AsReadOnly();
     }
 
     // Строит отрезки от фактических кромок пролёта до концов, выходящих за торец стены-хоста.
@@ -126,7 +150,9 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
             || lintel?.Element.FamilyUniqueId != familyId
             || lintel.Geometry?.Anchor is not { } anchor
             || match.Opening?.Geometry?.Cut?.TargetPlanes is not { } planes
-            || lintel.OpeningWidthMm is not double width || !CalculationNumbers.IsFinite(width) || width <= 0) {
+            || lintel.OpeningWidthMm is not double width
+            || !CalculationNumbers.IsFinite(width)
+            || width <= 0) {
             yield break;
         }
         var target = new LintelTarget(planes, leftSign);
@@ -151,7 +177,8 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
             var start = AsPoint(center + axis * ToInternalLength(width / 2));
             var direction = AsPoint(axis);
             var hostIntervals = ReadCutWallIntervals(geometry, match.Opening, host, bounds, start, direction);
-            if(hostIntervals?.All(part => part.Interval.End + _lengthEpsilon < length) == true) {
+            if(hostIntervals?
+                .All(part => part.Interval.End + _lengthEpsilon < length) == true) {
                 yield return new EndProbe(match, end, start, direction, length);
             }
         }
@@ -159,14 +186,16 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
 
     // Начало на верхней кромке фактического выреза; направление не зависит от отражения вставленного семейства.
     private SideProbe MeasureSide(IGeometryReadContext geometry, ManagerOpeningSnapshot opening, Wall host,
-        BearingSide side, double minimumMm, double? ruleMm) {
+        BearingSide side, double? ruleMm) {
         var cut = opening.Geometry?.Cut;
         var frame = opening.Geometry?.Wall;
         var top = opening.Geometry?.OpenTop;
         if((cut is null && !top.HasValue) || frame is null) {
-            return new SideProbe(side, opening, null, null, () => null, ruleMm, minimumMm, 0);
+            return new SideProbe(side, opening, null, null, () => null, ruleMm, 0);
         }
-        var direction = AsXyz(frame.Along) * (side == BearingSide.Left ? -1 : 1);
+        var direction = AsXyz(frame.Along) * (side == BearingSide.Left
+            ? -1
+            : 1);
         double width = cut?.Width ?? top.Value.Width;
         var start = AsXyz(cut?.TopCenter ?? top.Value.Center) + direction * (width / 2);
         if(top is { } openTop) {
@@ -182,7 +211,7 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
         double roundoff = Math.Min(_lengthEpsilon, SystemPluginConfig.CoordinateRoundoffFactor * scale);
         return new SideProbe(side, opening, AsPoint(start), AsPoint(direction),
             () => ReadCutWallIntervals(geometry, opening, host, bounds, AsPoint(start), AsPoint(direction)),
-            ruleMm, minimumMm, roundoff);
+            ruleMm, roundoff);
     }
 
     // Сохраняет владельца каждого участка кладки у общей кромки проёма.
@@ -192,14 +221,17 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
         if(intervals is null) {
             return null;
         }
-        var all = intervals.Select(interval => new WallMaterialInterval(opening.CutWallUniqueId, interval)).ToList();
+        var all = intervals
+            .Select(interval => new WallMaterialInterval(opening.CutWallUniqueId, interval))
+            .ToList();
         foreach(string id in opening.Geometry.AdditionalCutWallIds) {
             var wall = geometry.Document.GetElement(id) as Wall;
             var part = ReadSideIntervals(geometry, wall, geometry.GetBounds(wall), start, direction);
             if(part is null) {
                 return null;
             }
-            all.AddRange(part.Select(interval => new WallMaterialInterval(id, interval)));
+            all.AddRange(part
+                .Select(interval => new WallMaterialInterval(id, interval)));
         }
         return all;
     }
@@ -210,8 +242,12 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
         if(bounds is null) {
             return null;
         }
-        double x = axis.X >= 0 ? bounds.Max.X : bounds.Min.X;
-        double y = axis.Y >= 0 ? bounds.Max.Y : bounds.Min.Y;
+        double x = axis.X >= 0
+            ? bounds.Max.X
+            : bounds.Min.X;
+        double y = axis.Y >= 0
+            ? bounds.Max.Y
+            : bounds.Min.Y;
         double far = (x - origin.X) * axis.X + (y - origin.Y) * axis.Y;
         var start = AsXyz(origin);
         double length = Math.Max(geometry.Document.Application.ShortCurveTolerance, far) + _lengthEpsilon;

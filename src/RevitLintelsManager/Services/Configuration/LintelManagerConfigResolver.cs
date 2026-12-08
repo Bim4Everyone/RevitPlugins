@@ -23,30 +23,53 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
         if(settings is null) {
             return null;
         }
-        var concreteTypes = settings.GetReinforcedConcreteTypes().ToArray();
-        var steelTypes = (settings.SteelTypes ?? []).ToArray();
-        var catalog = concreteTypes.Length + steelTypes.Length == 0 ? [] : repository.GetStructureTypes();
-        var typesByKey = catalog.ToLookup(type => type.Settings.GetKey());
+        var concreteTypes = settings.GetReinforcedConcreteTypes()
+            .ToArray();
+        var steelTypes = (settings.SteelTypes ?? [])
+            .ToArray();
+        var catalog = concreteTypes.Length + steelTypes.Length == 0
+            ? []
+            : repository.GetStructureTypes();
+        var typesByKey = catalog
+            .ToLookup(type => type.Settings.GetKey());
         var concrete = ResolveStructureTypes(concreteTypes, systemConfig.ReinforcedConcreteCategories, typesByKey);
         var steel = ResolveStructureTypes(steelTypes, systemConfig.SteelCategories, typesByKey);
-        var structuralWallIds = concrete.Where(type => type.Settings?.IsWallType() == true)
-            .Select(type => type.UniqueId).Where(id => id is not null).ToHashSet();
+        var structuralWallIds = concrete
+            .Where(type => type.Settings?.IsWallType() == true)
+            .Select(type => type.UniqueId)
+            .Where(id => id is not null)
+            .ToHashSet();
         var lintelFamily = BuildLintelFamilyConfig(settings.LintelFamilySettings);
         var openingFamilies = BuildOpeningFamilyConfig(settings.OpeningFamilySettings);
         var source = ruleResolver.GetLintelConfigRule(settings.LintelConfigRuleName);
-        var wallNames = source is null ? [] : repository.WallTypes.Select(wall => wall.Name).ToHashSet();
-        var config = source is null ? null : new LintelConfigRule(source.RuleConfigName,
-            source.LintelPlaceRules?.Select(rule => new LintelPlaceRule(
-                rule?.LintelPlaceRuleName,
-                rule?.LintelRules?.Select(range => range is null ? null : new LintelRule(
-                    minWidth: range.MinWidth, maxWidth: range.MaxWidth,
-                    wallSupport: range.WallSupport, lintelType: range.LintelType)).ToArray(),
-                wallTypeNames: (settings.LintelWallSettings ?? []).Where(wallSettings =>
-                    wallSettings is not null && string.Equals(wallSettings.RuleConfigName, source.RuleConfigName,
-                        StringComparison.OrdinalIgnoreCase)
-                    && wallSettings.LintelPlaceRuleName == rule?.LintelPlaceRuleName)
-                    .SelectMany(wallSettings => wallSettings.WallTypeNames ?? []).Where(wallNames.Contains).ToArray()))
-                .ToArray());
+        var wallNames = source is null
+            ? []
+            : repository.WallTypes
+                .Select(wall => wall.Name)
+                .ToHashSet();
+        var config = source is null
+            ? null
+            : new LintelConfigRule(source.RuleConfigName,
+                source.LintelPlaceRules?
+                    .Select(rule => new LintelPlaceRule(
+                        rule?.LintelPlaceRuleName,
+                        rule?.LintelRules?
+                            .Select(range => range is null
+                                ? null
+                                : new LintelRule(
+                                    minWidth: range.MinWidth, maxWidth: range.MaxWidth,
+                                    wallSupport: range.WallSupport, lintelType: range.LintelType))
+                            .ToArray(),
+                        wallTypeNames: (settings.LintelWallSettings ?? [])
+                            .Where(wallSettings =>
+                                wallSettings is not null
+                                    && string.Equals(wallSettings.RuleConfigName, source.RuleConfigName,
+                                        StringComparison.OrdinalIgnoreCase)
+                                    && wallSettings.LintelPlaceRuleName == rule?.LintelPlaceRuleName)
+                            .SelectMany(wallSettings => wallSettings.WallTypeNames ?? [])
+                            .Where(wallNames.Contains)
+                            .ToArray()))
+                    .ToArray());
         return new LintelManagerConfig(
             lintelFamilyConfig: lintelFamily,
             openingFamilyConfig: openingFamilies,
@@ -59,8 +82,11 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
                 ?? systemConfig.DefaultMaximumCornerDistanceMm,
             reinforcedConcreteTypes: concrete,
             steelTypes: steel,
-            structureWalls: structuralWallIds.Count == 0 ? []
-                : repository.WallTypes.Where(wall => structuralWallIds.Contains(wall.UniqueId)).ToArray(),
+            structureWalls: structuralWallIds.Count == 0
+                ? []
+                : repository.WallTypes
+                    .Where(wall => structuralWallIds.Contains(wall.UniqueId))
+                    .ToArray(),
             phaseId: repository.ResolvePhaseId(settings.PhaseName));
     }
 
@@ -70,30 +96,41 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
         var opening = config.OpeningFamilyConfig;
         var wallTypes = repository.WallTypes
             .ToLookup(wall => wall.Name, wall => new ConfigElementKey(wall.UniqueId, wall.Name));
-        var parameters = new Dictionary<string, string> {
-            [nameof(family.LintelWidth)] = family.LintelWidth.Name,
-            [nameof(family.LintelThickness)] = family.LintelThickness.Name,
-            [nameof(family.LintelRightOffset)] = family.LintelRightOffset.Name,
-            [nameof(family.LintelLeftOffset)] = family.LintelLeftOffset.Name,
-            [nameof(family.LintelRightCorner)] = family.LintelRightCorner.Name,
-            [nameof(family.LintelLeftCorner)] = family.LintelLeftCorner.Name,
-            [nameof(family.LintelRightWelding)] = family.LintelRightWelding.Name,
-            [nameof(family.LintelLeftWelding)] = family.LintelLeftWelding.Name,
-            [nameof(opening.LintelOpeningWidth)] = opening.LintelOpeningWidth,
-            [nameof(config.LintelFixParam)] = config.LintelFixParam.Name
+        var parameterNames = new Dictionary<LintelParameterRole, string> {
+            [LintelParameterRole.Width] = family.LintelWidth.Name,
+            [LintelParameterRole.Thickness] = family.LintelThickness.Name,
+            [LintelParameterRole.RightOffset] = family.LintelRightOffset.Name,
+            [LintelParameterRole.LeftOffset] = family.LintelLeftOffset.Name,
+            [LintelParameterRole.RightCorner] = family.LintelRightCorner.Name,
+            [LintelParameterRole.LeftCorner] = family.LintelLeftCorner.Name,
+            [LintelParameterRole.RightWelding] = family.LintelRightWelding.Name,
+            [LintelParameterRole.LeftWelding] = family.LintelLeftWelding.Name,
+            [LintelParameterRole.Fixation] = config.LintelFixParam.Name
         };
         var phase = repository.GetPhaseKey(config.PhaseId);
         return new ManagerConfigSnapshot(
             new ConfigElementKey(family.RevitLintelFamily.Family.UniqueId, family.RevitLintelFamily.Family.Name),
-            family.RevitLintelFamily.FamilySymbols.Select(type => new ConfigElementKey(type.UniqueId, type.Name)),
-            opening.RevitOpeningFamily.Select(item => new ConfigElementKey(item.Family.UniqueId, item.Family.Name)),
-            phase, parameters,
-            config.LintelConfigRule.LintelPlaceRules.Select(rule => new PlacementRuleSnapshot(
-                (rule.WallTypeNames ?? []).Select(name => wallTypes[name].Single()),
-                rule.LintelRules.Select(range => new LintelRuleSnapshot(range.MinWidth, range.MaxWidth,
-                    range.WallSupport, range.LintelType)))), config.MinimalHeightAboveOpeningMm.Value,
-            config.MinimalBearingMm, config.MaximumCornerDistanceMm,
-            config.ReinforcedConcreteTypes, config.SteelTypes, config.MatchLimits);
+            family.RevitLintelFamily.FamilySymbols
+                .Select(type => new ConfigElementKey(type.UniqueId, type.Name)),
+            opening.RevitOpeningFamily
+                .Select(item => new ConfigElementKey(item.Family.UniqueId, item.Family.Name)),
+            phase,
+            parameterNames,
+            opening.LintelOpeningWidth,
+            config.LintelConfigRule.LintelPlaceRules
+                .Select(rule => new PlacementRuleSnapshot(
+                    (rule.WallTypeNames ?? [])
+                        .Select(name => wallTypes[name]
+                            .Single()),
+                    rule.LintelRules
+                        .Select(range => new LintelRuleSnapshot(range.MinWidth, range.MaxWidth,
+                            range.WallSupport, range.LintelType)))),
+            config.MinimalHeightAboveOpeningMm.Value,
+            config.MinimalBearingMm,
+            config.MaximumCornerDistanceMm,
+            config.ReinforcedConcreteTypes,
+            config.SteelTypes,
+            config.MatchLimits);
     }
 
     // Разрешает семейство перемычки и сопоставленные параметры.
@@ -101,38 +138,49 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
         if(settings is null) {
             return null;
         }
-        var family = repository.LintelFamilies.FirstOrDefault(item => item.Family.Name == settings.LintelFamily);
-        return family is null ? null : new LintelFamilyConfig(
-            revitLintelFamily: family,
-            lintelWidth: paramService.GetLintelParam(family, settings.LintelWidth, StorageType.Double),
-            lintelThickness: paramService.GetLintelParam(family, settings.LintelThickness, StorageType.Double),
-            lintelRightOffset: paramService.GetLintelParam(family, settings.LintelRightOffset, StorageType.Double),
-            lintelLeftOffset: paramService.GetLintelParam(family, settings.LintelLeftOffset, StorageType.Double),
-            lintelRightCorner: paramService.GetLintelParam(family, settings.LintelRightCorner, StorageType.Integer),
-            lintelLeftCorner: paramService.GetLintelParam(family, settings.LintelLeftCorner, StorageType.Integer),
-            lintelRightWelding: paramService.GetLintelParam(family, settings.LintelRightWelding, StorageType.Integer),
-            lintelLeftWelding: paramService.GetLintelParam(family, settings.LintelLeftWelding, StorageType.Integer));
+        var family = repository.LintelFamilies
+            .FirstOrDefault(item => item.Family.Name == settings.LintelFamily);
+        return family is null
+            ? null
+            : new LintelFamilyConfig(
+                revitLintelFamily: family,
+                lintelWidth: paramService.GetLintelParam(family, settings.LintelWidth, StorageType.Double),
+                lintelThickness: paramService.GetLintelParam(family, settings.LintelThickness, StorageType.Double),
+                lintelRightOffset: paramService.GetLintelParam(family, settings.LintelRightOffset, StorageType.Double),
+                lintelLeftOffset: paramService.GetLintelParam(family, settings.LintelLeftOffset, StorageType.Double),
+                lintelRightCorner: paramService.GetLintelParam(family, settings.LintelRightCorner, StorageType.Integer),
+                lintelLeftCorner: paramService.GetLintelParam(family, settings.LintelLeftCorner, StorageType.Integer),
+                lintelRightWelding: paramService.GetLintelParam(
+                    family, settings.LintelRightWelding, StorageType.Integer),
+                lintelLeftWelding: paramService.GetLintelParam(
+                    family, settings.LintelLeftWelding, StorageType.Integer));
     }
 
     // Разрешает сохранённые семейства проёмов, доступные в текущем проекте.
     private OpeningFamilyConfig BuildOpeningFamilyConfig(OpeningFamilySettings settings) {
-        var names = (settings?.FamilyNames ?? []).ToHashSet();
-        var families = repository.GetOpeningFamilies(names).ToArray();
-        if(families.Length == 0) {
-            return null;
-        }
-        return new OpeningFamilyConfig(families, systemConfig.OpeningWidthParamName);
+        var names = (settings?.FamilyNames ?? [])
+            .ToHashSet();
+        var families = repository.GetOpeningFamilies(names)
+            .ToArray();
+        return families.Length == 0
+            ? null
+            : new OpeningFamilyConfig(families, systemConfig.OpeningWidthParamName);
     }
 
     /// <summary>Разрешает составные ключи в допустимых категориях и пропускает отсутствующие типы.</summary>
     internal static IReadOnlyList<StructureTypeSelection> ResolveStructureTypes(
         IEnumerable<StructureTypeSettings> settings, IEnumerable<BuiltInCategory> categories,
         ILookup<(string Category, string FamilyName, string TypeName), StructureTypeSelection> catalog) {
-        var allowed = categories.Select(category => category.ToString()).ToHashSet();
+        var allowed = categories
+            .Select(category => category.ToString())
+            .ToHashSet();
         var selections = new List<StructureTypeSelection>();
         foreach(var type in settings) {
-            if(type is null || string.IsNullOrWhiteSpace(type.Category) || string.IsNullOrWhiteSpace(type.TypeName)
-                || (type.FamilyName is not null && string.IsNullOrWhiteSpace(type.FamilyName))) {
+            if(type is null
+                || string.IsNullOrWhiteSpace(type.Category)
+                || string.IsNullOrWhiteSpace(type.TypeName)
+                || (type.FamilyName is not null
+                    && string.IsNullOrWhiteSpace(type.FamilyName))) {
                 selections.Add(new StructureTypeSelection(type, StructureTypeResolution.Invalid));
                 continue;
             }
@@ -140,11 +188,16 @@ internal class LintelManagerConfigResolver(ISettingsCatalog repository,
                 selections.Add(new StructureTypeSelection(type, StructureTypeResolution.UnsupportedCategory));
                 continue;
             }
-            var matches = catalog[type.GetKey()].Take(2).ToArray();
-            if(matches.Length == 1) {
-                selections.Add(matches[0]);
-            } else if(matches.Length > 1) {
-                selections.Add(new StructureTypeSelection(type, StructureTypeResolution.Ambiguous));
+            var matches = catalog[type.GetKey()]
+                .Take(2)
+                .ToArray();
+            switch (matches.Length) {
+                case 1:
+                    selections.Add(matches[0]);
+                    break;
+                case > 1:
+                    selections.Add(new StructureTypeSelection(type, StructureTypeResolution.Ambiguous));
+                    break;
             }
         }
         return selections.AsReadOnly();

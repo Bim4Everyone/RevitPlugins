@@ -26,22 +26,21 @@ internal class NameInputViewModel : BaseViewModel {
     }
 
     public ICommand AcceptCommand { get; }
-
     public string Title {
         get => _title;
         private set => RaiseAndSetIfChanged(ref _title, value);
     }
-
     public string Name {
         get => _name;
         set {
             RaiseAndSetIfChanged(ref _name, value);
             _isValid = _validate?.Invoke(value?.Trim() ?? string.Empty) == true;
-            ErrorText = _isValid ? null : _localization.GetLocalizedString("Dialog.InvalidName");
+            ErrorText = _isValid
+                ? null
+                : _localization.GetLocalizedString("Dialog.InvalidName");
             CommandManager.InvalidateRequerySuggested();
         }
     }
-
     public string ErrorText {
         get => _errorText;
         private set => RaiseAndSetIfChanged(ref _errorText, value);

@@ -21,7 +21,8 @@ namespace RevitLintelsManager.Services.Navigation;
 /// <summary>Разрешает цели навигации, выделяет их и приближает в собственном виде менеджера.</summary>
 internal sealed class ManagerNavigationService(RevitRepository source, IManagerViewService views,
     SystemPluginConfig systemPluginConfig, ILocalizationService localization) : IManagerNavigationService {
-    public Document Document => source.Document;
+
+    private Document _document => source.Document;
 
     /// <inheritdoc />
     public string EnsureView(UIApplication app, ManagerConfigSnapshot config) {
@@ -51,7 +52,8 @@ internal sealed class ManagerNavigationService(RevitRepository source, IManagerV
         string viewUniqueId = EnsureView(app, state.Config);
         return viewUniqueId is not null
             && ShowNavigationTargets(app, viewUniqueId, elements, sectionBox, request, state)
-                ? ManagerNavigationResult.Completed : ManagerNavigationResult.SourceUnavailable;
+            ? ManagerNavigationResult.Completed
+            : ManagerNavigationResult.SourceUnavailable;
     }
 
     /// <summary>Заново разрешает существующие цели по ключам исходного документа в ExternalEvent.</summary>
@@ -60,13 +62,15 @@ internal sealed class ManagerNavigationService(RevitRepository source, IManagerV
             return null;
         }
 
-        return request.NavigationItems.Where(key => key.DocumentToken == request.DocumentToken)
+        return request.NavigationItems
+            .Where(key => key.DocumentToken == request.DocumentToken)
             .SelectMany(key => new[] { key.OpeningUniqueId, key.LintelUniqueId })
             .Where(key => !string.IsNullOrEmpty(key))
             .Distinct(StringComparer.Ordinal)
-            .Select(key => ReadOptional(() => Document.GetElement(key)))
+            .Select(key => ReadOptional(() => _document.GetElement(key)))
             .Where(element => element?.IsValidObject == true)
-            .ToList().AsReadOnly();
+            .ToList()
+            .AsReadOnly();
     }
 
     /// <summary>Возвращает общий мировой SectionBox или null при недоступных границах хотя бы одной цели.</summary>
@@ -83,10 +87,12 @@ internal sealed class ManagerNavigationService(RevitRepository source, IManagerV
                 if(!IsFinitePoint(corner)) {
                     return null;
                 }
-                minimum = minimum is null ? corner
+                minimum = minimum is null
+                    ? corner
                     : new XYZ(Math.Min(minimum.X, corner.X), Math.Min(minimum.Y, corner.Y),
                         Math.Min(minimum.Z, corner.Z));
-                maximum = maximum is null ? corner
+                maximum = maximum is null
+                    ? corner
                     : new XYZ(Math.Max(maximum.X, corner.X), Math.Max(maximum.Y, corner.Y),
                         Math.Max(maximum.Z, corner.Z));
             }
@@ -100,8 +106,11 @@ internal sealed class ManagerNavigationService(RevitRepository source, IManagerV
         var padding = new XYZ(margin, margin, margin);
         minimum -= padding;
         maximum += padding;
-        if(!IsFinitePoint(minimum) || !IsFinitePoint(maximum)
-            || minimum.X >= maximum.X || minimum.Y >= maximum.Y || minimum.Z >= maximum.Z) {
+        if(!IsFinitePoint(minimum)
+            || !IsFinitePoint(maximum)
+            || minimum.X >= maximum.X
+            || minimum.Y >= maximum.Y
+            || minimum.Z >= maximum.Z) {
             return null;
         }
         return new BoundingBoxXYZ { Min = minimum, Max = maximum, Enabled = true };
@@ -119,7 +128,8 @@ internal sealed class ManagerNavigationService(RevitRepository source, IManagerV
         if(view is null) {
             throw new InvalidOperationException(localization.GetLocalizedString("Manager.NavigationViewUnavailable"));
         }
-        if(elements.Any(element => !element.IsValidObject)) {
+        if(elements
+            .Any(element => !element.IsValidObject)) {
             throw new InvalidOperationException(localization.GetLocalizedString("Manager.NavigationTargetsChanged"));
         }
         views.SaveManagerSectionBox(view, sectionBox);
@@ -132,20 +142,27 @@ internal sealed class ManagerNavigationService(RevitRepository source, IManagerV
             uiDocument.ActiveView = view;
         }
         uiDocument = GetNavigationDocument(app);
-        if(uiDocument is null || !IsCurrentNavigation(request, state) || !view.IsValidObject
+        if(uiDocument is null
+            || !IsCurrentNavigation(request, state)
+            || !view.IsValidObject
             || uiDocument.ActiveView?.Id != view.Id) {
             return false;
         }
 
         // Переключение вида может само изменить выделение. Учитываем его и при отказе SetElementIds.
         SetNavigationStamp(request, state, viewUniqueId, uiDocument.Selection.GetElementIds());
-        var elementIds = elements.Where(element => element.IsValidObject).Select(element => element.Id).ToList();
+        var elementIds = elements
+            .Where(element => element.IsValidObject)
+            .Select(element => element.Id)
+            .ToList();
         if(elementIds.Count != elements.Count) {
             throw new InvalidOperationException(localization.GetLocalizedString("Manager.NavigationTargetsChanged"));
         }
         uiDocument.Selection.SetElementIds(elementIds);
         uiDocument = GetNavigationDocument(app);
-        if(uiDocument is null || !IsCurrentNavigation(request, state) || !view.IsValidObject
+        if(uiDocument is null
+            || !IsCurrentNavigation(request, state)
+            || !view.IsValidObject
             || uiDocument.ActiveView?.Id != view.Id) {
             return false;
         }
@@ -163,10 +180,10 @@ internal sealed class ManagerNavigationService(RevitRepository source, IManagerV
     private UIDocument GetNavigationDocument(UIApplication app) {
         var uiDocument = app.ActiveUIDocument;
         var activeDocument = uiDocument?.Document;
-        if(!Document.IsValidObject || activeDocument?.IsValidObject != true || !Document.Equals(activeDocument)) {
+        if(!_document.IsValidObject || activeDocument?.IsValidObject != true || !_document.Equals(activeDocument)) {
             return null;
         }
-        if(Document.IsReadOnly || Document.IsReadOnlyFile || Document.IsModifiable || Document.IsFamilyDocument) {
+        if(_document.IsReadOnly || _document.IsReadOnlyFile || _document.IsModifiable || _document.IsFamilyDocument) {
             throw new InvalidOperationException(
                 localization.GetLocalizedString("Manager.NavigationSourceUnavailable"));
         }
@@ -175,7 +192,9 @@ internal sealed class ManagerNavigationService(RevitRepository source, IManagerV
 
     // Не продолжает запрос после закрытия, перехода в другой документ или изменения поколения.
     private static bool IsCurrentNavigation(ManagerRequest request, ManagerSessionState state) {
-        return !state.IsClosing && !state.IsBlocked && request.DocumentToken == state.DocumentToken
+        return !state.IsClosing
+            && !state.IsBlocked
+            && request.DocumentToken == state.DocumentToken
             && request.Generation == state.Generation;
     }
 
@@ -183,14 +202,16 @@ internal sealed class ManagerNavigationService(RevitRepository source, IManagerV
     private static void SetNavigationStamp(ManagerRequest request, ManagerSessionState state, string viewUniqueId,
         IEnumerable<ElementId> selection) {
         state.NavigationStamp = new ManagerNavigationStamp(request.DocumentToken, request.Generation, viewUniqueId,
-            selection.Select(id => (long) id.GetIdValue()));
+            selection
+                .Select(id => (long) id.GetIdValue()));
     }
 
     // Проецирует мировую рамку на экранную плоскость текущей камеры и приближает её без изменения ориентации.
     private void ZoomToNavigationBounds(UIDocument uiDocument, View3D view, BoundingBoxXYZ sectionBox) {
         var openViews = uiDocument.GetOpenUIViews();
         try {
-            var uiView = openViews.FirstOrDefault(candidate => candidate.ViewId == view.Id);
+            var uiView = openViews
+                .FirstOrDefault(candidate => candidate.ViewId == view.Id);
             if(uiView is null) {
                 throw new InvalidOperationException(
                     localization.GetLocalizedString("Manager.NavigationViewportUnavailable"));

@@ -21,7 +21,7 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
     /// <summary>Измеряет материал на центральных вертикалях проёмов.</summary>
     public IReadOnlyList<AboveOpeningFacts> ReadAboveOpenings(IGeometryReadContext geometry,
         IReadOnlyList<ManagerOpeningSnapshot> openings,
-        IReadOnlyList<StructureCandidate> candidates, bool catalogIncomplete, double minimumMm, ElementId phaseId) {
+        IReadOnlyList<StructureCandidate> candidates, bool catalogIncomplete, ElementId phaseId) {
         var results = new List<AboveOpeningFacts>(openings.Count);
         var columns = new List<OpeningProbeColumn>();
         foreach(var opening in openings) {
@@ -29,7 +29,7 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
             if(center is { } origin) {
                 columns.Add(new OpeningProbeColumn(opening, origin));
             } else {
-                results.Add(UnknownTop(opening, minimumMm));
+                results.Add(UnknownTop(opening));
             }
         }
         if(columns.Count == 0) {
@@ -59,13 +59,17 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
                     continue;
                 }
                 if(column.Opening.Geometry is { TopCenter: null, HasConflictingCut: true }) {
-                    results.Add(UnknownTop(column.Opening, minimumMm));
+                    results.Add(UnknownTop(column.Opening));
                     continue;
                 }
-                bool incomplete = catalogIncomplete || !linksComplete || unlocated.Any(id => !column.Opening.IsCutWall(id));
-                var measured = MeasureColumn(geometry, column, minimumMm, incomplete);
+                bool incomplete = catalogIncomplete
+                    || !linksComplete
+                    || unlocated
+                        .Any(id => !column.Opening.IsCutWall(id));
+                var measured = MeasureColumn(geometry, column, incomplete);
                 results.Add(column.Opening.Geometry.TopCenter.HasValue || measured.LimitingStructure is not null
-                    ? measured : UnknownTop(column.Opening, minimumMm));
+                    ? measured
+                    : UnknownTop(column.Opening));
             }
         } finally {
             foreach(var resource in linkResources) {
@@ -98,7 +102,7 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
         var hits = new List<UpperStructureHit>();
         var head = AsXyz(column.Origin);
         var start = head - XYZ.BasisZ * reach;
-        foreach(var (candidate, bounds) in column.Candidates) {
+        foreach((var candidate, var bounds) in column.Candidates) {
             if(candidate.Category != BuiltInCategory.OST_Floors || bounds.Min.Z > head.Z + _lengthEpsilon) {
                 continue;
             }
@@ -121,9 +125,9 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
     }
 
     // При неподтверждённом верхе сохраняет неизвестную высоту кладки.
-    private static AboveOpeningFacts UnknownTop(ManagerOpeningSnapshot opening, double minimumMm) {
-        string reason = opening.Geometry?.Limitation ?? "Не определён верхний центр выреза.";
-        return new AboveOpeningFacts(opening.Element.UniqueId, new CentralMasonry(null, minimumMm, 0, reason),
+    private static AboveOpeningFacts UnknownTop(ManagerOpeningSnapshot opening) {
+        string limitationKey = opening.Geometry?.LimitationKey ?? "Geometry.Limitation.MissingUpperCutCenter";
+        return new AboveOpeningFacts(opening.Element.UniqueId, new CentralMasonry(null, 0, limitationKey),
             new UpperStructureResult([], _lengthEpsilon, 0));
     }
 
@@ -133,10 +137,12 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
         var sources = new Dictionary<Document, IGeometryReadContext>();
         using var links = new FilteredElementCollector(document).OfClass(typeof(RevitLinkInstance));
         bool complete = true;
-        foreach(var link in links.Cast<RevitLinkInstance>()) {
+        foreach(var link in links
+            .Cast<RevitLinkInstance>()) {
             try {
                 var linked = link.GetLinkDocument();
-                if(linked is null || document.GetElement(link.GetTypeId()) is not RevitLinkType type
+                if(linked is null
+                    || document.GetElement(link.GetTypeId()) is not RevitLinkType type
                     || !type.GetPhaseMap().TryGetValue(phaseId, out var linkedPhase)) {
                     complete = false;
                     continue;
@@ -172,10 +178,26 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
         if(bounds is null) {
             return null;
         }
-        using var box = new BoundingBoxXYZ { Min = AsXyz(bounds.Min), Max = AsXyz(bounds.Max) };
-        var points = GetWorldCorners(box).Select(toProject.OfPoint).ToArray();
-        return new GeometryBounds(new GeometryPoint(points.Min(p => p.X), points.Min(p => p.Y), points.Min(p => p.Z)),
-            new GeometryPoint(points.Max(p => p.X), points.Max(p => p.Y), points.Max(p => p.Z)));
+        using var box = new BoundingBoxXYZ();
+        box.Min = AsXyz(bounds.Min);
+        box.Max = AsXyz(bounds.Max);
+        var points = GetWorldCorners(box)
+            .Select(toProject.OfPoint)
+            .ToArray();
+        return new GeometryBounds(new GeometryPoint(
+            points
+                .Min(p => p.X),
+            points
+                .Min(p => p.Y),
+            points
+                .Min(p => p.Z)),
+            new GeometryPoint(
+                points
+                    .Max(p => p.X),
+                points
+                    .Max(p => p.Y),
+                points
+                    .Max(p => p.Z)));
     }
 
     // Добавляет проверяемый элемент только к вертикалям, пересекающим его рамку над верхом проёма.
@@ -193,31 +215,50 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
     }
 
     // Строит общий конечный отрезок; погрешность сравнения высот ограничена ошибкой мировых координат.
-    private AboveOpeningFacts MeasureColumn(IGeometryReadContext geometry, OpeningProbeColumn column,
-        double minimumMm, bool incomplete) {
+    private AboveOpeningFacts MeasureColumn(IGeometryReadContext geometry, OpeningProbeColumn column, bool incomplete) {
         var start = AsXyz(column.Origin);
-        var walls = column.Opening.CutWallIds.Select(id => geometry.Document.GetElement(id) as Wall).ToArray();
-        var boundsByWall = walls.Select(geometry.GetBounds).ToArray();
-        double wallTop = boundsByWall.Max(bounds => bounds?.Max.Z) ?? start.Z;
+        var walls = column.Opening.CutWallIds
+            .Select(id => geometry.Document.GetElement(id) as Wall)
+            .ToArray();
+        var boundsByWall = walls
+            .Select(geometry.GetBounds)
+            .ToArray();
+        double wallTop = boundsByWall
+            .Max(bounds => bounds?.Max.Z) ?? start.Z;
         double top = Math.Max(start.Z, wallTop);
         foreach(var candidate in column.Candidates) {
             top = Math.Max(top, candidate.Bounds.Max.Z);
         }
         var end = ProbeEnd(geometry, start, top);
-        var sections = walls.Select((wall, i) => boundsByWall[i] is { } bounds
-            ? geometry.Intersect(wall, start, end ?? ProbeEnd(geometry, start, bounds.Max.Z)) : null).ToList();
-        var wallIntervals = sections.Count == 0 || sections.Any(part => part is null) ? null
-            : sections.Count == 1 ? sections[0] : MaterialInterval.Union(sections.SelectMany(part => part));
+        var sections = walls
+            .Select((wall, i) => boundsByWall[i] is { } bounds
+                ? geometry.Intersect(wall, start, end ?? ProbeEnd(geometry, start, bounds.Max.Z))
+                : null)
+            .ToList();
+        var wallIntervals = sections.Count == 0
+            || sections
+                .Any(part => part is null)
+            ? null
+            : sections.Count == 1
+                ? sections[0]
+                : MaterialInterval.Union(sections
+                    .SelectMany(part => part));
         double heightScale = Math.Max(1, Math.Max(Math.Abs(start.Z), Math.Abs(wallTop)));
         double roundoff = Math.Min(_lengthEpsilon, SystemPluginConfig.CoordinateRoundoffFactor * heightScale);
-        var masonry = new CentralMasonry(wallIntervals, minimumMm, roundoff,
-            wallIntervals is null ? "Не удалось измерить интервалы материала стены-хоста." : null);
+        var masonry = new CentralMasonry(wallIntervals, roundoff,
+            wallIntervals is null
+                ? "Geometry.Limitation.HostMasonryIntervalsUnavailable"
+                : null);
 
         var hits = new List<UpperStructureHit>();
-        double? unknownFrom = incomplete ? 0 : null;
+        double? unknownFrom = incomplete
+            ? 0
+            : null;
         foreach(var (candidate, bounds) in column.Candidates) {
             var target = end ?? ProbeEnd(geometry, start, bounds.Max.Z);
-            var intervals = target is null ? null : candidate.Intersect(start, target);
+            var intervals = target is null
+                ? null
+                : candidate.Intersect(start, target);
             if(intervals is null) {
                 double lower = Math.Max(0, bounds.Min.Z - start.Z);
                 if(!unknownFrom.HasValue || lower < unknownFrom.Value) {
@@ -232,9 +273,11 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
     }
 
     // Минимальная длина нужна только для создания допустимой Curve, даже при очень тонком материале.
-    private XYZ ProbeEnd(IGeometryReadContext geometry, XYZ start, double top) {
+    private static XYZ ProbeEnd(IGeometryReadContext geometry, XYZ start, double top) {
         double z = Math.Max(top, start.Z + geometry.Document.Application.ShortCurveTolerance) + _lengthEpsilon;
         var end = new XYZ(start.X, start.Y, z);
-        return XYZ.IsWithinLengthLimits(end) ? end : null;
+        return XYZ.IsWithinLengthLimits(end)
+            ? end
+            : null;
     }
 }

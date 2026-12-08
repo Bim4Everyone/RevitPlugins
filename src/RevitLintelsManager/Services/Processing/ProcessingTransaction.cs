@@ -16,7 +16,7 @@ namespace RevitLintelsManager.Services.Processing;
 /// <summary>Владеет транзакцией одного назначения до известного конечного статуса.</summary>
 internal sealed class ProcessingTransaction(ProcessingOperation operation, Transaction transaction,
     ILocalizationService localization) {
-    private readonly ManagerFailuresPreprocessor _failures = new();
+    private readonly ManagerFailuresPreprocessor _failures = new(localization);
     private ProcessingStatus _rollbackStatus = ProcessingStatus.Failed;
     private bool _rollbackRequested;
     private string _installedLintelUniqueId;
@@ -56,7 +56,8 @@ internal sealed class ProcessingTransaction(ProcessingOperation operation, Trans
                 action.Verify(target);
                 _installedLintelUniqueId = target.InstalledLintel?.UniqueId;
                 token.ThrowIfCancellationRequested();
-                result = isCurrent() ? End(transaction.Commit(), ProcessingStatus.Failed)
+                result = isCurrent()
+                    ? End(transaction.Commit(), ProcessingStatus.Failed)
                     : Abort(ProcessingStatus.Canceled, localization.GetLocalizedString("Processing.StaleOrCanceled"));
             }
         } catch(Exception error) {
@@ -123,8 +124,11 @@ internal sealed class ProcessingTransaction(ProcessingOperation operation, Trans
         ProcessingStatus status;
         if(reported == TransactionStatus.Pending || actual == TransactionStatus.Pending) {
             status = ProcessingStatus.Pending;
-        } else if(_failures.IsFatal || rollbackStatus == ProcessingStatus.Fatal || actual != reported
-            || (_rollbackRequested && actual == TransactionStatus.Committed)) {
+        } else if(_failures.IsFatal
+            || rollbackStatus == ProcessingStatus.Fatal
+            || actual != reported
+            || (_rollbackRequested
+                && actual == TransactionStatus.Committed)) {
             status = ProcessingStatus.Fatal;
         } else {
             status = actual switch {
@@ -134,9 +138,17 @@ internal sealed class ProcessingTransaction(ProcessingOperation operation, Trans
             };
         }
         if(status != ProcessingStatus.Succeeded) {
-            _failures.Diagnostics.Add(localization.GetLocalizedString("Processing.TransactionStatus", reported, actual));
+            _failures.Diagnostics.Add(localization.GetLocalizedString("Processing.TransactionStatus",
+                localization.GetLocalizedString($"Processing.TransactionStatus.{reported}"),
+                localization.GetLocalizedString($"Processing.TransactionStatus.{actual}")));
         }
-        return new ProcessingResult(operation, status, _failures.Diagnostics,
-            status == ProcessingStatus.Succeeded ? _installedLintelUniqueId : null, _failures.UserMessage);
+        return new ProcessingResult(
+            operation,
+            status,
+            _failures.Diagnostics,
+            status == ProcessingStatus.Succeeded
+                ? _installedLintelUniqueId
+                : null,
+            _failures.UserMessage);
     }
 }

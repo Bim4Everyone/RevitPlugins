@@ -18,49 +18,59 @@ internal sealed class SideBearingFacts {
         RoundoffFeet = roundoffFeet;
         RuleMm = ruleMm;
         if(!ruleMm.HasValue) {
-            Limitation = "Не определён диапазон правила для ширины проёма и типа стены.";
+            LimitationKey = "Geometry.Limitation.PlacementRangeUnavailable";
             Contact = BearingContact.Unavailable;
             return;
         }
-        if(incomplete || intersections.Any(hit => hit.Distances is null)) {
+        if(incomplete
+            || intersections
+                .Any(hit => hit.Distances is null)) {
             Contact = BearingContact.Unavailable;
-            Limitation = "Не удалось проверить геометрию всех возможных примыканий.";
+            LimitationKey = "Geometry.Limitation.BearingContactsUnavailable";
             return;
         }
         double ruleEnd = RevitGeometry.ToInternalLength(ruleMm.Value);
         // Пересечение с гранью Revit даёт погрешность и при номинально целом расстоянии до конструкции.
         double contactRoundoff = Math.Max(roundoffFeet, RevitGeometry.ToInternalLength(SystemPluginConfig.MatchRoundoffMm));
-        var contacts = intersections.SelectMany(hit => hit.Distances
-            .Where(distance => distance <= ruleEnd + contactRoundoff)
-            .Select(distance => (Distance: Math.Max(0, distance), hit.Concrete, hit.Steel))).ToList();
+        var contacts = intersections
+            .SelectMany(hit => hit.Distances
+                .Where(distance => distance <= ruleEnd + contactRoundoff)
+                .Select(distance => (Distance: Math.Max(0, distance), hit.Concrete, hit.Steel)))
+            .ToList();
         if(contacts.Count == 0) {
             var masonry = readMasonry();
             AvailableFeet = masonry.LengthFeet;
             if(!AvailableFeet.HasValue) {
                 Contact = BearingContact.Unavailable;
-                Limitation = masonry.Limitation ?? "Не удалось определить доступную длину кладки.";
+                LimitationKey = masonry.LimitationKey ?? "Geometry.Limitation.MasonryLengthUnavailable";
             }
             return;
         }
-        double nearest = contacts.Min(hit => hit.Distance);
+        double nearest = contacts
+            .Min(hit => hit.Distance);
         AvailableFeet = nearest;
         RoundoffFeet = contactRoundoff;
-        var limiting = contacts.Where(hit => hit.Distance <= nearest + RevitGeometry._lengthEpsilon).ToList();
-        bool concrete = limiting.Any(hit => hit.Concrete);
-        bool steel = limiting.Any(hit => hit.Steel);
+        var limiting = contacts
+            .Where(hit => hit.Distance <= nearest + RevitGeometry._lengthEpsilon)
+            .ToList();
+        bool concrete = limiting
+            .Any(hit => hit.Concrete);
+        bool steel = limiting
+            .Any(hit => hit.Steel);
         if(concrete && steel) {
             Contact = BearingContact.Ambiguous;
-            Limitation = "На одной границе подтверждены и ЖБ, и металлическое примыкания.";
+            LimitationKey = "Geometry.Limitation.MixedBearingContact";
             return;
         }
-        Contact = concrete ? BearingContact.Concrete : BearingContact.Steel;
+        Contact = concrete
+            ? BearingContact.Concrete
+            : BearingContact.Steel;
     }
 
     public BearingSide Side { get; }
-    /// <summary>Расстояние до конструкции либо непрерывная длина кладки при отсутствии конструкции.</summary>
     public double? AvailableFeet { get; }
     public double RoundoffFeet { get; }
     public double? RuleMm { get; }
     public BearingContact Contact { get; }
-    public string Limitation { get; }
+    public string LimitationKey { get; }
 }

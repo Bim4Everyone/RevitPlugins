@@ -26,18 +26,23 @@ internal sealed class ManagerItemViewModel : ManagerRowViewModel {
         Snapshot = snapshot;
         Opening.SetRowDiagnostics(snapshot.Diagnostics);
         Lintel.SetRowDiagnostics(snapshot.Diagnostics);
-        _selectedAction = Actions.FirstOrDefault(value => value.Action == snapshot.DefaultAction)
-            ?? throw new ArgumentException("Действие по умолчанию должно входить в допустимые действия.",
+        _selectedAction = Actions
+            .FirstOrDefault(value => value.Action == snapshot.DefaultAction)
+            ?? throw new ArgumentException(localization.GetLocalizedString("Manager.InvalidDefaultAction"),
                 nameof(snapshot));
     }
 
     public ManagerItemSnapshot Snapshot { get; }
-    public ManagerElementStatus ResultStatus => Opening.IsAnalysisPending ? ManagerElementStatus.NotAnalyzed
-        : Snapshot.GroupKey.IsFixed ? ManagerElementStatus.Fixed
-        : Opening.HasWarnings || Lintel.HasWarnings ? ManagerElementStatus.Warning : ManagerElementStatus.Correct;
+    public ManagerElementStatus ResultStatus => Opening.IsAnalysisPending
+        ? ManagerElementStatus.NotAnalyzed
+        : Snapshot.GroupKey.IsFixed
+            ? ManagerElementStatus.Fixed
+            : Opening.HasWarnings || Lintel.HasWarnings
+                ? ManagerElementStatus.Warning
+                : ManagerElementStatus.Correct;
     public ManagerElementStatus GroupStatus {
         get => _groupStatus;
-        internal set => RaiseAndSetIfChanged(ref _groupStatus, value);
+        set => RaiseAndSetIfChanged(ref _groupStatus, value);
     }
     public bool IsLastInGroup {
         get => _isLastInGroup;
@@ -62,7 +67,8 @@ internal sealed class ManagerItemViewModel : ManagerRowViewModel {
     public override ManagerActionViewModel SelectedAction {
         get => _selectedAction;
         set {
-            var action = Actions.FirstOrDefault(option => option.Action == value?.Action);
+            var action = Actions
+                .FirstOrDefault(option => option.Action == value?.Action);
             if(action is null) {
                 return;
             }
@@ -89,13 +95,15 @@ internal sealed class ManagerItemViewModel : ManagerRowViewModel {
     /// <summary>Восстанавливает чекбокс и допустимое ручное действие по совпавшему ключу.</summary>
     public void RestoreState(ManagerItemState previous) {
         _isChecked = previous.IsChecked;
-        var action = Actions.FirstOrDefault(option => option.Action == previous.ManualAction);
+        var action = Actions
+            .FirstOrDefault(option => option.Action == previous.ManualAction);
         if(action is not null) {
             _manualAction = action.Action;
             _selectedAction = action;
         } else {
             _manualAction = null;
-            _selectedAction = Actions.First(option => option.Action == Snapshot.DefaultAction);
+            _selectedAction = Actions
+                .First(option => option.Action == Snapshot.DefaultAction);
         }
     }
 

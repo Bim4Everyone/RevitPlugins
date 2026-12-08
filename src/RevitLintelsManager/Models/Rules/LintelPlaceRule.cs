@@ -13,7 +13,6 @@ internal class LintelPlaceRule(string lintelPlaceRuleName, IEnumerable<LintelRul
 
     public string LintelPlaceRuleName { get; } = lintelPlaceRuleName;
     public IEnumerable<LintelRule> LintelRules { get; } = lintelRules;
-
     [JsonIgnore]
     public IEnumerable<string> WallTypeNames { get; } = wallTypeNames;
 }

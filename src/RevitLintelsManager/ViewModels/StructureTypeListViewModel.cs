@@ -28,25 +28,32 @@ internal class StructureTypeListViewModel : BaseViewModel {
         IReadOnlyList<BuiltInCategory> categories,
         ILookup<(string Category, string FamilyName, string TypeName), StructureTypeSelection> catalog,
         ILocalizationService localization) {
-        var savedKeys = savedTypes.Where(type => type is not null).Select(type => type.GetKey()).ToHashSet();
-        var candidates = catalog.Select(group => group.First().Settings);
+        var savedKeys = savedTypes
+            .Where(type => type is not null)
+            .Select(type => type.GetKey())
+            .ToHashSet();
+        var candidates = catalog
+            .Select(group => group
+                .First().Settings);
         var available = LintelManagerConfigResolver.ResolveStructureTypes(candidates, categories, catalog)
             .Where(type => type.Resolution == StructureTypeResolution.Resolved);
 
-        _rows = available.Select(type => CreateRow(type, savedKeys.Contains(type.Settings.GetKey()), localization))
+        _rows = available
+            .Select(type => CreateRow(type, savedKeys.Contains(type.Settings.GetKey()), localization))
             .ToArray();
         foreach(var row in _rows) {
             row.PropertyChanged += OnRowChanged;
         }
-        FilteredTypes = new ListCollectionView(_rows.OrderByDescending(row => row.IsChecked)
+        FilteredTypes = new ListCollectionView(_rows
+            .OrderByDescending(row => row.IsChecked)
             .ThenBy(row => row.Selection.Settings.TypeName, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase).ToArray()) {
+            .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToArray()) {
             Filter = MatchesFilter
         };
     }
 
     public ICollectionView FilteredTypes { get; }
-
     public string SearchText {
         get => _searchText;
         set {
@@ -60,12 +67,15 @@ internal class StructureTypeListViewModel : BaseViewModel {
 
     /// <summary>Скрывает указанные типы и снимает их отметки.</summary>
     public void ExcludeTypes(IEnumerable<StructureTypeSelection> types) {
-        var excludedIds = types.Select(type => type.UniqueId).ToHashSet(StringComparer.Ordinal);
+        var excludedIds = types
+            .Select(type => type.UniqueId)
+            .ToHashSet(StringComparer.Ordinal);
         if(_excludedTypeIds.SetEquals(excludedIds)) {
             return;
         }
         _excludedTypeIds = excludedIds;
-        foreach(var row in _rows.Where(row => row.IsChecked && _excludedTypeIds.Contains(row.Selection.UniqueId))) {
+        foreach(var row in _rows
+            .Where(row => row.IsChecked && _excludedTypeIds.Contains(row.Selection.UniqueId))) {
             row.IsChecked = false;
         }
         FilteredTypes.Refresh();
@@ -73,7 +83,9 @@ internal class StructureTypeListViewModel : BaseViewModel {
 
     /// <summary>Возвращает отмеченные типы независимо от поискового фильтра.</summary>
     public IEnumerable<StructureTypeSelection> GetSelectedTypes() {
-        return _rows.Where(row => row.IsChecked).Select(row => row.Selection);
+        return _rows
+            .Where(row => row.IsChecked)
+            .Select(row => row.Selection);
     }
 
     // Совмещает исключение типов с поиском по подписи строки.
@@ -81,8 +93,8 @@ internal class StructureTypeListViewModel : BaseViewModel {
         var row = (StructureTypeViewModel) item;
         string search = _searchText?.Trim();
         return !_excludedTypeIds.Contains(row.Selection.UniqueId)
-               && (string.IsNullOrEmpty(search)
-                   || row.Name.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0);
+            && (string.IsNullOrEmpty(search)
+                || row.Name.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0);
     }
 
     // Формирует подпись по типу, семейству и категории для различения одноимённых строк.
@@ -97,7 +109,8 @@ internal class StructureTypeListViewModel : BaseViewModel {
         };
         string name = string.IsNullOrWhiteSpace(type.DisplayFamilyName)
             ? type.Settings.TypeName
-            : $"{type.DisplayFamilyName}: {type.Settings.TypeName}";
+            : localization.GetLocalizedString("General.StructureTypeLabel", type.DisplayFamilyName,
+                type.Settings.TypeName);
         return new StructureTypeViewModel(type, category, name, isChecked);
     }
 

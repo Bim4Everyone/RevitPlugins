@@ -61,6 +61,7 @@ internal class SettingsCommandFactory(IMessageBoxService messages, ILoggerServic
     private void ShowError(Exception exception) {
         string title = localization.GetLocalizedString("Common.Error");
         logger.Warning(exception, title);
-        messages.Show(exception.Message, title, MessageBoxButton.OK, MessageBoxImage.Error);
+        messages.Show(localization.GetLocalizedString("Common.OperationFailed", exception.Message),
+            title, MessageBoxButton.OK, MessageBoxImage.Error);
     }
 }

@@ -16,7 +16,7 @@ namespace RevitLintelsManager;
 internal class RevitLintelsSettingsCommand : BasePluginCommand {
     /// <summary>Создаёт самостоятельную команду настроек.</summary>
     public RevitLintelsSettingsCommand() {
-        PluginName = "Менеджер перемычек";
+        PluginName = nameof(RevitLintelsManager);
     }
 
     /// <summary>Открывает настройки модально с отдельным контейнером.</summary>

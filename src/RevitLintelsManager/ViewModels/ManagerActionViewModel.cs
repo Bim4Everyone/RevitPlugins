@@ -9,6 +9,7 @@ namespace RevitLintelsManager.ViewModels;
 internal sealed class ManagerActionViewModel(ManagerAction action, string titleKey, ILocalizationService localization)
     : BaseViewModel {
     private string _title = localization.GetLocalizedString(titleKey);
+
     public ManagerAction Action { get; } = action;
     public string Title => _title;
 

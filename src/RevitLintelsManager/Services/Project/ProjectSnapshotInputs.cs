@@ -37,15 +37,28 @@ internal sealed class ProjectSnapshotInputs {
     private double _margin;
 
     internal ProjectSnapshotInputs(Document document, ManagerConfigSnapshot config) {
-        _families = config.OpeningFamilies.Select(f => f.UniqueId).Append(config.LintelFamily.UniqueId).ToHashSet();
-        _structureTypes = config.ReinforcedConcreteTypes.Concat(config.SteelTypes).Select(t => t.UniqueId).ToHashSet();
+        _families = config.OpeningFamilies
+            .Select(f => f.UniqueId)
+            .Append(config.LintelFamily.UniqueId)
+            .ToHashSet();
+        _structureTypes = config.ReinforcedConcreteTypes
+            .Concat(config.SteelTypes)
+            .Select(t => t.UniqueId)
+            .ToHashSet();
         _structureTypes.Remove(null);
-        _parameters = config.Parameters.Values.ToHashSet();
-        _ruleReach = config.Rules.SelectMany(group => group.Rules).Select(rule => rule.WallSupport)
-            .DefaultIfEmpty().Max();
+        _parameters = config.ParameterNames.Values
+            .Append(config.OpeningWidthParameterName)
+            .ToHashSet();
+        _ruleReach = config.Rules
+            .SelectMany(group => group.Rules)
+            .Select(rule => rule.WallSupport)
+            .DefaultIfEmpty()
+            .Max();
         _searchMargin = RevitGeometry.ToInternalLength(config.MatchLimits.SearchMm) * Math.Sqrt(3)
             + RevitGeometry._lengthEpsilon;
-        foreach(string key in config.LintelTypes.Select(type => type.UniqueId).Append(config.LintelFamily.UniqueId)
+        foreach(string key in config.LintelTypes
+            .Select(type => type.UniqueId)
+            .Append(config.LintelFamily.UniqueId)
             .Where(id => id is not null)) {
             if(document.GetElement(key) is { } element) {
                 _lintelDefinition.Add(element.Id);
@@ -53,12 +66,16 @@ internal sealed class ProjectSnapshotInputs {
         }
         using var parameters = new FilteredElementCollector(document).OfClass(typeof(ParameterElement));
         using var links = new FilteredElementCollector(document).OfClass(typeof(RevitLinkInstance));
-        _shared.UnionWith(parameters.Where(p => _parameters.Contains(p.Name)).Select(p => p.Id));
+        _shared.UnionWith(parameters
+            .Where(p => _parameters.Contains(p.Name))
+            .Select(p => p.Id));
         foreach(var link in links) {
             _shared.Add(link.Id);
             _shared.Add(link.GetTypeId());
         }
-        _shared.UnionWith(document.Phases.Cast<Phase>().Select(phase => phase.Id));
+        _shared.UnionWith(document.Phases
+            .Cast<Phase>()
+            .Select(phase => phase.Id));
     }
 
     public bool FullRead { get; private set; }
@@ -102,8 +119,10 @@ internal sealed class ProjectSnapshotInputs {
 
     /// <summary>Включает всю толщину фактического проёма в поиск строк при изменении соседней конструкции.</summary>
     internal void IncludeCutBounds(ElementId id, GeometryFacts geometry) {
-        if(geometry?.TopCenter is not { } center || geometry.Wall is not { } wall
-            || !_openingBounds.TryGetValue(id, out var bounds) || bounds is null) {
+        if(geometry?.TopCenter is not { } center
+            || geometry.Wall is not { } wall
+            || !_openingBounds.TryGetValue(id, out var bounds)
+            || bounds is null) {
             return;
         }
         double width = geometry.Cut?.Width ?? geometry.OpenTop.Value.Width;
@@ -181,7 +200,8 @@ internal sealed class ProjectSnapshotInputs {
         _structures[id] = bounds;
         AddDependency(id, element.LevelId);
         AddDependency(id, element.GroupId);
-        foreach(var owner in geometry.GetGeometryOwners(element).Where(owner => owner is not null)) {
+        foreach(var owner in geometry.GetGeometryOwners(element)
+            .Where(owner => owner is not null)) {
             AddDependency(id, owner.Id);
             AddDependency(id, owner.GetTypeId());
             if(owner is FamilyInstance family) {
@@ -212,8 +232,10 @@ internal sealed class ProjectSnapshotInputs {
     /// <summary>Определяет влияние добавленного, изменённого или удалённого элемента.</summary>
     internal bool Record(Element element, ElementId id) {
         bool relevant = MarkOwner(id) || _lintelDefinition.Contains(id);
-        if(_shared.Contains(id) || element is Phase or RevitLinkInstance or RevitLinkType
-            || element is ParameterElement && _parameters.Contains(element.Name)) {
+        if(_shared.Contains(id)
+            || element is Phase or RevitLinkInstance or RevitLinkType
+            || element is ParameterElement
+            && _parameters.Contains(element.Name)) {
             _shared.Add(id);
             FullRead = true;
             return true;
@@ -240,7 +262,8 @@ internal sealed class ProjectSnapshotInputs {
             return false;
         }
         var category = element.Category?.GetBuiltInCategory();
-        return element is Wall || category is BuiltInCategory.OST_Floors or BuiltInCategory.OST_StructuralFraming
+        return element is Wall
+            || category is BuiltInCategory.OST_Floors or BuiltInCategory.OST_StructuralFraming
             || (category is BuiltInCategory.OST_StructuralColumns or BuiltInCategory.OST_StructuralFoundation
                 && _structureTypes.Contains(element.Document.GetElement(element.GetTypeId())?.UniqueId));
     }
@@ -273,18 +296,28 @@ internal sealed class ProjectSnapshotInputs {
             return _openingBounds.Count > 0;
         }
         if(_openingIndex is null) {
-            var located = _openingBounds.Where(pair => pair.Value is not null).ToList();
+            var located = _openingBounds
+                .Where(pair => pair.Value is not null)
+                .ToList();
             _openingIndex = new MatchColumns<KeyValuePair<ElementId, GeometryBounds>>(located, pair => pair.Value.Min);
-            _openingSpan = located.Select(pair => Math.Max(pair.Value.Max.X - pair.Value.Min.X,
-                pair.Value.Max.Y - pair.Value.Min.Y)).DefaultIfEmpty().Max();
-            _unlocatedOpenings = _openingBounds.Where(pair => pair.Value is null).Select(pair => pair.Key).ToArray();
+            _openingSpan = located
+                .Select(pair => Math.Max(pair.Value.Max.X - pair.Value.Min.X,
+                    pair.Value.Max.Y - pair.Value.Min.Y))
+                .DefaultIfEmpty()
+                .Max();
+            _unlocatedOpenings = _openingBounds
+                .Where(pair => pair.Value is null)
+                .Select(pair => pair.Key)
+                .ToArray();
         }
         _dirty.UnionWith(_unlocatedOpenings);
         bool relevant = _unlocatedOpenings.Length > 0;
         foreach(var pair in _openingIndex.Within(bounds, _margin + _openingSpan)) {
             var opening = pair.Value;
-            if(bounds.Max.X + _margin >= opening.Min.X && bounds.Min.X - _margin <= opening.Max.X
-                && bounds.Max.Y + _margin >= opening.Min.Y && bounds.Min.Y - _margin <= opening.Max.Y) {
+            if(bounds.Max.X + _margin >= opening.Min.X
+                && bounds.Min.X - _margin <= opening.Max.X
+                && bounds.Max.Y + _margin >= opening.Min.Y
+                && bounds.Min.Y - _margin <= opening.Max.Y) {
                 _dirty.Add(pair.Key);
                 relevant = true;
             }
@@ -294,10 +327,14 @@ internal sealed class ProjectSnapshotInputs {
 
     /// <summary>Закрывает набор изменений только после успешного чтения снимка.</summary>
     internal void Accept(Document document, IReadOnlyList<ManagerLintelSnapshot> lintels) {
-        double reach = lintels.Select(lintel => (lintel.OpeningWidthMm ?? 0) / 2
-            + Math.Max(lintel.LeftBearingMm ?? 0, lintel.RightBearingMm ?? 0)).DefaultIfEmpty().Max();
+        double reach = lintels
+            .Select(lintel => (lintel.OpeningWidthMm ?? 0) / 2
+                + Math.Max(lintel.LeftBearingMm ?? 0, lintel.RightBearingMm ?? 0))
+            .DefaultIfEmpty()
+            .Max();
         _margin = RevitGeometry.ToInternalLength(Math.Max(reach, _ruleReach)) + _searchMargin;
-        foreach(var id in _changedStructures.Where(id => document.GetElement(id) is null)) {
+        foreach(var id in _changedStructures
+            .Where(id => document.GetElement(id) is null)) {
             _structures.Remove(id);
             ForgetDependencies(id);
         }

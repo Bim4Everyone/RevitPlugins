@@ -41,8 +41,12 @@ internal class GeneralSettingsViewModel : BaseViewModel {
         _paramService = paramService;
         _familySettings = familySettings;
         _fixParameterName = settings.LintelFixParamName;
-        Phases = new ObservableCollection<ItemViewModel>(repository.PhaseNames.Select(name => new ItemViewModel(name)));
-        SelectedPhase = Phases.FirstOrDefault(phase => phase.Name == settings.PhaseName) ?? Phases.LastOrDefault();
+        Phases = new ObservableCollection<ItemViewModel>(repository.PhaseNames
+            .Select(name => new ItemViewModel(name)));
+        SelectedPhase = Phases
+            .FirstOrDefault(phase => phase.Name == settings.PhaseName)
+            ?? Phases
+                .LastOrDefault();
         MinimalHeightText = settings.MinimalHeightAboveOpeningMm.ToString(CultureInfo.CurrentCulture);
         double minimalBearing = settings.MinimalBearingMm ?? systemConfig.DefaultMinimalBearingMm;
         _minimalBearingText = minimalBearing.ToString("R", CultureInfo.CurrentCulture);
@@ -51,7 +55,8 @@ internal class GeneralSettingsViewModel : BaseViewModel {
         _maximumCornerDistanceText = cornerDistance.ToString("R", CultureInfo.CurrentCulture);
         _matchAlignmentText = settings.MatchAlignmentMm.ToString("R", CultureInfo.CurrentCulture);
         _matchSearchText = settings.MatchSearchMm.ToString("R", CultureInfo.CurrentCulture);
-        var catalog = repository.GetStructureTypes().ToLookup(type => type.Settings.GetKey());
+        var catalog = repository.GetStructureTypes()
+            .ToLookup(type => type.Settings.GetKey());
         ReinforcedConcreteTypes = new StructureTypeListViewModel(settings.GetReinforcedConcreteTypes(),
             systemConfig.ReinforcedConcreteCategories, catalog, localizationService);
         SteelTypes = new StructureTypeListViewModel(settings.SteelTypes ?? [], systemConfig.SteelCategories,
@@ -67,13 +72,10 @@ internal class GeneralSettingsViewModel : BaseViewModel {
     public ObservableCollection<ItemViewModel> Phases { get; }
     public StructureTypeListViewModel ReinforcedConcreteTypes { get; }
     public StructureTypeListViewModel SteelTypes { get; }
-    public string MinimalBearingError => GetBearingError(MinimalBearingText, "Validation.MinimalBearing");
-
     public ObservableCollection<ParamViewModel> FixParameters {
         get => _fixParameters;
         private set => RaiseAndSetIfChanged(ref _fixParameters, value);
     }
-
     public ParamViewModel SelectedFixParameter {
         get => _selectedFixParameter;
         set {
@@ -83,17 +85,14 @@ internal class GeneralSettingsViewModel : BaseViewModel {
             }
         }
     }
-
     public ItemViewModel SelectedPhase {
         get => _selectedPhase;
         set => RaiseAndSetIfChanged(ref _selectedPhase, value);
     }
-
     public string MinimalHeightText {
         get => _minimalHeightText;
         set => RaiseAndSetIfChanged(ref _minimalHeightText, value);
     }
-
     public string MatchAlignmentText {
         get => _matchAlignmentText;
         set {
@@ -101,7 +100,6 @@ internal class GeneralSettingsViewModel : BaseViewModel {
             CommandManager.InvalidateRequerySuggested();
         }
     }
-
     public string MatchSearchText {
         get => _matchSearchText;
         set {
@@ -109,7 +107,6 @@ internal class GeneralSettingsViewModel : BaseViewModel {
             CommandManager.InvalidateRequerySuggested();
         }
     }
-
     public string MinimalBearingText {
         get => _minimalBearingText;
         set {
@@ -117,11 +114,9 @@ internal class GeneralSettingsViewModel : BaseViewModel {
                 return;
             }
             RaiseAndSetIfChanged(ref _minimalBearingText, value);
-            OnPropertyChanged(nameof(MinimalBearingError));
             CommandManager.InvalidateRequerySuggested();
         }
     }
-
     public string MaximumCornerDistanceText {
         get => _maximumCornerDistanceText;
         set {
@@ -132,7 +127,8 @@ internal class GeneralSettingsViewModel : BaseViewModel {
 
     /// <summary>Возвращает имена разрешённых ЖБ стен для редактора назначений.</summary>
     public IEnumerable<string> GetStructureWallNames() {
-        return ReinforcedConcreteTypes.GetSelectedTypes().Where(type => type.Settings.IsWallType())
+        return ReinforcedConcreteTypes.GetSelectedTypes()
+            .Where(type => type.Settings.IsWallType())
             .Select(type => type.Settings.TypeName);
     }
 
@@ -147,8 +143,10 @@ internal class GeneralSettingsViewModel : BaseViewModel {
         double cornerDistance = double.Parse(MaximumCornerDistanceText, NumberStyles.Float,
             CultureInfo.CurrentCulture);
         var updated = source.WithGeneralSettings(bearing, cornerDistance,
-            ReinforcedConcreteTypes.GetSelectedTypes().Select(type => type.Settings),
-            SteelTypes.GetSelectedTypes().Select(type => type.Settings));
+            ReinforcedConcreteTypes.GetSelectedTypes()
+                .Select(type => type.Settings),
+            SteelTypes.GetSelectedTypes()
+                .Select(type => type.Settings));
         var limits = ReadMatchLimits();
         updated.MatchAlignmentMm = limits.AlignmentMm;
         updated.MatchSearchMm = limits.SearchMm;
@@ -164,44 +162,54 @@ internal class GeneralSettingsViewModel : BaseViewModel {
             return _localizationService.GetLocalizedString("Validation.SelectPhase");
         }
         if(!double.TryParse(MinimalHeightText, NumberStyles.Float, CultureInfo.CurrentCulture, out double height)
-            || double.IsNaN(height) || double.IsInfinity(height) || height < 0) {
+            || double.IsNaN(height)
+            || double.IsInfinity(height)
+            || height < 0) {
             return _localizationService.GetLocalizedString("Validation.MinimalHeight");
         }
-        return MinimalBearingError
+        return GetBearingError(MinimalBearingText, "Validation.MinimalBearing")
             ?? GetBearingError(MaximumCornerDistanceText, "Manager.Validation.MaximumCornerDistance")
             ?? (ReadMatchLimits()?.IsValid == true
-                ? null : _localizationService.GetLocalizedString("Validation.MatchLimits"));
+                ? null
+                : _localizationService.GetLocalizedString("Validation.MatchLimits"));
     }
 
     // Проверяет введённую длину опирания в культуре редактора.
     private string GetBearingError(string text, string errorKey) {
         return double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out double value)
             && LintelManagerConfigValidator.IsValidMinimalBearing(value)
-                ? null : _localizationService.GetLocalizedString(errorKey);
+            ? null
+            : _localizationService.GetLocalizedString(errorKey);
     }
 
     // Читает миллиметры в культуре редактора; неполный ввод блокирует сохранение.
     private MatchLimits ReadMatchLimits() {
         return double.TryParse(MatchAlignmentText, NumberStyles.Float, CultureInfo.CurrentCulture, out double alignment)
             && double.TryParse(MatchSearchText, NumberStyles.Float, CultureInfo.CurrentCulture, out double search)
-            ? new MatchLimits(alignment, search) : null;
+            ? new MatchLimits(alignment, search)
+            : null;
     }
 
     // Подбирает параметры фиксации, общие для выбранных семейств.
     private void RefreshFixParameters() {
         FixParameters = new ObservableCollection<ParamViewModel>(new[] {
             new ParamViewModel(_localizationService.GetLocalizedString("FamilySettingsViewModel.ParamNoSelect"))
-        }.Concat(_paramService.GetCommonFixParams(_familySettings.GetSelectedFamilies())
-            .Select(param => new ParamViewModel(param.Name, param))));
-        SelectedFixParameter = FixParameters.FirstOrDefault(param => param.RevitParam?.Name == _fixParameterName)
-                               ?? FixParameters.First();
+        }
+            .Concat(_paramService.GetCommonFixParams(_familySettings.GetSelectedFamilies())
+                .Select(param => new ParamViewModel(param.Name, param))));
+        SelectedFixParameter = FixParameters
+            .FirstOrDefault(param => param.RevitParam?.Name == _fixParameterName)
+            ?? FixParameters
+                .First();
     }
 
     // Скрывает выбранные ЖБ типы в металле и обновляет назначения стен.
     private void OnConcreteTypeChanged(StructureTypeViewModel type) {
         SteelTypes.ExcludeTypes(ReinforcedConcreteTypes.GetSelectedTypes());
         if(type.Selection.Settings.IsWallType()) {
-            StructureWallSelectionChanged?.Invoke(type.IsChecked ? type.Selection.Settings.TypeName : null);
+            StructureWallSelectionChanged?.Invoke(type.IsChecked
+                ? type.Selection.Settings.TypeName
+                : null);
             CommandManager.InvalidateRequerySuggested();
         }
     }

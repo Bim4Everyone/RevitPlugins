@@ -59,8 +59,10 @@ internal partial class ManagerDetailsPopover {
 
     // Учитывает сдвиг карточки от края экрана и выбирает сторону указателя.
     private void UpdatePointer() {
-        if(!IsOpen || PlacementTarget is not FrameworkElement anchor
-            || PresentationSource.FromVisual(anchor) is null || PresentationSource.FromVisual(DetailsSurface) is null) {
+        if(!IsOpen
+            || PlacementTarget is not FrameworkElement anchor
+            || PresentationSource.FromVisual(anchor) is null
+            || PresentationSource.FromVisual(DetailsSurface) is null) {
             return;
         }
 
@@ -74,6 +76,8 @@ internal partial class ManagerDetailsPopover {
         Canvas.SetTop(DetailsPointer, isAbove
             ? DetailsSurface.ActualHeight - DetailsFrame.Margin.Bottom
             : DetailsFrame.Margin.Top - DetailsPointer.Height);
-        DetailsPointerRotation.Angle = isAbove ? 180 : 0;
+        DetailsPointerRotation.Angle = isAbove
+            ? 180
+            : 0;
     }
 }

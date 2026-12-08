@@ -10,45 +10,45 @@ using RevitLintelsManager.Models.Configs;
 
 namespace RevitLintelsManager.Services.Rules;
 
-internal class LintelConfigRuleStorage(ILoggerService loggerService, SystemPluginConfig systemPluginConfig)
+internal class LintelConfigRuleStorage(ILoggerService loggerService, SystemPluginConfig systemPluginConfig,
+    ILocalizationService localization)
     : ILintelConfigRuleStorage {
     private readonly ILoggerService _loggerService = loggerService;
     private readonly SystemPluginConfig _systemPluginConfig = systemPluginConfig;
-    
-    // Путь папки пользовательских конфигов
+
     public string ProjectConfigRuleDirectory => GetProjectConfigRuleDirectory();
-    
-    // Путь корпоративного конфига
     public string TemplateConfigRulePath => GetTemplateConfigRulePath();
-    
-    // Пути всех конфигов из папки пользователя
     public IList<string> ProjectConfigRulePaths => GetProjectConfigRulePaths();
 
     // Метод получения пути сохраняемого пользовательского конфига
     /// <inheritdoc />
     public string GetProjectConfigRulePath(string lintelConfigRuleName) {
         if(!IsValidRuleName(lintelConfigRuleName)) {
-            throw new ArgumentException(nameof(lintelConfigRuleName));
+            throw new ArgumentException(localization.GetLocalizedString("Dialog.InvalidName"), nameof(lintelConfigRuleName));
         }
         string directory = ProjectConfigRuleDirectory;
-        return !Directory.Exists(directory) 
-            ? null 
+        return !Directory.Exists(directory)
+            ? null
             : Path.Combine(directory, lintelConfigRuleName + ".json");
     }
 
     /// <summary>Проверяет допустимость имени файла правил.</summary>
     public static bool IsValidRuleName(string name) {
-        if(string.IsNullOrWhiteSpace(name) || name.Length > 150 || name != name.Trim()
+        if(string.IsNullOrWhiteSpace(name)
+            || name.Length > 150
+            || name != name.Trim()
             || name.EndsWith(".", StringComparison.Ordinal)
             || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) {
             return false;
         }
         string stem = name.Split('.')[0];
         string[] reservedNames = ["CON", "PRN", "AUX", "NUL", "CLOCK$"];
-        return !reservedNames.Contains(stem, StringComparer.OrdinalIgnoreCase)
-               && !Enumerable.Range(1, 9).Any(index =>
-                   string.Equals(stem, "COM" + index, StringComparison.OrdinalIgnoreCase)
-                   || string.Equals(stem, "LPT" + index, StringComparison.OrdinalIgnoreCase));
+        return !reservedNames
+            .Contains(stem, StringComparer.OrdinalIgnoreCase)
+            && !Enumerable.Range(1, 9)
+                .Any(index =>
+                    string.Equals(stem, "COM" + index, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(stem, "LPT" + index, StringComparison.OrdinalIgnoreCase));
     }
 
     
@@ -65,7 +65,7 @@ internal class LintelConfigRuleStorage(ILoggerService loggerService, SystemPlugi
             Directory.CreateDirectory(directory);
             return directory;
         } catch(Exception ex) {
-            _loggerService.Error(ex.Message);
+            _loggerService.Error(localization.GetLocalizedString("Config.RulesFolderAccessFailed", directory, ex.Message));
             return null;
         }
     }
@@ -93,9 +93,11 @@ internal class LintelConfigRuleStorage(ILoggerService loggerService, SystemPlugi
     private IList<string> GetProjectConfigRulePaths() {
         string directory = ProjectConfigRuleDirectory;
         try {
-            return !Directory.Exists(directory) ? [] : Directory.GetFiles(directory, "*.json");
+            return !Directory.Exists(directory)
+                ? []
+                : Directory.GetFiles(directory, "*.json");
         } catch(Exception ex) {
-            _loggerService.Error(ex.Message);
+            _loggerService.Error(localization.GetLocalizedString("Config.RulesFolderAccessFailed", directory, ex.Message));
             return [];
         }
     }

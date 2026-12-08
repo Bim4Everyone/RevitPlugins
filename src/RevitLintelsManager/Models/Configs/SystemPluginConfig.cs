@@ -52,12 +52,10 @@ internal class SystemPluginConfig {
         BuiltInCategory.OST_StructuralColumns,
         BuiltInCategory.OST_StructuralFoundation
     ]);
-
     public IReadOnlyList<BuiltInCategory> SteelCategories { get; } = Array.AsReadOnly([
         BuiltInCategory.OST_StructuralFraming,
         BuiltInCategory.OST_StructuralColumns
     ]);
-
     public double DefaultMinimalBearingMm => 70;
     public double DefaultMaximumCornerDistanceMm => 200;
     public string DefaultLintelFamilyName  => "ОбщМд_Перемычка";
@@ -69,7 +67,6 @@ internal class SystemPluginConfig {
     public string LintelLeftCornerParamName  => "Уголок слева";
     public string LintelRightWeldingParamName  => "Крепление на металл справа";
     public string LintelLeftWeldingParamName  => "Крепление на металл слева";
-
     public IEnumerable<string> DefaultOpeningFamilyNames  => [
         "Двр_Двр_Однп",
         "Двр_Двр_Двуп",
@@ -82,7 +79,6 @@ internal class SystemPluginConfig {
         "Окн_Отв_Прямоуг_Стена",
         "Окн_Вит_Проем"
     ];
-
     public IEnumerable<string> DefaultConcreteNames  => [
         "(К)",
         "(ЖБ)",
@@ -93,11 +89,9 @@ internal class SystemPluginConfig {
         "Капитель",
         "Фундамент",
     ];
-
     public IEnumerable<string> DefaultMetalNames  => [
         "НсщКлн_Стойка"
     ];
-
     public string OpeningWidthParamName  => LabelUtils.GetLabelFor(BuiltInParameter.FAMILY_WIDTH_PARAM);
     public string DefaultLintelConfigRuleName  => "A101";
     public string DefaultLintelFixParamName  => "ФОП_Фиксация решения";

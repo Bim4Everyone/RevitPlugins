@@ -10,7 +10,7 @@ namespace RevitLintelsManager.Services.Session;
 /// <summary>Контракт очереди чтения и навигации и безопасного освобождения ExternalEvent.</summary>
 /// <remarks>Kernel вызывает Dispose после TryDisposeInApiContext; при ошибке до старта — в API-контексте команды.</remarks>
 internal interface IManagerRequestDispatcher : IDisposable {
-    /// <summary>Признак собственного изменения вида во время API-вызова.</summary>
+
     bool IsPreparingManagerView { get; }
 
     /// <summary>Разрешает первый запрос и последующие обновления сессии.</summary>

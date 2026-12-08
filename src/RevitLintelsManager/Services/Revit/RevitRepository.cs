@@ -20,7 +20,8 @@ using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 namespace RevitLintelsManager.Services.Revit;
 
 /// <summary>Приложение и исходный документ, зафиксированный при запуске команды.</summary>
-internal sealed class RevitRepository(UIApplication uiApplication) {
+internal sealed class RevitRepository(UIApplication uiApplication, ILocalizationService localizationService) {
+
     public UIApplication UIApplication { get; } = uiApplication;
     public UIDocument ActiveUIDocument => UIApplication.ActiveUIDocument;
     public Application Application => UIApplication.Application;
@@ -28,26 +29,35 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
 
     /// <summary>Проверяет идентичность открытого исходного проекта по экземпляру документа Revit.</summary>
     public bool IsSourceDocumentActive(UIApplication app) {
-        return Document.IsValidObject && app.ActiveUIDocument?.Document is { IsValidObject: true } activeDocument
+        return Document.IsValidObject
+            && app.ActiveUIDocument?.Document is { IsValidObject: true } activeDocument
             && Document.Equals(activeDocument);
     }
 
     // Сохраняет идентификаторы выбранного диапазона на время одного Execute.
     public string[] CaptureSelectedElements() => ActiveUIDocument.Selection.GetElementIds()
-        .Select(id => Document.GetElement(id)?.UniqueId).Where(id => id is not null).ToArray();
+        .Select(id => Document.GetElement(id)?.UniqueId)
+        .Where(id => id is not null)
+        .ToArray();
 
     // Revit может очистить выделение при откате. Возвращает уцелевшие элементы и новые экземпляры замен.
     public void RestoreBatchSelection(IEnumerable<string> original, ProcessingBatchResult batch) {
         if(!IsSourceDocumentActive(UIApplication)) {
             return;
         }
-        var replacements = batch.Operations.Where(row => row.Status == ProcessingStatus.Succeeded
-            && row.Operation.Action is ManagerAction.Replace or ManagerAction.Delete)
+        var replacements = batch.Operations
+            .Where(row => row.Status == ProcessingStatus.Succeeded
+                && row.Operation.Action is ManagerAction.Replace or ManagerAction.Delete)
             .ToDictionary(row => row.Operation.Key.LintelUniqueId,
                 row => row.InstalledLintelUniqueId ?? row.Operation.Key.OpeningUniqueId);
-        var ids = original.Select(id => replacements.TryGetValue(id, out string replacement) ? replacement : id)
-            .Where(id => id is not null).Select(id => Document.GetElement(id)?.Id)
-            .Where(id => id is not null).ToHashSet();
+        var ids = original
+            .Select(id => replacements.TryGetValue(id, out string replacement)
+                ? replacement
+                : id)
+            .Where(id => id is not null)
+            .Select(id => Document.GetElement(id)?.Id)
+            .Where(id => id is not null)
+            .ToHashSet();
         var selection = ActiveUIDocument.Selection;
         if(!ids.SetEquals(selection.GetElementIds())) {
             selection.SetElementIds(ids);
@@ -57,7 +67,7 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
     // Получает стадию из неизменяемой конфигурации текущей сессии.
     public ElementId GetReadPhaseId(ManagerConfigSnapshot config) {
         if(Document.GetElement(config.Phase.UniqueId) is not Phase phase) {
-            throw new InvalidOperationException("Настроенная стадия удалена из исходного документа.");
+            throw new InvalidOperationException(localizationService.GetLocalizedString("Manager.Validation.PhaseRemoved"));
         }
         return phase.Id;
     }
@@ -65,7 +75,8 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
     // Привязывает одноуровневое семейство к уровню проёма и ориентирует по физической оси стены.
     internal FamilyInstance PlaceLintel(LintelCalculation calculation, FamilyInstance opening, IGeometryReadContext geometry,
         ILocalizationService localization) {
-        if(!calculation.IsApplicable || Document.GetElement(calculation.Type.UniqueId) is not FamilySymbol symbol
+        if(!calculation.IsApplicable
+            || Document.GetElement(calculation.Type.UniqueId) is not FamilySymbol symbol
             || symbol.Family.UniqueId != calculation.Family.UniqueId
             || symbol.Family.FamilyPlacementType != FamilyPlacementType.OneLevelBased
             || Document.GetElement(calculation.Context.LevelId) is not Level level) {
@@ -103,7 +114,9 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
         var openingPlane = pose.OfPoint(new XYZ(openingPlaneFacts.Offset, 0, 0));
         var lintelPlane = center + lintelDirection * lintelOffset;
         double gap = (openingPlane - lintelPlane).DotProduct(normal);
-        return Math.Abs(gap) <= _lengthEpsilon ? center + normal * gap : center;
+        return Math.Abs(gap) <= _lengthEpsilon
+            ? center + normal * gap
+            : center;
     }
 
     // Поворачивает вокруг точки вставки и возвращает фактически заданный угол для проверки базиса.
@@ -132,7 +145,10 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
     // Удаляет относящиеся к перемычке размеры, геометрические замки и марки.
     internal HashSet<ElementId> PrepareLintelForChange(IGeometryReadContext geometry, FamilyInstance lintel,
         FamilyInstance opening, ILocalizationService localization) {
-        var owners = geometry.GetGeometryOwners(lintel).OfType<FamilyInstance>().Select(owner => owner.Id).ToHashSet();
+        var owners = geometry.GetGeometryOwners(lintel)
+            .OfType<FamilyInstance>()
+            .Select(owner => owner.Id)
+            .ToHashSet();
         if(opening is not null) {
             owners.Remove(opening.Id);
             owners.Remove(opening.Host?.Id);
@@ -153,12 +169,18 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
         using var dimensions = new ElementClassFilter(typeof(Dimension));
         using var tags = new ElementClassFilter(typeof(IndependentTag));
         using var filter = new LogicalOrFilter(dimensions, tags);
-        var result = owners.SelectMany(id => Document.GetElement(id).GetDependentElements(filter)).ToHashSet();
-        var ownerIds = owners.Select(id => (long) id.GetIdValue()).ToHashSet();
+        var result = owners
+            .SelectMany(id => Document.GetElement(id).GetDependentElements(filter))
+            .ToHashSet();
+        var ownerIds = owners
+            .Select(id => (long) id.GetIdValue())
+            .ToHashSet();
         index ??= LintelAnnotationIndex.Read(Document, ownerIds);
         foreach(var item in index.GetElements(Document, ownerIds, false)) {
             if(!result.Contains(item.Id)
-                && LintelAnnotationIndex.ReadOwners(item)?.OfType<long>().Any(ownerIds.Contains) == true) {
+                && LintelAnnotationIndex.ReadOwners(item)?
+                    .OfType<long>()
+                    .Any(ownerIds.Contains) == true) {
                 result.Add(item.Id);
             }
         }
@@ -168,7 +190,11 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
     // Любой удалённый Revit элемент за пределами согласованного набора вызывает откат строки.
     private static void CheckCascade(ICollection<ElementId> deleted, HashSet<ElementId> allowed, ElementId oldId,
         ILocalizationService localization) {
-        var unexpected = deleted.Except(allowed).Select(id => id.GetIdValue()).OrderBy(id => id).ToArray();
+        var unexpected = deleted
+            .Except(allowed)
+            .Select(id => id.GetIdValue())
+            .OrderBy(id => id)
+            .ToArray();
         if(unexpected.Length > 0) {
             throw new InvalidOperationException(localization.GetLocalizedString("Processing.DeleteCascade",
                 oldId.GetIdValue(), string.Join(", ", unexpected)));
@@ -178,10 +204,16 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
     // Фиксирует исходные значения отдельно для обоих владельцев, включая незаполненные параметры.
     internal static IReadOnlyList<(long Owner, long Parameter, bool HasValue, object Value)> ReadLockParameters(
         FamilyInstance opening, FamilyInstance lintel) {
-        return new[] { opening, lintel }.SelectMany(instance => instance.Parameters.Cast<Parameter>()
-            .OrderBy(parameter => parameter.Id.GetIdValue()).Select(parameter =>
-                ((long) instance.Id.GetIdValue(), (long) parameter.Id.GetIdValue(), parameter.HasValue,
-                    parameter.HasValue ? parameter.AsObject() : null))).ToArray();
+        return new[] { opening, lintel }
+            .SelectMany(instance => instance.Parameters
+                .Cast<Parameter>()
+                .OrderBy(parameter => parameter.Id.GetIdValue())
+                .Select(parameter =>
+                    ((long) instance.Id.GetIdValue(), (long) parameter.Id.GetIdValue(), parameter.HasValue,
+                        parameter.HasValue
+                            ? parameter.AsObject()
+                            : null)))
+            .ToArray();
     }
 
     // Создаёт одну зависимость уже совмещённых центральных плоскостей в транзакции вызывающей операции.
@@ -203,7 +235,8 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
             // Модельная зависимость остаётся после удаления листа без основной надписи.
             Document.Delete(view.Id);
         }
-        return dimension is { IsValidObject: true } ? dimension.UniqueId
+        return dimension is { IsValidObject: true }
+            ? dimension.UniqueId
             : throw new InvalidOperationException(localization.GetLocalizedString("Processing.LockFailed"));
 
         // Получает ссылки заново после регенерации и берёт локальное смещение из снимка.
@@ -224,12 +257,15 @@ internal sealed class RevitRepository(UIApplication uiApplication) {
         if(IsAlignmentView(active)) {
             return active;
         }
-        if(data.AlignmentViewId is not null && Document.GetElement(data.AlignmentViewId) is View cached
+        if(data.AlignmentViewId is not null
+            && Document.GetElement(data.AlignmentViewId) is View cached
             && IsAlignmentView(cached)) {
             return cached;
         }
         using var views = new FilteredElementCollector(Document);
-        var view = views.OfClass(typeof(View)).Cast<View>().FirstOrDefault(IsAlignmentView);
+        var view = views.OfClass(typeof(View))
+            .Cast<View>()
+            .FirstOrDefault(IsAlignmentView);
         data.AlignmentViewId = view?.UniqueId;
         return view;
 

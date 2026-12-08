@@ -9,6 +9,7 @@ namespace RevitLintelsManager.Models;
 internal sealed class ManagerElementPresentation(string typeName, ManagerElementStatus status,
     ManagerElementInfo information = null, IEnumerable<ManagerDiagnostic> diagnostics = null,
     double? widthMm = null, double? heightMm = null, double? thicknessMm = null) {
+
     public string TypeName { get; } = typeName;
     public ManagerElementStatus Status { get; } = status;
     public ManagerElementInfo Information { get; } = information;
@@ -16,5 +17,7 @@ internal sealed class ManagerElementPresentation(string typeName, ManagerElement
     public double? HeightMm { get; } = heightMm;
     public double? ThicknessMm { get; } = thicknessMm;
     public IReadOnlyList<ManagerDiagnostic> Diagnostics { get; } =
-        (diagnostics ?? Enumerable.Empty<ManagerDiagnostic>()).ToList().AsReadOnly();
+        (diagnostics ?? Enumerable.Empty<ManagerDiagnostic>())
+            .ToList()
+            .AsReadOnly();
 }

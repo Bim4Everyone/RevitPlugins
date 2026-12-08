@@ -4,6 +4,7 @@ namespace RevitLintelsManager.Services.Rules;
 
 /// <summary>Определяет расположение шаблона и файлов правил проекта.</summary>
 public interface ILintelConfigRuleStorage {
+
     string ProjectConfigRuleDirectory { get; }
     string TemplateConfigRulePath { get; }
     IList<string> ProjectConfigRulePaths { get; }

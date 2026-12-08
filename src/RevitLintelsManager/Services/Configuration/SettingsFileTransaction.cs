@@ -8,8 +8,12 @@ namespace RevitLintelsManager.Services.Configuration;
 internal static class SettingsFileTransaction {
     /// <summary>Восстанавливает прежнее содержимое каждого файла при ошибке общего сохранения.</summary>
     public static void Execute(IEnumerable<string> paths, Action save) {
-        var backups = paths.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(path => path, path => File.Exists(path) ? File.ReadAllBytes(path) : null);
+        var backups = paths
+            .Select(Path.GetFullPath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(path => path, path => File.Exists(path)
+                ? File.ReadAllBytes(path)
+                : null);
         try {
             save();
         } catch(Exception saveException) {

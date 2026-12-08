@@ -18,57 +18,80 @@ using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 namespace RevitLintelsManager.Services.Revit;
 
 /// <summary>Читает центральные связи актуальных экземпляров в пределах исходного документа.</summary>
-internal sealed class LintelLockReader(RevitRepository source, ILoggerService logger) : ILintelLockReader {
+internal sealed class LintelLockReader(RevitRepository source, ILoggerService logger, ILocalizationService localization)
+    : ILintelLockReader {
     /// <inheritdoc />
     public bool ConfirmsCreatedLock(IGeometryReadContext geometry, OpeningLintelMatch pair, string dependencyId) {
         var document = geometry.Document;
-        if(!source.IsSourceDocumentActive(source.UIApplication) || !document.Equals(source.Document)
-            || dependencyId is null || document.GetElement(dependencyId) is not Dimension created) {
+        if(!source.IsSourceDocumentActive(source.UIApplication)
+            || !document.Equals(source.Document)
+            || dependencyId is null
+            || document.GetElement(dependencyId) is not Dimension created) {
             return false;
         }
         var instances = new[] { document.GetElement(pair.Opening.Element.UniqueId),
             document.GetElement(pair.Lintel.Element.UniqueId) };
-        if(instances.Any(instance => instance is null)) {
+        if(instances
+            .Any(instance => instance is null)) {
             return false;
         }
-        var owners = instances.Select(instance => (long) instance.Id.GetIdValue()).ToHashSet();
+        var owners = instances
+            .Select(instance => (long) instance.Id.GetIdValue())
+            .ToHashSet();
         var annotations = geometry.ProcessingData.Annotations ?? LintelAnnotationIndex.Read(document, owners);
         using var filter = new ElementClassFilter(typeof(Dimension));
-        var candidates = annotations.GetElements(document, owners, false).Select(item => item.Id)
-            .Concat(instances.SelectMany(instance => instance.GetDependentElements(filter))).Append(created.Id)
-            .Distinct().Select(id => document.GetElement(id));
+        var candidates = annotations.GetElements(document, owners, false)
+            .Select(item => item.Id)
+            .Concat(instances
+                .SelectMany(instance => instance.GetDependentElements(filter)))
+            .Append(created.Id)
+            .Distinct()
+            .Select(id => document.GetElement(id));
         var index = new Lazy<LintelLockIndex>(() => ReadIndex(document, owners, candidates));
         var facts = ReadPair(geometry, pair, index);
-        if(facts?.State == LintelLockState.Confirmed && facts.DependencyIds.Count == 1
+        if(facts?.State == LintelLockState.Confirmed
+            && facts.DependencyIds.Count == 1
             && facts.DependencyIds[0] == dependencyId) {
             return true;
         }
-        logger.Warning($"Проверка центрального замка {dependencyId}, проём {pair.Opening.Element.UniqueId}, "
-            + $"перемычка {pair.Lintel.Element.UniqueId}. Состояние {facts?.State}, причина {facts?.Reason}.");
+        logger.Warning(localization.GetLocalizedString("Processing.LockVerificationLog", dependencyId,
+            pair.Opening.Element.UniqueId, pair.Lintel.Element.UniqueId, facts?.State, facts?.Reason));
         return false;
     }
 
     /// <inheritdoc />
     public IReadOnlyList<OpeningLintelMatch> ReadLocks(IGeometryReadContext geometry,
         IReadOnlyList<OpeningLintelMatch> matches) {
-        if(!matches.Any(IsPair)) {
+        if(!matches
+            .Any(IsPair)) {
             return matches;
         }
         if(!source.IsSourceDocumentActive(source.UIApplication) || !source.Document.Equals(geometry.Document)) {
             var stale = new LintelLockFacts(LintelLockState.Stale, LintelLockReason.SourceDocumentUnavailable);
-            return matches.Select(row => IsPair(row) ? new OpeningLintelMatch(row, stale) : row).ToList().AsReadOnly();
+            return matches
+                .Select(row => IsPair(row)
+                    ? new OpeningLintelMatch(row, stale)
+                    : row)
+                .ToList()
+                .AsReadOnly();
         }
-        var owners = matches.Where(IsPair)
+        var owners = matches
+            .Where(IsPair)
             .SelectMany(row => new[] {
                 row.Opening.Element.Information?.ElementId, row.Lintel.Element.Information?.ElementId
             })
-            .OfType<long>().ToHashSet();
+            .OfType<long>()
+            .ToHashSet();
         var index = new Lazy<LintelLockIndex>(() => {
             var annotations = geometry.ProcessingData.Annotations ?? LintelAnnotationIndex.Read(geometry.Document, owners);
             return ReadIndex(geometry.Document, owners, annotations.GetElements(geometry.Document, owners, true));
         });
-        return matches.Select(row => IsPair(row) ? new OpeningLintelMatch(row, ReadPair(geometry, row, index)) : row)
-            .ToList().AsReadOnly();
+        return matches
+            .Select(row => IsPair(row)
+                ? new OpeningLintelMatch(row, ReadPair(geometry, row, index))
+                : row)
+            .ToList()
+            .AsReadOnly();
     }
 
     // Учитывает только строки с двумя идентифицированными экземплярами.
@@ -82,7 +105,9 @@ internal sealed class LintelLockReader(RevitRepository source, ILoggerService lo
         try {
             var opening = ResolveInstance(geometry.Document, match.Opening.Element, match.Opening.Geometry);
             var lintel = ResolveInstance(geometry.Document, match.Lintel.Element, match.Lintel.Geometry);
-            if(opening is null || lintel is null || opening.Id == lintel.Id
+            if(opening is null
+                || lintel is null
+                || opening.Id == lintel.Id
                 || opening.Host?.UniqueId != match.Opening.HostWallUniqueId) {
                 return new LintelLockFacts(LintelLockState.Stale, LintelLockReason.PairChanged);
             }
@@ -108,12 +133,15 @@ internal sealed class LintelLockReader(RevitRepository source, ILoggerService lo
             || document.GetElement(snapshot.UniqueId) is not FamilyInstance { IsValidObject: true } instance) {
             return null;
         }
-        return MatchesInstance(instance, snapshot, geometry) ? instance : null;
+        return MatchesInstance(instance, snapshot, geometry)
+            ? instance
+            : null;
     }
 
     /// <summary>Проверяет тип, владельца и положение экземпляра относительно снимка диапазона.</summary>
     internal static bool MatchesInstance(FamilyInstance instance, ManagerFamilySnapshot snapshot, GeometryFacts geometry) {
-        if(instance.Id.GetIdValue() != snapshot.Information?.ElementId || instance.Symbol.UniqueId != snapshot.TypeUniqueId
+        if(instance.Id.GetIdValue() != snapshot.Information?.ElementId
+            || instance.Symbol.UniqueId != snapshot.TypeUniqueId
             || instance.Symbol.Family.UniqueId != snapshot.FamilyUniqueId) {
             return false;
         }
@@ -132,7 +160,9 @@ internal sealed class LintelLockReader(RevitRepository source, ILoggerService lo
         FamilyInstance instance, AlignmentPlanes expected, LintelLockReason unavailable) {
         var matching = ReadOptional(() => ReadCenterIdentities(geometry, instance, expected));
         var issue = GetCenterIssue(matching, unavailable);
-        return issue is null ? (new LintelLockReference(instance.Id.GetIdValue(), matching[0]), null) : (null, issue);
+        return issue is null
+            ? (new LintelLockReference(instance.Id.GetIdValue(), matching[0]), null)
+            : (null, issue);
     }
 
     // После проверки семантики принимает одну идентичность. Конфликт возвращается без выбора ссылки.
@@ -155,18 +185,25 @@ internal sealed class LintelLockReader(RevitRepository source, ILoggerService lo
         var planePoint = pose.OfPoint(new XYZ(width.Offset, 0, 0));
         var center = AsXyz(expected.Center);
         var expectedNormal = AsXyz(expected.CenterNormal);
-        if(!pose.IsConformal || !IsFinitePoint(center) || !IsFinitePoint(expectedNormal)
-            || expectedNormal.IsZeroLength() || normal.CrossProduct(expectedNormal).GetLength() > SystemPluginConfig.DirectionEpsilon
+        if(!pose.IsConformal
+            || !IsFinitePoint(center)
+            || !IsFinitePoint(expectedNormal)
+            || expectedNormal.IsZeroLength()
+            || normal.CrossProduct(expectedNormal).GetLength() > SystemPluginConfig.DirectionEpsilon
             || Math.Abs((center - planePoint).DotProduct(normal)) > _lengthEpsilon) {
             return [];
         }
         var candidates = instance.GetReferences(FamilyInstanceReferenceType.CenterLeftRight) ?? [];
-        return candidates.Where(reference => reference is not null && reference.ElementId == instance.Id
-            && reference.LinkedElementId == ElementId.InvalidElementId
-            && instance.GetReferenceType(reference) == FamilyInstanceReferenceType.CenterLeftRight
-            && instance.GetReferenceName(reference) == width.Name)
+        return candidates
+            .Where(reference => reference is not null
+                && reference.ElementId == instance.Id
+                && reference.LinkedElementId == ElementId.InvalidElementId
+                && instance.GetReferenceType(reference) == FamilyInstanceReferenceType.CenterLeftRight
+                && instance.GetReferenceName(reference) == width.Name)
             .Select(reference => reference.ConvertToStableRepresentation(geometry.Document))
-            .Distinct(StringComparer.Ordinal).Take(2).ToArray();
+            .Distinct(StringComparer.Ordinal)
+            .Take(2)
+            .ToArray();
     }
 
     // Индексирует размеры и категорию ограничений вне зависимости от видимости текущего вида.
@@ -194,18 +231,25 @@ internal sealed class LintelLockReader(RevitRepository source, ILoggerService lo
         if(element is not Dimension dimension) {
             return new LintelLockDependency(id, LintelLockDependencyKind.Unsupported, null, false, null);
         }
-        var references = ReadOptional(() => dimension.References?.Cast<Reference>()
-            .Select(reference => ReadReference(document, reference, ownerIds)).ToArray());
+        var references = ReadOptional(() => dimension.References?
+            .Cast<Reference>()
+            .Select(reference => ReadReference(document, reference, ownerIds))
+            .ToArray());
         if(references is { Length: > 0 }
-            && references.All(reference => reference.OwnerId.HasValue && !ownerIds.Contains(reference.OwnerId.Value))) {
+            && references
+                .All(reference => reference.OwnerId.HasValue && !ownerIds.Contains(reference.OwnerId.Value))) {
             return null;
         }
         int? segments = ReadOptional<int?>(() => dimension.NumberOfSegments);
         bool? locked = ReadOptional<bool?>(() => segments > 1
-            ? dimension.AreSegmentsEqual || dimension.Segments.Cast<DimensionSegment>().Any(segment => segment.IsLocked)
+            ? dimension.AreSegmentsEqual
+                || dimension.Segments
+                    .Cast<DimensionSegment>()
+                    .Any(segment => segment.IsLocked)
             : dimension.IsLocked);
         if(references is null || references.Length == 0) {
-            return locked == false ? null
+            return locked == false
+                ? null
                 : new LintelLockDependency(id, LintelLockDependencyKind.Direct, locked, false, null);
         }
         var kind = ReadOptional<LintelLockDependencyKind?>(() => GetKind(dimension, segments, references.Length))
@@ -221,15 +265,19 @@ internal sealed class LintelLockReader(RevitRepository source, ILoggerService lo
         if(shape != DimensionShape.Linear && !(shape == DimensionShape.Unknown && isConstraint)) {
             return LintelLockDependencyKind.Other;
         }
-        return referencesCount == 2 && segments <= 1 ? LintelLockDependencyKind.Direct : LintelLockDependencyKind.Chain;
+        return referencesCount == 2 && segments <= 1
+            ? LintelLockDependencyKind.Direct
+            : LintelLockDependencyKind.Chain;
     }
 
     // Сохраняет числового владельца при недоступном stable representation.
     private static LintelLockReference ReadReference(Document document, Reference reference, ISet<long> ownerIds) {
         long? owner = ReadOptional<long?>(() => reference is null || reference.ElementId == ElementId.InvalidElementId
-            ? null : reference.ElementId.GetIdValue());
+            ? null
+            : reference.ElementId.GetIdValue());
         string representation = owner.HasValue && ownerIds.Contains(owner.Value)
-            ? ReadOptional(() => reference.ConvertToStableRepresentation(document)) : null;
+            ? ReadOptional(() => reference.ConvertToStableRepresentation(document))
+            : null;
         return new LintelLockReference(owner, representation);
     }
 }

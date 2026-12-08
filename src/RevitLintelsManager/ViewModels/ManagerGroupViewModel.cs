@@ -34,14 +34,25 @@ internal sealed class ManagerGroupViewModel : ManagerRowViewModel, IDisposable {
     public ManagerGroupViewModel(ManagerGroupKey key, ManagerElementPresentation opening,
         ManagerElementPresentation lintel, IReadOnlyList<ManagerItemViewModel> items,
         ILocalizationService localization)
-        : base(CreateHeaderElement(opening), CreateHeaderElement(lintel),
-            items.SelectMany(item => item.Actions.Select(action => action.Action)), localization, key,
-            showInformation: false, correctionTitleKey: "Manager.Action.Correct.Group") {
+        : base(
+            CreateHeaderElement(opening),
+            CreateHeaderElement(lintel),
+            items
+                .SelectMany(item => item.Actions
+                    .Select(action => action.Action)),
+            localization,
+            key,
+            showInformation: false,
+            correctionTitleKey: "Manager.Action.Correct.Group") {
         Key = key;
         _localization = localization;
-        Items = items.ToList().AsReadOnly();
-        if(Items.Distinct().Count() != Items.Count) {
-            throw new ArgumentException("Дочерняя строка не должна повторяться в группе.", nameof(items));
+        Items = items
+            .ToList()
+            .AsReadOnly();
+        if(Items
+            .Distinct()
+            .Count() != Items.Count) {
+            throw new ArgumentException(localization.GetLocalizedString("Manager.DuplicateGroupItem"), nameof(items));
         }
         foreach(var item in Items) {
             item.StateChanged += OnItemStateChanged;
@@ -70,7 +81,8 @@ internal sealed class ManagerGroupViewModel : ManagerRowViewModel, IDisposable {
         }
     }
     public override string MixedActionsText => _hasMixedActions
-        ? _localization.GetLocalizedString("Manager.Variants") : null;
+        ? _localization.GetLocalizedString("Manager.Variants")
+        : null;
     public override bool? IsChecked {
         get => _isChecked;
         set {
@@ -83,12 +95,14 @@ internal sealed class ManagerGroupViewModel : ManagerRowViewModel, IDisposable {
     public override ManagerActionViewModel SelectedAction {
         get => _selectedAction;
         set {
-            var action = Actions.FirstOrDefault(option => option.Action == value?.Action);
+            var action = Actions
+                .FirstOrDefault(option => option.Action == value?.Action);
             if(_disposed || _isUpdating || action is null) {
                 return;
             }
             // Неотмеченные строки в результате фильтра тоже получают групповое действие.
-            UpdateItems(item => item.SelectedAction = item.Actions.First(option => option.Action == action.Action));
+            UpdateItems(item => item.SelectedAction = item.Actions
+                .First(option => option.Action == action.Action));
         }
     }
 
@@ -102,7 +116,9 @@ internal sealed class ManagerGroupViewModel : ManagerRowViewModel, IDisposable {
 
     /// <summary>Обновляет отображаемую часть группы и область её команд, сохраняя исходные строки.</summary>
     public void SetFilteredItems(IReadOnlyList<ManagerItemViewModel> items) {
-        if(ReferenceEquals(_filteredItems, items) || _filteredItems.SequenceEqual(items)) {
+        if(ReferenceEquals(_filteredItems, items)
+            || _filteredItems
+                .SequenceEqual(items)) {
             return;
         }
         int previousSelected = _selectedCount;
@@ -111,21 +127,31 @@ internal sealed class ManagerGroupViewModel : ManagerRowViewModel, IDisposable {
             _filteredItems[_filteredItems.Count - 1].IsLastInGroup = false;
         }
         _filteredItems = items;
-        _filteredItemSet = ReferenceEquals(items, Items) ? null : new HashSet<ManagerItemViewModel>(items);
+        _filteredItemSet = ReferenceEquals(items, Items)
+            ? null
+            : new HashSet<ManagerItemViewModel>(items);
         _selectedCount = 0;
         _processingCount = 0;
         _actionCounts.Clear();
         foreach(var item in items) {
-            _selectedCount += item.IsChecked == true ? 1 : 0;
-            _processingCount += item.IsProcessingSelected ? 1 : 0;
+            _selectedCount += item.IsChecked == true
+                ? 1
+                : 0;
+            _processingCount += item.IsProcessingSelected
+                ? 1
+                : 0;
             AddAction(item.CurrentAction, 1);
         }
         _isUpdating = true;
         try {
             UpdatePresentation();
             var actions = GetCommonActions(items);
-            var filteredActions = base.Actions.Where(action => actions.Contains(action.Action)).ToList().AsReadOnly();
-            bool actionsChanged = !_filteredActions.SequenceEqual(filteredActions);
+            var filteredActions = base.Actions
+                .Where(action => actions.Contains(action.Action))
+                .ToList()
+                .AsReadOnly();
+            bool actionsChanged = !_filteredActions
+                .SequenceEqual(filteredActions);
             if(actionsChanged) {
                 _filteredActions = filteredActions;
                 RaisePropertyChanged(nameof(Actions));
@@ -158,9 +184,11 @@ internal sealed class ManagerGroupViewModel : ManagerRowViewModel, IDisposable {
 
     // У заголовка остаётся статус типоразмера, а содержание предупреждений берётся из показанных строк.
     private static ManagerElementPresentation CreateHeaderElement(ManagerElementPresentation element) {
-        return element is null ? null : new ManagerElementPresentation(element.TypeName, element.Status,
-            element.Information, widthMm: element.WidthMm,
-            heightMm: element.HeightMm, thicknessMm: element.ThicknessMm);
+        return element is null
+            ? null
+            : new ManagerElementPresentation(element.TypeName, element.Status,
+                element.Information, widthMm: element.WidthMm,
+                heightMm: element.HeightMm, thicknessMm: element.ThicknessMm);
     }
 
     // Пересекает предоставленные наборы, не вычисляя предметные ограничения.
@@ -168,19 +196,28 @@ internal sealed class ManagerGroupViewModel : ManagerRowViewModel, IDisposable {
         if(items.Count == 0) {
             return new HashSet<ManagerAction>();
         }
-        var actions = new HashSet<ManagerAction>(items[0].Actions.Select(option => option.Action));
-        foreach(var item in items.Skip(1)) {
-            actions.IntersectWith(item.Actions.Select(option => option.Action));
+        var actions = new HashSet<ManagerAction>(items[0].Actions
+            .Select(option => option.Action));
+        foreach(var item in items
+            .Skip(1)) {
+            actions.IntersectWith(item.Actions
+                .Select(option => option.Action));
         }
         return actions;
     }
 
     // Обновляет общую рамку, нижнюю границу и диагностику заголовка после смены состава.
     private void UpdatePresentation() {
-        var status = Count > 0 && Key.IsFixed ? ManagerElementStatus.Fixed
-            : _filteredItems.Any(item => item.ResultStatus == ManagerElementStatus.Warning) ? ManagerElementStatus.Warning
-            : Count > 0 && _filteredItems.All(item => item.ResultStatus == ManagerElementStatus.Correct)
-                ? ManagerElementStatus.Correct : ManagerElementStatus.NotAnalyzed;
+        var status = Count > 0 && Key.IsFixed
+            ? ManagerElementStatus.Fixed
+            : _filteredItems
+                .Any(item => item.ResultStatus == ManagerElementStatus.Warning)
+                ? ManagerElementStatus.Warning
+                : Count > 0
+                    && _filteredItems
+                        .All(item => item.ResultStatus == ManagerElementStatus.Correct)
+                    ? ManagerElementStatus.Correct
+                    : ManagerElementStatus.NotAnalyzed;
         RaiseAndSetIfChanged(ref _groupStatus, status, nameof(GroupStatus));
         int lastIndex = Count - 1;
         for(int index = 0; index < Count; index++) {
@@ -188,10 +225,12 @@ internal sealed class ManagerGroupViewModel : ManagerRowViewModel, IDisposable {
             item.GroupStatus = status;
             item.IsLastInGroup = index == lastIndex;
         }
-        Opening.SetRowDiagnostics(_filteredItems.SelectMany(item => item.Snapshot.Diagnostics
-            .Concat(item.Opening.Element?.Diagnostics ?? Array.Empty<ManagerDiagnostic>())));
-        Lintel.SetRowDiagnostics(_filteredItems.SelectMany(item => item.Snapshot.Diagnostics
-            .Concat(item.Lintel.Element?.Diagnostics ?? Array.Empty<ManagerDiagnostic>())));
+        Opening.SetRowDiagnostics(_filteredItems
+            .SelectMany(item => item.Snapshot.Diagnostics
+                .Concat(item.Opening.Element?.Diagnostics ?? Array.Empty<ManagerDiagnostic>())));
+        Lintel.SetRowDiagnostics(_filteredItems
+            .SelectMany(item => item.Snapshot.Diagnostics
+                .Concat(item.Lintel.Element?.Diagnostics ?? Array.Empty<ManagerDiagnostic>())));
         RaisePropertyChanged(nameof(Count));
         RaisePropertyChanged(nameof(CountText));
     }
@@ -203,9 +242,18 @@ internal sealed class ManagerGroupViewModel : ManagerRowViewModel, IDisposable {
         }
         int previousSelected = _selectedCount;
         int previousProcessing = _processingCount;
-        _selectedCount += (item.IsChecked == true ? 1 : 0) - (previousChecked ? 1 : 0);
-        _processingCount += (item.IsProcessingSelected ? 1 : 0)
-            - (previousChecked && previousAction != ManagerAction.Skip ? 1 : 0);
+        _selectedCount += (item.IsChecked == true
+            ? 1
+            : 0)
+            - (previousChecked
+                ? 1
+                : 0);
+        _processingCount += (item.IsProcessingSelected
+            ? 1
+            : 0)
+            - (previousChecked && previousAction != ManagerAction.Skip
+                ? 1
+                : 0);
         AddAction(previousAction, -1);
         AddAction(item.CurrentAction, 1);
         if(!_isUpdating) {
@@ -240,10 +288,18 @@ internal sealed class ManagerGroupViewModel : ManagerRowViewModel, IDisposable {
 
     // Публикует агрегаты напрямую, не вызывая пользовательские setters и рекурсивное назначение.
     private void PublishState(int previousSelected, int previousProcessing, bool actionsChanged = false) {
-        bool? isChecked = _selectedCount == 0 ? false : _selectedCount == Count ? true : null;
+        bool? isChecked = _selectedCount == 0
+            ? false
+            : _selectedCount == Count
+                ? true
+                : null;
         RaiseAndSetIfChanged(ref _isChecked, isChecked, nameof(IsChecked));
-        ManagerAction? common = _actionCounts.Count == 1 ? _actionCounts.Keys.First() : null;
-        var selected = Actions.FirstOrDefault(option => option.Action == common);
+        ManagerAction? common = _actionCounts.Count == 1
+            ? _actionCounts.Keys
+                .First()
+            : null;
+        var selected = Actions
+            .FirstOrDefault(option => option.Action == common);
         if(actionsChanged && ReferenceEquals(_selectedAction, selected)) {
             RaisePropertyChanged(nameof(SelectedAction));
         } else {

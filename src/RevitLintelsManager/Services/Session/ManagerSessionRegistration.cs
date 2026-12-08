@@ -44,15 +44,15 @@ internal sealed class ManagerSessionRegistration : IDisposable {
     }
 
     /// <summary>Закрепляет ресурсы сборки до создания окна и до освобождения сессии.</summary>
-    public void KeepWindowResources() {
+    public void KeepWindowResources(Func<string, string> localize) {
         // Первый запрос подключает обработчик AssemblyLoad самого WPF до нашей подписки.
         var viewUri = new Uri($"/{_assemblyName};component/views/managerwindow.xaml", UriKind.Relative);
         using var stream = Application.GetResourceStream(viewUri)?.Stream;
         if(stream is null) {
-            throw new InvalidOperationException("Ресурсы окна менеджера перемычек недоступны.");
+            throw new InvalidOperationException(localize("Manager.WindowResourcesUnavailable"));
         }
 
-        _updateResources = GetResourceUpdater();
+        _updateResources = GetResourceUpdater(localize);
         var domain = AppDomain.CurrentDomain;
         _updateResources(domain, new AssemblyLoadEventArgs(_assembly));
         domain.AssemblyLoad += OnAssemblyLoaded;
@@ -74,7 +74,7 @@ internal sealed class ManagerSessionRegistration : IDisposable {
     }
 
     // Возвращает штатный обработчик .NET Framework WPF, меняющий сборку в кэше pack URI.
-    private static AssemblyLoadEventHandler GetResourceUpdater() {
+    private static AssemblyLoadEventHandler GetResourceUpdater(Func<string, string> localize) {
         var getPackage = typeof(Application).GetMethod("GetResourcePackage",
             BindingFlags.NonPublic | BindingFlags.Static);
         var packageUri = PackUriHelper.GetPackageUri(new Uri("pack://application:,,,/"));
@@ -82,7 +82,7 @@ internal sealed class ManagerSessionRegistration : IDisposable {
         var update = package?.GetType().GetMethod("OnAssemblyLoadEventHandler",
             BindingFlags.NonPublic | BindingFlags.Instance);
         if(update is null) {
-            throw new InvalidOperationException("Не удалось закрепить ресурсы менеджера в кэше WPF.");
+            throw new InvalidOperationException(localize("Manager.WindowResourceCacheUnavailable"));
         }
         return (AssemblyLoadEventHandler) Delegate.CreateDelegate(typeof(AssemblyLoadEventHandler), package, update);
     }
@@ -90,7 +90,8 @@ internal sealed class ManagerSessionRegistration : IDisposable {
     // После загрузки дубликата возвращает в кэш WPF сборку уже открытого окна.
     private void OnAssemblyLoaded(object sender, AssemblyLoadEventArgs args) {
         var loaded = args.LoadedAssembly;
-        if(!loaded.ReflectionOnly && !ReferenceEquals(loaded, _assembly)
+        if(!loaded.ReflectionOnly
+            && !ReferenceEquals(loaded, _assembly)
             && string.Equals(loaded.GetName().Name, _assemblyName, StringComparison.OrdinalIgnoreCase)) {
             _updateResources(sender, new AssemblyLoadEventArgs(_assembly));
         }

@@ -54,7 +54,7 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
     /// <inheritdoc />
     public void Start(IKernel kernel, Action<Exception> reportStartupFailure) {
         if(_started) {
-            throw new InvalidOperationException();
+            throw new InvalidOperationException(localization.GetLocalizedString("Manager.SessionAlreadyStarted"));
         }
         _started = true;
         AppDomain.CurrentDomain.AssemblyResolve += ResolveSessionAssembly;
@@ -135,7 +135,9 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
             }
             dialog.Show();
             progress.Report(0);
-            if(cancellation.IsCancellationRequested || viewModel.State.IsBlocked || viewModel.State.IsClosing
+            if(cancellation.IsCancellationRequested
+                || viewModel.State.IsBlocked
+                || viewModel.State.IsClosing
                 || plan.Generation != viewModel.State.Generation) {
                 return new ProcessingBatchResult(ProcessingStatus.Canceled, []);
             }
@@ -245,7 +247,9 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
         }
         if(e is not null && requests.IsPreparingManagerView) {
             var transactions = e.GetTransactionNames();
-            if(transactions.Count == 1 && views.IsViewTransaction(transactions.Single())) {
+            if(transactions.Count == 1
+                && views.IsViewTransaction(transactions
+                    .Single())) {
                 return;
             }
         }
@@ -253,24 +257,30 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
             if(viewModel.SelectedScope?.Scope == ManagerScope.View
                 && repository.IsSourceDocumentActive(repository.UIApplication)) {
                 var activeView = repository.ActiveUIDocument.ActiveView;
-                _checkViewMembership |= e.GetModifiedElementIds().Concat(e.GetAddedElementIds()).Any(id => id == activeView.Id
-                    || repository.Document.GetElement(id)?.Category?.GetBuiltInCategory() == BuiltInCategory.OST_SectionBox);
+                _checkViewMembership |= e.GetModifiedElementIds()
+                    .Concat(e.GetAddedElementIds())
+                    .Any(id => id == activeView.Id
+                        || repository.Document.GetElement(id)?.Category?.GetBuiltInCategory()
+                            == BuiltInCategory.OST_SectionBox);
             }
             return;
         }
-        if(viewModel.IsRefreshing && viewModel.LastContext?.ScopeStamp is { } acceptedScope
+        if(viewModel.IsRefreshing
+            && viewModel.LastContext?.ScopeStamp is { } acceptedScope
             && _observedScope?.Scope == acceptedScope.Scope) {
             // Позволяет Idling снова заметить смену источника, если её запрос ещё не применён.
             _observedScope = acceptedScope;
         }
-        if(viewModel.IsRefreshing && _returnRefreshGeneration == viewModel.State.Generation
+        if(viewModel.IsRefreshing
+            && _returnRefreshGeneration == viewModel.State.Generation
             && viewModel.LastContext?.Generation != _returnRefreshGeneration) {
             _refreshAfterReturn = true;
         }
         viewModel.State.AdvanceGeneration();
         requests.InvalidateRequests();
         IEnumerable<ElementId> deleted = e?.GetDeletedElementIds() ?? [];
-        viewModel.InvalidateModel(deleted.Select(id => (long) id.GetIdValue()));
+        viewModel.InvalidateModel(deleted
+            .Select(id => (long) id.GetIdValue()));
     }
 
     // Завершает сессию при выходе из приложения.
@@ -316,7 +326,8 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
             _observedScope = context.ScopeStamp;
         }
         var scope = viewModel.SelectedScope?.Scope ?? viewModel.State.InitialScope;
-        bool visibilityChanged = _checkViewMembership && scope == ManagerScope.View
+        bool visibilityChanged = _checkViewMembership
+            && scope == ManagerScope.View
             && scopeReader.HasViewMembershipChanged(context, viewModel.State.Config);
         _checkViewMembership = false;
         var navigation = viewModel.State.NavigationStamp;
@@ -333,7 +344,9 @@ internal sealed class ManagerSession(RevitRepository repository, IManagerScopeRe
             bool isReturnRefresh = _refreshAfterReturn;
             _refreshAfterReturn = false;
             viewModel.RefreshCommand.Execute(null);
-            _returnRefreshGeneration = isReturnRefresh ? viewModel.State.Generation : null;
+            _returnRefreshGeneration = isReturnRefresh
+                ? viewModel.State.Generation
+                : null;
         }
     }
 

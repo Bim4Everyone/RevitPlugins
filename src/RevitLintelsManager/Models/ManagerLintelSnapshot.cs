@@ -5,6 +5,7 @@ internal sealed class ManagerLintelSnapshot(ManagerFamilySnapshot element, doubl
     double? wallThicknessMm, double? leftBearingMm, double? rightBearingMm,
     int? leftCorner, int? rightCorner, int? leftWelding, int? rightWelding, GeometryFacts geometry,
     string levelUniqueId, string createdPhaseUniqueId) {
+
     public string LevelUniqueId { get; } = levelUniqueId;
     public string CreatedPhaseUniqueId { get; } = createdPhaseUniqueId;
     public GeometryFacts Geometry { get; } = geometry;

@@ -3,10 +3,14 @@ using System.Collections.Generic;
 
 using Autodesk.Revit.DB;
 
+using dosymep.SimpleServices;
+
 namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Собирает причины сбоев Revit и требует отката при неразрешённой ошибке.</summary>
-internal sealed class ManagerFailuresPreprocessor : IFailuresPreprocessor, ITransactionFinalizer {
+internal sealed class ManagerFailuresPreprocessor(ILocalizationService localization)
+    : IFailuresPreprocessor, ITransactionFinalizer {
+
     public List<string> Diagnostics { get; } = [];
     public bool IsFatal { get; private set; }
     public string UserMessage { get; set; }
@@ -40,10 +44,13 @@ internal sealed class ManagerFailuresPreprocessor : IFailuresPreprocessor, ITran
             } else if(failureSeverity >= FailureSeverity.Error) {
                 UserMessage ??= description;
             }
-            Diagnostics.Add($"{failureSeverity} {failureId}: {description}");
+            string severityText = localization.GetLocalizedString($"Processing.FailureSeverity.{failureSeverity}");
+            Diagnostics.Add(localization.GetLocalizedString("Processing.NativeFailureLog", severityText,
+                failureId, description));
         }
         return groupRestriction || severity >= FailureSeverity.Error
-            ? FailureProcessingResult.ProceedWithRollBack : FailureProcessingResult.Continue;
+            ? FailureProcessingResult.ProceedWithRollBack
+            : FailureProcessingResult.Continue;
     }
 
     /// <inheritdoc />

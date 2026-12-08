@@ -46,9 +46,13 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
 
     /// <summary>Интервалы материала, пустой список при промахе, null при непригодных данных.</summary>
     public IReadOnlyList<MaterialInterval> Intersect(Element candidate, XYZ start, XYZ end) {
-        if(candidate is null || !candidate.IsValidObject || !candidate.Document.Equals(document)
-            || !IsFinitePoint(start) || !IsFinitePoint(end)
-            || !XYZ.IsWithinLengthLimits(start) || !XYZ.IsWithinLengthLimits(end)
+        if(candidate is null
+            || !candidate.IsValidObject
+            || !candidate.Document.Equals(document)
+            || !IsFinitePoint(start)
+            || !IsFinitePoint(end)
+            || !XYZ.IsWithinLengthLimits(start)
+            || !XYZ.IsWithinLengthLimits(end)
             || start.DistanceTo(end) <= document.Application.ShortCurveTolerance) {
             return null;
         }
@@ -59,8 +63,11 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
     public IReadOnlyList<double> ReadBearingDistances(Element candidate, XYZ start, XYZ direction,
         double thickness, double reach) {
         return ReadOptional<IReadOnlyList<double>>(() => {
-            var owners = GetGeometryOwners(candidate).ToList();
-            var solids = owners.Contains(null) ? null : GetSolids(candidate, owners);
+            var owners = GetGeometryOwners(candidate)
+                .ToList();
+            var solids = owners.Contains(null)
+                ? null
+                : GetSolids(candidate, owners);
             if(solids is null) {
                 return null;
             }
@@ -85,7 +92,9 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
                     continue;
                 }
                 // Убираем подошвы самих конструкций: касание снизу на этой отметке не даёт бокового крепления.
-                foreach(var bottom in solid.Faces.OfType<PlanarFace>().Where(face => IsBearingSection(face, start.Z))) {
+                foreach(var bottom in solid.Faces
+                    .OfType<PlanarFace>()
+                    .Where(face => IsBearingSection(face, start.Z))) {
                     using var mask = GeometryCreationUtilities.CreateExtrusionGeometry(bottom.GetEdgesAsCurveLoops(),
                         XYZ.BasisZ, height * 2);
                     BooleanOperationsUtils.ExecuteBooleanOperationModifyingOriginalSolid(clipped, mask,
@@ -94,7 +103,8 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
                         break;
                     }
                 }
-                foreach(var face in clipped.Faces.OfType<PlanarFace>()) {
+                foreach(var face in clipped.Faces
+                    .OfType<PlanarFace>()) {
                     if(IsBearingSection(face, start.Z) && face.Area > 0) {
                         distances.Add(GetSectionDistance(face, start, direction, baseline));
                     }
@@ -136,13 +146,15 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
 
     // Отсеивает кандидата до чтения тел; отсутствие надёжного bbox оставляет кандидата в проверке.
     private IReadOnlyList<MaterialInterval> IntersectCandidate(Element candidate, XYZ start, XYZ end) {
-        var owners = GetGeometryOwners(candidate).ToList();
+        var owners = GetGeometryOwners(candidate)
+            .ToList();
         var a = AsPoint(start);
         var b = AsPoint(end);
         if(owners.Contains(null)) {
             return null;
         }
-        if(owners.All(owner => GetBounds(owner)?.Overlaps(a, b, _lengthEpsilon) == false)) {
+        if(owners
+            .All(owner => GetBounds(owner)?.Overlaps(a, b, _lengthEpsilon) == false)) {
             return Array.Empty<MaterialInterval>();
         }
         var solids = GetSolids(candidate, owners);
@@ -170,7 +182,9 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
     private List<Solid> GetSolids(Element element, IReadOnlyList<Element> owners) {
         if(!_solids.TryGetValue(element.Id, out var solids)) {
             solids = new List<Solid>();
-            if(!owners.All(owner => CollectSolids(owner.get_Geometry(_options), solids)) || solids.Count == 0) {
+            if(!owners
+                .All(owner => CollectSolids(owner.get_Geometry(_options), solids))
+                || solids.Count == 0) {
                 solids = null;
             }
             _solids.Add(element.Id, solids);
@@ -215,8 +229,11 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
                 return false;
             }
             if(item is Solid solid && solid.Faces.Size > 0) {
-                if(solid.Edges.Size == 0 || !(solid.Volume > 0)
-                    || solid.Edges.Cast<Edge>().Any(edge => edge.GetFace(0) is null || edge.GetFace(1) is null)) {
+                if(solid.Edges.Size == 0
+                    || !(solid.Volume > 0)
+                    || solid.Edges
+                        .Cast<Edge>()
+                        .Any(edge => edge.GetFace(0) is null || edge.GetFace(1) is null)) {
                     return false;
                 }
                 solids.Add(solid);
@@ -245,7 +262,9 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
                     double sign = face.ComputeNormal(point.UVPoint).DotProduct(direction);
                     if(Math.Abs(sign) > SystemPluginConfig.DirectionEpsilon
                         && ContainsFacePoint(face, point.XYZPoint, includeEdge: false)) {
-                        (sign < 0 ? entries : exits).Add(offset);
+                        (sign < 0
+                            ? entries
+                            : exits).Add(offset);
                     }
                 }
             }
@@ -281,7 +300,8 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
             if(right - left > _lengthEpsilon) {
                 double mid = (left + right) / 2;
                 bool outside = HasCrossing(exits, left) || HasCrossing(entries, right);
-                bool fromInside = inside.Any(interval => interval.Start <= mid && mid <= interval.End);
+                bool fromInside = inside
+                    .Any(interval => interval.Start <= mid && mid <= interval.End);
                 bool enter = HasCrossing(entries, left);
                 bool leave = HasCrossing(exits, right);
                 bool crossesInterior = (enter && leave) || (left == 0 && leave) || (enter && right == line.Length);
@@ -351,7 +371,8 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
     private static bool IsInterior(Solid solid, XYZ point) {
         foreach(Face face in solid.Faces) {
             using var projection = face.Project(point);
-            if(projection is not null && projection.Distance <= _lengthEpsilon
+            if(projection is not null
+                && projection.Distance <= _lengthEpsilon
                 && ContainsFacePoint(face, projection.XYZPoint, includeEdge: true)) {
                 return false;
             }
@@ -377,21 +398,36 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
         if(bounds is null || !bounds.IsSet || !bounds.Enabled || !HasValidBounds(bounds.Min, bounds.Max)) {
             return null;
         }
-        var corners = GetWorldCorners(bounds).ToArray();
-        if(!corners.All(IsFinitePoint)) {
+        var corners = GetWorldCorners(bounds)
+            .ToArray();
+        if(!corners
+            .All(IsFinitePoint)) {
             return null;
         }
         return new GeometryBounds(
-            new GeometryPoint(corners.Min(p => p.X), corners.Min(p => p.Y), corners.Min(p => p.Z)),
-            new GeometryPoint(corners.Max(p => p.X), corners.Max(p => p.Y), corners.Max(p => p.Z)));
+            new GeometryPoint(
+                corners
+                    .Min(p => p.X),
+                corners
+                    .Min(p => p.Y),
+                corners
+                    .Min(p => p.Z)),
+            new GeometryPoint(
+                corners
+                    .Max(p => p.X),
+                corners
+                    .Max(p => p.Y),
+                corners
+                    .Max(p => p.Z)));
     }
 
     /// <inheritdoc />
     public bool HasNoMaterialBelow(Wall wall, double elevation) {
-        return GetSolids(wall, [wall])?.All(solid => {
-            using var bounds = solid.GetBoundingBox();
-            return GetWorldBounds(bounds) is { } world && world.Min.Z >= elevation - _lengthEpsilon;
-        }) == true;
+        return GetSolids(wall, [wall])?
+            .All(solid => {
+                using var bounds = solid.GetBoundingBox();
+                return GetWorldBounds(bounds) is { } world && world.Min.Z >= elevation - _lengthEpsilon;
+            }) == true;
     }
 
     // В охватывающую рамку входят также разделяемые вложенные экземпляры, участвующие в Intersect.
@@ -399,22 +435,39 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
         if(element is not FamilyInstance) {
             return GetBounds(element);
         }
-        var bounds = GetGeometryOwners(element).Select(GetBounds).ToList();
-        if(bounds.Any(b => b is null)) {
+        var bounds = GetGeometryOwners(element)
+            .Select(GetBounds)
+            .ToList();
+        if(bounds
+            .Any(b => b is null)) {
             return null;
         }
         if(bounds.Count == 1) {
             return bounds[0];
         }
         return new GeometryBounds(
-            new GeometryPoint(bounds.Min(b => b.Min.X), bounds.Min(b => b.Min.Y), bounds.Min(b => b.Min.Z)),
-            new GeometryPoint(bounds.Max(b => b.Max.X), bounds.Max(b => b.Max.Y), bounds.Max(b => b.Max.Z)));
+            new GeometryPoint(
+                bounds
+                    .Min(b => b.Min.X),
+                bounds
+                    .Min(b => b.Min.Y),
+                bounds
+                    .Min(b => b.Min.Z)),
+            new GeometryPoint(
+                bounds
+                    .Max(b => b.Max.X),
+                bounds
+                    .Max(b => b.Max.Y),
+                bounds
+                    .Max(b => b.Max.Z)));
     }
 
     /// <inheritdoc />
     public (string X, string Y, string Z)? GetOriginPlanes(Family family) {
         var lintel = ProcessingData.LintelFamily;
-        return lintel?.FamilyId == family.UniqueId ? lintel.Origin.Full : null;
+        return lintel?.FamilyId == family.UniqueId
+            ? lintel.Origin.Full
+            : null;
     }
 
     /// <inheritdoc />
@@ -423,13 +476,17 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
             return width;
         }
         var lintel = ProcessingData.LintelFamily;
-        return lintel?.FamilyId == instance.Symbol.Family.UniqueId ? lintel.Origin.Width : null;
+        return lintel?.FamilyId == instance.Symbol.Family.UniqueId
+            ? lintel.Origin.Width
+            : null;
     }
 
     /// <inheritdoc />
     public double? GetWidthOriginOffset(Family family) {
         var lintel = ProcessingData.LintelFamily;
-        return lintel?.FamilyId == family.UniqueId ? lintel.Origin.Width?.Offset : null;
+        return lintel?.FamilyId == family.UniqueId
+            ? lintel.Origin.Width?.Offset
+            : null;
     }
 
     /// <inheritdoc />
@@ -475,7 +532,9 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
     // расстояние вдоль локальной оси X, в том числе для повёрнутых и зеркальных экземпляров.
     private (string Name, double Offset)? MeasureWidthPlane(FamilyInstance instance) {
         var references = instance.GetReferences(FamilyInstanceReferenceType.CenterLeftRight);
-        if(references?.Count != 1 || references[0] is not { } reference || reference.ElementId != instance.Id
+        if(references?.Count != 1
+            || references[0] is not { } reference
+            || reference.ElementId != instance.Id
             || reference.LinkedElementId != ElementId.InvalidElementId) {
             return null;
         }
@@ -487,11 +546,14 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
         using var plane = sketch.GetPlane();
         using var pose = instance.GetTransform();
         var normal = plane.Normal.Normalize();
-        if(!pose.IsConformal || normal.CrossProduct(pose.BasisX.Normalize()).GetLength() > SystemPluginConfig.DirectionEpsilon) {
+        if(!pose.IsConformal
+            || normal.CrossProduct(pose.BasisX.Normalize()).GetLength() > SystemPluginConfig.DirectionEpsilon) {
             return null;
         }
         double offset = (plane.Origin - pose.Origin).DotProduct(normal) / pose.BasisX.DotProduct(normal);
-        return IsFiniteCoordinate(offset) ? (name, offset) : null;
+        return IsFiniteCoordinate(offset)
+            ? (name, offset)
+            : null;
     }
 
     // Для проверки замка сохраняет подписанное смещение плоскости ширины в локальных координатах.
@@ -501,14 +563,18 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
         var axes = new[] { XYZ.BasisX, XYZ.BasisY, XYZ.BasisZ };
         bool complete = true;
         bool widthValid = true;
-        var planes = collector.OfClass(typeof(ReferencePlane)).Cast<ReferencePlane>().ToList();
+        var planes = collector.OfClass(typeof(ReferencePlane))
+            .Cast<ReferencePlane>()
+            .ToList();
         foreach(var datum in planes) {
             if(datum.GetParamValue<int>(BuiltInParameter.DATUM_PLANE_DEFINES_ORIGIN) != 1) {
                 continue;
             }
             using var plane = datum.GetPlane();
             int axis = Array.FindIndex(axes, v => plane.Normal.CrossProduct(v).GetLength() <= SystemPluginConfig.DirectionEpsilon);
-            if(axis < 0 || origins.ContainsKey(axis) || string.IsNullOrEmpty(datum.Name)
+            if(axis < 0
+                || origins.ContainsKey(axis)
+                || string.IsNullOrEmpty(datum.Name)
                 || !IsFinitePoint(plane.Origin)) {
                 complete = false;
                 widthValid &= axis != 0;
@@ -518,10 +584,17 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
             origins.Add(axis, (datum.Name, offset));
             complete &= Math.Abs(offset) <= _lengthEpsilon;
         }
-        (string Name, double Offset)? width = widthValid && origins.TryGetValue(0, out var x)
-            && planes.Count(plane => plane.Name == x.Name) == 1 ? x : null;
-        return new FamilyOriginFacts(complete && origins.Count == 3
-            ? (origins[0].Name, origins[1].Name, origins[2].Name) : null, width);
+        (string Name, double Offset)? width = widthValid
+            && origins.TryGetValue(0, out var x)
+            && planes
+                .Count(plane => plane.Name == x.Name) == 1
+            ? x
+            : null;
+        return new FamilyOriginFacts(
+            complete && origins.Count == 3
+                ? (origins[0].Name, origins[1].Name, origins[2].Name)
+                : null,
+            width);
     }
 
     // Кеширует числовые оси и повторяемый отказ для одного хоста в пределах текущего запроса.
@@ -538,9 +611,12 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
 
     // Начало X задаёт направление LocationCurve, положение по Y определяют внешние грани.
     private static WallFrame CreateWallFrame(Wall wall) {
-        if(wall.WallType.Kind != WallKind.Basic || wall.CrossSection != WallCrossSection.Vertical
-            || wall.IsStackedWallMember || wall.Location is not LocationCurve location
-            || location.Curve is not Line line || Math.Abs(line.Direction.Z) > SystemPluginConfig.DirectionEpsilon) {
+        if(wall.WallType.Kind != WallKind.Basic
+            || wall.CrossSection != WallCrossSection.Vertical
+            || wall.IsStackedWallMember
+            || wall.Location is not LocationCurve location
+            || location.Curve is not Line line
+            || Math.Abs(line.Direction.Z) > SystemPluginConfig.DirectionEpsilon) {
             return null;
         }
         var origin = line.GetEndPoint(0);
@@ -579,10 +655,17 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
     public ILookup<ElementId, Face> GetRevealFaces(Wall wall) {
         if(!_reveals.TryGetValue(wall.Id, out var faces)) {
             var solids = GetSolids(wall, new[] { wall });
-            faces = solids?.SelectMany(solid => solid.Faces.Cast<Face>())
+            faces = solids?
+                .SelectMany(solid => solid.Faces
+                    .Cast<Face>())
                 .Select(face => (Face: face, Ids: wall.GetGeneratingElementIds(face)))
-                .Where(item => item.Ids.Count == 1 && item.Ids.First() != wall.Id)
-                .ToLookup(item => item.Ids.First(), item => item.Face);
+                .Where(item => item.Ids.Count == 1
+                    && item.Ids
+                        .First() != wall.Id)
+                .ToLookup(
+                    item => item.Ids
+                        .First(),
+                    item => item.Face);
             _reveals.Add(wall.Id, faces);
         }
         return faces;

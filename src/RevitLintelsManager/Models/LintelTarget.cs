@@ -8,9 +8,12 @@ namespace RevitLintelsManager.Models;
 
 /// <summary>Геометрическая привязка и направление стороны, обозначенной левой в семействе.</summary>
 internal sealed class LintelTarget(AlignmentPlanes planes, int familyLeftSign) {
+
     public AlignmentPlanes Planes { get; } = planes;
     public int FamilyLeftSign { get; } = familyLeftSign;
-    public BearingSide FamilyLeftAtTarget => FamilyLeftSign < 0 ? BearingSide.Left : BearingSide.Right;
+    public BearingSide FamilyLeftAtTarget => FamilyLeftSign < 0
+        ? BearingSide.Left
+        : BearingSide.Right;
 
     /// <summary>Разрешает физическую сторону для левого параметра при известном преобразовании экземпляра.</summary>
     public BearingSide? GetPhysicalLeft(AlignmentPlanes placement) {
@@ -25,7 +28,9 @@ internal sealed class LintelTarget(AlignmentPlanes planes, int familyLeftSign) {
             return null;
         }
         // BasisX включает результат отражения и flips. Повторное применение флагов поменяло бы стороны дважды.
-        return x * FamilyLeftSign < 0 ? BearingSide.Left : BearingSide.Right;
+        return x * FamilyLeftSign < 0
+            ? BearingSide.Left
+            : BearingSide.Right;
     }
 
     // Проверяет сопоставимость направлений с учётом машинной погрешности скалярного произведения.

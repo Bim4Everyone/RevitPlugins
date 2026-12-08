@@ -9,6 +9,7 @@ using RevitLintelsManager.Models.Configs;
 namespace RevitLintelsManager.Models.Settings;
 
 internal class LintelManagerSettings {
+
     public LintelFamilySettings LintelFamilySettings { get; set; }
     public OpeningFamilySettings OpeningFamilySettings { get; set; }
     public string LintelConfigRuleName { get; set; }
@@ -21,24 +22,22 @@ internal class LintelManagerSettings {
     public IEnumerable<LintelWallSettings> LintelWallSettings { get; set; } = [];
     public IEnumerable<StructureTypeSettings> ReinforcedConcreteTypes { get; set; }
     public IEnumerable<StructureTypeSettings> SteelTypes { get; set; }
-
     [JsonIgnore]
     public double? MinimalBearingMm {
         get => ReadBearing(SavedMinimalBearingMm);
-        set => SavedMinimalBearingMm = value.HasValue ? new JValue(value.Value) : null;
+        set => SavedMinimalBearingMm = value.HasValue
+            ? new JValue(value.Value)
+            : null;
     }
-
     [JsonIgnore]
     public double? MaximumCornerDistanceMm {
         get => ReadBearing(SavedMaximumCornerDistanceMm);
-        set => SavedMaximumCornerDistanceMm = value.HasValue ? new JValue(value.Value) : null;
+        set => SavedMaximumCornerDistanceMm = value.HasValue
+            ? new JValue(value.Value)
+            : null;
     }
-
-    // Сохраняет исходное значение JSON при сохранении других полей, даже если его тип не подходит.
     [JsonProperty(nameof(MinimalBearingMm))]
     public JToken SavedMinimalBearingMm { get; set; }
-
-    // Сохраняет выбранный порог проектов, в которых настройка называлась «Минимальное опирание без уголка».
     [JsonProperty("MinimalBearingWithoutCornerMm")]
     public JToken SavedMaximumCornerDistanceMm { get; set; }
 
@@ -51,7 +50,8 @@ internal class LintelManagerSettings {
 
     /// <summary>Читает явный выбор ЖБ или преобразует унаследованный список стен в памяти.</summary>
     internal IEnumerable<StructureTypeSettings> GetReinforcedConcreteTypes() {
-        return ReinforcedConcreteTypes ?? (StructureWallTypeNames ?? []).Select(StructureTypeSettings.FromLegacyWall);
+        return ReinforcedConcreteTypes ?? (StructureWallTypeNames ?? [])
+            .Select(StructureTypeSettings.FromLegacyWall);
     }
 
     /// <summary>Подготавливает отдельный DTO для сохранения общих настроек, включая исходные legacy-данные.</summary>
@@ -60,8 +60,10 @@ internal class LintelManagerSettings {
         var updated = (LintelManagerSettings) MemberwiseClone();
         updated.MinimalBearingMm = minimalBearingMm;
         updated.MaximumCornerDistanceMm = maximumCornerDistanceMm;
-        updated.ReinforcedConcreteTypes = concreteTypes.ToArray();
-        updated.SteelTypes = steelTypes.ToArray();
+        updated.ReinforcedConcreteTypes = concreteTypes
+            .ToArray();
+        updated.SteelTypes = steelTypes
+            .ToArray();
         return updated;
     }
 }

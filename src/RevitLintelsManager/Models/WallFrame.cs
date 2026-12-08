@@ -4,6 +4,7 @@ namespace RevitLintelsManager.Models;
 
 /// <summary>Правая система прямой вертикальной стены с началом посередине между боковыми плоскостями.</summary>
 internal sealed class WallFrame(GeometryPoint origin, double xCos, double xSin, double thickness) {
+
     public GeometryPoint Origin { get; } = origin;
     public double Thickness { get; } = thickness;
     public GeometryPoint Along { get; } = new(xCos, xSin, 0);

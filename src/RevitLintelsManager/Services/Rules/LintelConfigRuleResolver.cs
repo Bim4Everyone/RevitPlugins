@@ -11,7 +11,8 @@ using RevitLintelsManager.Models.Rules;
 namespace RevitLintelsManager.Services.Rules;
 
 internal class LintelConfigRuleResolver(ILoggerService loggerService, ILintelConfigRuleStorage storage,
-    ILintelConfigRuleSerializer serializer, SystemPluginConfig systemPluginConfig) : ILintelConfigRuleResolver {
+    ILintelConfigRuleSerializer serializer, SystemPluginConfig systemPluginConfig, ILocalizationService localization)
+    : ILintelConfigRuleResolver {
     private readonly ILoggerService _loggerService = loggerService;
     private readonly ILintelConfigRuleStorage _storage = storage;
     private readonly ILintelConfigRuleSerializer _serializer = serializer;
@@ -24,8 +25,9 @@ internal class LintelConfigRuleResolver(ILoggerService loggerService, ILintelCon
 
     /// <inheritdoc />
     public LintelConfigRule GetLintelConfigRule(string name) {
-        return LintelConfigRules.FirstOrDefault(config =>
-            string.Equals(config.RuleConfigName, name, StringComparison.OrdinalIgnoreCase));
+        return LintelConfigRules
+            .FirstOrDefault(config =>
+                string.Equals(config.RuleConfigName, name, StringComparison.OrdinalIgnoreCase));
     }
 
     // Загружает пользовательские правила и корпоративный шаблон.
@@ -33,8 +35,10 @@ internal class LintelConfigRuleResolver(ILoggerService loggerService, ILintelCon
         var configs = new List<LintelConfigRule>();
         foreach(string path in _storage.ProjectConfigRulePaths) {
             var config = LoadConfig(path);
-            if(config is not null && !configs.Any(item => string.Equals(
-                item.RuleConfigName, config.RuleConfigName, StringComparison.OrdinalIgnoreCase))) {
+            if(config is not null
+                && !configs
+                    .Any(item => string.Equals(
+                        item.RuleConfigName, config.RuleConfigName, StringComparison.OrdinalIgnoreCase))) {
                 configs.Add(config);
             }
         }
@@ -60,10 +64,11 @@ internal class LintelConfigRuleResolver(ILoggerService loggerService, ILintelCon
         }
         try {
             _serializer.SaveConfigRule(template, path);
-            LoadErrors.Remove(LoadErrors.FirstOrDefault(error =>
-                string.Equals(error, path, StringComparison.OrdinalIgnoreCase)));
+            LoadErrors.Remove(LoadErrors
+                .FirstOrDefault(error =>
+                    string.Equals(error, path, StringComparison.OrdinalIgnoreCase)));
         } catch(Exception ex) when(ex is IOException or UnauthorizedAccessException) {
-            _loggerService.Error(ex.Message);
+            _loggerService.Error(localization.GetLocalizedString("Config.RuleSaveFailed", path, ex.Message));
         }
     }
 
@@ -75,12 +80,12 @@ internal class LintelConfigRuleResolver(ILoggerService loggerService, ILintelCon
         try {
             var config = _serializer.LoadConfigRule(path);
             if(config?.LintelPlaceRules is null || (isTemplate && !_validator.IsValidTemplate(config))) {
-                throw new InvalidDataException(path);
+                throw new InvalidDataException(localization.GetLocalizedString("Config.InvalidFile"));
             }
             config.RuleConfigName = Path.GetFileNameWithoutExtension(path);
             return config;
         } catch(Exception ex) {
-            _loggerService.Error(ex.Message);
+            _loggerService.Error(localization.GetLocalizedString("Config.RuleLoadFailed", path, ex.Message));
             LoadErrors.Add(path);
             return null;
         }

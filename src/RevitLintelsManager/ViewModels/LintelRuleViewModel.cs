@@ -18,17 +18,14 @@ internal class LintelRuleViewModel(LintelRule rule) : BaseViewModel {
         get => _minWidthText;
         set => RaiseAndSetIfChanged(ref _minWidthText, value);
     }
-
     public string MaxWidthText {
         get => _maxWidthText;
         set => RaiseAndSetIfChanged(ref _maxWidthText, value);
     }
-
     public string WallSupportText {
         get => _wallSupportText;
         set => RaiseAndSetIfChanged(ref _wallSupportText, value);
     }
-
     public string LintelType {
         get => _lintelType;
         set {
@@ -38,7 +35,6 @@ internal class LintelRuleViewModel(LintelRule rule) : BaseViewModel {
             }
         }
     }
-
     public string ErrorText {
         get => _errorText;
         set {
@@ -46,7 +42,6 @@ internal class LintelRuleViewModel(LintelRule rule) : BaseViewModel {
             RaisePropertyChanged(nameof(HasErrors));
         }
     }
-
     public bool HasErrors => !string.IsNullOrEmpty(ErrorText);
 
     /// <summary>Проверяет ввод и собирает числовые границы, опирание и целевой тип.</summary>

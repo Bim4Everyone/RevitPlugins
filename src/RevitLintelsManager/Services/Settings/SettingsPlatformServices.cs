@@ -40,9 +40,11 @@ internal static class SettingsPlatformServices {
         } catch(OperationCanceledException) {
             // Отмена не должна обращаться к глобальному Xpf-сервису уведомлений.
         } catch(Exception exception) {
-            kernel.Get<ILoggerService>().Warning(exception, "Ошибка окна настроек перемычек.");
-            kernel.Get<WpfUIMessageBoxService>().Show(exception.Message,
-                kernel.Get<ILocalizationService>().GetLocalizedString("Common.Error"),
+            var localization = kernel.Get<ILocalizationService>();
+            kernel.Get<ILoggerService>().Warning(exception, localization.GetLocalizedString("MainWindow.OpenFailed"));
+            kernel.Get<WpfUIMessageBoxService>().Show(
+                localization.GetLocalizedString("MainWindow.OpenFailedDetails", exception.Message),
+                localization.GetLocalizedString("Common.Error"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }

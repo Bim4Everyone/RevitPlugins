@@ -23,7 +23,8 @@ internal sealed class BatchMatchChanges {
             _changes[current.Element.UniqueId] = current;
         }
         _currentPairs = null;
-        foreach(var anchor in new[] { previous?.Geometry?.Anchor, current?.Geometry?.Anchor }.Where(a => a is not null)) {
+        foreach(var anchor in new[] { previous?.Geometry?.Anchor, current?.Geometry?.Anchor }
+            .Where(a => a is not null)) {
             double margin = RevitGeometry.ToInternalLength(limits.SearchMm) * Math.Sqrt(3) + RevitGeometry._lengthEpsilon;
             foreach(var opening in data.OpeningCenters.Within(new GeometryBounds(anchor.Center, anchor.Center), margin)) {
                 if(new PlaneDeviation(opening.Geometry.Cut.TargetPlanes, anchor, limits).InRange) {
@@ -36,17 +37,28 @@ internal sealed class BatchMatchChanges {
     /// <summary>При пересечении зон поиска проверяет взаимность по числовым снимкам, включая соседей вне диапазона.</summary>
     internal bool PreservesPair(ProcessingReadData data, OpeningLintelMatch match, MatchLimits limits) {
         if(!_affectedOpenings.Contains(match.Opening?.Element.UniqueId)
-            && !match.Contacts.Any(contact => _affectedOpenings.Contains(contact.OpeningId))) {
+            && !match.Contacts
+                .Any(contact => _affectedOpenings.Contains(contact.OpeningId))) {
             return true;
         }
-        if(_currentPairs is null) {
-            var lintels = data.MatchLintels.Where(lintel => !_changes.ContainsKey(lintel.Element.UniqueId))
-                .Concat(_changes.Values.Where(lintel => lintel is not null)).ToList();
-            _currentPairs = OpeningLintelMatcher.Match(data.MatchOpenings, lintels, limits,
-                    RevitGeometry._lengthEpsilon, false,
-                    id => data.MatchHostBounds.TryGetValue(id, out var bounds) ? bounds : null)
-                .Select(row => (row.Opening?.Element.UniqueId, row.Lintel?.Element.UniqueId, row.State)).ToHashSet();
+
+        if(_currentPairs is not null) {
+            return _currentPairs.Contains(
+                (match.Opening?.Element.UniqueId, match.Lintel?.Element.UniqueId, match.State));
         }
+
+        var lintels = data.MatchLintels
+            .Where(lintel => !_changes.ContainsKey(lintel.Element.UniqueId))
+            .Concat(_changes.Values
+                .Where(_ => true))
+            .ToList();
+        _currentPairs = OpeningLintelMatcher.Match(data.MatchOpenings, lintels, limits,
+                RevitGeometry._lengthEpsilon, false,
+                id => data.MatchHostBounds.TryGetValue(id, out var bounds)
+                    ? bounds
+                    : null)
+            .Select(row => (row.Opening?.Element.UniqueId, row.Lintel?.Element.UniqueId, row.State))
+            .ToHashSet();
         return _currentPairs.Contains((match.Opening?.Element.UniqueId, match.Lintel?.Element.UniqueId, match.State));
     }
 }

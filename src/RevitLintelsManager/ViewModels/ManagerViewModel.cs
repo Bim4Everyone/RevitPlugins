@@ -71,16 +71,25 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         _requests = requests;
         _dispatcher = dispatcher;
         _localization = localization;
-        Scopes = System.Enum.GetValues(typeof(ManagerScope)).Cast<ManagerScope>()
-            .Select(scope => new ManagerScopeViewModel(scope, localization)).ToList().AsReadOnly();
-        _selectedScope = Scopes.First(scope => scope.Scope == state.InitialScope);
+        Scopes = System.Enum.GetValues(typeof(ManagerScope))
+            .Cast<ManagerScope>()
+            .Select(scope => new ManagerScopeViewModel(scope, localization))
+            .ToList()
+            .AsReadOnly();
+        _selectedScope = Scopes
+            .First(scope => scope.Scope == state.InitialScope);
         _projectionScope = state.InitialScope;
         VisibleRows = new ReadOnlyObservableCollection<ManagerRowViewModel>(_visibleRows);
         RefreshCommand = commands.CreateAsync(RefreshContextAsync, () => CanEditRows);
         ProcessCommand = commands.CreateAsync(ProcessRowsAsync, () => ProcessingRequested is not null
-            && ProcessingCount > 0 && HasCurrentAnalysis());
+            && _processingCount > 0
+            && HasCurrentAnalysis());
         NavigateCommand = commands.CreateAsync<ManagerRowViewModel>(NavigateAsync,
-            row => CanEditRows && row is not null && _visibleRows.Contains(row) && GetNavigationKeys(row).Any());
+            row => CanEditRows
+                && row is not null
+                && _visibleRows.Contains(row)
+                && GetNavigationKeys(row)
+                    .Any());
         CloseCommand = commands.Create(() => CloseRequested?.Invoke(), () => !_isProcessing);
         SelectScopeCommand = commands.Create<ManagerScopeViewModel>(SelectScope, _ => CanChangeScope);
         SelectResultFilterCommand = commands.Create<ManagerResultFilter>(SelectResultFilter, _ => CanEditRows);
@@ -130,23 +139,36 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     public string FixedResultsText => FormatResultCount("Manager.FilterFixed", _fixedCount);
     public string WarningResultsText => FormatResultCount("Manager.FilterWarning", _warningCount);
     public string CorrectResultsText => FormatResultCount("Manager.FilterCorrect", _correctCount);
-    public bool? AreAllRowsChecked => _selectedCount == 0 ? false : _selectedCount == _filteredCount ? true : null;
-    public int ProcessingCount => _processingCount;
+    public bool? AreAllRowsChecked => _selectedCount == 0
+        ? false
+        : _selectedCount == _filteredCount
+            ? true
+            : null;
     public string ProcessText => string.Format(CultureInfo.CurrentCulture,
-        _localization.GetLocalizedString("Manager.ProcessCount"), ProcessingCount);
+        _localization.GetLocalizedString("Manager.ProcessCount"), _processingCount);
     public bool CanEditRows => !_disposed && !IsBlocked && !State.IsClosing && !IsBusy;
     public bool IsBusy => IsRefreshing || _isNavigating || _isProcessing;
-    public string GeneralMessage => State.IsClosing ? _localization.GetLocalizedString("Manager.Closing")
-        : IsBlocked ? _localization.GetLocalizedString("Manager.DocumentChanged")
-        : _isProcessing ? _localization.GetLocalizedString("Processing.Batch")
-        : _processingStopped ? _localization.GetLocalizedString("Processing.BatchAborted")
-        : IsRefreshing ? _localization.GetLocalizedString("Manager.Busy")
-        : _isNavigating ? _localization.GetLocalizedString("Manager.Navigating")
-        : _navigationError is not null ? _navigationError
-        : _readError is not null ? GetReadErrorMessage()
-        : _modelIsDirty ? _localization.GetLocalizedString("Manager.DataOutdated")
-        : _filteredCount == 0 && _groups.Count > 0 ? _localization.GetLocalizedString("Manager.FilterEmpty")
-        : GetProjectMessage();
+    public string GeneralMessage => State.IsClosing
+        ? _localization.GetLocalizedString("Manager.Closing")
+        : IsBlocked
+            ? _localization.GetLocalizedString("Manager.DocumentChanged")
+            : _isProcessing
+                ? _localization.GetLocalizedString("Processing.Batch")
+                : _processingStopped
+                    ? _localization.GetLocalizedString("Processing.BatchAborted")
+                    : IsRefreshing
+                        ? _localization.GetLocalizedString("Manager.Busy")
+                        : _isNavigating
+                            ? _localization.GetLocalizedString("Manager.Navigating")
+                            : _navigationError is not null
+                                ? _navigationError
+                                : _readError is not null
+                                    ? GetReadErrorMessage()
+                                    : _modelIsDirty
+                                        ? _localization.GetLocalizedString("Manager.DataOutdated")
+                                        : _filteredCount == 0 && _groups.Count > 0
+                                            ? _localization.GetLocalizedString("Manager.FilterEmpty")
+                                            : GetProjectMessage();
     public bool HasGeneralMessage => GeneralMessage is not null;
     public ManagerDocumentContext LastContext {
         get => _lastContext;
@@ -167,7 +189,9 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
 
     /// <summary>Загружает исходный диапазон до начала работы с окном.</summary>
     public Task LoadInitialContextAsync() {
-        return RefreshCommand.CanExecute(null) ? RefreshContextAsync() : Task.CompletedTask;
+        return RefreshCommand.CanExecute(null)
+            ? RefreshContextAsync()
+            : Task.CompletedTask;
     }
 
     /// <summary>Блокирует конфликтующие команды до публикации окончательного исхода пакета.</summary>
@@ -187,8 +211,10 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         if(!HasCurrentAnalysis()) {
             return null;
         }
-        var operations = _filteredGroups.SelectMany(group => group.FilteredItems)
-            .Where(item => item.IsProcessingSelected).Select(item => {
+        var operations = _filteredGroups
+            .SelectMany(group => group.FilteredItems)
+            .Where(item => item.IsProcessingSelected)
+            .Select(item => {
                 var snapshot = item.Snapshot;
                 LintelCalculation calculation = null;
                 if(snapshot.Key.OpeningUniqueId is string openingId) {
@@ -201,8 +227,11 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     }
 
     // Допускает обработку только актуальных результатов исходного документа.
-    private bool HasCurrentAnalysis() => CanEditRows && !_processingStopped && !_modelIsDirty
-        && LastContext?.AnalyzedRows is not null && IsCurrentResponse(LastContext.DocumentToken, LastContext.Generation);
+    private bool HasCurrentAnalysis() => CanEditRows
+        && !_processingStopped
+        && !_modelIsDirty
+        && LastContext?.AnalyzedRows is not null
+        && IsCurrentResponse(LastContext.DocumentToken, LastContext.Generation);
 
     // После одного подтверждённого плана заново читает актуальные данные того же диапазона.
     private async Task ProcessRowsAsync() {
@@ -222,7 +251,12 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         _processingStopped |= result.Status is ProcessingStatus.Fatal or ProcessingStatus.Pending;
         if(_processingStopped || State.IsBlocked) {
             if(_processingStopped && LastContext?.AnalyzedRows is { } lastRows) {
-                SetItems(lastRows.Select(CreateAnalyzedRow).ToList(), _projectionScope, retainUnseen: true);
+                SetItems(
+                    lastRows
+                        .Select(CreateAnalyzedRow)
+                        .ToList(),
+                    _projectionScope,
+                    retainUnseen: true);
             }
             NotifyPresentationState();
             CommandManager.InvalidateRequerySuggested();
@@ -241,7 +275,8 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
             }
         } else if(result.Status is ProcessingStatus.Failed or ProcessingStatus.Fatal or ProcessingStatus.Skipped) {
             string messageKey = result.Status == ProcessingStatus.Skipped
-                ? "Processing.RowSkipped" : "Processing.RowFailed";
+                ? "Processing.RowSkipped"
+                : "Processing.RowFailed";
             var issue = new ManagerDiagnostic(messageKey, [result.UserMessage
                 ?? _localization.GetLocalizedString("Manager.DiagnosticUnavailable")]);
             if(key.OpeningUniqueId is string opening) {
@@ -286,11 +321,16 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     public void SetItems(IReadOnlyList<ManagerItemViewModel> items, ManagerScope scope, bool retainUnseen = false) {
         ReconcileItemStates(items, retainUnseen);
 
-        var previousGroups = _groups.ToDictionary(group => group.Key);
+        var previousGroups = _groups
+            .ToDictionary(group => group.Key);
         var groups = new List<ManagerGroupViewModel>();
-        foreach(var group in items.GroupBy(item => item.Snapshot.GroupKey)) {
-            var children = group.ToList();
-            if(previousGroups.TryGetValue(group.Key, out var previous) && previous.Items.SequenceEqual(children)) {
+        foreach(var group in items
+            .GroupBy(item => item.Snapshot.GroupKey)) {
+            var children = group
+                .ToList();
+            if(previousGroups.TryGetValue(group.Key, out var previous)
+                && previous.Items
+                    .SequenceEqual(children)) {
                 groups.Add(previous);
                 continue;
             }
@@ -301,7 +341,9 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
             created.ExpansionChanged += OnGroupExpansionChanged;
             groups.Add(created);
         }
-        if(scope == _projectionScope && _groups.SequenceEqual(groups)) {
+        if(scope == _projectionScope
+            && _groups
+                .SequenceEqual(groups)) {
             return;
         }
 
@@ -310,15 +352,19 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
             DetailsDismissRequested?.Invoke();
         }
         var retainedGroups = new HashSet<ManagerGroupViewModel>(groups);
-        foreach(var group in _groups.Where(group => !retainedGroups.Contains(group))) {
+        foreach(var group in _groups
+            .Where(group => !retainedGroups.Contains(group))) {
             group.Dispose();
         }
         _projectionScope = scope;
         _groups = groups.AsReadOnly();
         _searchValues.Clear();
-        _elements = new HashSet<ManagerElementViewModel>(_groups.SelectMany(group =>
-            new[] { group.Opening, group.Lintel }.Concat(
-                group.Items.SelectMany(item => new[] { item.Opening, item.Lintel }))));
+        _elements = new HashSet<ManagerElementViewModel>(_groups
+            .SelectMany(group =>
+                new[] { group.Opening, group.Lintel }
+                    .Concat(
+                        group.Items
+                            .SelectMany(item => new[] { item.Opening, item.Lintel }))));
         UpdateResultCounts();
         ApplyResultFilters();
         ProjectionChanged?.Invoke(scope);
@@ -326,7 +372,8 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
 
     // Хранит объекты представления только для текущей выборки и восстанавливает состояние по ключу строки.
     private void ReconcileItemStates(IReadOnlyList<ManagerItemViewModel> items, bool retainUnseen) {
-        var replacement = items.ToDictionary(item => item.Snapshot.Key);
+        var replacement = items
+            .ToDictionary(item => item.Snapshot.Key);
         foreach(var item in items) {
             var key = item.Snapshot.Key;
             if(_items.TryGetValue(key, out var previous)) {
@@ -348,8 +395,10 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
             _hiddenState.Clear();
         }
         _items = replacement;
-        _expandedGroups.IntersectWith(items.Select(item => item.Snapshot.GroupKey)
-            .Concat(_hiddenState.Values.Select(state => state.GroupKey)));
+        _expandedGroups.IntersectWith(items
+            .Select(item => item.Snapshot.GroupKey)
+            .Concat(_hiddenState.Values
+                .Select(state => state.GroupKey)));
     }
 
     // Сопоставляет числовые ID из события с известными ключами, которые проверит следующий запрос.
@@ -368,8 +417,10 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
 
     // У пары достаточно проверить исчезновение любого из её элементов.
     private static bool IsDeletionCandidate(ManagerItemState state, HashSet<long> deleted) {
-        return (state.OpeningId is long openingId && deleted.Contains(openingId))
-            || (state.LintelId is long lintelId && deleted.Contains(lintelId));
+        return (state.OpeningId is long openingId
+                && deleted.Contains(openingId))
+            || (state.LintelId is long lintelId
+                && deleted.Contains(lintelId));
     }
 
     /// <summary>Применяет проверенное в API-контексте состояние исходного документа.</summary>
@@ -441,7 +492,8 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     // Сворачивает группу, которой принадлежит актуальная дочерняя строка.
     private void CollapseGroup(ManagerItemViewModel item) {
         if(FindVisibleRow(null, item.Snapshot.GroupKey) is ManagerGroupViewModel { IsExpanded: true } group
-            && group.FilteredItems.Contains(item)) {
+            && group.FilteredItems
+                .Contains(item)) {
             group.IsExpanded = false;
         }
     }
@@ -487,8 +539,9 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
 
     // Запоминает устойчивый ключ строки, из которой открыто мини-окно.
     private void ShowDetails(ManagerElementViewModel element, bool warnings) {
-        var row = _visibleRows.FirstOrDefault(row => ReferenceEquals(row.Opening, element)
-            || ReferenceEquals(row.Lintel, element));
+        var row = _visibleRows
+            .FirstOrDefault(row => ReferenceEquals(row.Opening, element)
+                || ReferenceEquals(row.Lintel, element));
         if(row is not null) {
             DetailsRequested?.Invoke(new ManagerDetailsViewModel(element, warnings, _localization,
                 (row as ManagerItemViewModel)?.Snapshot.Key, (row as ManagerGroupViewModel)?.Key));
@@ -498,25 +551,38 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     /// <summary>Находит актуальные сведения мини-окна или возвращает null для исчезнувшей строки.</summary>
     public ManagerDetailsViewModel UpdateDetails(ManagerDetailsViewModel previous) {
         var row = FindVisibleRow(previous.ItemKey, previous.GroupKey);
-        var element = previous.IsOpening ? row?.Opening : row?.Lintel;
-        bool canShow = !IsBlocked && !State.IsClosing
-            && (previous.IsWarnings ? element?.ShowStatus == true : element?.ShowInformation == true);
-        return canShow ? new ManagerDetailsViewModel(element, previous.IsWarnings, _localization,
-            previous.ItemKey, previous.GroupKey) : null;
+        var element = previous.IsOpening
+            ? row?.Opening
+            : row?.Lintel;
+        bool canShow = !IsBlocked
+            && !State.IsClosing
+            && (previous.IsWarnings
+                ? element?.ShowStatus == true
+                : element?.ShowInformation == true);
+        return canShow
+            ? new ManagerDetailsViewModel(element, previous.IsWarnings, _localization,
+                previous.ItemKey, previous.GroupKey)
+            : null;
     }
 
     /// <summary>Находит видимую строку для восстановления выбора и мини-окна.</summary>
     public ManagerRowViewModel FindVisibleRow(ManagerItemKey? itemKey, ManagerGroupKey? groupKey) {
         if(itemKey is ManagerItemKey item && _items.TryGetValue(item, out var row)) {
-            return _visibleRows.Contains(row) ? row : null;
+            return _visibleRows.Contains(row)
+                ? row
+                : null;
         }
         return groupKey is ManagerGroupKey group
-            ? _filteredGroups.FirstOrDefault(current => current.Key.Equals(group)) : null;
+            ? _filteredGroups
+                .FirstOrDefault(current => current.Key.Equals(group))
+            : null;
     }
 
     // Повторное нажатие выбранного диапазона также запускает чтение.
     private void SelectScope(ManagerScopeViewModel scope) {
-        if(!Scopes.Contains(scope) || !RefreshCommand.CanExecute(null)) {
+        if(!Scopes
+            .Contains(scope)
+            || !RefreshCommand.CanExecute(null)) {
             return;
         }
         SelectedScope = scope;
@@ -545,9 +611,12 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
 
     // Считает исходную выборку диапазона до применения статуса и поиска.
     private void UpdateResultCounts() {
-        _fixedCount = _items.Values.Count(item => item.ResultStatus == ManagerElementStatus.Fixed);
-        _warningCount = _items.Values.Count(item => item.ResultStatus == ManagerElementStatus.Warning);
-        _correctCount = _items.Values.Count(item => item.ResultStatus == ManagerElementStatus.Correct);
+        _fixedCount = _items.Values
+            .Count(item => item.ResultStatus == ManagerElementStatus.Fixed);
+        _warningCount = _items.Values
+            .Count(item => item.ResultStatus == ManagerElementStatus.Warning);
+        _correctCount = _items.Values
+            .Count(item => item.ResultStatus == ManagerElementStatus.Correct);
         NotifyResultCounts();
     }
 
@@ -591,8 +660,11 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         _updatingResults = true;
         try {
             foreach(var group in _groups) {
-                var matching = IsAllResultsFilter && string.IsNullOrEmpty(query) ? group.Items
-                    : group.Items.Where(item => MatchesResultFilter(item) && MatchesSearch(item, query)).ToList();
+                var matching = IsAllResultsFilter && string.IsNullOrEmpty(query)
+                    ? group.Items
+                    : group.Items
+                        .Where(item => MatchesResultFilter(item) && MatchesSearch(item, query))
+                        .ToList();
                 group.SetFilteredItems(matching);
                 if(group.Count > 0) {
                     groups.Add(group);
@@ -601,14 +673,17 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         } finally {
             _updatingResults = false;
         }
-        var previousLastGroup = _filteredGroups.LastOrDefault();
-        var lastGroup = groups.LastOrDefault();
+        var previousLastGroup = _filteredGroups
+            .LastOrDefault();
+        var lastGroup = groups
+            .LastOrDefault();
         if(!ReferenceEquals(previousLastGroup, lastGroup)) {
             previousLastGroup?.SetLastVisibleGroup(false);
             lastGroup?.SetLastVisibleGroup(true);
         }
         _filteredGroups = groups.AsReadOnly();
-        _filteredCount = groups.Sum(group => group.Count);
+        _filteredCount = groups
+            .Sum(group => group.Count);
         UpdateSelectionSummary();
         UpdateVisibleRows(CreateVisibleRows());
         RaisePropertyChanged(nameof(GeneralMessage));
@@ -633,10 +708,12 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         }
         if(!_searchValues.TryGetValue(item, out var values)) {
             values = ManagerDetailsViewModel.GetSearchValues(item.Opening, _localization)
-                .Concat(ManagerDetailsViewModel.GetSearchValues(item.Lintel, _localization)).ToArray();
+                .Concat(ManagerDetailsViewModel.GetSearchValues(item.Lintel, _localization))
+                .ToArray();
             _searchValues.Add(item, values);
         }
-        return values.Any(value => value?.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0);
+        return values
+            .Any(value => value?.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0);
     }
 
     // Одним действием меняет отметки результатов, включая детей свёрнутых групп.
@@ -655,8 +732,10 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
 
     // Публикует один общий итог после фильтрации или массового выбора.
     private void UpdateSelectionSummary() {
-        _selectedCount = _filteredGroups.Sum(group => group.SelectedCount);
-        SetProcessingCount(_filteredGroups.Sum(group => group.ProcessingCount));
+        _selectedCount = _filteredGroups
+            .Sum(group => group.SelectedCount);
+        SetProcessingCount(_filteredGroups
+            .Sum(group => group.ProcessingCount));
         RaisePropertyChanged(nameof(AreAllRowsChecked));
     }
 
@@ -666,7 +745,6 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
             return;
         }
         _processingCount = count;
-        RaisePropertyChanged(nameof(ProcessingCount));
         RaisePropertyChanged(nameof(ProcessText));
         CommandManager.InvalidateRequerySuggested();
     }
@@ -687,8 +765,10 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     private void UpdateVisibleRows(IReadOnlyList<ManagerRowViewModel> rows) {
         var existingRows = new HashSet<ManagerRowViewModel>(_visibleRows);
         var targetRows = new HashSet<ManagerRowViewModel>(rows);
-        int removed = _visibleRows.Count(row => !targetRows.Contains(row));
-        int added = rows.Count(row => !existingRows.Contains(row));
+        int removed = _visibleRows
+            .Count(row => !targetRows.Contains(row));
+        int added = rows
+            .Count(row => !existingRows.Contains(row));
         if(removed + added > SystemPluginConfig.MaximumIncrementalChanges) {
             _visibleRows.ReplaceRows(rows);
             return;
@@ -712,8 +792,11 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
 
     // Лупа группы использует все ключи группы текущего диапазона.
     private static IEnumerable<ManagerItemKey> GetNavigationKeys(ManagerRowViewModel row) {
-        var items = row is ManagerGroupViewModel group ? group.Items : new[] { (ManagerItemViewModel) row };
-        return items.Select(item => item.Snapshot.Key)
+        var items = row is ManagerGroupViewModel group
+            ? group.Items
+            : new[] { (ManagerItemViewModel) row };
+        return items
+            .Select(item => item.Snapshot.Key)
             .Where(key => !string.IsNullOrEmpty(key.OpeningUniqueId) || !string.IsNullOrEmpty(key.LintelUniqueId));
     }
 
@@ -731,7 +814,8 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
                 string error = null;
                 if(failure is not null && IsCurrentResponse(request.DocumentToken, request.Generation)) {
                     error = failure is OperationCanceledException
-                        ? _localization.GetLocalizedString("Manager.NavigationFailed") : failure.Message;
+                        ? _localization.GetLocalizedString("Manager.NavigationFailed")
+                        : failure.Message;
                 }
                 SetNavigationState(false, error);
             }).ConfigureAwait(false);
@@ -801,7 +885,8 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
             SetItems(Array.Empty<ManagerItemViewModel>(), scope, retainUnseen: true);
         }
         _readError = failure is OperationCanceledException
-            ? _localization.GetLocalizedString("Manager.ReadFailed") : failure.Message;
+            ? _localization.GetLocalizedString("Manager.ReadFailed")
+            : failure.Message;
     }
 
     // Отбрасывает результат, устаревший между завершением API и исполнением UI continuation.
@@ -814,9 +899,14 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
             _hiddenState.Remove(key);
         }
         _deletionCandidates.Clear();
-        var items = context.AnalyzedRows.Select(CreateAnalyzedRow);
+        var items = context.AnalyzedRows
+            .Select(CreateAnalyzedRow);
         bool retainUnseen = scope != ManagerScope.Project || context.Project.UnreadableCount > 0;
-        SetItems(items.ToList(), scope, retainUnseen);
+        SetItems(
+            items
+                .ToList(),
+            scope,
+            retainUnseen);
         _readError = null;
         _modelIsDirty = false;
         LastContext = context;
@@ -828,22 +918,27 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         if(_processingIssues.Count > 0) {
             var issues = new[] { snapshot.Key.OpeningUniqueId, snapshot.Key.LintelUniqueId }
                 .Where(id => id is not null && _processingIssues.ContainsKey(id))
-                .Select(id => _processingIssues[id]).Distinct().ToList();
+                .Select(id => _processingIssues[id])
+                .Distinct()
+                .ToList();
             if(issues.Count > 0) {
-                snapshot = new ManagerItemSnapshot(snapshot.Key, snapshot.GroupKey, snapshot.Diagnostics.Concat(issues),
+                snapshot = new ManagerItemSnapshot(snapshot.Key, snapshot.GroupKey, snapshot.Diagnostics
+                    .Concat(issues),
                     snapshot.AllowedActions, snapshot.DefaultAction, snapshot.Corrections);
             }
         }
         if(!_items.TryGetValue(snapshot.Key, out var previous)) {
             return new ManagerItemViewModel(snapshot, row.Opening, row.Lintel, _localization);
         }
-        if(previous.Snapshot == snapshot || (previous.Snapshot.GroupKey.Equals(snapshot.GroupKey)
-            && previous.Snapshot.DefaultAction == snapshot.DefaultAction
-            && previous.Snapshot.Corrections == snapshot.Corrections
-            && previous.Snapshot.AllowedActions.SequenceEqual(snapshot.AllowedActions)
-            && SameDiagnostics(previous.Snapshot.Diagnostics, snapshot.Diagnostics)
-            && SamePresentation(previous.Opening.Element, row.Opening)
-            && SamePresentation(previous.Lintel.Element, row.Lintel))) {
+        if(previous.Snapshot == snapshot
+            || (previous.Snapshot.GroupKey.Equals(snapshot.GroupKey)
+                && previous.Snapshot.DefaultAction == snapshot.DefaultAction
+                && previous.Snapshot.Corrections == snapshot.Corrections
+                && previous.Snapshot.AllowedActions
+                    .SequenceEqual(snapshot.AllowedActions)
+                && SameDiagnostics(previous.Snapshot.Diagnostics, snapshot.Diagnostics)
+                && SamePresentation(previous.Opening.Element, row.Opening)
+                && SamePresentation(previous.Lintel.Element, row.Lintel))) {
             return previous;
         }
         return new ManagerItemViewModel(snapshot, row.Opening, row.Lintel, _localization);
@@ -851,9 +946,13 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
 
     // Сравнивает отображаемые поля и причины по текущим снимкам обеих сторон.
     private static bool SamePresentation(ManagerElementPresentation previous, ManagerElementPresentation current) {
-        return current is null ? previous is null
-            : previous is not null && previous.TypeName == current.TypeName && previous.Status == current.Status
-                && previous.WidthMm == current.WidthMm && previous.HeightMm == current.HeightMm
+        return current is null
+            ? previous is null
+            : previous is not null
+                && previous.TypeName == current.TypeName
+                && previous.Status == current.Status
+                && previous.WidthMm == current.WidthMm
+                && previous.HeightMm == current.HeightMm
                 && previous.ThicknessMm == current.ThicknessMm
                 && (previous.Information?.HasSameValues(current.Information) ?? current.Information is null)
                 && SameDiagnostics(previous.Diagnostics, current.Diagnostics);
@@ -868,7 +967,8 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         for(int i = 0; i < previous.Count; i++) {
             if(previous[i].LocalizationKey != current[i].LocalizationKey
                 || previous[i].IsInformational != current[i].IsInformational
-                || !previous[i].Arguments.SequenceEqual(current[i].Arguments)) {
+                || !previous[i].Arguments
+                    .SequenceEqual(current[i].Arguments)) {
                 return false;
             }
         }
@@ -889,18 +989,23 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
             return null;
         }
         bool isScoped = LastContext.ScopeStamp?.Scope is ManagerScope.View or ManagerScope.Selected;
-        return _localization.GetLocalizedString(isScoped ? "Manager.ScopeEmpty" : "Manager.ProjectEmpty");
+        return _localization.GetLocalizedString(isScoped
+            ? "Manager.ScopeEmpty"
+            : "Manager.ProjectEmpty");
     }
 
     // Добавляет явное предупреждение, только если показана предыдущая выборка.
     private string GetReadErrorMessage() {
         return _groups.Count > 0
-            ? _readError + " " + _localization.GetLocalizedString("Manager.PreviousData") : _readError;
+            ? _readError + " " + _localization.GetLocalizedString("Manager.PreviousData")
+            : _readError;
     }
 
     // Проверяет актуальность успешного ответа и ошибки в момент их применения на UI-потоке.
     private bool IsCurrentResponse(Guid documentToken, long generation) {
-        return !State.IsClosing && !State.IsBlocked && documentToken == State.DocumentToken
+        return !State.IsClosing
+            && !State.IsBlocked
+            && documentToken == State.DocumentToken
             && generation == State.Generation;
     }
 }

@@ -27,18 +27,24 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         bool blocked = AddRestrictions(opening?.Element, lintel?.Element, openingDiagnostics, lintelDiagnostics);
         AddCalculationDiagnostics(opening, calculation is not null, issues, openingDiagnostics);
         bool isPair = IsPair(match);
-        bool lintelNotRequired = calculation?.LintelNotRequired == true && lintel is null
-            && (match.State == MatchState.NoCandidate || (match.State == MatchState.Incomplete
-                && match.Contacts.Count == 0 && calculation.Above.LimitingStructure is not null));
+        bool lintelNotRequired = calculation?.LintelNotRequired == true
+            && lintel is null
+            && (match.State == MatchState.NoCandidate
+                || (match.State == MatchState.Incomplete
+                    && match.Contacts.Count == 0
+                    && calculation.Above.LimitingStructure is not null));
         if(lintelNotRequired) {
             rowDiagnostics.Add(GetOmissionReason(calculation.Above, config.MinimalHeightAboveOpeningMm));
         } else {
             bool hasOpeningContext = lintel is null && AddOpeningContext(calculation, rowDiagnostics);
             var diagnostics = isPair && match.Conflict == OpeningConflict.IntersectingCuts
-                ? openingDiagnostics : rowDiagnostics;
+                ? openingDiagnostics
+                : rowDiagnostics;
             AddMatchDiagnostic(match, hasOpeningContext, diagnostics);
         }
-        var comparison = isPair ? calculationService.Compare(match, calculation, config) : null;
+        var comparison = isPair
+            ? calculationService.Compare(match, calculation, config)
+            : null;
         if(comparison is not null) {
             lintelDiagnostics.AddRange(comparison.Differences
                 .Select(difference => Diagnostic($"Compare.{difference.Code}", difference.Parameter)));
@@ -49,19 +55,27 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         if(lintel is not null && !blocked) {
             allowed.Add(ManagerAction.Delete);
         }
-        allowed.Add(isFixed ? ManagerAction.ClearFixation : ManagerAction.SetFixation);
+        allowed.Add(isFixed
+            ? ManagerAction.ClearFixation
+            : ManagerAction.SetFixation);
         allowed.Add(ManagerAction.Skip);
         bool unresolvedMatch = !lintelNotRequired && !isPair && match.State != MatchState.NoCandidate;
         var openingStatus = opening is null && match.Conflict != OpeningConflict.None
             ? ManagerElementStatus.MultipleOpenings
             : ElementStatus(opening?.Element, openingDiagnostics, unresolvedMatch, isFixed);
-        var lintelStatus = lintelNotRequired ? ManagerElementStatus.LintelNotRequired
-            : lintel is null && match.Conflict != OpeningConflict.None ? ManagerElementStatus.OpeningConflict
-            : ElementStatus(lintel?.Element, lintelDiagnostics, unresolvedMatch, isFixed, lintelInfo?.IsInGroup);
-        var left = opening is null ? null : new ManagerElementPresentation(opening.Element.TypeName, openingStatus,
-            openingInfo, openingDiagnostics, opening.WidthMm, opening.HeightMm);
-        var right = lintel is null ? null : new ManagerElementPresentation(lintel.Element.TypeName, lintelStatus,
-            lintelInfo, lintelDiagnostics, lintel.OpeningWidthMm, thicknessMm: lintel.WallThicknessMm);
+        var lintelStatus = lintelNotRequired
+            ? ManagerElementStatus.LintelNotRequired
+            : lintel is null && match.Conflict != OpeningConflict.None
+                ? ManagerElementStatus.OpeningConflict
+                : ElementStatus(lintel?.Element, lintelDiagnostics, unresolvedMatch, isFixed, lintelInfo?.IsInGroup);
+        var left = opening is null
+            ? null
+            : new ManagerElementPresentation(opening.Element.TypeName, openingStatus,
+                openingInfo, openingDiagnostics, opening.WidthMm, opening.HeightMm);
+        var right = lintel is null
+            ? null
+            : new ManagerElementPresentation(lintel.Element.TypeName, lintelStatus,
+                lintelInfo, lintelDiagnostics, lintel.OpeningWidthMm, thicknessMm: lintel.WallThicknessMm);
         var key = new ManagerItemKey(documentToken, opening?.Element.UniqueId, lintel?.Element.UniqueId);
         var groupKey = new ManagerGroupKey(opening?.Element.TypeUniqueId, lintel?.Element.TypeUniqueId,
             openingStatus, lintelStatus, lintelInfo?.IsFixed);
@@ -72,7 +86,8 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
 
     // Учитывает только взаимно однозначное сопоставление из анализа всего исходного документа.
     private static bool IsPair(OpeningLintelMatch match) {
-        return match.Opening is not null && match.Lintel is not null
+        return match.Opening is not null
+            && match.Lintel is not null
             && match.State is MatchState.Confirmed or MatchState.Shifted;
     }
 
@@ -82,7 +97,9 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         bool prohibited = AddFixationDiagnostic(opening, openingDiagnostics);
         prohibited |= AddFixationDiagnostic(lintel, lintelDiagnostics);
         if(lintel is not null && lintel.Information?.IsInGroup != false) {
-            lintelDiagnostics.Add(Diagnostic(lintel.Information?.IsInGroup == true ? "Grouped" : "GroupUnavailable"));
+            lintelDiagnostics.Add(Diagnostic(lintel.Information?.IsInGroup == true
+                ? "Grouped"
+                : "GroupUnavailable"));
             prohibited = true;
         }
         return prohibited;
@@ -94,7 +111,9 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         if(element is null || element.Information?.IsFixed == false) {
             return false;
         }
-        diagnostics.Add(Diagnostic(element.Information?.IsFixed == true ? "Fixed" : "FixUnavailable"));
+        diagnostics.Add(Diagnostic(element.Information?.IsFixed == true
+            ? "Fixed"
+            : "FixUnavailable"));
         return true;
     }
 
@@ -109,8 +128,13 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
             || calculation.Target?.GetPhysicalLeft(match.Lintel?.Geometry?.Placement) is not { } physicalLeft) {
             return calculation.Issues;
         }
-        return calculation.Issues.Where(issue => !issue.Side.HasValue || !retained.HasFlag(
-            issue.Side == physicalLeft ? RetainedLintelEnds.Left : RetainedLintelEnds.Right)).ToList();
+        return calculation.Issues
+            .Where(issue => !issue.Side.HasValue
+                || !retained.HasFlag(
+                    issue.Side == physicalLeft
+                        ? RetainedLintelEnds.Left
+                        : RetainedLintelEnds.Right))
+            .ToList();
     }
 
     // Показывает причины подбора для проверяемых сторон.
@@ -132,9 +156,13 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
             } else if(issue.Side is BearingSide bearingSide && issue.Code == CalculationIssueCode.GeometryUnavailable) {
                 diagnostics.Add(Diagnostic($"Calculation.SideGeometryUnavailable.{bearingSide}"));
             } else {
-                string suffix = issue.Side.HasValue ? $".{issue.Side}" : string.Empty;
+                string suffix = issue.Side.HasValue
+                    ? $".{issue.Side}"
+                    : string.Empty;
                 diagnostics.Add(Diagnostic($"Calculation.{issue.Code}{suffix}",
-                    issue.Code == CalculationIssueCode.ParameterUnavailable ? issue.Detail : null));
+                    issue.Code == CalculationIssueCode.ParameterUnavailable
+                        ? issue.Detail
+                        : null));
             }
         }
     }
@@ -158,9 +186,12 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
     // Уточняет категорию конструкции по её материалу и сохраняет указание на связанную модель.
     private static string GetUpperStructureDiagnosticCode(UpperStructureHit hit) {
         if(hit.IsSlab) {
-            return hit.IsLinked ? "LinkedSlabAbove" : "SlabAbove";
+            return hit.IsLinked
+                ? "LinkedSlabAbove"
+                : "SlabAbove";
         }
-        return hit.Material == UpperStructureMaterial.Unknown ? $"Upper.{hit.Category}"
+        return hit.Material == UpperStructureMaterial.Unknown
+            ? $"Upper.{hit.Category}"
             : $"Upper.{hit.Material}.{hit.Category}";
     }
 
@@ -170,11 +201,13 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
             return false;
         }
         int previousCount = diagnostics.Count;
-        if(calculation.Issues.Any(issue => issue.Code == CalculationIssueCode.InsufficientCentralMasonry)) {
+        if(calculation.Issues
+            .Any(issue => issue.Code == CalculationIssueCode.InsufficientCentralMasonry)) {
             var above = calculation.Above;
             if(above?.Masonry?.Intervals?.Count == 0) {
                 diagnostics.Add(Diagnostic(above.Upper?.State == UpperStructureState.Absent
-                    ? "NoMasonryOrUpperStructure" : "NoMasonryAbove"));
+                    ? "NoMasonryOrUpperStructure"
+                    : "NoMasonryAbove"));
             } else {
                 diagnostics.Add(Diagnostic("Calculation.InsufficientCentralMasonry"));
             }
@@ -211,7 +244,7 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
             return;
         }
         var geometry = match.Opening?.Geometry;
-        bool openCut = geometry is { Cut: null } && match.Limitation == geometry.Limitation;
+        bool openCut = geometry is { Cut: null } && match.LimitationKey == geometry.LimitationKey;
         if(hasOpeningContext && (match.State == MatchState.NoCandidate || (openCut && geometry.OpenTop.HasValue))) {
             return;
         }
@@ -228,7 +261,9 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
 
     // Указывает причину, когда торец стены обрезает вырез.
     private static string GetOpeningCutDiagnostic(GeometryFacts geometry) {
-        return geometry?.CutClippedAtWallEnd == true ? "OpeningCutClippedAtWallEnd" : "OpeningCutUnavailable";
+        return geometry?.CutClippedAtWallEnd == true
+            ? "OpeningCutClippedAtWallEnd"
+            : "OpeningCutUnavailable";
     }
 
     // Добавляет допустимые операции над перемычкой и выбирает действие по умолчанию.
@@ -243,7 +278,8 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         }
         bool canLock = comparison is { PositionKnown: true, RequiresPositionCorrection: false, LockMissing: true };
         bool canInstall = calculation?.IsApplicable == true;
-        bool canCorrectExisting = calculation is { LintelNotRequired: false } && comparison is not null
+        bool canCorrectExisting = calculation is { LintelNotRequired: false }
+            && comparison is not null
             && noVisibleIssues;
         if(!canInstall && !canCorrectExisting) {
             if(canLock) {
@@ -268,16 +304,24 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         if(canLock) {
             allowed.Add(ManagerAction.Lock);
         }
-        return comparison.RequiresCorrection ? ManagerAction.Correct
-            : comparison.RequiresReplacement ? (canInstall ? ManagerAction.Replace : ManagerAction.Skip)
-            : canLock ? ManagerAction.Lock : ManagerAction.Skip;
+        return comparison.RequiresCorrection
+            ? ManagerAction.Correct
+            : comparison.RequiresReplacement
+                ? (canInstall
+                    ? ManagerAction.Replace
+                    : ManagerAction.Skip)
+                : canLock
+                    ? ManagerAction.Lock
+                    : ManagerAction.Skip;
     }
 
     // Основной статус учитывает блокировки, сохраняя все дополнительные предупреждения.
     private static ManagerElementStatus ElementStatus(ManagerFamilySnapshot element,
         IReadOnlyCollection<ManagerDiagnostic> diagnostics, bool unresolved, bool isFixed, bool? grouped = null) {
         if(element is null) {
-            return unresolved ? ManagerElementStatus.Warning : ManagerElementStatus.Missing;
+            return unresolved
+                ? ManagerElementStatus.Warning
+                : ManagerElementStatus.Missing;
         }
         if(isFixed) {
             return ManagerElementStatus.Fixed;
@@ -285,11 +329,15 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         if(grouped == true) {
             return ManagerElementStatus.Grouped;
         }
-        return diagnostics.Count > 0 || unresolved ? ManagerElementStatus.Warning : ManagerElementStatus.Correct;
+        return diagnostics.Count > 0 || unresolved
+            ? ManagerElementStatus.Warning
+            : ManagerElementStatus.Correct;
     }
 
     // Материализует код и аргумент для существующего механизма локализации.
     private static ManagerDiagnostic Diagnostic(string code, string parameter = null) {
-        return new ManagerDiagnostic($"Manager.Diagnostic.{code}", parameter is null ? [] : [parameter]);
+        return new ManagerDiagnostic($"Manager.Diagnostic.{code}", parameter is null
+            ? []
+            : [parameter]);
     }
 }

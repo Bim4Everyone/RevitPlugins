@@ -8,6 +8,7 @@ namespace RevitLintelsManager.Services.Geometry;
 
 internal sealed class EndProbe(OpeningLintelMatch match, RetainedLintelEnds end,
     GeometryPoint start, GeometryPoint direction, double bearingFeet) {
+
     public OpeningLintelMatch Match { get; } = match;
     public RetainedLintelEnds End { get; } = end;
     public GeometryPoint Start { get; } = start;

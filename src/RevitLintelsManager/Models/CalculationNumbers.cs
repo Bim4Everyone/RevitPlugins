@@ -14,7 +14,7 @@ internal static class CalculationNumbers {
 
     /// <summary>Округляет положительный размер до целого миллиметра.</summary>
     public static double? RoundDimension(double? value) {
-        if(value is not double mm || !IsFinite(mm) || mm <= 0) {
+        if(value is not { } mm || !IsFinite(mm) || mm <= 0) {
             return null;
         }
         // После преобразования в мм значение ровно на половине шага может оказаться на несколько ULP ниже.
@@ -23,7 +23,9 @@ internal static class CalculationNumbers {
             mm = midpoint;
         }
         double rounded = Math.Round(mm, MidpointRounding.AwayFromZero);
-        return rounded > 0 ? rounded : null;
+        return rounded > 0
+            ? rounded
+            : null;
     }
 
     /// <summary>Округляет вниз, учитывая погрешность координат при проверке целого миллиметра.</summary>
@@ -35,6 +37,8 @@ internal static class CalculationNumbers {
         }
         double lower = Math.Floor(limitedMm);
         // Перевод из футов может погрешностью округлить исходное значение ровно до целого миллиметра.
-        return lower > 0 && RevitGeometry.ToInternalLength(lower) > maximumFeet ? lower - 1 : lower;
+        return lower > 0 && RevitGeometry.ToInternalLength(lower) > maximumFeet
+            ? lower - 1
+            : lower;
     }
 }
