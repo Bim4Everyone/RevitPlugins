@@ -113,9 +113,10 @@ public class RevitRoomExtrusionCommand : BasePluginCommand {
         }
 
         var settings = (MainViewModel) window.DataContext;
-        var buildWarnings = kernel.Get<InstanceManager>().CreateInstances(
+        var instanceManager = kernel.Get<InstanceManager>();
+        var buildWarnings = pathFinder.WithTemporaryTemplate(templatePath => instanceManager.CreateInstances(
             rooms, settings.ExtrusionFamilyName, Convert.ToDouble(settings.ExtrusionHeightMm),
-            settings.IsJoinExtrusionChecked, pathFinder.GetFamilyTemplatePath());
+            settings.IsJoinExtrusionChecked, templatePath));
         var warnings = kernel.Get<RoomChecker>().GetWarnings(rooms, buildWarnings);
         if(warnings.Count == 0) {
             Notification(true);
