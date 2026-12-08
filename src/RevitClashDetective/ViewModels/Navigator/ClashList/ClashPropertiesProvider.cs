@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using dosymep.SimpleServices;
 
@@ -36,7 +37,7 @@ internal class ClashPropertiesProvider {
             new(nameof(IClashViewModel.ClashStatus), clash => clash.ClashStatusName) {
                 PropertyPath = nameof(IClashViewModel.ClashStatusName)
             },
-            new(nameof(IClashViewModel.Comments), clash => clash.Comments.Count) {
+            new(nameof(IClashViewModel.Comments), clash => string.Join("; ", clash.Comments.Select(c => c.Body))) {
                 PropertyPath = $"{nameof(IClashViewModel.Comments)}.Count",
                 CanGroup = false
             },
