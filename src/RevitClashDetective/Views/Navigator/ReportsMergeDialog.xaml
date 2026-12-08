@@ -111,7 +111,7 @@
                 BasedOn="{StaticResource CustomBorder}">
                 <Setter
                     Property="Margin"
-                    Value="0 0 0 10" />
+                    Value="0 0 0 8" />
             </Style>
         </ResourceDictionary>
     </ui:ContentDialog.Resources>
@@ -133,7 +133,7 @@
         <ui:TextBlock
             Grid.Row="0"
             Grid.ColumnSpan="2"
-            Margin="0 0 0 12"
+            Margin="0 0 0 14"
             TextWrapping="Wrap"
             Text="{me:LocalizationSource ReportsMergeDialog.Description}" />
 
@@ -141,12 +141,12 @@
         <Border
             Grid.Row="1"
             Grid.Column="0"
-            Margin="0 0 12 0"
+            Margin="0 0 14 0"
             Style="{StaticResource CustomBorder}">
             <DockPanel>
                 <ui:TextBlock
                     DockPanel.Dock="Top"
-                    Margin="0 0 0 6"
+                    Margin="0 0 0 4"
                     FontSize="12"
                     Text="{me:LocalizationSource ReportsMergeDialog.ReportsTree}" />
                 <TreeView
@@ -181,7 +181,7 @@
                                 Orientation="Horizontal">
                                 <ui:SymbolIcon
                                     Width="16"
-                                    Margin="0 0 6 0"
+                                    Margin="0 0 4 0"
                                     Symbol="Eye16"
                                     Visibility="{Binding Visited, Converter={StaticResource BoolToVisibilityConverter}}" />
                                 <ui:TextBlock
@@ -243,7 +243,7 @@
                     Columns="2">
                     <!-- существующая версия -->
                     <Border
-                        Margin="0 0 5 10"
+                        Margin="0 0 4 8"
                         Style="{StaticResource CustomBorder}">
                         <StackPanel>
                             <CheckBox
@@ -251,9 +251,9 @@
                                 Content="{me:LocalizationSource ReportsMergeDialog.Existing}"
                                 IsChecked="{Binding ExistingClashSelected}" />
                             <DockPanel
-                                Margin="0 6 0 0">
+                                Margin="0 4 0 0">
                                 <CheckBox
-                                    Width="110"
+                                    Width="150"
                                     Content="{me:LocalizationSource ReportsMergeDialog.Name}"
                                     IsChecked="{Binding ExistingNameSelected}" />
                                 <ui:TextBlock
@@ -262,9 +262,9 @@
                                     Text="{Binding Existing.ClashName}" />
                             </DockPanel>
                             <DockPanel
-                                Margin="0 6 0 0">
+                                Margin="0 4 0 0">
                                 <CheckBox
-                                    Width="110"
+                                    Width="150"
                                     Content="{me:LocalizationSource ReportsMergeDialog.Status}"
                                     IsChecked="{Binding ExistingStatusSelected}" />
                                 <Ellipse
@@ -275,9 +275,9 @@
                                     Text="{Binding Existing.ClashStatusName}" />
                             </DockPanel>
                             <DockPanel
-                                Margin="0 6 0 0">
+                                Margin="0 4 0 0">
                                 <CheckBox
-                                    Width="110"
+                                    Width="150"
                                     Content="{me:LocalizationSource ReportsMergeDialog.Comments}"
                                     IsChecked="{Binding ExistingCommentsSelected}" />
                                 <Grid
@@ -310,7 +310,7 @@
 
                     <!-- импортируемая версия -->
                     <Border
-                        Margin="5 0 0 10"
+                        Margin="4 0 0 8"
                         Style="{StaticResource CustomBorder}">
                         <StackPanel>
                             <CheckBox
@@ -318,9 +318,9 @@
                                 Content="{me:LocalizationSource ReportsMergeDialog.Importing}"
                                 IsChecked="{Binding ImportingClashSelected}" />
                             <DockPanel
-                                Margin="0 6 0 0">
+                                Margin="0 4 0 0">
                                 <CheckBox
-                                    Width="110"
+                                    Width="150"
                                     Content="{me:LocalizationSource ReportsMergeDialog.Name}"
                                     IsChecked="{Binding ImportingNameSelected}" />
                                 <ui:TextBlock
@@ -329,9 +329,9 @@
                                     Text="{Binding Importing.ClashName}" />
                             </DockPanel>
                             <DockPanel
-                                Margin="0 6 0 0">
+                                Margin="0 4 0 0">
                                 <CheckBox
-                                    Width="110"
+                                    Width="150"
                                     Content="{me:LocalizationSource ReportsMergeDialog.Status}"
                                     IsChecked="{Binding ImportingStatusSelected}" />
                                 <Ellipse
@@ -342,9 +342,9 @@
                                     Text="{Binding Importing.ClashStatusName}" />
                             </DockPanel>
                             <DockPanel
-                                Margin="0 6 0 0">
+                                Margin="0 4 0 0">
                                 <CheckBox
-                                    Width="110"
+                                    Width="150"
                                     Content="{me:LocalizationSource ReportsMergeDialog.Comments}"
                                     IsChecked="{Binding ImportingCommentsSelected}" />
                                 <Grid
@@ -384,7 +384,7 @@
                             FontWeight="SemiBold"
                             Text="{me:LocalizationSource ReportsMergeDialog.Result}" />
                         <Grid
-                            Margin="0 6 0 0">
+                            Margin="0 4 0 0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition
                                     Width="*" />
@@ -405,7 +405,7 @@
                             </StackPanel>
                             <StackPanel
                                 Grid.Column="1"
-                                Margin="10 0">
+                                Margin="8 0">
                                 <ui:TextBlock
                                     FontSize="12"
                                     Text="{me:LocalizationSource ReportsMergeDialog.Status}" />
@@ -481,7 +481,7 @@
                                 CommandParameter="{Binding Existing}" />
                         </DockPanel>
                         <Grid
-                            Margin="0 6 0 0">
+                            Margin="0 4 0 0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition
                                     Width="130" />

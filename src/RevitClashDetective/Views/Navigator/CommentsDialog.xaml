@@ -44,7 +44,7 @@
         <!-- новый комментарий -->
         <DockPanel
             DockPanel.Dock="Bottom"
-            Margin="0 12 0 0"
+            Margin="0 14 0 0"
             Visibility="{Binding CanEditComments, Converter={StaticResource BoolToVisibilityConverter}}">
             <ui:Button
                 DockPanel.Dock="Right"
@@ -70,7 +70,7 @@
 
         <Grid>
             <ui:TextBlock
-                Margin="6"
+                Margin="4"
                 Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                 Text="{me:LocalizationSource CommentsDialog.Empty}">
                 <ui:TextBlock.Style>
@@ -102,7 +102,7 @@
                             <Border
                                 BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                                 BorderThickness="0 0 0 1">
-                            <Grid Margin="0 6">
+                            <Grid Margin="0 4">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition
                                         Width="Auto" />
@@ -113,7 +113,7 @@
                                 </Grid.ColumnDefinitions>
                                 <ui:SymbolIcon
                                     Grid.Column="0"
-                                    Margin="0 2 10 0"
+                                    Margin="0 4 8 0"
                                     VerticalAlignment="Top"
                                     FontSize="24"
                                     Symbol="PersonCircle24" />

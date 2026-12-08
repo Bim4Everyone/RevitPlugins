@@ -120,7 +120,7 @@
                                 Value="Stretch" />
                             <Setter
                                 Property="Padding"
-                                Value="2 0" />
+                                Value="4 0" />
                         </Style>
                     </ui:DataGrid.CellStyle>
                     <ui:DataGrid.Columns>

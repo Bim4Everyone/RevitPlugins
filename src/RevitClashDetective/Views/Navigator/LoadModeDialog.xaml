@@ -32,7 +32,7 @@
             TextWrapping="Wrap"
             Text="{Binding Description}" />
         <ItemsControl
-            Margin="0 12 0 0"
+            Margin="0 14 0 0"
             ItemsSource="{Binding Options}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>

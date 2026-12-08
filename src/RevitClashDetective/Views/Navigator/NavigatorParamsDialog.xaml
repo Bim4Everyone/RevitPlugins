@@ -42,7 +42,7 @@
                         Command="{Binding AddParamCommand}" />
                     <ui:Button
                         Width="Auto"
-                        Margin="5 0"
+                        Margin="4 0"
                         ToolTip="{me:LocalizationSource SettingsWindow.RemoveParamTooltip}"
                         Content="{ui:SymbolIcon Symbol=Delete20}"
                         Command="{Binding RemoveParamCommand}"
@@ -54,7 +54,7 @@
                         Command="{Binding MoveParamUpCommand}"
                         CommandParameter="{Binding SelectedParam}" />
                     <ui:Button
-                        Margin="5 0 0 0"
+                        Margin="4 0 0 0"
                         Width="Auto"
                         ToolTip="{me:LocalizationSource SettingsWindow.MoveParamDownTooltip}"
                         Content="{ui:SymbolIcon Symbol=ArrowDown20}"
@@ -73,7 +73,7 @@
                                 <DockPanel
                                     LastChildFill="True">
                                     <ui:Button
-                                        Margin="5 0 0 0"
+                                        Margin="4 0 0 0"
                                         Width="Auto"
                                         Height="36"
                                         DockPanel.Dock="Right"
@@ -93,7 +93,7 @@
             </DockPanel>
         </Border>
         <ui:TextBlock
-            Margin="0 6 0 0"
+            Margin="0 4 0 0"
             TextWrapping="Wrap"
             Style="{StaticResource CustomErrorText}"
             Text="{Binding ErrorText}" />

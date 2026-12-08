@@ -27,7 +27,7 @@
         <TextBlock
             Text="{me:LocalizationSource GroupingDialog.Description}"
             TextWrapping="Wrap"
-            Margin="0 0 0 12" />
+            Margin="0 0 0 14" />
         <TextBlock Text="{me:LocalizationSource GroupingDialog.Empty}">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
@@ -49,10 +49,10 @@
         <ItemsControl ItemsSource="{Binding Levels}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <DockPanel Margin="0 0 0 6">
+                    <DockPanel Margin="0 0 0 4">
                         <ui:Button
                             DockPanel.Dock="Right"
-                            Margin="6 0 0 0"
+                            Margin="4 0 0 0"
                             Appearance="Danger"
                             Content="{ui:SymbolIcon Symbol=Delete20}"
                             ToolTip="{me:LocalizationSource GroupingDialog.RemoveLevel}"
@@ -60,14 +60,14 @@
                             CommandParameter="{Binding}" />
                         <ui:Button
                             DockPanel.Dock="Right"
-                            Margin="6 0 0 0"
+                            Margin="4 0 0 0"
                             Content="{ui:SymbolIcon Symbol=ChevronDown20}"
                             ToolTip="{me:LocalizationSource GroupingDialog.Down}"
                             Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                             CommandParameter="{Binding}" />
                         <ui:Button
                             DockPanel.Dock="Right"
-                            Margin="6 0 0 0"
+                            Margin="4 0 0 0"
                             Content="{ui:SymbolIcon Symbol=ChevronUp20}"
                             ToolTip="{me:LocalizationSource GroupingDialog.Up}"
                             Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
@@ -82,7 +82,7 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
         <ui:Button
-            Margin="0 6 0 0"
+            Margin="0 4 0 0"
             Icon="{ui:SymbolIcon Symbol=Add20}"
             Content="{me:LocalizationSource GroupingDialog.AddLevel}"
             Command="{Binding AddLevelCommand}" />

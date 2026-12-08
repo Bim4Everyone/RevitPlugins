@@ -30,7 +30,7 @@
             TextWrapping="Wrap" />
         <StackPanel
             Orientation="Horizontal"
-            Margin="0 12">
+            Margin="0 14">
             <TextBlock
                 VerticalAlignment="Center"
                 Text="{me:LocalizationSource FilterDialog.ShowWhen}" />
@@ -52,7 +52,7 @@
             <ItemsControl ItemsSource="{Binding Rules}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Grid Margin="0 0 0 6">
+                        <Grid Margin="0 0 0 4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="220" />
                                 <ColumnDefinition Width="140" />
@@ -65,18 +65,18 @@
                                 SelectedItem="{Binding SelectedProperty}" />
                             <ComboBox
                                 Grid.Column="1"
-                                Margin="6 0 0 0"
+                                Margin="4 0 0 0"
                                 ItemsSource="{Binding Operators}"
                                 DisplayMemberPath="Name"
                                 SelectedItem="{Binding SelectedOperator}" />
                             <ui:TextBox
                                 Grid.Column="2"
-                                Margin="6 0 0 0"
+                                Margin="4 0 0 0"
                                 PlaceholderText="{DynamicResource FilterDialog.Value}"
                                 Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
                             <ui:Button
                                 Grid.Column="3"
-                                Margin="6 0 0 0"
+                                Margin="4 0 0 0"
                                 Appearance="Danger"
                                 Content="{ui:SymbolIcon Symbol=Delete20}"
                                 ToolTip="{me:LocalizationSource FilterDialog.RemoveRule}"
@@ -88,7 +88,7 @@
             </ItemsControl>
         </ScrollViewer>
         <ui:Button
-            Margin="0 6 0 0"
+            Margin="0 4 0 0"
             Icon="{ui:SymbolIcon Symbol=Add20}"
             Content="{me:LocalizationSource FilterDialog.AddRule}"
             Command="{Binding AddRuleCommand}" />
