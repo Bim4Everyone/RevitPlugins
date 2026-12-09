@@ -79,6 +79,7 @@
     <system:String x:Key="RoomDimensioningWindow.IgnoreBeaconPartitions">Ignore indicative partitions</system:String>
     <system:String x:Key="RoomDimensioningWindow.DimensionWindows">Dimension windows</system:String>
     <system:String x:Key="RoomDimensioningWindow.DimensionDoors">Dimension doors</system:String>
+    <system:String x:Key="RoomDimensioningWindow.DimensionWallThickness">Dimension wall thicknesses between rooms</system:String>
     <system:String x:Key="RoomDimensioningWindow.BeaconPartitionText">Text in wall purpose</system:String>
     <system:String x:Key="RoomDimensioningWindow.BeaconPartitionTextHint">Matches part of ФОП_ТИП_Назначение. An empty field uses «Маячковая перегородка».</system:String>
     <system:String x:Key="RoomDimensioningResult.Areas">Dimensioning areas:</system:String>

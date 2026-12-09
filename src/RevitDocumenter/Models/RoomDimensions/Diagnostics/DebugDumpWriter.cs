@@ -82,6 +82,7 @@ internal class DebugDumpWriter {
                 result.BeaconPartitionText
             },
             OpeningSettings = new { result.DimensionWindows, result.DimensionDoors },
+            WallThicknessSettings = new { result.DimensionWallThickness },
             result.AreaDiagnostics,
             Rooms = result.Rooms.Select(DumpRoom).ToList(),
             Areas = result.Areas.Select(DumpRoom).ToList()
@@ -129,6 +130,16 @@ internal class DebugDumpWriter {
             Dimensions = roomResult.Dimensions.Select(d => new {
                 d.Id,
                 d.Kind,
+                d.WallThicknessSegment,
+                WallThicknessText = d.WallThicknessSegment is int thickness
+                                    && d.TextOffsets.TryGetValue(thickness, out var offset) ? new {
+                    offset.Mode,
+                    offset.Leader,
+                    AlongMm = Math.Round(UnitUtilsHelper.ConvertFromInternalValue(offset.Along), 1),
+                    AcrossMm = Math.Round(UnitUtilsHelper.ConvertFromInternalValue(offset.Across), 1),
+                    TextPositionMm = d.ActualWallThicknessTextPosition is Point2D text ? Mm(text) : null,
+                    LeaderEndMm = d.ActualWallThicknessLeaderEnd is Point2D end ? Mm(end) : null
+                } : null,
                 d.InvolvesInner,
                 DirectionDeg = Math.Round(Math.Atan2(d.Direction.Y, d.Direction.X) * 180 / Math.PI, 3),
                 SideSign = d.SideSign,

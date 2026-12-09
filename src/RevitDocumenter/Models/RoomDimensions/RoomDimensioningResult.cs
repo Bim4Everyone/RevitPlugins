@@ -20,6 +20,7 @@ internal class RoomDimensioningResult {
     public bool IgnoreBeaconPartitions { get; set; }
     public bool DimensionWindows { get; set; }
     public bool DimensionDoors { get; set; }
+    public bool DimensionWallThickness { get; set; }
     public string BeaconPartitionText { get; set; }
     public IEnumerable<RoomRunResult> PlanningResults => Areas.Count > 0 ? Areas : Rooms;
     public int AreaErrorCount => Areas.Count(a => a.Contour.Error != null);

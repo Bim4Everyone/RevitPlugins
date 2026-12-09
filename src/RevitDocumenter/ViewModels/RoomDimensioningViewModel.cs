@@ -38,6 +38,7 @@ internal class RoomDimensioningViewModel : BaseViewModel {
     private bool _debugMode;
     private bool _dimensionWindows;
     private bool _dimensionDoors;
+    private bool _dimensionWallThickness;
     private bool _ignoreRoomSeparationLines;
     private bool _ignoreBeaconPartitions;
     private string _beaconPartitionText;
@@ -139,6 +140,11 @@ internal class RoomDimensioningViewModel : BaseViewModel {
         set => RaiseAndSetIfChanged(ref _dimensionDoors, value);
     }
 
+    public bool DimensionWallThickness {
+        get => _dimensionWallThickness;
+        set => RaiseAndSetIfChanged(ref _dimensionWallThickness, value);
+    }
+
     /// <summary>
     /// Исключать маячковые перегородки по назначению экземпляра стены.
     /// </summary>
@@ -209,6 +215,7 @@ internal class RoomDimensioningViewModel : BaseViewModel {
             DebugMode = _settings.Debug.Enabled;
             DimensionWindows = _settings.Layout.DimensionWindows;
             DimensionDoors = _settings.Layout.DimensionDoors;
+            DimensionWallThickness = _settings.Layout.DimensionWallThickness;
             IgnoreRoomSeparationLines = _settings.Areas.IgnoreRoomSeparationLines;
             IgnoreBeaconPartitions = _settings.Areas.IgnoreBeaconPartitions;
             BeaconPartitionText = _settings.Areas.BeaconPartitionText;
@@ -270,6 +277,7 @@ internal class RoomDimensioningViewModel : BaseViewModel {
         if(_settings.Debug.Enabled == DebugMode
            && _settings.Layout.DimensionWindows == DimensionWindows
            && _settings.Layout.DimensionDoors == DimensionDoors
+           && _settings.Layout.DimensionWallThickness == DimensionWallThickness
            && _settings.Areas.IgnoreRoomSeparationLines == IgnoreRoomSeparationLines
            && _settings.Areas.IgnoreBeaconPartitions == IgnoreBeaconPartitions
            && string.Equals(_settings.Areas.BeaconPartitionText, beaconText, StringComparison.Ordinal)) {
@@ -278,6 +286,7 @@ internal class RoomDimensioningViewModel : BaseViewModel {
         _settings.Debug.Enabled = DebugMode;
         _settings.Layout.DimensionWindows = DimensionWindows;
         _settings.Layout.DimensionDoors = DimensionDoors;
+        _settings.Layout.DimensionWallThickness = DimensionWallThickness;
         _settings.Areas.IgnoreRoomSeparationLines = IgnoreRoomSeparationLines;
         _settings.Areas.IgnoreBeaconPartitions = IgnoreBeaconPartitions;
         _settings.Areas.BeaconPartitionText = beaconText;

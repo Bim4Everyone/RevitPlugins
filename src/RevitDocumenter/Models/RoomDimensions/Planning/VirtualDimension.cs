@@ -107,6 +107,15 @@ internal class VirtualDimension {
     public double Z { get; set; }
 
     /// <summary>
+    /// Номер сегмента толщины стены. Его подпись вынесена из тела стены.
+    /// </summary>
+    public int? WallThicknessSegment { get; set; }
+
+    public Point2D? ActualWallThicknessTextPosition { get; set; }
+
+    public Point2D? ActualWallThicknessLeaderEnd { get; set; }
+
+    /// <summary>
     /// Самая длинная вспомогательная линия размера в его текущем положении, футы.
     /// </summary>
     public double MaxWitnessLength => Anchors.Count == 0 ? 0 : Anchors.Max(a => a.WitnessLength(LinePosition));

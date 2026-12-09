@@ -154,6 +154,10 @@
                         IsChecked="{Binding DimensionDoors, Mode=TwoWay}" />
                     <CheckBox
                         Margin="0 3"
+                        Content="{me:LocalizationSource RoomDimensioningWindow.DimensionWallThickness}"
+                        IsChecked="{Binding DimensionWallThickness, Mode=TwoWay}" />
+                    <CheckBox
+                        Margin="0 3"
                         Content="{me:LocalizationSource RoomDimensioningWindow.DebugMode}"
                         IsChecked="{Binding DebugMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>

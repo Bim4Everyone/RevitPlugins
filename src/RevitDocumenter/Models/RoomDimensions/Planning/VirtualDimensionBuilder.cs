@@ -22,17 +22,34 @@ internal class VirtualDimensionBuilder {
         _dimensionCreator = dimensionCreator.ThrowIfNull();
     }
 
+    internal bool TryCreateWallThickness(Document document, VirtualDimension dimension, DimensionType dimensionType) {
+        if(dimension.WallThicknessSegment is not int segment
+           || !dimension.TextOffsets.TryGetValue(segment, out var offset) || !offset.Leader) {
+            return false;
+        }
+        using var transaction = new SubTransaction(document);
+        transaction.Start();
+        dimension.TextIssues.Clear();
+        dimension.Error = null;
+        dimension.DimensionId = null;
+        Create(dimension, dimensionType);
+        if(dimension.Status == "Ok" && dimension.TextIssues.Count == 0) {
+            return transaction.Commit() == TransactionStatus.Committed;
+        }
+        transaction.RollBack();
+        return false;
+    }
+
     public void Create(VirtualDimension dimension, DimensionType dimensionType) {
         dimension.ThrowIfNull();
         dimensionType.ThrowIfNull();
 
-        using var line = CreateLine(dimension);
-        var references = new ReferenceArray();
-        foreach(var anchor in dimension.Anchors) {
-            references.Append(anchor.Reference);
-        }
-
         try {
+            using var line = CreateLine(dimension);
+            using var references = new ReferenceArray();
+            foreach(var anchor in dimension.Anchors) {
+                references.Append(anchor.Reference);
+            }
             var created = _dimensionCreator.Create(line, references, dimensionType);
             if(created is null) {
                 dimension.Status = "NullDimension";
@@ -51,8 +68,23 @@ internal class VirtualDimensionBuilder {
                                                                                 && Math.Abs(a.Value - e) <= _valueToleranceMm)
                                .All(ok => ok);
             dimension.Status = matches ? "Ok" : "ValueMismatch";
+            if(dimension.WallThicknessSegment.HasValue) {
+                created.HasLeader = true;
+            }
             if(dimension.TextOffsets.Count > 0) {
                 ApplyTextOffsets(created, dimension);
+            }
+            if(dimension.WallThicknessSegment is int thicknessSegment) {
+                created.Document.Regenerate();
+                var segment = created.NumberOfSegments <= 1 ? null : created.Segments.get_Item(thicknessSegment);
+                var leaderEnd = segment is null ? created.LeaderEndPosition : segment.LeaderEndPosition;
+                if(!created.HasLeader || leaderEnd is null) {
+                    dimension.TextIssues.Add("Revit не включил выноску толщины стены");
+                } else {
+                    var position = segment is null ? created.TextPosition : segment.TextPosition;
+                    dimension.ActualWallThicknessTextPosition = new Point2D(position.X, position.Y);
+                    dimension.ActualWallThicknessLeaderEnd = new Point2D(leaderEnd.X, leaderEnd.Y);
+                }
             }
         } catch(Exception ex) {
             dimension.Status = "Exception";
@@ -71,15 +103,26 @@ internal class VirtualDimensionBuilder {
             var delta = new XYZ(shift.X, shift.Y, 0);
             try {
                 if(created.NumberOfSegments <= 1) {
-                    created.TextPosition += delta;
+                    created.TextPosition = MoveText(created.TextPosition);
                 } else if(pair.Key < created.Segments.Size) {
                     var segment = created.Segments.get_Item(pair.Key);
-                    segment.TextPosition += delta;
+                    segment.TextPosition = MoveText(segment.TextPosition);
                 } else {
                     dimension.TextIssues.Add($"текст сегмента {pair.Key} не сдвинут: нет сегмента");
                 }
             } catch(Exception ex) {
                 dimension.TextIssues.Add($"текст сегмента {pair.Key} не сдвинут: {ex.GetType().Name}");
+            }
+
+            XYZ MoveText(XYZ original) {
+                if(dimension.WallThicknessSegment != pair.Key) {
+                    return original + delta;
+                }
+                // У короткого размера исходный текст Revit может уже быть сдвинут вдоль линии.
+                double middle = (dimension.Anchors[pair.Key].Coordinate + dimension.Anchors[pair.Key + 1].Coordinate) / 2;
+                double along = new Point2D(original.X, original.Y).Dot(dimension.Direction);
+                var correction = dimension.Direction * (middle - along);
+                return original + delta + new XYZ(correction.X, correction.Y, 0);
             }
         }
     }

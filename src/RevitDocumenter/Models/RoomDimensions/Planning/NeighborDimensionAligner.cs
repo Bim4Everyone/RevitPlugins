@@ -54,6 +54,7 @@ internal static class NeighborDimensionAligner {
 
     private const int _maxGroupSize = 4;
     private const int _clearanceSteps = 16;
+    private const int _wallThicknessClearanceSteps = 8;
     private const double _directionTolerance = 1e-9;
     private const double _distanceTolerance = 1e-7;
     private static readonly double _maxGap = UnitUtilsHelper.ConvertToInternalValue(500);
@@ -87,6 +88,65 @@ internal static class NeighborDimensionAligner {
                 continue;
             }
             MoveIsolatedChain(candidate, viewOptions, issues);
+        }
+    }
+
+    public static void RefineRowsNearWallThicknesses(IEnumerable<RoomRunResult> rooms) {
+        var planned = rooms.ToList();
+        var viewOptions = planned.SelectMany(r => r.Dimensions.Select(d => (Dimension: d, r.PlanningOptions)))
+            .ToDictionary(x => x.Dimension, x => x.PlanningOptions);
+        var middleThicknesses = viewOptions.Keys.Where(d => d.WallThicknessSegment is int segment
+            && segment > 0 && segment < d.Anchors.Count - 2).ToList();
+        foreach(var candidate in planned.SelectMany(r => GetCandidates(r, alignOpenings: false, requireBoundary: false))
+                    .Where(c => c.Dimension.Kind == "Contour" && c.Dimension.Anchors.Count == 2)) {
+            if(middleThicknesses.Any(d => IsBesideThickness(candidate, d))) {
+                MoveAwayFromThickness(candidate, viewOptions);
+            }
+        }
+    }
+
+    private static bool IsBesideThickness(Candidate candidate, VirtualDimension thickness) {
+        var row = candidate.Dimension;
+        var options = candidate.Room.PlanningOptions;
+        double alignment = row.Perpendicular.Dot(thickness.Direction);
+        if(Math.Abs(alignment) < 1 - _directionTolerance) {
+            return false;
+        }
+        int segment = thickness.WallThicknessSegment.Value;
+        int sign = Math.Sign(thickness.TextOffsets[segment].Along);
+        double face = thickness.Anchors[segment + (sign > 0 ? 1 : 0)].Coordinate;
+        double gap = sign * (row.LinePosition * alignment - face);
+        double tick = thickness.LinePosition * row.Direction.Dot(thickness.Perpendicular);
+        return row.SideSign == sign * Math.Sign(alignment) && gap >= 0
+               && gap <= options.PreferredOverallTierStep + options.TextSize
+               && tick > row.Min && tick < row.Max;
+    }
+
+    private static void MoveAwayFromThickness(Candidate candidate,
+        Dictionary<VirtualDimension, PlanningOptions> viewOptions) {
+        var room = candidate.Room;
+        var options = room.PlanningOptions;
+        var row = candidate.Dimension;
+        double original = row.LinePosition;
+        var equipment = GetEquipmentConflicts(candidate);
+        int gridConflicts = CountGridConflicts(candidate);
+        var problems = GetProblems(candidate);
+        for(int i = _wallThicknessClearanceSteps; i > 0; i--) {
+            double shift = row.SideSign * i * options.TierStep / 2;
+            double target = original + shift;
+            if(Math.Abs(shift) < options.TextSize || !IsValidPosition(candidate, target)
+               || ContourDimensionPlanner.MovesTextAcrossIgnoredWall(row, target, options)) {
+                continue;
+            }
+            row.LinePosition = target;
+            if(CountGridConflicts(candidate) <= gridConflicts && GetProblems(candidate).IsSubsetOf(problems)
+               && !GetEquipmentConflicts(candidate).Except(equipment).Any()
+               && TextConflictCounter.FindConflict(row, target, viewOptions.Keys, options, d => viewOptions[d]) == null) {
+                double mm = UnitUtilsHelper.ConvertFromInternalValue(shift);
+                room.PlanningLog.Add($"Просвет рядом с толщиной [{string.Join(", ", row.Sources)}]: {mm:0.#} мм");
+                return;
+            }
+            row.LinePosition = original;
         }
     }
 

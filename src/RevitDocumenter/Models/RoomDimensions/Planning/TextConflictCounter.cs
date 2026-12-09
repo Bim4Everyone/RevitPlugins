@@ -69,6 +69,9 @@ internal static class TextConflictCounter {
     // Дальние кандидаты за сегментом и на выноске: число шагов сдвига; уровни подъема выноски
     private const int _farSteps = 6;
     private const int _leaderLevels = 2;
+    private const int _wallThicknessLeaderSteps = 8;
+    private const double _wallThicknessLineGapRatio = 0.2;
+    private static readonly double[] _wallThicknessLeaderSlopes = [1, 0.75, 1.25];
     // Допуск касания текста линией, доля высоты текста (10 мм при 1:100), и проходы улучшения (D73)
     private const double _touchToleranceRatio = 0.05;
     private const int _improvementPasses = 3;
@@ -220,6 +223,104 @@ internal static class TextConflictCounter {
     private static List<Point2D> GetLeaderShelf(TextBox text) {
         var corner = text.Leader[1];
         return [corner, corner + text.Dimension.Direction * (text.Width * Math.Sign(text.Offset.Along))];
+    }
+
+    internal static (TextOffset Offset, bool CrossesLines, double Cost)? FindWallThicknessTextPlacement(
+        VirtualDimension dimension, int roomSide,
+        Func<IReadOnlyList<Point2D>, bool> fitsRoom, PlanningOptions options,
+        IReadOnlyDictionary<VirtualDimension, PlanningOptions> neighbors, PlanningOptions obstacles) {
+        int segment = dimension.WallThicknessSegment.Value;
+        var standard = GetTextBox(dimension, segment, dimension.LinePosition, null, 0, options);
+        if(standard is null || options.TextSize <= options.CoordinateTolerance) {
+            return null;
+        }
+        // Берём только те размеры, графика которых может достать до области поиска подписи.
+        var center = ToWorld(dimension, (dimension.Anchors[segment].Coordinate
+                                         + dimension.Anchors[segment + 1].Coordinate) / 2, dimension.LinePosition);
+        double maxRun = standard.Value / 2
+            + options.TextSize * (_outsideGapRatio + (_wallThicknessLeaderSteps - 1) * _shiftStepRatio);
+        double radius = Math.Max(maxRun + standard.Width, maxRun * _wallThicknessLeaderSlopes.Max()
+            + options.TextAllowance);
+        var dimensions = neighbors.Where(pair => IsNear(pair.Key, pair.Value)).Select(pair => pair.Key)
+            .Append(dimension).ToList();
+        PlanningOptions GetOptions(VirtualDimension other) => other == dimension ? options : neighbors[other];
+        var otherTexts = dimensions.SelectMany(d => GetTextBoxes(d, d.LinePosition, GetOptions(d)))
+            .Where(t => t.Dimension != dimension || t.Segment != segment).ToList();
+        var foreignLines = dimensions.Where(d => d != dimension).Select(d => GetDimensionLine(d, d.LinePosition))
+            .Concat(dimensions.Where(d => d != dimension)
+                .SelectMany(d => GetWitnessLines(d, d.LinePosition, GetOptions(d)).Select(w => w.Line))).ToList();
+        var ownLines = GetWitnessLines(dimension, dimension.LinePosition, options).Select(w => w.Line)
+            .Append(GetDimensionLine(dimension, dimension.LinePosition));
+        var lines = foreignLines.Concat(ownLines).ToList();
+        double lineGap = options.TextSize * _wallThicknessLineGapRatio;
+        double leaderGap = options.TextSize * _leaderTextGapRatio;
+        var thicknessLine = new[] {
+            ToWorld(dimension, dimension.Anchors[segment].Coordinate, dimension.LinePosition),
+            ToWorld(dimension, dimension.Anchors[segment + 1].Coordinate, dimension.LinePosition)
+        };
+        if(otherTexts.Any(other => Intersects(thicknessLine, other.Corners)
+            || (other.Leader != null && Distance(thicknessLine, GetLeaderShelf(other)) <= options.CoordinateTolerance))) {
+            return null;
+        }
+        (TextOffset Offset, bool CrossesLines, double Cost)? best = null;
+        for(int i = 0; i < _wallThicknessLeaderSteps; i++) {
+            double run = standard.Value / 2 + options.TextSize * (_outsideGapRatio + i * _shiftStepRatio);
+            double along = roomSide * (run + standard.Width / 2);
+            if(best is { CrossesLines: false } clear && clear.Cost < Math.Abs(along)) {
+                break;
+            }
+            foreach(double slope in _wallThicknessLeaderSlopes) {
+                Evaluate(new TextOffset(along, run * slope, ShiftLeader, true));
+                Evaluate(new TextOffset(along, -run * slope, ShiftLeaderOtherSide, true));
+            }
+        }
+        return best;
+
+        bool IsNear(VirtualDimension other, PlanningOptions otherOptions) {
+            double along = center.Dot(other.Direction);
+            double across = center.Dot(other.Perpendicular);
+            double textPadding = otherOptions.TextSize * 2 + otherOptions.TextGap;
+            double alongShift = other.TextOffsets.Values.Select(o => Math.Abs(o.Along)).DefaultIfEmpty().Max();
+            double acrossShift = other.TextOffsets.Values.Select(o => Math.Abs(o.Across)).DefaultIfEmpty().Max();
+            return along >= other.Min - radius - textPadding - alongShift
+                   && along <= other.Max + radius + textPadding + alongShift
+                   && across >= Math.Min(other.LinePosition - textPadding - acrossShift,
+                       other.Anchors.Min(a => a.ExtentMin)) - radius
+                   && across <= Math.Max(other.LinePosition + textPadding + acrossShift,
+                       other.Anchors.Max(a => a.ExtentMax)) + radius;
+        }
+
+        void Evaluate(TextOffset offset) {
+            var text = GetTextBox(dimension, segment, dimension.LinePosition, offset, 0, options);
+            if(!fitsRoom(text.Corners) || !fitsRoom(GetInkBox(text, options))
+               || FindBeaconWallConflict(text, obstacles) != null || FindOpeningConflict(text, obstacles) != null
+               || GetEquipmentConflict(text, obstacles) != null
+               || otherTexts.Any(other => Distance(text.Corners, other.Corners) < leaderGap
+                   || HasPrintConflict(text, other, options)
+                   || (other.Leader != null && Distance(text.Corners, other.Leader) < leaderGap))
+               || lines.Any(line => Distance(text.Corners, line) < lineGap)) {
+                return;
+            }
+            var shelf = GetLeaderShelf(text);
+            if(HasShelfLineConflict(text, dimensions, options)
+               || lines.Any(line => Distance(shelf, line) < lineGap)
+               || otherTexts.Any(other => Distance(text.Leader, other.Corners) < leaderGap)) {
+                return;
+            }
+            bool crossesLines = foreignLines.Any(line => Distance(text.Leader, line) < lineGap);
+            var diagonal = text.Leader[1] - text.Leader[0];
+            double cost = Math.Abs(offset.Along) + _leaderLengthWeight * diagonal.Length
+                + Math.Abs(Math.Abs(diagonal.Dot(dimension.Direction)) - Math.Abs(offset.Across));
+            if(diagonal.X * diagonal.Y < 0) {
+                cost += options.TextSize * _shiftStepRatio;
+            }
+            if(CrossesGrid(text, obstacles.GridLines, options, options.TextSize * _gridPrintGapRatio)) {
+                cost += options.TextSize;
+            }
+            if(best == null || (crossesLines, cost).CompareTo((best.Value.CrossesLines, best.Value.Cost)) < 0) {
+                best = (offset, crossesLines, cost);
+            }
+        }
     }
 
     private static bool HasShelfLineConflict(
@@ -890,7 +991,8 @@ internal static class TextConflictCounter {
         TextBox text,
         IEnumerable<VirtualDimension> dimensions,
         bool includeOwn,
-        PlanningOptions options) {
+        PlanningOptions options,
+        Func<VirtualDimension, PlanningOptions> getOtherOptions = null) {
         string obstacleConflict = FindBeaconWallConflict(text, options) ?? FindOpeningConflict(text, options)?.Message;
         if(obstacleConflict != null) {
             return obstacleConflict;
@@ -900,7 +1002,8 @@ internal static class TextConflictCounter {
             if(own && !includeOwn) {
                 continue;
             }
-            var otherTexts = GetTextBoxes(other, other.LinePosition, options)
+            var otherOptions = getOtherOptions?.Invoke(other) ?? options;
+            var otherTexts = GetTextBoxes(other, other.LinePosition, otherOptions)
                 .Where(o => !(own && o.Segment == text.Segment))
                 .ToList();
             var otherText = otherTexts.FirstOrDefault(o => Intersects(text.Corners, o.Corners));
@@ -914,7 +1017,7 @@ internal static class TextConflictCounter {
             if(!own && Intersects(text.Corners, GetDimensionLine(other, other.LinePosition))) {
                 return $"{TextLine} с размером {Names(other)}";
             }
-            var witness = GetWitnessLines(other, other.LinePosition, options)
+            var witness = GetWitnessLines(other, other.LinePosition, otherOptions)
                 .FirstOrDefault(w => Intersects(text.Corners, w.Line));
             if(witness.Line != null) {
                 return $"{TextWitness} с размером {Names(other)} у {witness.Element}";
@@ -1021,7 +1124,9 @@ internal static class TextConflictCounter {
                 ToWorld(
                     dimension,
                     along > 0 ? center - textHalf : center + textHalf,
-                    Math.Abs(from - position) < Math.Abs(to - position) ? from : to)
+                    dimension.WallThicknessSegment == segment
+                        ? position + across
+                        : Math.Abs(from - position) < Math.Abs(to - position) ? from : to)
             }
             : null;
         return new TextBox(dimension, segment, textSign, offset, value, width, [

@@ -1148,7 +1148,7 @@ internal class ContourDimensionPlanner {
     /// <summary>
     /// Направление размера как его читает Revit: слева направо, вертикальные снизу вверх.
     /// </summary>
-    private static Point2D Canonical(Point2D direction) {
+    internal static Point2D Canonical(Point2D direction) {
         var normalized = direction.Normalize();
         return normalized.X < -_axisTolerance || (Math.Abs(normalized.X) <= _axisTolerance && normalized.Y < 0)
             ? -normalized

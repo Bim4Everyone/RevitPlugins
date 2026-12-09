@@ -21,6 +21,7 @@ namespace RevitDocumenter.Models.RoomDimensions;
 /// Шаг 2: удаление своих размеров, контурная модель, привязки, пробные размеры и журнал.
 /// </summary>
 internal class RoomDimensioningService {
+    private const double _wallFaceSlopeTolerance = 1e-6;
     private readonly RevitRepository _revitRepository;
     private readonly ILocalizationService _localizationService;
     private readonly RoomContourBuilder _contourBuilder;
@@ -57,6 +58,7 @@ internal class RoomDimensioningService {
         var result = new RoomDimensioningResult {
             DimensionWindows = settings.Layout.DimensionWindows,
             DimensionDoors = settings.Layout.DimensionDoors,
+            DimensionWallThickness = settings.Layout.DimensionWallThickness,
             IgnoreRoomSeparationLines = settings.Areas.IgnoreRoomSeparationLines,
             IgnoreBeaconPartitions = settings.Areas.IgnoreBeaconPartitions,
             BeaconPartitionText = AreaSettings.NormalizeBeaconPartitionText(settings.Areas.BeaconPartitionText)
@@ -162,9 +164,13 @@ internal class RoomDimensioningService {
                 TextConflictCounter.RefinePrintSpacing(roomResult);
             }
             NeighborDimensionAligner.RefineIsolatedChains(plans.Select(p => p.Result));
+            if(settings.Layout.DimensionWallThickness) {
+                AddWallThicknesses(plans);
+                NeighborDimensionAligner.RefineRowsNearWallThicknesses(plans.Select(p => p.Result));
+            }
             foreach(var (roomResult, dimensionType) in plans) {
                 TextConflictCounter.Count(roomResult.Dimensions, roomResult.PlanningOptions, roomResult.PlanningLog);
-                foreach(var dimension in roomResult.Dimensions) {
+                foreach(var dimension in roomResult.Dimensions.Where(d => !d.WallThicknessSegment.HasValue)) {
                     _dimensionBuilder.Create(dimension, dimensionType);
                 }
             }
@@ -182,6 +188,66 @@ internal class RoomDimensioningService {
             WriteDump(folder, baseName, settingsPath, result);
         }
         return result;
+    }
+
+    private void AddWallThicknesses(IReadOnlyList<(RoomRunResult Result, DimensionType Type)> plans) {
+        var document = _revitRepository.Document;
+        double? cutZ = null;
+        if(_revitRepository.ActiveView is ViewPlan plan) {
+            var range = plan.GetViewRange();
+            if(document.GetElement(range.GetLevelId(PlanViewPlane.CutPlane)) is Level level) {
+                cutZ = level.ProjectElevation + range.GetOffset(PlanViewPlane.CutPlane);
+            }
+        }
+        var types = plans.ToDictionary(p => p.Result, p => p.Type);
+        WallThicknessPlanner.Place(plans.Select(p => p.Result).ToList(),
+            id => GetWallFaces(document, id, cutZ),
+            (room, dimension) => _dimensionBuilder.TryCreateWallThickness(document, dimension, types[room]));
+    }
+
+    private static IReadOnlyList<WallThicknessPlanner.WallFace> GetWallFaces(Document document, ElementId id, double? cutZ) {
+        if(document.GetElement(id) is not Wall wall || wall.Location is not LocationCurve { Curve: Line }) {
+            return [];
+        }
+        try {
+            var bounds = wall.get_BoundingBox(null);
+            double? sectionZ = bounds is null
+                ? cutZ
+                : WallThicknessPlanner.GetSectionElevation(cutZ, bounds.Min.Z, bounds.Max.Z);
+            var result = new List<WallThicknessPlanner.WallFace>();
+            foreach(var reference in HostObjectUtils.GetSideFaces(wall, ShellLayerType.Interior)
+                        .Concat(HostObjectUtils.GetSideFaces(wall, ShellLayerType.Exterior))) {
+                if(wall.GetGeometryObjectFromReference(reference) is not PlanarFace face
+                   || Math.Abs(face.FaceNormal.Z) > _wallFaceSlopeTolerance) {
+                    continue;
+                }
+                var origin = new Point2D(face.Origin.X, face.Origin.Y);
+                var normal = new Point2D(face.FaceNormal.X, face.FaceNormal.Y).Normalize();
+                // Сечение должно проходить по телу стены, а не по проёму между её плоскостями.
+                result.Add(new WallThicknessPlanner.WallFace(reference, origin, normal,
+                    point => IsOnWallSection(wall, reference, point, sectionZ)));
+            }
+            return result;
+        } catch(Autodesk.Revit.Exceptions.ArgumentException) {
+            return [];
+        } catch(Autodesk.Revit.Exceptions.InvalidOperationException) {
+            return [];
+        }
+    }
+
+    private static bool IsOnWallSection(Wall wall, Reference reference, Point2D point, double? sectionZ) {
+        if(!sectionZ.HasValue) {
+            return true;
+        }
+        try {
+            // Геометрия после пробного размера может быть перечитана по той же привязке.
+            return wall.GetGeometryObjectFromReference(reference) is PlanarFace face
+                   && face.Project(new XYZ(point.X, point.Y, sectionZ.Value)) != null;
+        } catch(Autodesk.Revit.Exceptions.ArgumentException) {
+            return false;
+        } catch(Autodesk.Revit.Exceptions.InvalidOperationException) {
+            return false;
+        }
     }
 
     private List<(ElementId Id, Point2D Min, Point2D Max)> GetFamilyBounds(params BuiltInCategory[] categories) {

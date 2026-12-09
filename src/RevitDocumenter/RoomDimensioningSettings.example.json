@@ -8,6 +8,7 @@
   "Layout": {
     "DimensionWindows": false,
     "DimensionDoors": false,
+    "DimensionWallThickness": false,
     "FirstTierOffsetPrintMm": 8,
     "TierStepPrintMm": 7,
     "MaxWitnessLinePrintMm": 15

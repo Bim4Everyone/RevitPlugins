@@ -20,6 +20,8 @@ internal class ContourNormalizer {
     private const double _sameLineTolerance = 1e-3;
     // Численная соосность граней по всем концам, мм модели; не заменяет MergeOffset.
     private const double _numericalOffsetMm = 0.1;
+    // У такого стыка сохраняются обе реальные грани, но связка не получает самостоятельного размера.
+    private const double _connectorDimensionOffsetMm = 0.5;
     private const double _numericalDirectionDot = 0.999;
     private const double _maxNumericalReturnMm = 1.0;
 
@@ -45,6 +47,7 @@ internal class ContourNormalizer {
         } while(changed);
 
         MarkShortLines(result, minLength, log);
+        MarkNumericalConnectors(result, mergeOffset, log);
         return result;
     }
 
@@ -118,18 +121,8 @@ internal class ContourNormalizer {
             var line = lines[i];
             var previous = lines[(i - 1 + lines.Count) % lines.Count];
             var next = lines[(i + 1) % lines.Count];
-            if(HasSource(line) || line.IsArc || !HasSource(previous) || !HasSource(next)
-               || !AreCodirectional(previous, next)
-               || line.Segment.Direction.Dot(previous.Segment.Direction) < _numericalDirectionDot
-               || GetOffset(previous, next) >= mergeOffset) {
-                continue;
-            }
-
-            var origin = previous.Segment.Start;
-            var normal = previous.Segment.Direction.PerpendicularLeft();
-            var points = new[] { line.Segment.Start, line.Segment.End, next.Segment.Start, next.Segment.End };
-            double deviation = points.Max(p => Math.Abs((p - origin).Dot(normal)));
-            if(deviation > tolerance) {
+            if(GetConnectorDeviation(line, previous, next, mergeOffset) is not double deviation
+               || deviation > tolerance) {
                 continue;
             }
 
@@ -143,6 +136,37 @@ internal class ContourNormalizer {
             return true;
         }
         return false;
+    }
+
+    private static void MarkNumericalConnectors(List<ContourLine> lines, double mergeOffset, List<string> log) {
+        double tolerance = UnitUtilsHelper.ConvertToInternalValue(_connectorDimensionOffsetMm);
+        for(int i = 0; i < lines.Count; i++) {
+            var line = lines[i];
+            var previous = lines[(i - 1 + lines.Count) % lines.Count];
+            var next = lines[(i + 1) % lines.Count];
+            if(line.IsFiltered || line.Segment.Length >= Math.Min(previous.Segment.Length, next.Segment.Length)
+               || GetConnectorDeviation(line, previous, next, mergeOffset) is not double deviation
+               || deviation > tolerance) {
+                continue;
+            }
+            line.IsFiltered = true;
+            log.Add($"Численная связка {Raw(line)} ({Mm(line.Segment.Length)} мм) без источника не образмеривается: "
+                    + $"отклонение {UnitUtilsHelper.ConvertFromInternalValue(deviation):0.######} мм");
+        }
+    }
+
+    private static double? GetConnectorDeviation(ContourLine line, ContourLine previous, ContourLine next,
+        double mergeOffset) {
+        if(HasSource(line) || line.IsArc || !HasSource(previous) || !HasSource(next)
+           || !AreCodirectional(previous, next)
+           || line.Segment.Direction.Dot(previous.Segment.Direction) < _numericalDirectionDot
+           || GetOffset(previous, next) >= mergeOffset) {
+            return null;
+        }
+        var origin = previous.Segment.Start;
+        var normal = previous.Segment.Direction.PerpendicularLeft();
+        var points = new[] { line.Segment.Start, line.Segment.End, next.Segment.Start, next.Segment.End };
+        return points.Max(p => Math.Abs((p - origin).Dot(normal)));
     }
 
     private static bool HasSource(ContourLine line) {

@@ -47,6 +47,11 @@ internal class LayoutSettings {
     public bool DimensionDoors { get; set; }
 
     /// <summary>
+    /// Добавлять размеры между противоположными гранями общих стен.
+    /// </summary>
+    public bool DimensionWallThickness { get; set; }
+
+    /// <summary>
     /// Отступ первого яруса размеров от контура помещения.
     /// </summary>
     public double FirstTierOffsetPrintMm { get; set; } = 8;
