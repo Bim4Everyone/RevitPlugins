@@ -67,6 +67,53 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
     }
 
     /// <inheritdoc />
+    public XYZ ReadOpeningHead(Element candidate, XYZ center, IReadOnlyList<XYZ> corners, XYZ up) {
+        if(candidate is null) {
+            return null;
+        }
+
+        return ReadOptional(() => {
+            var owners = GetGeometryOwners(candidate).ToList();
+            var solids = owners.Contains(null) ? null : GetSolids(candidate, owners);
+            if(solids is null) {
+                return null;
+            }
+
+            var faces = solids
+                .SelectMany(solid => solid.Faces.OfType<PlanarFace>())
+                .Where(face => face.FaceNormal.DotProduct(up) < 0
+                               && face.FaceNormal.CrossProduct(up).GetLength() <= SystemPluginConfig.DirectionEpsilon
+                               && Math.Abs((face.Origin - center).DotProduct(up)) <= _lengthEpsilon)
+                .ToList();
+            if(faces.Count == 0) {
+                return null;
+            }
+
+            // Сравниваем контуры граней на одной отметке с учётом отверстий и стыков.
+            double height = 2 * document.Application.ShortCurveTolerance;
+            var offset = up * height;
+            using var loop = new CurveLoop();
+            for(int i = 0; i < corners.Count; i++) {
+                using var edge = Line.CreateBound(corners[i] + offset, corners[(i + 1) % corners.Count] + offset);
+                loop.Append(edge);
+            }
+
+            using var uncovered = GeometryCreationUtilities.CreateExtrusionGeometry([loop], up, height);
+            foreach(var face in faces) {
+                using var cover = GeometryCreationUtilities.CreateExtrusionGeometry(
+                    face.GetEdgesAsCurveLoops(), up, 3 * height);
+                BooleanOperationsUtils.ExecuteBooleanOperationModifyingOriginalSolid(
+                    uncovered, cover, BooleanOperationsType.Difference);
+                if(uncovered.Faces.Size == 0 || uncovered.Volume <= 0) {
+                    return center + up * (face.Origin - center).DotProduct(up);
+                }
+            }
+
+            return null;
+        });
+    }
+
+    /// <inheritdoc />
     public IReadOnlyList<double> ReadBearingDistances(
         Element candidate,
         XYZ start,

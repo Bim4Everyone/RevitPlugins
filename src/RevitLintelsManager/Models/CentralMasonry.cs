@@ -7,7 +7,7 @@ using RevitLintelsManager.Struct;
 
 namespace RevitLintelsManager.Models;
 
-/// <summary>Материал стены-хоста вдоль центральной вертикали. Неизвестные значения сохраняются как null.</summary>
+/// <summary>Материал стен вдоль центральной вертикали. Неизвестные значения сохраняются как null.</summary>
 internal sealed class CentralMasonry(
     IReadOnlyList<MaterialInterval> intervals,
     double roundoffFeet,

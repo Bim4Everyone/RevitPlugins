@@ -29,6 +29,8 @@ internal sealed class ManagerElementViewModel(
         && element is null
         && absentStatus == ManagerElementStatus.LintelNotRequired;
 
+    public bool IsLintelToRemove => !isOpening && element?.Status == ManagerElementStatus.LintelNotRequired;
+
     public bool IsLintelMissing => !isOpening && element is null && absentStatus == ManagerElementStatus.Missing;
     public bool IsFixed => rowIsFixed;
     public bool IsAnalysisPending => analysisPending;
@@ -43,14 +45,16 @@ internal sealed class ManagerElementViewModel(
                 : element.TypeName;
 
     public string StatusText =>
-        IsLintelMissing && !IsAnalysisPending && !IsFixed
-            ? TypeName
-            : localization.GetLocalizedString("Manager.Status." + _status);
+        IsLintelToRemove
+            ? localization.GetLocalizedString("Manager.Status.LintelToRemove")
+            : IsLintelMissing && !IsAnalysisPending && !IsFixed
+                ? TypeName
+                : localization.GetLocalizedString("Manager.Status." + _status);
 
     public string InformationToolTip => localization.GetLocalizedString("Manager.Information");
 
     public string StatusToolTip =>
-        IsAnalysisPending || _status == ManagerElementStatus.Fixed
+        IsAnalysisPending || IsFixed || IsLintelToRemove || IsLintelNotRequired
             ? StatusText
             : localization.GetLocalizedString(
                 HasWarnings

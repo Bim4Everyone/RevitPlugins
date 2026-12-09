@@ -223,6 +223,7 @@
     <system:String x:Key="Manager.Status.Grouped">In model group</system:String>
     <system:String x:Key="Manager.Status.Missing">Element missing</system:String>
     <system:String x:Key="Manager.Status.LintelNotRequired">Lintel not required</system:String>
+    <system:String x:Key="Manager.Status.LintelToRemove">Lintel to remove</system:String>
     <system:String x:Key="Manager.Status.Warning">Warning</system:String>
     <system:String x:Key="Manager.Status.NotAnalyzed">Analysis pending</system:String>
     <system:String x:Key="Manager.Variants">&lt; Variants &gt;</system:String>

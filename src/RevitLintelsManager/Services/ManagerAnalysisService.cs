@@ -29,15 +29,21 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         bool blocked = AddRestrictions(opening?.Element, lintel?.Element, openingDiagnostics, lintelDiagnostics);
         AddCalculationDiagnostics(opening, calculation, openingDiagnostics);
         bool isPair = IsPair(match);
+        bool unneededLintel = isPair
+                             && match.Conflict == OpeningConflict.None
+                             && opening.Geometry?.Cut is not null
+                             && calculation?.Above?.LimitingStructure is not null;
         bool lintelNotRequired = calculation?.LintelNotRequired == true
                                  && lintel is null
                                  && (match.State == MatchState.NoCandidate
                                      || (match.State == MatchState.Incomplete
                                          && match.Contacts.Count == 0
                                          && calculation.Above.LimitingStructure is not null));
-        if(lintelNotRequired) {
+        if(lintelNotRequired || (isPair && calculation?.Above?.LimitingStructure is not null)) {
             rowDiagnostics.Add(GetOmissionReason(calculation.Above, config.MinimalHeightAboveOpeningMm));
-        } else {
+        }
+
+        if(!lintelNotRequired) {
             bool hasOpeningContext = lintel is null && AddOpeningContext(calculation, rowDiagnostics);
             var diagnostics = isPair && match.Conflict == OpeningConflict.IntersectingCuts
                 ? openingDiagnostics
@@ -45,7 +51,7 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
             AddMatchDiagnostic(match, hasOpeningContext, diagnostics);
         }
 
-        var comparison = isPair
+        var comparison = isPair && !unneededLintel
             ? calculationService.Compare(match, calculation, config)
             : null;
         if(comparison is not null) {
@@ -57,7 +63,9 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         var allowed = new List<ManagerAction>();
         var defaultAction = blocked
             ? ManagerAction.Skip
-            : AddLintelActions(match, (calculation, comparison), allowed);
+            : unneededLintel
+                ? ManagerAction.Delete
+                : AddLintelActions(match, (calculation, comparison), allowed);
         if(lintel is not null
            && !blocked) {
             allowed.Add(ManagerAction.Delete);
@@ -73,7 +81,7 @@ internal sealed class ManagerAnalysisService(ILintelCalculationService calculati
         var openingStatus = opening is null && match.Conflict != OpeningConflict.None
             ? ManagerElementStatus.MultipleOpenings
             : ElementStatus(opening?.Element, openingDiagnostics, matchStatus);
-        var lintelStatus = lintelNotRequired
+        var lintelStatus = lintelNotRequired || (unneededLintel && !blocked)
             ? ManagerElementStatus.LintelNotRequired
             : lintel is null && match.Conflict != OpeningConflict.None
                 ? ManagerElementStatus.OpeningConflict

@@ -36,7 +36,7 @@ internal sealed class ManagerDetailsViewModel {
         IsAnalysisPending = warnings && element.IsAnalysisPending;
         HasWarnings = element.HasWarnings;
         IsFixed = element.IsFixed;
-        Title = IsAnalysisPending
+        Title = IsAnalysisPending || (warnings && element.IsLintelToRemove)
             ? element.StatusText
             : localization.GetLocalizedString(
                 !warnings
@@ -57,7 +57,7 @@ internal sealed class ManagerDetailsViewModel {
         var rowWarnings = warnings
             ? Format(
                 element.RowDiagnostics
-                    .Where(item => !item.IsInformational),
+                    .Where(item => !item.IsInformational || element.IsLintelToRemove),
                 localization)
             : [];
         var descriptions = elementWarnings
@@ -124,7 +124,7 @@ internal sealed class ManagerDetailsViewModel {
                         .Concat(
                             Format(
                                 element.RowDiagnostics
-                                    .Where(item => !item.IsInformational),
+                                    .Where(item => !item.IsInformational || element.IsLintelToRemove),
                                 localization))) {
                 yield return message;
             }

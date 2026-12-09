@@ -59,7 +59,7 @@ internal sealed class BatchMatchChanges {
             .Where(lintel => !_changes.ContainsKey(lintel.Element.UniqueId))
             .Concat(
                 _changes.Values
-                    .Where(_ => true))
+                    .Where(lintel => lintel is not null))
             .ToList();
         var search = new OpeningLintelMatcher.Search(
             limits,

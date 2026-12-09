@@ -257,9 +257,10 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
                             : 1);
         double width = cut?.Width ?? top.Value.Width;
         var start = AsXyz(cut?.TopCenter ?? top.Value.Center) + direction * (width / 2);
-        if(top is { } openTop) {
-            // Проверяем откос чуть ниже открытого верха, внутри материала, а не вдоль верхней поверхности.
-            start -= XYZ.BasisZ * Math.Min(openTop.JambHeight / 2, geometry.Document.Application.ShortCurveTolerance);
+        if(top.HasValue || cut?.HeadFromAdjacentElement == true) {
+            // Проверяем опирание внутри откоса чуть ниже стыка с верхним элементом.
+            double jambHeight = cut?.Height ?? top.Value.JambHeight;
+            start -= XYZ.BasisZ * Math.Min(jambHeight / 2, geometry.Document.Application.ShortCurveTolerance);
         }
 
         var bounds = geometry.GetBounds(host);

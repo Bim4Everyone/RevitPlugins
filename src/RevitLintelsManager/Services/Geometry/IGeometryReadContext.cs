@@ -38,6 +38,9 @@ internal interface IGeometryReadContext : IDisposable {
     /// <returns>Интервалы в футах, пустой список при промахе или null при недоступной геометрии.</returns>
     IReadOnlyList<MaterialInterval> Intersect(Element candidate, XYZ start, XYZ end);
 
+    /// <summary>Возвращает точку нижней грани, закрывающей всю верхнюю границу выреза.</summary>
+    XYZ ReadOpeningHead(Element candidate, XYZ center, IReadOnlyList<XYZ> corners, XYZ up);
+
     /// <summary>Измеряет расстояния до тел конструкции по всей толщине перемычки на отметке опирания.</summary>
     /// <param name="candidate">Настроенная ЖБ или металлическая конструкция.</param>
     /// <param name="start">Середина торца проёма на отметке опирания.</param>

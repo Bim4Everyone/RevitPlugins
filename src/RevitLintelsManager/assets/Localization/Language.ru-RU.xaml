@@ -221,6 +221,7 @@
     <system:String x:Key="Manager.Status.Grouped">В группе модели</system:String>
     <system:String x:Key="Manager.Status.Missing">Элемент отсутствует</system:String>
     <system:String x:Key="Manager.Status.LintelNotRequired">Перемычка не требуется</system:String>
+    <system:String x:Key="Manager.Status.LintelToRemove">Перемычка к удалению</system:String>
     <system:String x:Key="Manager.Status.Warning">Предупреждение</system:String>
     <system:String x:Key="Manager.Status.NotAnalyzed">Анализ не выполнен</system:String>
     <system:String x:Key="Manager.Variants">&lt; Варианты &gt;</system:String>

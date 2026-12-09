@@ -190,7 +190,12 @@ internal sealed class ProjectSnapshotReader(
                 ? new FilteredElementCollector(_document, changed)
                 : null;
         var settings = new ReadSettings(config, phaseId);
+        int retainedOpenings = openings.Count;
         ReadFamilySnapshots(families, settings, (openings, lintels), analysis);
+        var catalog = old is not null && !inputs.StructuresChanged
+            ? _structures
+            : UpdateStructures(settings, analysis, old is null ? null : inputs.ChangedStructures);
+        var aboveById = CompleteOpeningCuts(analysis, (openings, retainedOpenings), catalog, phaseId);
         bool complete = _failedFamilies.Count == 0;
         var seeds = scopeIds is null
             ? null
@@ -244,10 +249,7 @@ internal sealed class ProjectSnapshotReader(
             ? OpeningLintelMatcher.Update((old, _geometricRows), (openings, lintels), dirty, search)
             : OpeningLintelMatcher.Match((openings, lintels), search, !complete);
         var matches = ReadMatchedRows(analysis, geometricRows, seeds, (config.MatchLimits, complete));
-        var catalog = old is not null && !inputs.StructuresChanged
-            ? _structures
-            : UpdateStructures(settings, analysis, old is null ? null : inputs.ChangedStructures);
-        var calculations = UpdateCalculations(settings, analysis, (matches, previous), catalog);
+        var calculations = UpdateCalculations(settings, analysis, (matches, previous), catalog, aboveById);
         data.EndWalls = catalog == _structures && old is not null
             ? old.EndWalls
             : catalog.EndWalls
@@ -267,13 +269,42 @@ internal sealed class ProjectSnapshotReader(
         return result;
     }
 
+    // Завершает вырезы новых и изменённых проёмов перед поиском пар.
+    private Dictionary<string, AboveOpeningFacts> CompleteOpeningCuts(
+        IGeometryReadContext analysis,
+        (List<ManagerOpeningSnapshot> Openings, int Retained) snapshot,
+        StructureCatalog catalog,
+        ElementId phaseId) {
+        (var openings, int retained) = snapshot;
+        var openCuts = openings
+            .Skip(retained)
+            .Where(opening => opening.Geometry?.OpenTop is not null)
+            .ToList();
+        var aboveById = aboveOpenings.ReadAboveOpenings(
+                analysis,
+                openCuts,
+                (catalog.Upper, catalog.UpperIncomplete, catalog.MasonryIncomplete),
+                phaseId)
+            .ToDictionary(facts => facts.OpeningId);
+        for(int i = retained; i < openings.Count; i++) {
+            var opening = openings[i];
+            if(aboveById.TryGetValue(opening.Element.UniqueId, out var facts)
+               && facts.ConfirmedCut is { } cut) {
+                openings[i] = opening.WithConfirmedCut(cut);
+            }
+        }
+
+        return aboveById;
+    }
+
     // Заменяет изменённые конструкции по ID, сохраняя числовые рамки остальных.
     private StructureCatalog UpdateStructures(
         ReadSettings settings,
         IGeometryReadContext analysis,
         IReadOnlyCollection<ElementId> changed) {
         var catalog = new StructureCatalog();
-        if(_structures is { UpperIncomplete: true } or { SidesIncomplete: true } or { UnreadableCount: > 0 }) {
+        if(_structures is { UpperIncomplete: true } or { MasonryIncomplete: true }
+           or { SidesIncomplete: true } or { UnreadableCount: > 0 }) {
             changed = null;
         }
 
@@ -301,7 +332,8 @@ internal sealed class ProjectSnapshotReader(
         ReadSettings settings,
         IGeometryReadContext analysis,
         (IReadOnlyList<OpeningLintelMatch> Current, ManagerProjectSnapshot Previous) rows,
-        StructureCatalog catalog) {
+        StructureCatalog catalog,
+        Dictionary<string, AboveOpeningFacts> aboveById) {
         var config = settings.Config;
         (var matches, var previous) = rows;
         var previousOpenings = previous?.Matches
@@ -310,6 +342,7 @@ internal sealed class ProjectSnapshotReader(
         var family = analysis.ProcessingData.LintelFamily;
         bool sameDesign = family?.HasSameDesignInputs(previous?.ProcessingData.LintelFamily) == true
                           && catalog.UpperIncomplete == _structures.UpperIncomplete
+                          && catalog.MasonryIncomplete == _structures.MasonryIncomplete
                           && catalog.SidesIncomplete == _structures.SidesIncomplete;
         var calculations = new Dictionary<string, LintelCalculation>();
         var designRows = new List<OpeningLintelMatch>();
@@ -332,14 +365,16 @@ internal sealed class ProjectSnapshotReader(
 
         var rowOpenings = designRows
             .Select(row => row.Opening)
+            .Where(opening => !aboveById.ContainsKey(opening.Element.UniqueId))
             .ToList();
         var above = aboveOpenings.ReadAboveOpenings(
             analysis,
             rowOpenings,
-            (catalog.Upper, catalog.UpperIncomplete),
+            (catalog.Upper, catalog.UpperIncomplete, catalog.MasonryIncomplete),
             settings.PhaseId);
-        var aboveById = above
-            .ToDictionary(facts => facts.OpeningId);
+        foreach(var facts in above) {
+            aboveById.Add(facts.OpeningId, facts);
+        }
         var bearingOpenings = designRows
             .Where(row => row.Opening.Geometry?.TopCenter is not null
                           && (!aboveById.TryGetValue(row.Opening.Element.UniqueId, out var facts)
@@ -939,6 +974,7 @@ internal sealed class ProjectSnapshotReader(
         int unreadableCount = 0;
         foreach(var element in collector.WherePasses(filter).WhereElementIsNotElementType()) {
             bool possibleUpper = true;
+            bool possibleMasonry = element is Wall;
             bool possibleSide = selectedCategories.Count > 0;
             try {
                 var category = element.Category.GetBuiltInCategory();
@@ -959,6 +995,7 @@ internal sealed class ProjectSnapshotReader(
                 bool isWall = element is Wall;
                 bool isMasonry = isWall && !isConcrete && !isSteel && placementRules.HasWallType(typeKey);
                 possibleUpper = upperCategory || isConcrete || (possibleUpper && typeKey is null);
+                possibleMasonry = isMasonry || (isWall && typeKey is null);
                 possibleSide = isConcrete || isSteel || isMasonry || (possibleSide && typeKey is null);
                 if(!possibleUpper
                    && !possibleSide
@@ -972,6 +1009,7 @@ internal sealed class ProjectSnapshotReader(
 
                 if(typeKey is null) {
                     catalog.UpperIncomplete |= possibleUpper;
+                    catalog.MasonryIncomplete |= possibleMasonry;
                     catalog.SidesIncomplete |= possibleSide;
                 } else {
                     var bounds = ReadOptional(() => geometry.GetOwnerEnvelope(element));
@@ -983,7 +1021,7 @@ internal sealed class ProjectSnapshotReader(
                         isConcrete,
                         isSteel,
                         bounds);
-                    if(possibleUpper) {
+                    if(possibleUpper || isMasonry) {
                         catalog.Upper.Add(candidate);
                     }
 
@@ -997,6 +1035,7 @@ internal sealed class ProjectSnapshotReader(
                 }
             } catch(Exception exception) when(IsElementReadException(exception)) {
                 catalog.UpperIncomplete |= possibleUpper;
+                catalog.MasonryIncomplete |= possibleMasonry;
                 catalog.SidesIncomplete |= possibleSide;
                 unreadableCount++;
             }

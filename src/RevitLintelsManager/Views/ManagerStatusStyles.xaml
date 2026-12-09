@@ -57,6 +57,16 @@
                     Value="{DynamicResource ManagerWarningBrush}" />
             </DataTrigger>
             <DataTrigger
+                Binding="{Binding IsLintelToRemove}"
+                Value="True">
+                <Setter
+                    Property="Symbol"
+                    Value="Delete24" />
+                <Setter
+                    Property="Foreground"
+                    Value="{DynamicResource ManagerWarningBrush}" />
+            </DataTrigger>
+            <DataTrigger
                 Binding="{Binding IsFixed}"
                 Value="True">
                 <Setter
