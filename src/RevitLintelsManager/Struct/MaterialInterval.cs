@@ -6,7 +6,6 @@ namespace RevitLintelsManager.Struct;
 
 /// <summary>Дистанции от начала направленного конечного отрезка во внутренних единицах Revit.</summary>
 internal readonly struct MaterialInterval(double start, double end) {
-
     public double Start { get; } = start;
     public double End { get; } = end;
 
@@ -14,14 +13,16 @@ internal readonly struct MaterialInterval(double start, double end) {
     public static IReadOnlyList<MaterialInterval> Union(IEnumerable<MaterialInterval> intervals) {
         var result = new List<MaterialInterval>();
         foreach(var next in intervals
-            .OrderBy(item => item.Start)) {
+                    .OrderBy(item => item.Start)) {
             int last = result.Count - 1;
-            if(last < 0 || next.Start > result[last].End) {
+            if(last < 0
+               || next.Start > result[last].End) {
                 result.Add(next);
             } else {
                 result[last] = new MaterialInterval(result[last].Start, Math.Max(next.End, result[last].End));
             }
         }
+
         return result.AsReadOnly();
     }
 }

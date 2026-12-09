@@ -2,10 +2,16 @@
 
 namespace RevitLintelsManager.Models.Configs;
 
-internal class LintelFamilyConfig(RevitFamily revitLintelFamily, RevitParam lintelWidth, RevitParam lintelThickness,
-    RevitParam lintelRightOffset, RevitParam lintelLeftOffset, RevitParam lintelRightCorner, RevitParam lintelLeftCorner,
-    RevitParam lintelRightWelding, RevitParam lintelLeftWelding) {
-
+internal class LintelFamilyConfig(
+    RevitFamily revitLintelFamily,
+    RevitParam lintelWidth,
+    RevitParam lintelThickness,
+    RevitParam lintelRightOffset,
+    RevitParam lintelLeftOffset,
+    RevitParam lintelRightCorner,
+    RevitParam lintelLeftCorner,
+    RevitParam lintelRightWelding,
+    RevitParam lintelLeftWelding) {
     public RevitFamily RevitLintelFamily { get; } = revitLintelFamily;
     public RevitParam LintelWidth { get; } = lintelWidth;
     public RevitParam LintelThickness { get; } = lintelThickness;

@@ -12,16 +12,16 @@ internal sealed class AnnotationLinks {
     internal AnnotationLinks(Element annotation) {
         Id = annotation.Id.GetIdValue();
         UniqueId = annotation.UniqueId;
-        var ids = LintelAnnotationIndex.ReadOwners(annotation);
+        long?[] ids = LintelAnnotationIndex.ReadOwners(annotation);
         Owners = (ids ?? [])
             .OfType<long>()
             .Distinct()
             .ToArray();
         UnknownLock = annotation is not IndependentTag
-            && (ids is null
-                || ids.Length == 0
-                || ids
-                    .Contains(null));
+                      && (ids is null
+                          || ids.Length == 0
+                          || ids
+                              .Contains(null));
     }
 
     public long Id { get; }

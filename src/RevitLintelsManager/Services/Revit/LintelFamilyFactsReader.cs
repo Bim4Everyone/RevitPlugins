@@ -16,7 +16,6 @@ namespace RevitLintelsManager.Services.Revit;
 /// <summary>Читает факты семейства перемычек для расчёта размещения.</summary>
 internal sealed class LintelFamilyFactsReader(RevitRepository source, IParamService parameters)
     : ILintelFamilyFactsReader {
-
     public ProjectReadCache SessionCache { private get; set; }
 
     /// <inheritdoc />
@@ -30,10 +29,11 @@ internal sealed class LintelFamilyFactsReader(RevitRepository source, IParamServ
                 : id.IntegerValue;
         });
         if(config.LintelFamily is not { UniqueId: string familyId }
-            || ReadOptional(() => document.GetElement(familyId) as Family) is not Family family) {
+           || ReadOptional(() => document.GetElement(familyId) as Family) is not Family family) {
             return new LintelFamilyFacts(null, [], null, null, workset);
         }
-        var typeIds = config.LintelTypes
+
+        string[] typeIds = config.LintelTypes
             .Select(type => type.UniqueId)
             .Where(id => ReadOptional(() =>
                 document.GetElement(id) is FamilySymbol symbol && symbol.Family.Id == family.Id))
@@ -58,18 +58,24 @@ internal sealed class LintelFamilyFactsReader(RevitRepository source, IParamServ
 
     // Только сведения из определения остаются в кэше. Проектные привязки и образец проверяются при каждом чтении.
     private LintelDefinitionFacts ReadDefinition(Document document, Family family, ManagerConfigSnapshot config) {
-        if(!family.IsEditable || family.IsInPlace) {
+        if(!family.IsEditable
+           || family.IsInPlace) {
             return new LintelDefinitionFacts(null, null, true);
         }
+
         var definition = document.EditFamily(family);
         try {
-            var parameterFacts = ReadOptional(() => parameters.ReadDefinitionParameters(definition, config.ParameterNames));
+            var parameterFacts =
+                ReadOptional(() => parameters.ReadDefinitionParameters(definition, config.ParameterNames));
             var origin = ReadOptional<FamilyOriginFacts?>(() => GeometryReadContext.ReadFamilyOriginFacts(definition));
             try {
                 int? left = origin.HasValue && family.FamilyPlacementType == FamilyPlacementType.OneLevelBased
                     ? LintelFamilyGeometry.ReadLeftSign(definition, config.ParameterNames, origin.Value)
                     : null;
-                return new LintelDefinitionFacts(left, parameterFacts, parameterFacts is not null && origin.HasValue,
+                return new LintelDefinitionFacts(
+                    left,
+                    parameterFacts,
+                    parameterFacts is not null && origin.HasValue,
                     origin.GetValueOrDefault());
             } catch(Exception exception) when(IsElementReadException(exception)) {
                 return new LintelDefinitionFacts(null, parameterFacts, false, origin.GetValueOrDefault());

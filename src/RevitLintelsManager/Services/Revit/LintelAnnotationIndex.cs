@@ -15,17 +15,23 @@ internal sealed class LintelAnnotationIndex {
     private readonly List<string> _unknownLocks = [];
 
     /// <summary>Читает ссылки аннотаций один раз, включая ограничения с неизвестными владельцами.</summary>
-    internal static LintelAnnotationIndex Read(Document document, ISet<long> owners) =>
-        owners.Count == 0
+    internal static LintelAnnotationIndex Read(Document document, ISet<long> owners) {
+        return owners.Count == 0
             ? new LintelAnnotationIndex()
             : ForOwners(Collect(document), owners);
+    }
 
     /// <summary>Собирает аннотации документа для первого чтения, включая аннотации за пределами текущего диапазона.</summary>
     internal static IEnumerable<AnnotationLinks> Collect(Document document) {
         using var dimensions = new ElementClassFilter(typeof(Dimension));
         using var tags = new ElementClassFilter(typeof(IndependentTag));
         using var constraints = new ElementCategoryFilter(BuiltInCategory.OST_Constraints);
-        using var filter = new LogicalOrFilter(new List<ElementFilter> { dimensions, tags, constraints });
+        using var filter = new LogicalOrFilter(
+            new List<ElementFilter> {
+                dimensions,
+                tags,
+                constraints
+            });
         using var collector = new FilteredElementCollector(document);
         foreach(var annotation in collector.WherePasses(filter).WhereElementIsNotElementType()) {
             yield return new AnnotationLinks(annotation);
@@ -39,16 +45,20 @@ internal sealed class LintelAnnotationIndex {
             if(annotation.UnknownLock) {
                 index._unknownLocks.Add(annotation.UniqueId);
             }
+
             foreach(long owner in annotation.Owners) {
                 if(!owners.Contains(owner)) {
                     continue;
                 }
+
                 if(!index._byOwner.TryGetValue(owner, out var related)) {
                     index._byOwner.Add(owner, related = []);
                 }
+
                 related.Add(annotation.UniqueId);
             }
         }
+
         return index;
     }
 
@@ -61,6 +71,7 @@ internal sealed class LintelAnnotationIndex {
             ids = ids
                 .Concat(_unknownLocks);
         }
+
         return ids
             .Distinct()
             .Select(id => document.GetElement(id))
@@ -68,17 +79,19 @@ internal sealed class LintelAnnotationIndex {
     }
 
     /// <summary>Читает локальных владельцев, оставляя неопределённую ссылку для диагностики замка.</summary>
-    internal static long?[] ReadOwners(Element element) => ReadOptional(() => element switch {
-        IndependentTag tag => tag.GetTaggedLocalElementIds()
-            .Select(id => (long?) id.GetIdValue())
-            .ToArray(),
-        Dimension dimension => dimension.References?
-            .Cast<Reference>()
-            .Select(reference =>
-                reference?.ElementId is { } id && id != ElementId.InvalidElementId
-                    ? (long?) id.GetIdValue()
-                    : null)
-            .ToArray(),
-        _ => null
-    });
+    internal static long?[] ReadOwners(Element element) {
+        return ReadOptional(() => element switch {
+            IndependentTag tag => tag.GetTaggedLocalElementIds()
+                .Select(id => (long?) id.GetIdValue())
+                .ToArray(),
+            Dimension dimension => dimension.References?
+                .Cast<Reference>()
+                .Select(reference =>
+                    reference?.ElementId is { } id && id != ElementId.InvalidElementId
+                        ? (long?) id.GetIdValue()
+                        : null)
+                .ToArray(),
+            _ => null
+        });
+    }
 }

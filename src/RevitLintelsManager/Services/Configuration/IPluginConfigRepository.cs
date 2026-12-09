@@ -4,7 +4,6 @@ namespace RevitLintelsManager.Services.Configuration;
 
 /// <summary>Загружает и сохраняет настройки исходного документа.</summary>
 internal interface IPluginConfigRepository {
-
     string ConfigPath { get; }
 
     /// <summary>Загружает сохранённые настройки исходного проекта.</summary>

@@ -7,9 +7,9 @@ namespace RevitLintelsManager.Services.Settings;
 // Execute команд платформы зависит от RevitAPIUI и глобальных уведомлений.
 // Окно настроек использует только сервисы своего контейнера.
 internal sealed class SettingsCommand(Action<object> execute, Func<object, bool> canExecute) : ICommand {
+    private readonly Func<object, bool> _canExecute = canExecute;
     private readonly Action<object> _execute = execute;
     private readonly Func<object, Task> _executeAsync;
-    private readonly Func<object, bool> _canExecute = canExecute;
     private bool _isExecuting;
 
     /// <summary>Создаёт команду с асинхронным действием.</summary>
@@ -33,10 +33,12 @@ internal sealed class SettingsCommand(Action<object> execute, Func<object, bool>
         if(!CanExecute(parameter)) {
             return;
         }
+
         if(_executeAsync is null) {
             _execute(parameter);
             return;
         }
+
         _isExecuting = true;
         CommandManager.InvalidateRequerySuggested();
         try {

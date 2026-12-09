@@ -16,16 +16,32 @@ internal abstract class ManagerRowViewModel : BaseViewModel {
     private bool _isInLastVisibleGroup;
 
     /// <summary>Материализует только данные представления и локализованные подписи действий.</summary>
-    protected ManagerRowViewModel(ManagerElementPresentation opening, ManagerElementPresentation lintel,
+    protected ManagerRowViewModel(
+        ManagerElementPresentation opening,
+        ManagerElementPresentation lintel,
         IEnumerable<ManagerAction> actions,
-        ILocalizationService localization, ManagerGroupKey groupKey, bool showInformation = true,
+        ILocalizationService localization,
+        ManagerGroupKey groupKey,
+        bool showInformation = true,
         string correctionTitleKey = null) {
         bool analysisPending = opening?.Status == ManagerElementStatus.NotAnalyzed
-            || lintel?.Status == ManagerElementStatus.NotAnalyzed;
-        Opening = new ManagerElementViewModel(opening, true, localization, showInformation, analysisPending,
-            groupKey.OpeningStatus, rowIsFixed: groupKey.IsFixed);
-        Lintel = new ManagerElementViewModel(lintel, false, localization, showInformation, analysisPending,
-            groupKey.LintelStatus, rowIsFixed: groupKey.IsFixed);
+                               || lintel?.Status == ManagerElementStatus.NotAnalyzed;
+        Opening = new ManagerElementViewModel(
+            opening,
+            true,
+            localization,
+            showInformation,
+            analysisPending,
+            groupKey.OpeningStatus,
+            groupKey.IsFixed);
+        Lintel = new ManagerElementViewModel(
+            lintel,
+            false,
+            localization,
+            showInformation,
+            analysisPending,
+            groupKey.LintelStatus,
+            groupKey.IsFixed);
         _actions = actions
             .Distinct()
             .OrderBy(value => value != ManagerAction.Correct)
@@ -45,6 +61,7 @@ internal abstract class ManagerRowViewModel : BaseViewModel {
     public abstract ManagerActionViewModel SelectedAction { get; set; }
     public virtual string MixedActionsText => null;
     public abstract bool? IsChecked { get; set; }
+
     public bool IsInLastVisibleGroup {
         get => _isInLastVisibleGroup;
         set => RaiseAndSetIfChanged(ref _isInLastVisibleGroup, value);

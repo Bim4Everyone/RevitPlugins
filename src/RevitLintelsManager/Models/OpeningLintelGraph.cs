@@ -6,14 +6,18 @@ using RevitLintelsManager.Enum;
 namespace RevitLintelsManager.Models;
 
 /// <summary>Разрешает конкуренцию за пару по всему документу до проекции результата на диапазон менеджера.</summary>
-internal sealed class OpeningLintelGraph(IEnumerable<ManagerOpeningSnapshot> openings,
-    IEnumerable<ManagerLintelSnapshot> lintels, double epsilon) {
+internal sealed class OpeningLintelGraph(
+    IEnumerable<ManagerOpeningSnapshot> openings,
+    IEnumerable<ManagerLintelSnapshot> lintels,
+    double epsilon) {
+    private readonly double _epsilon = epsilon;
+
     private readonly Dictionary<string, OpeningLintelVertex> _vertices = openings
         .Select(opening => new OpeningLintelVertex(opening, null))
-        .Concat(lintels
-            .Select(lintel => new OpeningLintelVertex(null, lintel)))
+        .Concat(
+            lintels
+                .Select(lintel => new OpeningLintelVertex(null, lintel)))
         .ToDictionary(vertex => vertex.Id);
-    private readonly double _epsilon = epsilon;
 
     /// <summary>Одно сравнение плоскостей служит общей мерой для независимого выбора с обеих сторон.</summary>
     public void Record(string opening, string lintel, PlaneDeviation deviation) {
@@ -36,6 +40,7 @@ internal sealed class OpeningLintelGraph(IEnumerable<ManagerOpeningSnapshot> ope
             vertex.NearestCount = 0;
             vertex.ClaimCount = 0;
         }
+
         foreach(var vertex in _vertices.Values) {
             CountClaims(vertex);
         }
@@ -46,17 +51,24 @@ internal sealed class OpeningLintelGraph(IEnumerable<ManagerOpeningSnapshot> ope
             if(!emitted.Add(vertex.Id)) {
                 continue;
             }
+
             var state = Classify(vertex, catalogIncomplete, out string reasonKey, out var conflict);
             if(state is MatchState.Confirmed or MatchState.Shifted) {
                 var partner = Other(vertex, vertex.Best);
                 emitted.Add(partner.Id);
-                rows.Add(new OpeningLintelMatch(vertex.Opening ?? partner.Opening, vertex.Lintel ?? partner.Lintel,
-                    state, vertex.Contacts
-                        .Union(partner.Contacts)));
+                rows.Add(
+                    new OpeningLintelMatch(
+                        vertex.Opening ?? partner.Opening,
+                        vertex.Lintel ?? partner.Lintel,
+                        state,
+                        vertex.Contacts
+                            .Union(partner.Contacts)));
             } else {
-                rows.Add(new OpeningLintelMatch(vertex.Opening, vertex.Lintel, state, vertex.Contacts, reasonKey, conflict));
+                rows.Add(
+                    new OpeningLintelMatch(vertex.Opening, vertex.Lintel, state, vertex.Contacts, reasonKey, conflict));
             }
         }
+
         return rows.AsReadOnly();
     }
 
@@ -65,6 +77,7 @@ internal sealed class OpeningLintelGraph(IEnumerable<ManagerOpeningSnapshot> ope
         if(source.Contacts.Count == 0) {
             return;
         }
+
         bool shifted = source.Contacts
             .All(c => c.Deviation.IsShifted);
         var candidates = source.Contacts
@@ -72,7 +85,7 @@ internal sealed class OpeningLintelGraph(IEnumerable<ManagerOpeningSnapshot> ope
         double minimum = candidates
             .Min(c => c.Deviation.Distance);
         foreach(var contact in candidates
-            .Where(c => c.Deviation.Distance <= minimum + _epsilon)) {
+                    .Where(c => c.Deviation.Distance <= minimum + _epsilon)) {
             source.Best = contact;
             source.NearestCount++;
             Other(source, contact).ClaimCount++;
@@ -80,7 +93,11 @@ internal sealed class OpeningLintelGraph(IEnumerable<ManagerOpeningSnapshot> ope
     }
 
     // Проверяет взаимность и число претендентов до объединения элементов в одну строку.
-    private MatchState Classify(OpeningLintelVertex source, bool catalogIncomplete, out string reasonKey, out OpeningConflict conflict) {
+    private MatchState Classify(
+        OpeningLintelVertex source,
+        bool catalogIncomplete,
+        out string reasonKey,
+        out OpeningConflict conflict) {
         reasonKey = source.LimitationKey;
         conflict = OpeningConflict.None;
         if(catalogIncomplete || reasonKey is not null) {
@@ -88,31 +105,43 @@ internal sealed class OpeningLintelGraph(IEnumerable<ManagerOpeningSnapshot> ope
             if(source.HasConflictingCut) {
                 conflict = OpeningConflict.IntersectingCuts;
             }
+
             return MatchState.Incomplete;
         }
+
         if(source.Best is null) {
             return MatchState.NoCandidate;
         }
+
         var partner = Other(source, source.Best);
-        if(source.NearestCount > 1 || source.ClaimCount > 1 || partner.NearestCount > 1 || partner.ClaimCount > 1) {
+        if(source.NearestCount > 1
+           || source.ClaimCount > 1
+           || partner.NearestCount > 1
+           || partner.ClaimCount > 1) {
             var lintel = source.Lintel is not null
                 ? source
                 : partner;
-            if(lintel.NearestCount > 1 || lintel.ClaimCount > 1) {
+            if(lintel.NearestCount > 1
+               || lintel.ClaimCount > 1) {
                 conflict = OpeningConflict.CompetingOpenings;
             }
+
             return MatchState.Ambiguous;
         }
+
         if(partner.LimitationKey is not null) {
             reasonKey = partner.LimitationKey;
             if(partner.HasConflictingCut) {
                 conflict = OpeningConflict.IntersectingCuts;
             }
+
             return MatchState.Incomplete;
         }
+
         if(partner.Best != source.Best) {
             return MatchState.OneWay;
         }
+
         return source.Best.Deviation.IsShifted
             ? MatchState.Shifted
             : MatchState.Confirmed;

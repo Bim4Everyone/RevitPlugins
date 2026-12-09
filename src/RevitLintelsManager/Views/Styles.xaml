@@ -144,244 +144,244 @@
             </Setter.Value>
         </Setter>
     </Style>
-    
+
     <Style
-    x:Key="SettingsScrollBarStyle"
-    TargetType="{x:Type ScrollBar}">
+        x:Key="SettingsScrollBarStyle"
+        TargetType="{x:Type ScrollBar}">
 
-    <Setter Property="SnapsToDevicePixels" Value="True" />
-    <Setter Property="UseLayoutRounding" Value="True" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="UseLayoutRounding" Value="True" />
 
-    <Style.Triggers>
-        <Trigger Property="Orientation" Value="Vertical">
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Vertical">
 
-            <Setter Property="Width" Value="14" />
-            <Setter Property="OverridesDefaultStyle" Value="True" />
+                <Setter Property="Width" Value="14" />
+                <Setter Property="OverridesDefaultStyle" Value="True" />
 
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="{x:Type ScrollBar}">
-                        <Grid Background="Transparent">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="14" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="14" />
-                            </Grid.RowDefinitions>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type ScrollBar}">
+                            <Grid Background="Transparent">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="14" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="14" />
+                                </Grid.RowDefinitions>
 
-                            <!-- Постоянно видимый фон -->
-                            <Border
-                                Grid.RowSpan="3"
-                                Width="12"
-                                CornerRadius="6"
-                                HorizontalAlignment="Center"
-                                Background="{DynamicResource ScrollBarTrackFillPointerOver}"
-                                IsHitTestVisible="False" />
+                                <!-- Постоянно видимый фон -->
+                                <Border
+                                    Grid.RowSpan="3"
+                                    Width="12"
+                                    CornerRadius="6"
+                                    HorizontalAlignment="Center"
+                                    Background="{DynamicResource ScrollBarTrackFillPointerOver}"
+                                    IsHitTestVisible="False" />
 
-                            <!-- Стрелка вверх -->
-                            <RepeatButton
-                                x:Name="ScrollUp"
-                                Grid.Row="0"
-                                Width="14"
-                                Margin="0"
-                                Padding="0"
-                                HorizontalAlignment="Center"
-                                HorizontalContentAlignment="Center"
-                                VerticalContentAlignment="Center"
-                                OverridesDefaultStyle="True"
-                                Style="{x:Null}"
-                                Focusable="False"
-                                Opacity="0"
-                                IsHitTestVisible="False"
-                                Command="ScrollBar.LineUpCommand">
+                                <!-- Стрелка вверх -->
+                                <RepeatButton
+                                    x:Name="ScrollUp"
+                                    Grid.Row="0"
+                                    Width="14"
+                                    Margin="0"
+                                    Padding="0"
+                                    HorizontalAlignment="Center"
+                                    HorizontalContentAlignment="Center"
+                                    VerticalContentAlignment="Center"
+                                    OverridesDefaultStyle="True"
+                                    Style="{x:Null}"
+                                    Focusable="False"
+                                    Opacity="0"
+                                    IsHitTestVisible="False"
+                                    Command="ScrollBar.LineUpCommand">
 
-                                <RepeatButton.Template>
-                                    <ControlTemplate TargetType="{x:Type RepeatButton}">
-                                        <Border Background="Transparent">
-                                            <Path
-                                                Width="8"
-                                                Height="5"
-                                                Stretch="Fill"
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                Fill="{DynamicResource ScrollBarButtonArrowForeground}"
-                                                Data="M 0,5 L 4,0 L 8,5 Z" />
-                                        </Border>
-                                    </ControlTemplate>
-                                </RepeatButton.Template>
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="{x:Type RepeatButton}">
+                                            <Border Background="Transparent">
+                                                <Path
+                                                    Width="8"
+                                                    Height="5"
+                                                    Stretch="Fill"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    Fill="{DynamicResource ScrollBarButtonArrowForeground}"
+                                                    Data="M 0,5 L 4,0 L 8,5 Z" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
 
-                            </RepeatButton>
+                                </RepeatButton>
 
-                            <!-- Полоса прокрутки -->
-                            <Track
-                                x:Name="PART_Track"
-                                Grid.Row="1"
-                                Width="6"
-                                Orientation="Vertical"
-                                HorizontalAlignment="Center"
-                                IsDirectionReversed="True">
+                                <!-- Полоса прокрутки -->
+                                <Track
+                                    x:Name="PART_Track"
+                                    Grid.Row="1"
+                                    Width="6"
+                                    Orientation="Vertical"
+                                    HorizontalAlignment="Center"
+                                    IsDirectionReversed="True">
 
-                                <Track.DecreaseRepeatButton>
-                                    <RepeatButton
-                                        Focusable="False"
-                                        Command="ScrollBar.PageUpCommand">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton
+                                            Focusable="False"
+                                            Command="ScrollBar.PageUpCommand">
 
-                                        <RepeatButton.Template>
-                                            <ControlTemplate TargetType="{x:Type RepeatButton}">
-                                                <Border Background="Transparent" />
-                                            </ControlTemplate>
-                                        </RepeatButton.Template>
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="{x:Type RepeatButton}">
+                                                    <Border Background="Transparent" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
 
-                                    </RepeatButton>
-                                </Track.DecreaseRepeatButton>
+                                        </RepeatButton>
+                                    </Track.DecreaseRepeatButton>
 
-                                <!-- Бегунок -->
-                                <Track.Thumb>
-                                    <Thumb
-                                        Focusable="False"
-                                        OverridesDefaultStyle="True">
+                                    <!-- Бегунок -->
+                                    <Track.Thumb>
+                                        <Thumb
+                                            Focusable="False"
+                                            OverridesDefaultStyle="True">
 
-                                        <Thumb.Template>
-                                            <ControlTemplate TargetType="{x:Type Thumb}">
-                                                <Border
-                                                    CornerRadius="4"
-                                                    Background="{DynamicResource ScrollBarThumbFill}" />
-                                            </ControlTemplate>
-                                        </Thumb.Template>
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="{x:Type Thumb}">
+                                                    <Border
+                                                        CornerRadius="4"
+                                                        Background="{DynamicResource ScrollBarThumbFill}" />
+                                                </ControlTemplate>
+                                            </Thumb.Template>
 
-                                    </Thumb>
-                                </Track.Thumb>
+                                        </Thumb>
+                                    </Track.Thumb>
 
-                                <Track.IncreaseRepeatButton>
-                                    <RepeatButton
-                                        Focusable="False"
-                                        Command="ScrollBar.PageDownCommand">
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton
+                                            Focusable="False"
+                                            Command="ScrollBar.PageDownCommand">
 
-                                        <RepeatButton.Template>
-                                            <ControlTemplate TargetType="{x:Type RepeatButton}">
-                                                <Border Background="Transparent" />
-                                            </ControlTemplate>
-                                        </RepeatButton.Template>
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="{x:Type RepeatButton}">
+                                                    <Border Background="Transparent" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
 
-                                    </RepeatButton>
-                                </Track.IncreaseRepeatButton>
+                                        </RepeatButton>
+                                    </Track.IncreaseRepeatButton>
 
-                            </Track>
+                                </Track>
 
-                            <!-- Стрелка вниз -->
-                            <RepeatButton
-                                x:Name="ScrollDown"
-                                Grid.Row="2"
-                                Width="14"
-                                Margin="0"
-                                Padding="0"
-                                HorizontalAlignment="Center"
-                                HorizontalContentAlignment="Center"
-                                VerticalContentAlignment="Center"
-                                OverridesDefaultStyle="True"
-                                Style="{x:Null}"
-                                Focusable="False"
-                                Opacity="0"
-                                IsHitTestVisible="False"
-                                Command="ScrollBar.LineDownCommand">
+                                <!-- Стрелка вниз -->
+                                <RepeatButton
+                                    x:Name="ScrollDown"
+                                    Grid.Row="2"
+                                    Width="14"
+                                    Margin="0"
+                                    Padding="0"
+                                    HorizontalAlignment="Center"
+                                    HorizontalContentAlignment="Center"
+                                    VerticalContentAlignment="Center"
+                                    OverridesDefaultStyle="True"
+                                    Style="{x:Null}"
+                                    Focusable="False"
+                                    Opacity="0"
+                                    IsHitTestVisible="False"
+                                    Command="ScrollBar.LineDownCommand">
 
-                                <RepeatButton.Template>
-                                    <ControlTemplate TargetType="{x:Type RepeatButton}">
-                                        <Border Background="Transparent">
-                                            <Path
-                                                Width="8"
-                                                Height="5"
-                                                Stretch="Fill"
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                Fill="{DynamicResource ScrollBarButtonArrowForeground}"
-                                                Data="M 0,0 L 8,0 L 4,5 Z" />
-                                        </Border>
-                                    </ControlTemplate>
-                                </RepeatButton.Template>
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="{x:Type RepeatButton}">
+                                            <Border Background="Transparent">
+                                                <Path
+                                                    Width="8"
+                                                    Height="5"
+                                                    Stretch="Fill"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    Fill="{DynamicResource ScrollBarButtonArrowForeground}"
+                                                    Data="M 0,0 L 8,0 L 4,5 Z" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
 
-                            </RepeatButton>
+                                </RepeatButton>
 
-                        </Grid>
+                            </Grid>
 
-                        <ControlTemplate.Triggers>
+                            <ControlTemplate.Triggers>
 
-                            <Trigger Property="IsMouseOver" Value="True">
+                                <Trigger Property="IsMouseOver" Value="True">
 
-                                <Setter
-                                    TargetName="ScrollUp"
-                                    Property="IsHitTestVisible"
-                                    Value="True" />
-                                <Setter
-                                    TargetName="ScrollDown"
-                                    Property="IsHitTestVisible"
-                                    Value="True" />
+                                    <Setter
+                                        TargetName="ScrollUp"
+                                        Property="IsHitTestVisible"
+                                        Value="True" />
+                                    <Setter
+                                        TargetName="ScrollDown"
+                                        Property="IsHitTestVisible"
+                                        Value="True" />
 
-                                <!-- При наведении -->
-                                <Trigger.EnterActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
+                                    <!-- При наведении -->
+                                    <Trigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
 
-                                            <DoubleAnimation
-                                                Storyboard.TargetName="PART_Track"
-                                                Storyboard.TargetProperty="Width"
-                                                To="8"
-                                                Duration="0:0:0.15" />
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="PART_Track"
+                                                    Storyboard.TargetProperty="Width"
+                                                    To="8"
+                                                    Duration="0:0:0.15" />
 
-                                            <DoubleAnimation
-                                                Storyboard.TargetName="ScrollUp"
-                                                Storyboard.TargetProperty="Opacity"
-                                                To="1"
-                                                Duration="0:0:0.15" />
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="ScrollUp"
+                                                    Storyboard.TargetProperty="Opacity"
+                                                    To="1"
+                                                    Duration="0:0:0.15" />
 
-                                            <DoubleAnimation
-                                                Storyboard.TargetName="ScrollDown"
-                                                Storyboard.TargetProperty="Opacity"
-                                                To="1"
-                                                Duration="0:0:0.15" />
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="ScrollDown"
+                                                    Storyboard.TargetProperty="Opacity"
+                                                    To="1"
+                                                    Duration="0:0:0.15" />
 
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </Trigger.EnterActions>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.EnterActions>
 
-                                <!-- При отведении курсора -->
-                                <Trigger.ExitActions>
-                                    <BeginStoryboard>
-                                        <Storyboard>
+                                    <!-- При отведении курсора -->
+                                    <Trigger.ExitActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
 
-                                            <DoubleAnimation
-                                                Storyboard.TargetName="PART_Track"
-                                                Storyboard.TargetProperty="Width"
-                                                To="6"
-                                                Duration="0:0:0.15" />
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="PART_Track"
+                                                    Storyboard.TargetProperty="Width"
+                                                    To="6"
+                                                    Duration="0:0:0.15" />
 
-                                            <DoubleAnimation
-                                                Storyboard.TargetName="ScrollUp"
-                                                Storyboard.TargetProperty="Opacity"
-                                                To="0"
-                                                Duration="0:0:0.15" />
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="ScrollUp"
+                                                    Storyboard.TargetProperty="Opacity"
+                                                    To="0"
+                                                    Duration="0:0:0.15" />
 
-                                            <DoubleAnimation
-                                                Storyboard.TargetName="ScrollDown"
-                                                Storyboard.TargetProperty="Opacity"
-                                                To="0"
-                                                Duration="0:0:0.15" />
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="ScrollDown"
+                                                    Storyboard.TargetProperty="Opacity"
+                                                    To="0"
+                                                    Duration="0:0:0.15" />
 
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </Trigger.ExitActions>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.ExitActions>
 
-                            </Trigger>
+                                </Trigger>
 
-                        </ControlTemplate.Triggers>
+                            </ControlTemplate.Triggers>
 
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
 
-        </Trigger>
-    </Style.Triggers>
-</Style>
-    
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <Style
         x:Key="SettingsListStyle"
         TargetType="{x:Type ListBox}"
@@ -401,5 +401,5 @@
         <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
 
     </Style>
-    
+
 </ResourceDictionary>

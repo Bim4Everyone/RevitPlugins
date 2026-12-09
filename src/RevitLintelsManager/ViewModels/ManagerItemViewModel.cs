@@ -11,7 +11,6 @@ namespace RevitLintelsManager.ViewModels;
 
 /// <summary>Индивидуальная строка на независимом снимке без операций модели.</summary>
 internal sealed class ManagerItemViewModel : ManagerRowViewModel {
-    public event Action<ManagerItemViewModel, bool, ManagerAction> StateChanged;
     private ManagerElementStatus _groupStatus = ManagerElementStatus.NotAnalyzed;
     private bool _isChecked = true;
     private bool _isLastInGroup;
@@ -19,51 +18,70 @@ internal sealed class ManagerItemViewModel : ManagerRowViewModel {
     private ManagerActionViewModel _selectedAction;
 
     /// <summary>Создаёт отмеченную строку с допустимым действием по умолчанию.</summary>
-    public ManagerItemViewModel(ManagerItemSnapshot snapshot, ManagerElementPresentation opening,
-        ManagerElementPresentation lintel, ILocalizationService localization)
-        : base(opening, lintel, snapshot.AllowedActions, localization, snapshot.GroupKey,
+    public ManagerItemViewModel(
+        ManagerItemSnapshot snapshot,
+        ManagerElementPresentation opening,
+        ManagerElementPresentation lintel,
+        ILocalizationService localization)
+        : base(
+            opening,
+            lintel,
+            snapshot.AllowedActions,
+            localization,
+            snapshot.GroupKey,
             correctionTitleKey: GetCorrectionTitleKey(snapshot.Corrections)) {
         Snapshot = snapshot;
         Opening.SetRowDiagnostics(snapshot.Diagnostics);
         Lintel.SetRowDiagnostics(snapshot.Diagnostics);
         _selectedAction = Actions
-            .FirstOrDefault(value => value.Action == snapshot.DefaultAction)
-            ?? throw new ArgumentException(localization.GetLocalizedString("Manager.InvalidDefaultAction"),
-                nameof(snapshot));
+                              .FirstOrDefault(value => value.Action == snapshot.DefaultAction)
+                          ?? throw new ArgumentException(
+                              localization.GetLocalizedString("Manager.InvalidDefaultAction"),
+                              nameof(snapshot));
     }
 
     public ManagerItemSnapshot Snapshot { get; }
-    public ManagerElementStatus ResultStatus => Opening.IsAnalysisPending
-        ? ManagerElementStatus.NotAnalyzed
-        : Snapshot.GroupKey.IsFixed
-            ? ManagerElementStatus.Fixed
-            : Opening.HasWarnings || Lintel.HasWarnings
-                ? ManagerElementStatus.Warning
-                : ManagerElementStatus.Correct;
+
+    public ManagerElementStatus ResultStatus =>
+        Opening.IsAnalysisPending
+            ? ManagerElementStatus.NotAnalyzed
+            : Snapshot.GroupKey.IsFixed
+                ? ManagerElementStatus.Fixed
+                : Opening.HasWarnings || Lintel.HasWarnings
+                    ? ManagerElementStatus.Warning
+                    : ManagerElementStatus.Correct;
+
     public ManagerElementStatus GroupStatus {
         get => _groupStatus;
         set => RaiseAndSetIfChanged(ref _groupStatus, value);
     }
+
     public bool IsLastInGroup {
         get => _isLastInGroup;
         set => RaiseAndSetIfChanged(ref _isLastInGroup, value);
     }
+
     public ManagerAction CurrentAction => _selectedAction.Action;
     public bool IsProcessingSelected => _isChecked && CurrentAction != ManagerAction.Skip;
+
     public override bool? IsChecked {
         get => _isChecked;
         set {
-            if(!value.HasValue || value.Value == _isChecked) {
+            if(!value.HasValue
+               || value.Value == _isChecked) {
                 return;
             }
+
             bool previous = _isChecked;
             RaiseAndSetIfChanged(ref _isChecked, value.Value);
             if(CurrentAction != ManagerAction.Skip) {
                 RaisePropertyChanged(nameof(IsProcessingSelected));
             }
+
             StateChanged?.Invoke(this, previous, CurrentAction);
         }
     }
+
     public override ManagerActionViewModel SelectedAction {
         get => _selectedAction;
         set {
@@ -72,24 +90,33 @@ internal sealed class ManagerItemViewModel : ManagerRowViewModel {
             if(action is null) {
                 return;
             }
+
             _manualAction = action.Action;
             if(action == _selectedAction) {
                 return;
             }
+
             var previous = CurrentAction;
             RaiseAndSetIfChanged(ref _selectedAction, action);
             RaisePropertyChanged(nameof(CurrentAction));
             if(_isChecked && (previous == ManagerAction.Skip || CurrentAction == ManagerAction.Skip)) {
                 RaisePropertyChanged(nameof(IsProcessingSelected));
             }
+
             StateChanged?.Invoke(this, _isChecked, previous);
         }
     }
 
+    public event Action<ManagerItemViewModel, bool, ManagerAction> StateChanged;
+
     /// <summary>Фиксирует введённое пользователем состояние для ключа текущей строки.</summary>
     public ManagerItemState CaptureState() {
-        return new ManagerItemState(Snapshot.GroupKey, _isChecked, _manualAction,
-            Opening.Element?.Information?.ElementId, Lintel.Element?.Information?.ElementId);
+        return new ManagerItemState(
+            Snapshot.GroupKey,
+            _isChecked,
+            _manualAction,
+            Opening.Element?.Information?.ElementId,
+            Lintel.Element?.Information?.ElementId);
     }
 
     /// <summary>Восстанавливает чекбокс и допустимое ручное действие по совпавшему ключу.</summary>
@@ -110,9 +137,12 @@ internal sealed class ManagerItemViewModel : ManagerRowViewModel {
     // Уточняет подпись по составу исправления, сохраняя общее действие для смешанных работ.
     private static string GetCorrectionTitleKey(ManagerCorrection corrections) {
         if((corrections & ManagerCorrection.Dimensions) != ManagerCorrection.None
-            && corrections is not (ManagerCorrection.Width or ManagerCorrection.Thickness or ManagerCorrection.Bearing)) {
+           && corrections is not (ManagerCorrection.Width
+               or ManagerCorrection.Thickness
+               or ManagerCorrection.Bearing)) {
             corrections |= ManagerCorrection.Dimensions;
         }
+
         return corrections switch {
             ManagerCorrection.Width => "Manager.Action.Correct.Width",
             ManagerCorrection.Thickness => "Manager.Action.Correct.Thickness",

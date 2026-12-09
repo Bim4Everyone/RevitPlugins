@@ -9,31 +9,24 @@ namespace RevitLintelsManager.Services.Session;
 internal sealed class WindowPlatformEvents : ILanguageService, IUIThemeService, IDisposable {
     private readonly ILanguageService _language;
     private readonly IUIThemeService _theme;
-    private CultureInfo _hostLanguage;
-    private UIThemes _hostTheme;
     private bool _isDisposed;
 
     /// <summary>Создаёт WindowPlatformEvents с переданными зависимостями.</summary>
     public WindowPlatformEvents(ILanguageService language, IUIThemeService theme) {
         _language = language;
         _theme = theme;
-        _hostLanguage = language.HostLanguage;
-        _hostTheme = theme.HostTheme;
+        HostLanguage = language.HostLanguage;
+        HostTheme = theme.HostTheme;
         _language.LanguageChanged += OnLanguageChanged;
         _theme.UIThemeChanged += OnThemeChanged;
     }
-
-    public event Action<CultureInfo> LanguageChanged;
-    public event Action<UIThemes> UIThemeChanged;
-
-    public CultureInfo HostLanguage => _hostLanguage;
-    public UIThemes HostTheme => _hostTheme;
 
     /// <inheritdoc />
     public void Dispose() {
         if(_isDisposed) {
             return;
         }
+
         _isDisposed = true;
         _language.LanguageChanged -= OnLanguageChanged;
         _theme.UIThemeChanged -= OnThemeChanged;
@@ -41,15 +34,22 @@ internal sealed class WindowPlatformEvents : ILanguageService, IUIThemeService, 
         UIThemeChanged = null;
     }
 
+    public event Action<CultureInfo> LanguageChanged;
+
+    public CultureInfo HostLanguage { get; private set; }
+
+    public event Action<UIThemes> UIThemeChanged;
+    public UIThemes HostTheme { get; private set; }
+
     // Передаёт смену языка только живому окну.
     private void OnLanguageChanged(CultureInfo language) {
-        _hostLanguage = language;
+        HostLanguage = language;
         LanguageChanged?.Invoke(language);
     }
 
     // Передаёт смену темы только живому окну.
     private void OnThemeChanged(UIThemes theme) {
-        _hostTheme = theme;
+        HostTheme = theme;
         UIThemeChanged?.Invoke(theme);
     }
 }

@@ -5,7 +5,6 @@ namespace RevitLintelsManager.Services.Configuration;
 
 /// <summary>Разрешает сохранённые имена и создаёт независимый снимок запуска.</summary>
 internal interface ILintelManagerConfigResolver {
-
     /// <summary>Разрешает сохранённые имена в исходном API-контексте.</summary>
     /// <param name="settings">Сохранённые настройки.</param>
     /// <returns>Временная runtime-конфигурация.</returns>

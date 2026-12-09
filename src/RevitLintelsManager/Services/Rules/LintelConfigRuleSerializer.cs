@@ -12,13 +12,15 @@ internal class LintelConfigRuleSerializer(IConfigSerializer serializer) : ILinte
 
     /// <inheritdoc />
     public LintelConfigRule LoadConfigRule(string configPath) {
-        if(string.IsNullOrEmpty(configPath) || !File.Exists(configPath)) {
+        if(string.IsNullOrEmpty(configPath)
+           || !File.Exists(configPath)) {
             return null;
         }
+
         string fileContent = File.ReadAllText(configPath);
         return _serializer.Deserialize<LintelConfigRule>(fileContent);
     }
-    
+
     /// <inheritdoc />
     public void SaveConfigRule(LintelConfigRule lintelConfigRule, string configPath) {
         if(lintelConfigRule is null) {

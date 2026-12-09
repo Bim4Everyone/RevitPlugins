@@ -1,25 +1,36 @@
 using System;
 using System.Threading.Tasks;
+using System.Windows;
 
-using Ninject;
-using Ninject.Syntax;
+using dosymep.SimpleServices;
 
 using RevitLintelsManager.ViewModels;
 using RevitLintelsManager.Views;
 
+using Wpf.Ui;
+using Wpf.Ui.Controls;
+
 namespace RevitLintelsManager.Services.Settings;
 
-internal class SettingsDialogService(IResolutionRoot resolutionRoot) : ISettingsDialogService {
+internal class SettingsDialogService(
+    IContentDialogService contentDialogService,
+    ILocalizationService localization) : ISettingsDialogService {
     /// <inheritdoc />
-    public Task<string> RequestNameAsync(string title, string initialName, Func<string, bool> validate) {
-        var window = resolutionRoot.Get<NameInputWindow>();
-        var viewModel = (NameInputViewModel) window.DataContext;
-        viewModel.Initialize(title, initialName, validate);
-        window.Owner = resolutionRoot.Get<SettingsWindow>();
+    public async Task<string> RequestNameAsync(string title, string initialName, Func<string, bool> validate) {
+        var host = contentDialogService.GetDialogHost();
+        var viewModel = new NameInputViewModel(localization, title, initialName, validate);
+        var dialog = new NameInputDialog(host, viewModel);
+        host.Unloaded += CloseDialog;
+        try {
+            return await dialog.ShowAsync() == ContentDialogResult.Primary
+                ? viewModel.Name.Trim()
+                : null;
+        } finally {
+            host.Unloaded -= CloseDialog;
+        }
 
-        string result = window.ShowDialog() == true
-            ? viewModel.Name.Trim()
-            : null;
-        return Task.FromResult(result);
+        void CloseDialog(object sender, RoutedEventArgs args) {
+            dialog.Hide(ContentDialogResult.None);
+        }
     }
 }

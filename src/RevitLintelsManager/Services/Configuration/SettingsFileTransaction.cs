@@ -11,9 +11,11 @@ internal static class SettingsFileTransaction {
         var backups = paths
             .Select(Path.GetFullPath)
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(path => path, path => File.Exists(path)
-                ? File.ReadAllBytes(path)
-                : null);
+            .ToDictionary(
+                path => path,
+                path => File.Exists(path)
+                    ? File.ReadAllBytes(path)
+                    : null);
         try {
             save();
         } catch(Exception saveException) {
@@ -31,9 +33,11 @@ internal static class SettingsFileTransaction {
                     errors.Add(rollbackException);
                 }
             }
+
             if(errors.Count > 1) {
                 throw new AggregateException(errors);
             }
+
             throw;
         }
     }

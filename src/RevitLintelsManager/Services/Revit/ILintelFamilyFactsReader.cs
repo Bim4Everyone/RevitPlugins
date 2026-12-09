@@ -6,7 +6,6 @@ namespace RevitLintelsManager.Services.Revit;
 
 /// <summary>Читает сведения о семействе перемычек для расчёта размещения.</summary>
 internal interface ILintelFamilyFactsReader {
-
     ProjectReadCache SessionCache { set; }
 
     /// <summary>Читает факты размещения и параметров в API-контексте исходного документа.</summary>

@@ -25,9 +25,13 @@
                 Opacity="0.065"
                 Color="{DynamicResource TextFillColorPrimary}" />
             <Thickness
-                x:Key="DetailsSectionPadding">10,8</Thickness>
+                x:Key="DetailsSectionPadding">
+                10,8
+            </Thickness>
             <system:Double
-                x:Key="DetailsStatusIconWidth">25</system:Double>
+                x:Key="DetailsStatusIconWidth">
+                25
+            </system:Double>
             <Style
                 x:Key="DetailsSectionStyle"
                 TargetType="Border">
@@ -101,19 +105,24 @@
                             CornerRadius="7">
                             <Border.Style>
                                 <Style TargetType="Border">
-                                    <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                    <Setter Property="Background"
+                                            Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsStatusOk}" Value="True">
-                                            <Setter Property="Background" Value="{StaticResource ManagerSuccessBackgroundBrush}" />
+                                            <Setter Property="Background"
+                                                    Value="{StaticResource ManagerSuccessBackgroundBrush}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding HasWarnings}" Value="True">
-                                            <Setter Property="Background" Value="{StaticResource ManagerWarningBackgroundBrush}" />
+                                            <Setter Property="Background"
+                                                    Value="{StaticResource ManagerWarningBackgroundBrush}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding IsWarnings}" Value="False">
-                                            <Setter Property="Background" Value="{StaticResource DetailsInfoBackground}" />
+                                            <Setter Property="Background"
+                                                    Value="{StaticResource DetailsInfoBackground}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding IsFixed}" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                            <Setter Property="Background"
+                                                    Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -129,7 +138,8 @@
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsWarnings}" Value="False">
                                                 <Setter Property="Symbol" Value="Info24" />
-                                                <Setter Property="Foreground" Value="{DynamicResource ManagerInformationBrush}" />
+                                                <Setter Property="Foreground"
+                                                        Value="{DynamicResource ManagerInformationBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -226,7 +236,8 @@
                                                 <Condition Binding="{Binding IsStatusOk}" Value="True" />
                                                 <Condition Binding="{Binding IsFixed}" Value="False" />
                                             </MultiDataTrigger.Conditions>
-                                            <Setter Property="Background" Value="{StaticResource ManagerSuccessBackgroundBrush}" />
+                                            <Setter Property="Background"
+                                                    Value="{StaticResource ManagerSuccessBackgroundBrush}" />
                                         </MultiDataTrigger>
                                         <DataTrigger
                                             Binding="{Binding IsWarningStatus}"

@@ -19,17 +19,20 @@ internal sealed class AnnotationCatalog {
     }
 
     /// <summary>Собирает зависимости выбранных владельцев и ограничения с неизвестными ссылками.</summary>
-    internal LintelAnnotationIndex ForOwners(ISet<long> owners) =>
-        LintelAnnotationIndex.ForOwners(
+    internal LintelAnnotationIndex ForOwners(ISet<long> owners) {
+        return LintelAnnotationIndex.ForOwners(
             GetRelatedIds(owners)
                 .OrderBy(id => id)
                 .Select(id => _byId[id]),
             owners);
+    }
 
     /// <summary>Возвращает владельцев связи до изменения или удаления аннотации.</summary>
-    internal AnnotationLinks GetLinks(long id) => _byId.TryGetValue(id, out var links)
-        ? links
-        : null;
+    internal AnnotationLinks GetLinks(long id) {
+        return _byId.TryGetValue(id, out var links)
+            ? links
+            : null;
+    }
 
     /// <summary>Находит кандидатов на повторное чтение при изменении владельцев.</summary>
     internal HashSet<long> GetRelatedIds(IEnumerable<long> owners) {
@@ -39,6 +42,7 @@ internal sealed class AnnotationCatalog {
                 ids.UnionWith(related);
             }
         }
+
         return ids;
     }
 
@@ -55,17 +59,21 @@ internal sealed class AnnotationCatalog {
                 }
             }
         }
+
         if(current is null) {
             return;
         }
+
         _byId.Add(id, current);
         if(current.UnknownLock) {
             _unknownLocks.Add(id);
         }
+
         foreach(long owner in current.Owners) {
             if(!_byOwner.TryGetValue(owner, out var related)) {
                 _byOwner.Add(owner, related = []);
             }
+
             related.Add(id);
         }
     }

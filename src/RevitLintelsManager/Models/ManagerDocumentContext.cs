@@ -9,8 +9,13 @@ namespace RevitLintelsManager.Models;
 /// <summary>Результат чтения контекста; не содержит объектов Revit API.</summary>
 internal sealed class ManagerDocumentContext {
     /// <summary>Связывает готовые строки и данные записи с поколением исходного документа.</summary>
-    public ManagerDocumentContext(Guid documentToken, long generation, ManagerProjectSnapshot project,
-        ManagerScopeStamp scopeStamp, IEnumerable<ManagerItemKey> removedKeys, IEnumerable<ManagerAnalyzedRow> rows) {
+    public ManagerDocumentContext(
+        Guid documentToken,
+        long generation,
+        ManagerProjectSnapshot project,
+        ManagerScopeStamp scopeStamp,
+        IEnumerable<ManagerItemKey> removedKeys,
+        IEnumerable<ManagerAnalyzedRow> rows) {
         DocumentToken = documentToken;
         Generation = generation;
         Project = project;

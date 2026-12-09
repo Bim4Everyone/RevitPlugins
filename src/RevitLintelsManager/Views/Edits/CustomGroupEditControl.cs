@@ -5,9 +5,9 @@ using System.Windows.Data;
 using System.Windows.Markup;
 using System.Windows.Media;
 
-using Wpf.Ui.Controls;
-
 using RevitLintelsManager.Models.Configs;
+
+using Wpf.Ui.Controls;
 
 namespace RevitLintelsManager.Views.Edits;
 
@@ -15,25 +15,41 @@ namespace RevitLintelsManager.Views.Edits;
 [ContentProperty(nameof(EditControl))]
 [TemplatePart(Name = SystemPluginConfig.ExpanderPartName, Type = typeof(CardExpander))]
 internal class CustomGroupEditControl : Control {
-
     public static readonly DependencyProperty IconProperty = DependencyProperty.Register(
-        nameof(Icon), typeof(IconElement), typeof(CustomGroupEditControl), new PropertyMetadata(default(IconElement)));
+        nameof(Icon),
+        typeof(IconElement),
+        typeof(CustomGroupEditControl),
+        new PropertyMetadata(default(IconElement)));
 
     public static readonly DependencyProperty HeaderProperty = DependencyProperty.Register(
-        nameof(Header), typeof(string), typeof(CustomGroupEditControl), new PropertyMetadata(default(string)));
+        nameof(Header),
+        typeof(string),
+        typeof(CustomGroupEditControl),
+        new PropertyMetadata(default(string)));
 
     public static readonly DependencyProperty HeaderContentProperty = DependencyProperty.Register(
-        nameof(HeaderContent), typeof(object), typeof(CustomGroupEditControl), new PropertyMetadata(null));
+        nameof(HeaderContent),
+        typeof(object),
+        typeof(CustomGroupEditControl),
+        new PropertyMetadata(null));
 
     public static readonly DependencyProperty ContentPaddingProperty = DependencyProperty.Register(
-        nameof(ContentPadding), typeof(Thickness), typeof(CustomGroupEditControl),
+        nameof(ContentPadding),
+        typeof(Thickness),
+        typeof(CustomGroupEditControl),
         new PropertyMetadata(CardExpander.ContentPaddingProperty.DefaultMetadata.DefaultValue));
 
     public static readonly DependencyProperty EditControlProperty = DependencyProperty.Register(
-        nameof(EditControl), typeof(object), typeof(CustomGroupEditControl), new PropertyMetadata(default(object)));
+        nameof(EditControl),
+        typeof(object),
+        typeof(CustomGroupEditControl),
+        new PropertyMetadata(default(object)));
 
     public static readonly DependencyProperty IsExpandedProperty = DependencyProperty.Register(
-        nameof(IsExpanded), typeof(bool), typeof(CustomGroupEditControl), new PropertyMetadata(true));
+        nameof(IsExpanded),
+        typeof(bool),
+        typeof(CustomGroupEditControl),
+        new PropertyMetadata(true));
 
     private CardExpander _expander;
 
@@ -41,22 +57,27 @@ internal class CustomGroupEditControl : Control {
         get => (IconElement) GetValue(IconProperty);
         set => SetValue(IconProperty, value);
     }
+
     public string Header {
         get => (string) GetValue(HeaderProperty);
         set => SetValue(HeaderProperty, value);
     }
+
     public object HeaderContent {
         get => GetValue(HeaderContentProperty);
         set => SetValue(HeaderContentProperty, value);
     }
+
     public Thickness ContentPadding {
         get => (Thickness) GetValue(ContentPaddingProperty);
         set => SetValue(ContentPaddingProperty, value);
     }
+
     public object EditControl {
         get => GetValue(EditControlProperty);
         set => SetValue(EditControlProperty, value);
     }
+
     public bool IsExpanded {
         get => (bool) GetValue(IsExpandedProperty);
         set => SetValue(IsExpandedProperty, value);
@@ -67,6 +88,7 @@ internal class CustomGroupEditControl : Control {
         if(_expander is not null) {
             _expander.Loaded -= OnCardExpanderLoaded;
         }
+
         base.OnApplyTemplate();
         _expander = GetTemplateChild(SystemPluginConfig.ExpanderPartName) as CardExpander;
         if(_expander is not null) {
@@ -79,15 +101,18 @@ internal class CustomGroupEditControl : Control {
         if(sender is not CardExpander expander) {
             return;
         }
+
         if(BorderBrush is not null) {
             expander.SetBinding(BorderBrushProperty, new Binding(nameof(BorderBrush)) { Source = this });
         }
+
         if(Background is not null) {
             expander.SetBinding(BackgroundProperty, new Binding(nameof(Background)) { Source = this });
         }
+
         if(VisualTreeHelper.GetChildrenCount(expander) > 0
-            && VisualTreeHelper.GetChild(expander, 0) is Grid grid
-            && grid.RowDefinitions.Count > 1) {
+           && VisualTreeHelper.GetChild(expander, 0) is Grid grid
+           && grid.RowDefinitions.Count > 1) {
             // WPF UI 4.0 задаёт Auto для содержимого; спискам нужна ограниченная строка.
             grid.RowDefinitions[1].Height = EditControl is null
                 ? new GridLength(0)

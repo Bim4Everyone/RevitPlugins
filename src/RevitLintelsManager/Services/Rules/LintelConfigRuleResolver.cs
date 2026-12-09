@@ -10,12 +10,16 @@ using RevitLintelsManager.Models.Rules;
 
 namespace RevitLintelsManager.Services.Rules;
 
-internal class LintelConfigRuleResolver(ILoggerService loggerService, ILintelConfigRuleStorage storage,
-    ILintelConfigRuleSerializer serializer, SystemPluginConfig systemPluginConfig, ILocalizationService localization)
+internal class LintelConfigRuleResolver(
+    ILoggerService loggerService,
+    ILintelConfigRuleStorage storage,
+    ILintelConfigRuleSerializer serializer,
+    SystemPluginConfig systemPluginConfig,
+    ILocalizationService localization)
     : ILintelConfigRuleResolver {
     private readonly ILoggerService _loggerService = loggerService;
-    private readonly ILintelConfigRuleStorage _storage = storage;
     private readonly ILintelConfigRuleSerializer _serializer = serializer;
+    private readonly ILintelConfigRuleStorage _storage = storage;
     private readonly SystemPluginConfig _systemPluginConfig = systemPluginConfig;
     private readonly LintelConfigRuleValidator _validator = new();
     private IList<LintelConfigRule> _configs;
@@ -36,23 +40,30 @@ internal class LintelConfigRuleResolver(ILoggerService loggerService, ILintelCon
         foreach(string path in _storage.ProjectConfigRulePaths) {
             var config = LoadConfig(path);
             if(config is not null
-                && !configs
-                    .Any(item => string.Equals(
-                        item.RuleConfigName, config.RuleConfigName, StringComparison.OrdinalIgnoreCase))) {
+               && !configs
+                   .Any(item => string.Equals(
+                       item.RuleConfigName,
+                       config.RuleConfigName,
+                       StringComparison.OrdinalIgnoreCase))) {
                 configs.Add(config);
             }
         }
-        var template = LoadConfig(_storage.TemplateConfigRulePath, isTemplate: true);
+
+        var template = LoadConfig(_storage.TemplateConfigRulePath, true);
         if(template is not null) {
             template.RuleConfigName = _systemPluginConfig.DefaultLintelConfigRuleName;
-            var local = configs.Find(config => string.Equals(config.RuleConfigName, template.RuleConfigName,
+            var local = configs.Find(config => string.Equals(
+                config.RuleConfigName,
+                template.RuleConfigName,
                 StringComparison.OrdinalIgnoreCase));
             if(!_validator.Validate(template, local)) {
                 UpdateLocalTemplate(template);
             }
+
             configs.Remove(local);
             configs.Insert(0, template);
         }
+
         return configs;
     }
 
@@ -62,11 +73,13 @@ internal class LintelConfigRuleResolver(ILoggerService loggerService, ILintelCon
         if(string.IsNullOrEmpty(path)) {
             return;
         }
+
         try {
             _serializer.SaveConfigRule(template, path);
-            LoadErrors.Remove(LoadErrors
-                .FirstOrDefault(error =>
-                    string.Equals(error, path, StringComparison.OrdinalIgnoreCase)));
+            LoadErrors.Remove(
+                LoadErrors
+                    .FirstOrDefault(error =>
+                        string.Equals(error, path, StringComparison.OrdinalIgnoreCase)));
         } catch(Exception ex) when(ex is IOException or UnauthorizedAccessException) {
             _loggerService.Error(localization.GetLocalizedString("Config.RuleSaveFailed", path, ex.Message));
         }
@@ -77,11 +90,14 @@ internal class LintelConfigRuleResolver(ILoggerService loggerService, ILintelCon
         if(string.IsNullOrEmpty(path)) {
             return null;
         }
+
         try {
             var config = _serializer.LoadConfigRule(path);
-            if(config?.LintelPlaceRules is null || (isTemplate && !_validator.IsValidTemplate(config))) {
+            if(config?.LintelPlaceRules is null
+               || (isTemplate && !_validator.IsValidTemplate(config))) {
                 throw new InvalidDataException(localization.GetLocalizedString("Config.InvalidFile"));
             }
+
             config.RuleConfigName = Path.GetFileNameWithoutExtension(path);
             return config;
         } catch(Exception ex) {

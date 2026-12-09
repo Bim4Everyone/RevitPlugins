@@ -11,42 +11,48 @@ using System.Windows.Input;
 using dosymep.SimpleServices;
 using dosymep.WPF.ViewModels;
 
-using RevitLintelsManager.Models;
 using RevitLintelsManager.Models.Configs;
 using RevitLintelsManager.Models.Rules;
 using RevitLintelsManager.Models.Settings;
-using RevitLintelsManager.Services;
 using RevitLintelsManager.Services.Rules;
 using RevitLintelsManager.Services.Settings;
 
 namespace RevitLintelsManager.ViewModels;
 
 internal class PlacementSettingsViewModel : BaseViewModel {
-    public event Action RulesChanged;
-
-    private readonly ISettingsCatalog _repository;
-    private readonly SystemPluginConfig _systemConfig;
-    private readonly ILocalizationService _localization;
-    private readonly ILintelConfigRuleStorage _storage;
-    private readonly ILintelConfigRuleSerializer _serializer;
-    private readonly ISettingsDialogService _dialogs;
     private readonly ISettingsCommandFactory _commandFactory;
-    private readonly IOpenFileDialogService _openDialog;
-    private readonly ISaveFileDialogService _saveDialog;
-    private readonly IMessageBoxService _messages;
+    private readonly ISettingsDialogService _dialogs;
     private readonly FamilySettingsViewModel _familySettings;
     private readonly GeneralSettingsViewModel _generalSettings;
+    private readonly ILocalizationService _localization;
+    private readonly IMessageBoxService _messages;
+    private readonly IOpenFileDialogService _openDialog;
+
+    private readonly ISettingsCatalog _repository;
+    private readonly ISaveFileDialogService _saveDialog;
+    private readonly ILintelConfigRuleSerializer _serializer;
     private readonly LintelManagerSettings _settings;
-    private LintelConfigRuleViewModel _selectedConfig;
+    private readonly ILintelConfigRuleStorage _storage;
+    private readonly SystemPluginConfig _systemConfig;
     private ObservableCollection<string> _lintelTypes;
+    private LintelConfigRuleViewModel _selectedConfig;
     private bool _updating;
 
     /// <summary>Связывает команды редактора с каталогами, файлами правил и диалогами.</summary>
-    public PlacementSettingsViewModel(ISettingsCatalog repository, SystemPluginConfig systemConfig,
-        ILocalizationService localization, ILintelConfigRuleStorage storage, ILintelConfigRuleSerializer serializer,
-        ILintelConfigRuleResolver resolver, ISettingsDialogService dialogs, IOpenFileDialogService openDialog,
-        ISaveFileDialogService saveDialog, IMessageBoxService messages, FamilySettingsViewModel familySettings,
-        GeneralSettingsViewModel generalSettings, LintelManagerSettings settings,
+    public PlacementSettingsViewModel(
+        ISettingsCatalog repository,
+        SystemPluginConfig systemConfig,
+        ILocalizationService localization,
+        ILintelConfigRuleStorage storage,
+        ILintelConfigRuleSerializer serializer,
+        ILintelConfigRuleResolver resolver,
+        ISettingsDialogService dialogs,
+        IOpenFileDialogService openDialog,
+        ISaveFileDialogService saveDialog,
+        IMessageBoxService messages,
+        FamilySettingsViewModel familySettings,
+        GeneralSettingsViewModel generalSettings,
+        LintelManagerSettings settings,
         ISettingsCommandFactory commandFactory) {
         _repository = repository;
         _systemConfig = systemConfig;
@@ -68,16 +74,20 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         DeleteConfigCommand = commandFactory.Create(DeleteConfig, () => CanEditRules);
         CopyConfigCommand = commandFactory.Create(CopyConfig, () => SelectedConfig is not null);
         AddPlaceRuleCommand = commandFactory.CreateAsync(AddPlaceRuleAsync, () => CanEditRules);
-        RenamePlaceRuleCommand = commandFactory.CreateAsync<LintelPlaceRuleViewModel>(RenamePlaceRuleAsync,
+        RenamePlaceRuleCommand = commandFactory.CreateAsync<LintelPlaceRuleViewModel>(
+            RenamePlaceRuleAsync,
             rule => CanEditRules && SelectedConfig.PlaceRules.Contains(rule));
-        DeletePlaceRuleCommand = commandFactory.Create<LintelPlaceRuleViewModel>(DeletePlaceRule,
+        DeletePlaceRuleCommand = commandFactory.Create<LintelPlaceRuleViewModel>(
+            DeletePlaceRule,
             rule => CanEditRules && SelectedConfig.PlaceRules.Contains(rule));
         AddRuleCommand = commandFactory.Create(AddRule, CanAddRule);
-        DeleteRuleCommand = commandFactory.Create<LintelRuleViewModel>(DeleteRule,
+        DeleteRuleCommand = commandFactory.Create<LintelRuleViewModel>(
+            DeleteRule,
             rule => CanEditRules && SelectedConfig.SelectedRule?.Rules.Contains(rule) == true);
         foreach(var config in resolver.LintelConfigRules) {
             Configs.Add(CreateConfigViewModel(config));
         }
+
         SelectedConfig = Configs
             .FirstOrDefault(config => SameName(config.Name, settings.LintelConfigRuleName));
         RefreshLintelTypes();
@@ -100,6 +110,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
     public ICommand DeleteRuleCommand { get; }
     public bool CanEditRules => SelectedConfig is not null && !SelectedConfig.IsReadOnly;
     public bool IsReadOnly => !CanEditRules;
+
     public LintelConfigRuleViewModel SelectedConfig {
         get => _selectedConfig;
         set {
@@ -110,19 +121,22 @@ internal class PlacementSettingsViewModel : BaseViewModel {
             CommandManager.InvalidateRequerySuggested();
         }
     }
+
     public ObservableCollection<string> LintelTypes {
         get => _lintelTypes;
         private set => RaiseAndSetIfChanged(ref _lintelTypes, value);
     }
+
+    public event Action RulesChanged;
 
     /// <summary>Собирает назначения типов стен по конфигурациям и группам.</summary>
     public LintelWallSettings[] GetWallSettings() {
         return Configs
             .SelectMany(config => config.PlaceRules
                 .Select(rule => new LintelWallSettings(
-                    ruleConfigName: config.Name,
-                    lintelPlaceRuleName: rule.Name,
-                    wallTypeNames: rule.Walls
+                    config.Name,
+                    rule.Name,
+                    rule.Walls
                         .Where(wall => wall.IsChecked)
                         .Select(wall => wall.Name)
                         .ToArray())))
@@ -134,17 +148,20 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         if(SelectedConfig is null) {
             return Text("Validation.SelectConfig");
         }
+
         string error = ValidateConfig(SelectedConfig);
         if(error is not null) {
             return error;
         }
+
         foreach(var config in Configs
-            .Where(config => config != SelectedConfig && config.IsDirty)) {
+                    .Where(config => config != SelectedConfig && config.IsDirty)) {
             error = ValidateConfig(config);
             if(error is not null) {
                 return _localization.GetLocalizedString("Config.ValidationError", config.Name, error);
             }
         }
+
         return null;
     }
 
@@ -154,13 +171,13 @@ internal class PlacementSettingsViewModel : BaseViewModel {
             .Where(config => config.IsDirty && !config.IsReadOnly)
             .Select(config => config.Name)
             .Select(name => _storage.GetProjectConfigRulePath(name)
-                ?? throw new IOException(Text("Validation.RulesFolder")));
+                            ?? throw new IOException(Text("Validation.RulesFolder")));
     }
 
     /// <summary>Записывает подготовленные изменения конфигураций правил.</summary>
     public void SaveConfigs() {
         foreach(var config in Configs
-            .Where(config => config.IsDirty && !config.IsReadOnly)) {
+                    .Where(config => config.IsDirty && !config.IsReadOnly)) {
             string path = _storage.GetProjectConfigRulePath(config.Name)
                           ?? throw new IOException(Text("Validation.RulesFolder"));
             _serializer.SaveConfigRule(config.GetConfig(), path);
@@ -169,22 +186,27 @@ internal class PlacementSettingsViewModel : BaseViewModel {
 
     // Восстанавливает группы правил и отмечает только типы стен текущего проекта.
     private LintelConfigRuleViewModel CreateConfigViewModel(LintelConfigRule source) {
-        var config = new LintelConfigRuleViewModel(source.RuleConfigName,
-            isReadOnly: SameName(source.RuleConfigName, _systemConfig.DefaultLintelConfigRuleName));
+        var config = new LintelConfigRuleViewModel(
+            source.RuleConfigName,
+            SameName(source.RuleConfigName, _systemConfig.DefaultLintelConfigRuleName));
         foreach(var sourceRule in source.LintelPlaceRules ?? []) {
-            var rule = CreatePlaceRule(config, sourceRule?.LintelPlaceRuleName ?? string.Empty,
+            var rule = CreatePlaceRule(
+                config,
+                sourceRule?.LintelPlaceRuleName ?? string.Empty,
                 sourceRule?.LintelRules ?? []);
             var names = (_settings.LintelWallSettings ?? [])
                 .Where(setting => setting is not null
-                    && SameName(setting.RuleConfigName, config.Name)
-                    && setting.LintelPlaceRuleName == rule.Name)
+                                  && SameName(setting.RuleConfigName, config.Name)
+                                  && setting.LintelPlaceRuleName == rule.Name)
                 .SelectMany(setting => setting.WallTypeNames ?? [])
                 .ToHashSet();
             foreach(var wall in rule.Walls) {
                 wall.IsChecked = names.Contains(wall.Name);
             }
+
             config.PlaceRules.Add(rule);
         }
+
         config.SelectedRule = config.PlaceRules
             .FirstOrDefault();
         config.IsDirty = false;
@@ -192,19 +214,26 @@ internal class PlacementSettingsViewModel : BaseViewModel {
     }
 
     // Восстанавливает группу и подключает обработку изменений диапазонов и стен.
-    private LintelPlaceRuleViewModel CreatePlaceRule(LintelConfigRuleViewModel config, string name,
+    private LintelPlaceRuleViewModel CreatePlaceRule(
+        LintelConfigRuleViewModel config,
+        string name,
         IEnumerable<LintelRule> rules) {
-        var rule = new LintelPlaceRuleViewModel(name, rules, _repository.WallTypes
-            .OrderBy(wall => wall.Name)
-            .Select(wall => new WallTypeViewModel(wall.Name)),
+        var rule = new LintelPlaceRuleViewModel(
+            name,
+            rules,
+            _repository.WallTypes
+                .OrderBy(wall => wall.Name)
+                .Select(wall => new WallTypeViewModel(wall.Name)),
             _commandFactory);
         rule.Changed += () => {
             if(_updating) {
                 return;
             }
+
             if(!config.IsReadOnly) {
                 config.IsDirty = true;
             }
+
             RefreshWalls();
             RulesChanged?.Invoke();
             CommandManager.InvalidateRequerySuggested();
@@ -216,7 +245,8 @@ internal class PlacementSettingsViewModel : BaseViewModel {
     private void RefreshLintelTypes() {
         var family = _familySettings.GetSelectedFamilies()
             .FirstOrDefault();
-        LintelTypes = new ObservableCollection<string>((family?.FamilySymbols ?? [])
+        LintelTypes = new ObservableCollection<string>(
+            (family?.FamilySymbols ?? [])
             .Select(symbol => symbol.Name)
             .OrderBy(name => name));
         CommandManager.InvalidateRequerySuggested();
@@ -227,6 +257,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         if(_updating) {
             return;
         }
+
         _updating = true;
         try {
             var structureNames = _generalSettings.GetStructureWallNames()
@@ -241,11 +272,14 @@ internal class PlacementSettingsViewModel : BaseViewModel {
                         .ToHashSet();
                     foreach(var wall in rule.Walls) {
                         bool isStructural = structureNames.Contains(wall.Name);
-                        if(newlySelectedWall is not null && wall.Name == newlySelectedWall) {
+                        if(newlySelectedWall is not null
+                           && wall.Name == newlySelectedWall) {
                             wall.IsChecked = false;
                         }
+
                         wall.IsAvailable = wall.IsChecked || (!isStructural && !usedNames.Contains(wall.Name));
                     }
+
                     rule.ApplySearchWalls();
                 }
             }
@@ -256,9 +290,11 @@ internal class PlacementSettingsViewModel : BaseViewModel {
 
     // Проверяет диапазоны и конфликты назначений выбранной конфигурации.
     private string ValidateConfig(LintelConfigRuleViewModel config) {
-        if(!LintelConfigRuleStorage.IsValidRuleName(config.Name) || config.PlaceRules.Count == 0) {
+        if(!LintelConfigRuleStorage.IsValidRuleName(config.Name)
+           || config.PlaceRules.Count == 0) {
             return Text("Validation.ConfigRules");
         }
+
         var types = LintelTypes
             .ToHashSet();
         var structureNames = _generalSettings.GetStructureWallNames()
@@ -273,6 +309,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
             if(rule.Rules.Count == 0) {
                 error ??= Text("Validation.EmptyRules");
             }
+
             int? previousMaxWidth = null;
             foreach(var row in rule.Rules) {
                 string rowError;
@@ -286,35 +323,45 @@ internal class PlacementSettingsViewModel : BaseViewModel {
                         : Text(key);
                     previousMaxWidth = typedRule.MaxWidth;
                 }
+
                 if(row.ErrorText != rowError) {
                     row.ErrorText = rowError;
                 }
+
                 error ??= rowError;
             }
+
             foreach(var wall in rule.Walls
-                .Where(wall => wall.IsChecked)) {
+                        .Where(wall => wall.IsChecked)) {
                 if(structureNames.Contains(wall.Name)) {
                     error ??= Text("Manager.Validation.StructureRuleConflict");
                 }
+
                 if(!usedWalls.Add(wall.Name)) {
                     error ??= Text("Validation.DuplicateWall");
                 }
             }
+
             if(rule.ErrorText != error) {
                 rule.ErrorText = error;
             }
+
             configError ??= error;
         }
+
         return configError;
     }
 
     // Запрашивает уникальное имя и добавляет пустой набор правил.
     private async Task CreateConfigAsync() {
-        string name = await _dialogs.RequestNameAsync(Text("Config.Create"), UniqueName(Text("Config.NewName")),
+        string name = await _dialogs.RequestNameAsync(
+            Text("Config.Create"),
+            UniqueName(Text("Config.NewName")),
             IsNewConfigName);
         if(name is null) {
             return;
         }
+
         var config = CreateConfigViewModel(new LintelConfigRule(name, []));
         Configs.Add(config);
         SelectedConfig = config;
@@ -328,18 +375,22 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         if(!_openDialog.ShowDialog()) {
             return;
         }
+
         try {
             var source = _serializer.LoadConfigRule(_openDialog.File.FullName);
             if(source?.LintelPlaceRules is null) {
                 throw new InvalidDataException(Text("Config.InvalidFile"));
             }
+
             string name = Path.GetFileNameWithoutExtension(_openDialog.File.FullName);
             if(!IsNewConfigName(name)) {
                 name = await _dialogs.RequestNameAsync(Text("Config.Import"), UniqueName(name), IsNewConfigName);
             }
+
             if(name is null) {
                 return;
             }
+
             source.RuleConfigName = name;
             var config = CreateConfigViewModel(source);
             config.IsDirty = true;
@@ -358,6 +409,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
             ShowError(new InvalidDataException(error));
             return;
         }
+
         string path = _storage.GetProjectConfigRulePath(config.Name)
                       ?? throw new IOException(Text("Validation.RulesFolder"));
         _serializer.SaveConfigRule(config.GetConfig(), path);
@@ -371,23 +423,29 @@ internal class PlacementSettingsViewModel : BaseViewModel {
             ShowError(new InvalidDataException(error));
             return;
         }
+
         _saveDialog.Filter = Text("Config.JsonFilter");
         _saveDialog.DefaultExt = ".json";
         _saveDialog.AddExtension = true;
         if(!_saveDialog.ShowDialog(_storage.ProjectConfigRuleDirectory, UniqueName(SelectedConfig.Name) + ".json")) {
             return;
         }
+
         try {
             string name = Path.GetFileNameWithoutExtension(_saveDialog.File.FullName);
             if(!LintelConfigRuleStorage.IsValidRuleName(name)
-                || SameName(name, _systemConfig.DefaultLintelConfigRuleName)) {
+               || SameName(name, _systemConfig.DefaultLintelConfigRuleName)) {
                 throw new InvalidDataException(Text("Dialog.InvalidName"));
             }
+
             var existing = Configs
                 .FirstOrDefault(config => SameName(config.Name, name));
-            if(existing is not null && existing != SelectedConfig && !Confirm(Text("Config.ReplaceConfirm"))) {
+            if(existing is not null
+               && existing != SelectedConfig
+               && !Confirm(Text("Config.ReplaceConfirm"))) {
                 return;
             }
+
             var source = SelectedConfig.GetConfig();
             source.RuleConfigName = name;
             _serializer.SaveConfigRule(source, _saveDialog.File.FullName);
@@ -395,6 +453,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
             if(existing is not null) {
                 Configs.Remove(existing);
             }
+
             Configs.Add(newConfig);
             SelectedConfig = newConfig;
         } catch(Exception ex) {
@@ -408,10 +467,12 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         foreach(char invalid in Path.GetInvalidFileNameChars()) {
             projectName = projectName.Replace(invalid, '_');
         }
+
         string baseName = SelectedConfig.Name + "_" + projectName;
         if(baseName.Length > 140) {
             baseName = baseName.Substring(0, 140).TrimEnd(' ', '.');
         }
+
         var source = SelectedConfig.GetConfig();
         source.RuleConfigName = UniqueName(baseName);
         var config = CloneConfig(SelectedConfig, source);
@@ -431,7 +492,9 @@ internal class PlacementSettingsViewModel : BaseViewModel {
                 row.WallSupportText = originalRow.WallSupportText;
                 row.LintelType = originalRow.LintelType;
             }
-            var names = original.PlaceRules[index].Walls
+
+            var names = original.PlaceRules[index]
+                .Walls
                 .Where(wall => wall.IsChecked)
                 .Select(wall => wall.Name)
                 .ToHashSet();
@@ -439,6 +502,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
                 wall.IsChecked = names.Contains(wall.Name);
             }
         }
+
         config.IsDirty = true;
         return config;
     }
@@ -449,6 +513,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         if(!Confirm(Text("Config.DeleteConfirm") + Environment.NewLine + config.Name)) {
             return;
         }
+
         string path = _storage.GetProjectConfigRulePath(config.Name)
                       ?? throw new IOException(Text("Validation.RulesFolder"));
         File.Delete(path);
@@ -460,7 +525,8 @@ internal class PlacementSettingsViewModel : BaseViewModel {
     // Запрашивает имя новой группы в выбранном наборе правил.
     private async Task AddPlaceRuleAsync() {
         var config = SelectedConfig;
-        string name = await _dialogs.RequestNameAsync(Text("Rule.Create"),
+        string name = await _dialogs.RequestNameAsync(
+            Text("Rule.Create"),
             UniqueRuleName(config, Text("LintelConfigRuleResolver.DefaultRuleWallName")),
             value => IsNewRuleName(config, value, null));
         if(name is not null) {
@@ -470,11 +536,16 @@ internal class PlacementSettingsViewModel : BaseViewModel {
 
     // Добавляет группу и обновляет доступные для назначения стены.
     private void AddPlaceRule(LintelConfigRuleViewModel config, string name) {
-        var rule = CreatePlaceRule(config, name, [new LintelRule(
-            minWidth: (int) _systemConfig.DefaultMinWidthMm,
-            maxWidth: (int) _systemConfig.DefaultMaxWidthMm,
-            wallSupport: (int) _systemConfig.DefaultWallSupportMm,
-            lintelType: _systemConfig.DefaultLintelType)]);
+        var rule = CreatePlaceRule(
+            config,
+            name,
+            [
+                new LintelRule(
+                    (int) _systemConfig.DefaultMinWidthMm,
+                    (int) _systemConfig.DefaultMaxWidthMm,
+                    (int) _systemConfig.DefaultWallSupportMm,
+                    _systemConfig.DefaultLintelType)
+            ]);
         config.PlaceRules.Add(rule);
         config.SelectedRule = rule;
         config.IsDirty = true;
@@ -485,7 +556,9 @@ internal class PlacementSettingsViewModel : BaseViewModel {
     // Проверяет уникальность нового имени группы в текущем наборе.
     private async Task RenamePlaceRuleAsync(LintelPlaceRuleViewModel rule) {
         var config = SelectedConfig;
-        string name = await _dialogs.RequestNameAsync(Text("Rule.Rename"), rule.Name,
+        string name = await _dialogs.RequestNameAsync(
+            Text("Rule.Rename"),
+            rule.Name,
             value => IsNewRuleName(config, value, rule));
         if(name is not null) {
             rule.Name = name;
@@ -502,6 +575,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
             SelectedConfig.SelectedRule = SelectedConfig.PlaceRules
                 .ElementAtOrDefault(Math.Min(index, SelectedConfig.PlaceRules.Count - 1));
         }
+
         SelectedConfig.IsDirty = true;
         RefreshWalls();
     }
@@ -509,12 +583,13 @@ internal class PlacementSettingsViewModel : BaseViewModel {
     // Проверяет доступность добавления диапазона в выбранной группе.
     private bool CanAddRule() {
         return CanEditRules
-            && SelectedConfig.SelectedRule is not null
-            && (!int.TryParse(
-                SelectedConfig.SelectedRule.Rules
-                    .LastOrDefault()?.MaxWidthText,
-                out int max)
-                || max < int.MaxValue);
+               && SelectedConfig.SelectedRule is not null
+               && (!int.TryParse(
+                       SelectedConfig.SelectedRule.Rules
+                           .LastOrDefault()
+                           ?.MaxWidthText,
+                       out int max)
+                   || max < int.MaxValue);
     }
 
     // Начинает новый диапазон за верхней границей предыдущего.
@@ -522,7 +597,8 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         var rules = SelectedConfig.SelectedRule.Rules;
         bool hasPreviousMaxWidth = int.TryParse(
             rules
-                .LastOrDefault()?.MaxWidthText,
+                .LastOrDefault()
+                ?.MaxWidthText,
             out int previousMaxWidth);
         int min = hasPreviousMaxWidth
             ? previousMaxWidth + 1
@@ -530,12 +606,16 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         int max = hasPreviousMaxWidth
             ? (int) Math.Min((long) previousMaxWidth + SystemPluginConfig.WidthRangeStepMm, int.MaxValue)
             : (int) _systemConfig.DefaultMaxWidthMm;
-        rules.Add(new LintelRuleViewModel(new LintelRule(
-            minWidth: min,
-            maxWidth: max,
-            wallSupport: (int) _systemConfig.DefaultWallSupportMm,
-            lintelType: rules
-                .LastOrDefault()?.LintelType ?? string.Empty)));
+        rules.Add(
+            new LintelRuleViewModel(
+                new LintelRule(
+                    min,
+                    max,
+                    (int) _systemConfig.DefaultWallSupportMm,
+                    rules
+                        .LastOrDefault()
+                        ?.LintelType
+                    ?? string.Empty)));
     }
 
     // Удаляет выбранный диапазон из группы правил.
@@ -546,9 +626,9 @@ internal class PlacementSettingsViewModel : BaseViewModel {
     // Проверяет допустимость и уникальность имени конфигурации.
     private bool IsNewConfigName(string name) {
         return LintelConfigRuleStorage.IsValidRuleName(name)
-            && !SameName(name, _systemConfig.DefaultLintelConfigRuleName)
-            && !Configs
-                .Any(config => SameName(config.Name, name));
+               && !SameName(name, _systemConfig.DefaultLintelConfigRuleName)
+               && !Configs
+                   .Any(config => SameName(config.Name, name));
     }
 
     // Подбирает свободное имя конфигурации для копии.
@@ -556,28 +636,34 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         foreach(char invalid in Path.GetInvalidFileNameChars()) {
             baseName = baseName.Replace(invalid, '_');
         }
+
         baseName = baseName.Trim().TrimEnd('.');
         if(baseName.Length > 125) {
             baseName = baseName.Substring(0, 125).TrimEnd(' ', '.');
         }
+
         if(!LintelConfigRuleStorage.IsValidRuleName(baseName)) {
             baseName = Text("Config.NewName");
         }
+
         string name = baseName;
         int index = 2;
         while(!IsNewConfigName(name)) {
             name = baseName + "_" + (index++).ToString(CultureInfo.InvariantCulture);
         }
+
         return name;
     }
 
     // Проверяет имя группы с учётом текущего редактирования.
-    private static bool IsNewRuleName(LintelConfigRuleViewModel config, string name,
+    private static bool IsNewRuleName(
+        LintelConfigRuleViewModel config,
+        string name,
         LintelPlaceRuleViewModel current) {
         return !string.IsNullOrWhiteSpace(name)
-            && !config.PlaceRules
-                .Any(rule =>
-                    rule != current && SameName(rule.Name, name));
+               && !config.PlaceRules
+                   .Any(rule =>
+                       rule != current && SameName(rule.Name, name));
     }
 
     // Подбирает свободное имя группы в выбранной конфигурации.
@@ -587,6 +673,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         while(!IsNewRuleName(config, name, null)) {
             name = baseName + " " + (index++).ToString(CultureInfo.InvariantCulture);
         }
+
         return name;
     }
 
@@ -602,13 +689,20 @@ internal class PlacementSettingsViewModel : BaseViewModel {
 
     // Запрашивает подтверждение операции с правилами.
     private bool Confirm(string message) {
-        return _messages.Show(message, Text("MainWindow.Title"), MessageBoxButton.YesNo,
-            MessageBoxImage.Question) == MessageBoxResult.Yes;
+        return _messages.Show(
+                   message,
+                   Text("MainWindow.Title"),
+                   MessageBoxButton.YesNo,
+                   MessageBoxImage.Question)
+               == MessageBoxResult.Yes;
     }
 
     // Показывает ошибку чтения или записи выбранного файла.
     private void ShowError(Exception exception) {
-        _messages.Show(_localization.GetLocalizedString("Config.OperationFailed", exception.Message),
-            Text("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        _messages.Show(
+            _localization.GetLocalizedString("Config.OperationFailed", exception.Message),
+            Text("Common.Error"),
+            MessageBoxButton.OK,
+            MessageBoxImage.Warning);
     }
 }

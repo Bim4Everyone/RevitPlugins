@@ -9,7 +9,6 @@ namespace RevitLintelsManager.Services.Settings;
 
 /// <summary>Справочные данные исходного проекта для двух команд настроек и менеджера.</summary>
 internal interface ISettingsCatalog {
-
     string ProjectTitle { get; }
     IEnumerable<RevitFamily> LintelFamilies { get; }
     IEnumerable<RevitFamily> OpeningFamilies { get; }

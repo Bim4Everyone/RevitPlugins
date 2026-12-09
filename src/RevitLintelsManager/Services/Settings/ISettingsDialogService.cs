@@ -5,7 +5,6 @@ namespace RevitLintelsManager.Services.Settings;
 
 /// <summary>Запрашивает и проверяет имя в модальном диалоге настроек.</summary>
 internal interface ISettingsDialogService {
-
     /// <summary>Открывает модальный диалог ввода имени.</summary>
     /// <param name="title">Заголовок.</param>
     /// <param name="initialName">Начальное имя.</param>

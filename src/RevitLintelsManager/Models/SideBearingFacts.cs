@@ -11,9 +11,13 @@ namespace RevitLintelsManager.Models;
 /// <summary>Независимые числовые факты одной стороны; null сохраняет неизвестное значение.</summary>
 internal sealed class SideBearingFacts {
     /// <summary>Находит ближайшую грань ЖБ или металла от кромки проёма независимо от торца кладки.</summary>
-    public SideBearingFacts(BearingSide side,
-        double? ruleMm, double roundoffFeet, IReadOnlyList<BearingIntersection> intersections,
-        bool incomplete, Func<ContinuousMaterial> readMasonry) {
+    public SideBearingFacts(
+        BearingSide side,
+        double? ruleMm,
+        double roundoffFeet,
+        IReadOnlyList<BearingIntersection> intersections,
+        bool incomplete,
+        Func<ContinuousMaterial> readMasonry) {
         Side = side;
         RoundoffFeet = roundoffFeet;
         RuleMm = ruleMm;
@@ -22,16 +26,20 @@ internal sealed class SideBearingFacts {
             Contact = BearingContact.Unavailable;
             return;
         }
+
         if(incomplete
-            || intersections
-                .Any(hit => hit.Distances is null)) {
+           || intersections
+               .Any(hit => hit.Distances is null)) {
             Contact = BearingContact.Unavailable;
             LimitationKey = "Geometry.Limitation.BearingContactsUnavailable";
             return;
         }
+
         double ruleEnd = RevitGeometry.ToInternalLength(ruleMm.Value);
         // Пересечение с гранью Revit даёт погрешность и при номинально целом расстоянии до конструкции.
-        double contactRoundoff = Math.Max(roundoffFeet, RevitGeometry.ToInternalLength(SystemPluginConfig.MatchRoundoffMm));
+        double contactRoundoff = Math.Max(
+            roundoffFeet,
+            RevitGeometry.ToInternalLength(SystemPluginConfig.MatchRoundoffMm));
         var contacts = intersections
             .SelectMany(hit => hit.Distances
                 .Where(distance => distance <= ruleEnd + contactRoundoff)
@@ -44,8 +52,10 @@ internal sealed class SideBearingFacts {
                 Contact = BearingContact.Unavailable;
                 LimitationKey = masonry.LimitationKey ?? "Geometry.Limitation.MasonryLengthUnavailable";
             }
+
             return;
         }
+
         double nearest = contacts
             .Min(hit => hit.Distance);
         AvailableFeet = nearest;
@@ -62,6 +72,7 @@ internal sealed class SideBearingFacts {
             LimitationKey = "Geometry.Limitation.MixedBearingContact";
             return;
         }
+
         Contact = concrete
             ? BearingContact.Concrete
             : BearingContact.Steel;

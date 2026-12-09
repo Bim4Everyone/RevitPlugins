@@ -13,6 +13,9 @@ internal interface IManagerAnalysisService {
     /// <param name="calculation">Единый расчёт проёма при наличии проёма.</param>
     /// <param name="config">Неизменяемые настройки сессии.</param>
     /// <returns>Данные строки с ключом, предупреждениями и допустимыми действиями.</returns>
-    ManagerAnalyzedRow Analyze(Guid documentToken, OpeningLintelMatch match, LintelCalculation calculation,
+    ManagerAnalyzedRow Analyze(
+        Guid documentToken,
+        OpeningLintelMatch match,
+        LintelCalculation calculation,
         ManagerConfigSnapshot config);
 }

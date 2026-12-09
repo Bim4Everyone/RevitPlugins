@@ -15,8 +15,6 @@ using System.Windows.Threading;
 using dosymep.SimpleServices;
 
 using RevitLintelsManager.Enum;
-using RevitLintelsManager.Models;
-using RevitLintelsManager.Services;
 using RevitLintelsManager.Services.Session;
 using RevitLintelsManager.Struct;
 using RevitLintelsManager.ViewModels;
@@ -27,20 +25,29 @@ internal partial class ManagerWindow {
     private readonly Func<ManagerDetailsPopover> _detailsFactory;
     private readonly WindowPlatformEvents _platformEvents;
     private readonly Dictionary<ManagerScope, ScrollAnchor> _scrollAnchors = new();
-    private ManagerViewModel _viewModel;
     private ManagerDetailsPopover _detailsPopover;
+    private ManagerScope _previousScope;
     private ButtonBase _requestedDetailsButton;
     private DispatcherOperation _restoreScroll;
-    private ManagerScope _previousScope;
-    private ManagerItemKey? _selectedItemKey;
     private ManagerGroupKey? _selectedGroupKey;
+    private ManagerItemKey? _selectedItemKey;
+    private ManagerViewModel _viewModel;
 
     /// <summary>Создаёт немодальное окно с отсоединяемыми платформенными событиями.</summary>
-    public ManagerWindow(ILoggerService loggerService, ISerializationService serializationService,
-        WindowPlatformEvents platformEvents, ILocalizationService localizationService,
-        IUIThemeUpdaterService themeUpdaterService, Func<ManagerDetailsPopover> detailsFactory)
-        : base(loggerService, serializationService, platformEvents, localizationService,
-            platformEvents, themeUpdaterService) {
+    public ManagerWindow(
+        ILoggerService loggerService,
+        ISerializationService serializationService,
+        WindowPlatformEvents platformEvents,
+        ILocalizationService localizationService,
+        IUIThemeUpdaterService themeUpdaterService,
+        Func<ManagerDetailsPopover> detailsFactory)
+        : base(
+            loggerService,
+            serializationService,
+            platformEvents,
+            localizationService,
+            platformEvents,
+            themeUpdaterService) {
         InitializeComponent();
         _detailsFactory = detailsFactory;
         _platformEvents = platformEvents;
@@ -70,6 +77,7 @@ internal partial class ManagerWindow {
         if(handle != IntPtr.Zero) {
             EnableWindow(handle, enabled);
         }
+
         SetCurrentValue(IsEnabledProperty, enabled);
     }
 
@@ -89,15 +97,17 @@ internal partial class ManagerWindow {
     // Запоминает кнопку перед синхронным вызовом уже привязанной команды.
     private void OnDetailsButtonClick(object sender, RoutedEventArgs e) {
         if(e.OriginalSource is ButtonBase button
-            && _viewModel is not null
-            && (ReferenceEquals(button.Command, _viewModel.ShowInformationCommand)
-                || ReferenceEquals(button.Command, _viewModel.ShowWarningsCommand))) {
+           && _viewModel is not null
+           && (ReferenceEquals(button.Command, _viewModel.ShowInformationCommand)
+               || ReferenceEquals(button.Command, _viewModel.ShowWarningsCommand))) {
             _requestedDetailsButton = button;
-            Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => {
-                if(ReferenceEquals(_requestedDetailsButton, button)) {
-                    _requestedDetailsButton = null;
-                }
-            }));
+            Dispatcher.BeginInvoke(
+                DispatcherPriority.Input,
+                new Action(() => {
+                    if(ReferenceEquals(_requestedDetailsButton, button)) {
+                        _requestedDetailsButton = null;
+                    }
+                }));
         }
     }
 
@@ -105,7 +115,8 @@ internal partial class ManagerWindow {
     private void ShowDetails(ManagerDetailsViewModel details) {
         var button = _requestedDetailsButton;
         _requestedDetailsButton = null;
-        if(button is null || !button.IsLoaded) {
+        if(button is null
+           || !button.IsLoaded) {
             return;
         }
 
@@ -141,7 +152,8 @@ internal partial class ManagerWindow {
 
     // Закрывает карточку по Escape и возвращает клавиатурный фокус на кнопку.
     private void OnDetailsPreviewKeyDown(object sender, KeyEventArgs e) {
-        if(e.Key == Key.Escape && _detailsPopover?.PlacementTarget is UIElement anchor) {
+        if(e.Key == Key.Escape
+           && _detailsPopover?.PlacementTarget is UIElement anchor) {
             CloseDetails();
             anchor.Focus();
             e.Handled = true;
@@ -207,6 +219,7 @@ internal partial class ManagerWindow {
             _restoreScroll = null;
             return;
         }
+
         var scrollViewer = FindVisualChild<ScrollViewer>(RowsList);
         var viewport = scrollViewer is null
             ? null
@@ -214,35 +227,43 @@ internal partial class ManagerWindow {
         var panel = viewport is null
             ? null
             : FindVisualChild<VirtualizingStackPanel>(viewport);
-        if(panel is null || scrollViewer.VerticalOffset == 0) {
+        if(panel is null
+           || scrollViewer.VerticalOffset == 0) {
             _scrollAnchors.Remove(scope);
             return;
         }
+
         foreach(var container in panel.Children
-            .OfType<ListBoxItem>()) {
+                    .OfType<ListBoxItem>()) {
             double offset = container.TranslatePoint(new Point(), viewport).Y;
-            if(offset + container.ActualHeight <= 0 || offset >= viewport.ActualHeight) {
+            if(offset + container.ActualHeight <= 0
+               || offset >= viewport.ActualHeight) {
                 continue;
             }
+
             if(container.Content is ManagerItemViewModel item) {
                 _scrollAnchors[scope] = new ScrollAnchor(item.Snapshot.GroupKey, item.Snapshot.Key, offset);
                 return;
             }
+
             if(container.Content is ManagerGroupViewModel group) {
                 _scrollAnchors[scope] = new ScrollAnchor(group.Key, null, offset);
                 return;
             }
         }
+
         _scrollAnchors.Remove(scope);
     }
 
     // Ожидает применения изменений коллекции к генератору контейнеров.
     private void ScheduleScrollRestore(ManagerScope scope) {
-        if(scope == _previousScope && (_selectedItemKey.HasValue || _selectedGroupKey.HasValue)) {
+        if(scope == _previousScope
+           && (_selectedItemKey.HasValue || _selectedGroupKey.HasValue)) {
             RowsList.SelectedItem = _viewModel.FindVisibleRow(_selectedItemKey, _selectedGroupKey);
         } else if(scope != _previousScope) {
             RowsList.SelectedItem = null;
         }
+
         if(_detailsPopover?.DataContext is ManagerDetailsViewModel details) {
             var current = _viewModel.UpdateDetails(details);
             if(current is null) {
@@ -251,14 +272,17 @@ internal partial class ManagerWindow {
                 _detailsPopover.DataContext = current;
             }
         }
+
         if(IsLoaded) {
-            _restoreScroll = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => {
-                try {
-                    RestoreScroll(scope);
-                } finally {
-                    _restoreScroll = null;
-                }
-            }));
+            _restoreScroll = Dispatcher.BeginInvoke(
+                DispatcherPriority.Loaded,
+                new Action(() => {
+                    try {
+                        RestoreScroll(scope);
+                    } finally {
+                        _restoreScroll = null;
+                    }
+                }));
         }
     }
 
@@ -268,10 +292,12 @@ internal partial class ManagerWindow {
         if(scrollViewer is null) {
             return;
         }
+
         if(!_scrollAnchors.TryGetValue(scope, out var anchor)) {
             scrollViewer.ScrollToTop();
             return;
         }
+
         var rows = _viewModel.VisibleRows;
         ManagerRowViewModel row = anchor.ItemKey is ManagerItemKey key
             ? rows
@@ -287,16 +313,20 @@ internal partial class ManagerWindow {
                 ? 0
                 : anchor.Offset;
         }
+
         if(row is null) {
             scrollViewer.ScrollToTop();
             return;
         }
+
         if(RowsList.ItemContainerGenerator.ContainerFromItem(row) is not ListBoxItem) {
             RowsList.ScrollIntoView(row);
             RowsList.UpdateLayout();
         }
+
         var viewport = FindVisualChild<ScrollContentPresenter>(scrollViewer);
-        if(viewport is not null && RowsList.ItemContainerGenerator.ContainerFromItem(row) is ListBoxItem container) {
+        if(viewport is not null
+           && RowsList.ItemContainerGenerator.ContainerFromItem(row) is ListBoxItem container) {
             double delta = container.TranslatePoint(new Point(), viewport).Y - offset;
             if(Math.Abs(delta) >= 0.5) {
                 scrollViewer.ScrollToVerticalOffset(scrollViewer.VerticalOffset + delta);
@@ -311,17 +341,20 @@ internal partial class ManagerWindow {
             if(child is T match) {
                 return match;
             }
+
             var nested = FindVisualChild<T>(child);
             if(nested is not null) {
                 return nested;
             }
         }
+
         return null;
     }
 
     // Не удерживает сведения строки после recycling или смены положения списка.
     private void OnRowsScrollChanged(object sender, ScrollChangedEventArgs e) {
-        if(e.VerticalChange != 0 || e.HorizontalChange != 0) {
+        if(e.VerticalChange != 0
+           || e.HorizontalChange != 0) {
             CloseDetails();
         }
     }
@@ -333,23 +366,27 @@ internal partial class ManagerWindow {
 
     // Переиспользует существующее событие языка платформы, не создавая второй системы локализации.
     private void OnLanguageChanged(CultureInfo language) {
-        Dispatcher.BeginInvoke(new Action(() => {
-            if(_viewModel is { State.IsClosing: false } viewModel) {
-                viewModel.RefreshLocalization();
-            }
-        }));
+        Dispatcher.BeginInvoke(
+            new Action(() => {
+                if(_viewModel is { State.IsClosing: false } viewModel) {
+                    viewModel.RefreshLocalization();
+                }
+            }));
     }
 
     // При смене темы закрывает карточку, чтобы при открытии она получила актуальные ресурсы.
     private void OnThemeChanged(UIThemes theme) {
-        Dispatcher.BeginInvoke(new Action(() => {
-            if(_viewModel is null || _viewModel.State.IsClosing) {
-                return;
-            }
-            SetResourceReference(BackgroundProperty, "ApplicationBackgroundBrush");
-            SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");
-            CloseDetails();
-        }));
+        Dispatcher.BeginInvoke(
+            new Action(() => {
+                if(_viewModel is null
+                   || _viewModel.State.IsClosing) {
+                    return;
+                }
+
+                SetResourceReference(BackgroundProperty, "ApplicationBackgroundBrush");
+                SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");
+                CloseDetails();
+            }));
     }
 
     // Закрывает карточку и освобождает кнопку и ссылки на ресурсы окна.
@@ -365,6 +402,7 @@ internal partial class ManagerWindow {
             anchor.DataContextChanged -= OnDetailsAnchorChanged;
             anchor.ClearValue(ManagerDetailsPopover.IsAnchorProperty);
         }
+
         popover.PreviewKeyDown -= OnDetailsPreviewKeyDown;
         popover.IsOpen = false;
         popover.PlacementTarget = null;

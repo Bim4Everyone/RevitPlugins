@@ -11,21 +11,31 @@ using RevitLintelsManager.Enum;
 using RevitLintelsManager.Models;
 using RevitLintelsManager.Struct;
 
+using InvalidOperationException = System.InvalidOperationException;
+using OperationCanceledException = System.OperationCanceledException;
+
 namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Владеет транзакцией одного назначения до известного конечного статуса.</summary>
-internal sealed class ProcessingTransaction(ProcessingOperation operation, Transaction transaction,
+internal sealed class ProcessingTransaction(
+    ProcessingOperation operation,
+    Transaction transaction,
     ILocalizationService localization) {
     private readonly ManagerFailuresPreprocessor _failures = new(localization);
-    private ProcessingStatus _rollbackStatus = ProcessingStatus.Failed;
-    private bool _rollbackRequested;
     private string _installedLintelUniqueId;
+    private bool _rollbackRequested;
+    private ProcessingStatus _rollbackStatus = ProcessingStatus.Failed;
 
     /// <summary>Откладывает закрытие внешней группы до окончания failure processing.</summary>
-    public void AfterFinalization(Action finish) => _failures.AfterFinalization(finish);
+    public void AfterFinalization(Action finish) {
+        _failures.AfterFinalization(finish);
+    }
 
     /// <summary>Выполняет изменение, регенерацию и проверку до единственного Commit.</summary>
-    public ProcessingResult Run(ProcessingTarget target, ProcessingAction action, CancellationToken token,
+    public ProcessingResult Run(
+        ProcessingTarget target,
+        ProcessingAction action,
+        CancellationToken token,
         Func<bool> isCurrent) {
         ProcessingResult result;
         try {
@@ -36,20 +46,27 @@ internal sealed class ProcessingTransaction(ProcessingOperation operation, Trans
                 if(action.ChangesFixation) {
                     _failures.FixationGroupMessage = localization.GetLocalizedString("Processing.FixationGroup");
                 }
+
                 var options = transaction.GetFailureHandlingOptions();
-                options.SetClearAfterRollback(true).SetForcedModalHandling(true)
-                    .SetFailuresPreprocessor(_failures).SetTransactionFinalizer(_failures);
+                options.SetClearAfterRollback(true)
+                    .SetForcedModalHandling(true)
+                    .SetFailuresPreprocessor(_failures)
+                    .SetTransactionFinalizer(_failures);
                 transaction.SetFailureHandlingOptions(options);
                 if(!target.Document.IsModifiable) {
-                    throw new System.InvalidOperationException(localization.GetLocalizedString("Processing.DocumentReadOnly"));
+                    throw new InvalidOperationException(localization.GetLocalizedString("Processing.DocumentReadOnly"));
                 }
+
                 token.ThrowIfCancellationRequested();
                 if(!isCurrent()) {
-                    throw new System.OperationCanceledException(localization.GetLocalizedString("Processing.StaleOrCanceled"));
+                    throw new OperationCanceledException(localization.GetLocalizedString("Processing.StaleOrCanceled"));
                 }
-                if(!action.ChangesFixation && target.Lintel is { Pinned: true } lintel) {
+
+                if(!action.ChangesFixation
+                   && target.Lintel is { Pinned: true } lintel) {
                     lintel.Pinned = false;
                 }
+
                 action.Apply(target, token);
                 token.ThrowIfCancellationRequested();
                 target.Document.Regenerate();
@@ -62,13 +79,16 @@ internal sealed class ProcessingTransaction(ProcessingOperation operation, Trans
             }
         } catch(Exception error) {
             var status = error switch {
-                RegenerationFailedException or InternalException or ModificationForbiddenException => ProcessingStatus.Fatal,
-                System.OperationCanceledException or Autodesk.Revit.Exceptions.OperationCanceledException => ProcessingStatus.Canceled,
+                RegenerationFailedException or InternalException or ModificationForbiddenException => ProcessingStatus
+                    .Fatal,
+                OperationCanceledException or Autodesk.Revit.Exceptions.OperationCanceledException => ProcessingStatus
+                    .Canceled,
                 _ => ProcessingStatus.Failed
             };
             _failures.UserMessage ??= error.Message;
             result = Abort(status, error.ToString());
         }
+
         return Release(result);
     }
 
@@ -77,11 +97,17 @@ internal sealed class ProcessingTransaction(ProcessingOperation operation, Trans
         if(!_failures.FinalStatus.HasValue) {
             return new ProcessingResult(operation, ProcessingStatus.Pending, _failures.Diagnostics);
         }
+
         try {
             return Release(End(_failures.FinalStatus.Value, _rollbackStatus));
         } catch(Exception error) {
             _failures.Diagnostics.Add(error.ToString());
-            return Release(new ProcessingResult(operation, ProcessingStatus.Fatal, _failures.Diagnostics, userMessage: error.Message));
+            return Release(
+                new ProcessingResult(
+                    operation,
+                    ProcessingStatus.Fatal,
+                    _failures.Diagnostics,
+                    userMessage: error.Message));
         }
     }
 
@@ -92,9 +118,14 @@ internal sealed class ProcessingTransaction(ProcessingOperation operation, Trans
                 transaction.Dispose();
             } catch(Exception error) {
                 _failures.Diagnostics.Add(error.ToString());
-                return new ProcessingResult(operation, ProcessingStatus.Fatal, _failures.Diagnostics, userMessage: error.Message);
+                return new ProcessingResult(
+                    operation,
+                    ProcessingStatus.Fatal,
+                    _failures.Diagnostics,
+                    userMessage: error.Message);
             }
         }
+
         return result;
     }
 
@@ -107,13 +138,19 @@ internal sealed class ProcessingTransaction(ProcessingOperation operation, Trans
             if(current == TransactionStatus.Committed) {
                 return End(current, ProcessingStatus.Fatal);
             }
+
             if(current == TransactionStatus.Started) {
                 current = transaction.RollBack();
             }
+
             return End(current, status);
         } catch(Exception rollbackError) {
             _failures.Diagnostics.Add(rollbackError.ToString());
-            return new ProcessingResult(operation, ProcessingStatus.Fatal, _failures.Diagnostics, userMessage: rollbackError.Message);
+            return new ProcessingResult(
+                operation,
+                ProcessingStatus.Fatal,
+                _failures.Diagnostics,
+                userMessage: rollbackError.Message);
         }
     }
 
@@ -122,13 +159,14 @@ internal sealed class ProcessingTransaction(ProcessingOperation operation, Trans
         _rollbackStatus = rollbackStatus;
         var actual = transaction.GetStatus();
         ProcessingStatus status;
-        if(reported == TransactionStatus.Pending || actual == TransactionStatus.Pending) {
+        if(reported == TransactionStatus.Pending
+           || actual == TransactionStatus.Pending) {
             status = ProcessingStatus.Pending;
         } else if(_failures.IsFatal
-            || rollbackStatus == ProcessingStatus.Fatal
-            || actual != reported
-            || (_rollbackRequested
-                && actual == TransactionStatus.Committed)) {
+                  || rollbackStatus == ProcessingStatus.Fatal
+                  || actual != reported
+                  || (_rollbackRequested
+                      && actual == TransactionStatus.Committed)) {
             status = ProcessingStatus.Fatal;
         } else {
             status = actual switch {
@@ -137,11 +175,15 @@ internal sealed class ProcessingTransaction(ProcessingOperation operation, Trans
                 _ => ProcessingStatus.Fatal
             };
         }
+
         if(status != ProcessingStatus.Succeeded) {
-            _failures.Diagnostics.Add(localization.GetLocalizedString("Processing.TransactionStatus",
-                localization.GetLocalizedString($"Processing.TransactionStatus.{reported}"),
-                localization.GetLocalizedString($"Processing.TransactionStatus.{actual}")));
+            _failures.Diagnostics.Add(
+                localization.GetLocalizedString(
+                    "Processing.TransactionStatus",
+                    localization.GetLocalizedString($"Processing.TransactionStatus.{reported}"),
+                    localization.GetLocalizedString($"Processing.TransactionStatus.{actual}")));
         }
+
         return new ProcessingResult(
             operation,
             status,

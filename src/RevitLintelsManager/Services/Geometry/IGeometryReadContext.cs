@@ -12,7 +12,6 @@ namespace RevitLintelsManager.Services.Geometry;
 
 /// <summary>Геометрические ресурсы одного чтения в API-контексте исходного документа.</summary>
 internal interface IGeometryReadContext : IDisposable {
-
     Document Document { get; }
     ProcessingReadData ProcessingData { get; set; }
     ProjectReadCache SessionCache { get; set; }
@@ -45,7 +44,10 @@ internal interface IGeometryReadContext : IDisposable {
     /// <param name="direction">Единичный вектор от кромки проёма наружу.</param>
     /// <param name="zoneSize">Толщина перемычки и длина зоны опирания по правилу в футах.</param>
     /// <returns>Дистанции в футах, пустой список при промахе или null при недоступной геометрии.</returns>
-    IReadOnlyList<double> ReadBearingDistances(Element candidate, XYZ start, XYZ direction,
+    IReadOnlyList<double> ReadBearingDistances(
+        Element candidate,
+        XYZ start,
+        XYZ direction,
         (double Thickness, double Reach) zoneSize);
 
     /// <summary>Определяет физическую систему координат прямой вертикальной стены.</summary>

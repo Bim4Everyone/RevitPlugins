@@ -14,12 +14,22 @@ internal sealed class ManagerSessionRegistration : IDisposable {
     private static readonly Assembly _assembly = typeof(ManagerSessionRegistration).Assembly;
     private static readonly string _assemblyName = _assembly.GetName().Name;
     private readonly Tuple<Action, Action<UIApplication>> _commands;
-    private AssemblyLoadEventHandler _updateResources;
     private Action _activate;
+    private AssemblyLoadEventHandler _updateResources;
 
     // Сохраняет команды открытой сборки для повторного запуска в том же AppDomain.
     private ManagerSessionRegistration() {
-        _commands = Tuple.Create<Action, Action<UIApplication>>(Activate, RevitLintelsSettingsCommand.ShowSettings);
+        _commands = Tuple.Create(Activate, RevitLintelsSettingsCommand.ShowSettings);
+    }
+
+    /// <summary>Освобождает подписку и резервирование, принадлежащие этой сессии.</summary>
+    public void Dispose() {
+        var domain = AppDomain.CurrentDomain;
+        domain.AssemblyLoad -= OnAssemblyLoaded;
+        _activate = null;
+        if(ReferenceEquals(domain.GetData(SystemPluginConfig.ManagerSessionKey), _commands)) {
+            domain.SetData(SystemPluginConfig.ManagerSessionKey, null);
+        }
     }
 
     /// <summary>Резервирует сессию на UI-потоке Revit или активирует уже открытый менеджер.</summary>
@@ -29,6 +39,7 @@ internal sealed class ManagerSessionRegistration : IDisposable {
             commands.Item1();
             return null;
         }
+
         var registration = new ManagerSessionRegistration();
         domain.SetData(SystemPluginConfig.ManagerSessionKey, registration._commands);
         return registration;
@@ -36,9 +47,11 @@ internal sealed class ManagerSessionRegistration : IDisposable {
 
     /// <summary>Открывает настройки из сборки, которой принадлежат ресурсы открытого менеджера.</summary>
     public static bool TryShowSettings(UIApplication application) {
-        if(AppDomain.CurrentDomain.GetData(SystemPluginConfig.ManagerSessionKey) is not Tuple<Action, Action<UIApplication>> commands) {
+        if(AppDomain.CurrentDomain.GetData(SystemPluginConfig.ManagerSessionKey) is not
+           Tuple<Action, Action<UIApplication>> commands) {
             return false;
         }
+
         commands.Item2(application);
         return true;
     }
@@ -63,27 +76,21 @@ internal sealed class ManagerSessionRegistration : IDisposable {
         _activate = activate;
     }
 
-    /// <summary>Освобождает подписку и резервирование, принадлежащие этой сессии.</summary>
-    public void Dispose() {
-        var domain = AppDomain.CurrentDomain;
-        domain.AssemblyLoad -= OnAssemblyLoaded;
-        _activate = null;
-        if(ReferenceEquals(domain.GetData(SystemPluginConfig.ManagerSessionKey), _commands)) {
-            domain.SetData(SystemPluginConfig.ManagerSessionKey, null);
-        }
-    }
-
     // Возвращает штатный обработчик .NET Framework WPF, меняющий сборку в кэше pack URI.
     private static AssemblyLoadEventHandler GetResourceUpdater(Func<string, string> localize) {
-        var getPackage = typeof(Application).GetMethod("GetResourcePackage",
+        var getPackage = typeof(Application).GetMethod(
+            "GetResourcePackage",
             BindingFlags.NonPublic | BindingFlags.Static);
         var packageUri = PackUriHelper.GetPackageUri(new Uri("pack://application:,,,/"));
-        var package = getPackage?.Invoke(null, new object[] { packageUri });
-        var update = package?.GetType().GetMethod("OnAssemblyLoadEventHandler",
-            BindingFlags.NonPublic | BindingFlags.Instance);
+        object package = getPackage?.Invoke(null, new object[] { packageUri });
+        var update = package?.GetType()
+            .GetMethod(
+                "OnAssemblyLoadEventHandler",
+                BindingFlags.NonPublic | BindingFlags.Instance);
         if(update is null) {
             throw new InvalidOperationException(localize("Manager.WindowResourceCacheUnavailable"));
         }
+
         return (AssemblyLoadEventHandler) Delegate.CreateDelegate(typeof(AssemblyLoadEventHandler), package, update);
     }
 
@@ -91,8 +98,8 @@ internal sealed class ManagerSessionRegistration : IDisposable {
     private void OnAssemblyLoaded(object sender, AssemblyLoadEventArgs args) {
         var loaded = args.LoadedAssembly;
         if(!loaded.ReflectionOnly
-            && !ReferenceEquals(loaded, _assembly)
-            && string.Equals(loaded.GetName().Name, _assemblyName, StringComparison.OrdinalIgnoreCase)) {
+           && !ReferenceEquals(loaded, _assembly)
+           && string.Equals(loaded.GetName().Name, _assemblyName, StringComparison.OrdinalIgnoreCase)) {
             _updateResources(sender, new AssemblyLoadEventArgs(_assembly));
         }
     }

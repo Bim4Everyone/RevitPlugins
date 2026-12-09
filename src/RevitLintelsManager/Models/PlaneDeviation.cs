@@ -10,7 +10,9 @@ namespace RevitLintelsManager.Models;
 internal sealed class PlaneDeviation {
     /// <summary>Измеряет три проекции и три угла с учётом пределов текущей сессии.</summary>
     public PlaneDeviation(AlignmentPlanes target, AlignmentPlanes actual, MatchLimits limits) {
-        var delta = new GeometryPoint(actual.Center.X - target.Center.X, actual.Center.Y - target.Center.Y,
+        var delta = new GeometryPoint(
+            actual.Center.X - target.Center.X,
+            actual.Center.Y - target.Center.Y,
             actual.Center.Z - target.Center.Z);
         AlongMm = RevitGeometry.ToMillimeters(Dot(delta, target.CenterNormal));
         AcrossMm = RevitGeometry.ToMillimeters(Dot(delta, target.LongitudinalNormal));
@@ -23,7 +25,8 @@ internal sealed class PlaneDeviation {
         InRange = maximumOffset <= limits.SearchMm + SystemPluginConfig.MatchRoundoffMm;
         double maximumAngle = Math.Max(CenterAngle, Math.Max(LongitudinalAngle, HeightAngle));
         IsShifted = maximumOffset > limits.AlignmentMm + SystemPluginConfig.MatchRoundoffMm
-            || maximumAngle > SystemPluginConfig.MatchAngleToleranceDegrees + SystemPluginConfig.MatchRoundoffDegrees;
+                    || maximumAngle
+                    > SystemPluginConfig.MatchAngleToleranceDegrees + SystemPluginConfig.MatchRoundoffDegrees;
     }
 
     public double AlongMm { get; }
@@ -37,14 +40,15 @@ internal sealed class PlaneDeviation {
     public bool IsShifted { get; }
 
     /// <summary>Сверяет числовые результаты двух поисков с одними допусками.</summary>
-    internal bool HasSameValues(PlaneDeviation other) =>
-        AlongMm == other.AlongMm
-            && AcrossMm == other.AcrossMm
-            && HeightMm == other.HeightMm
-            && CenterAngle == other.CenterAngle
-            && LongitudinalAngle == other.LongitudinalAngle
-            && HeightAngle == other.HeightAngle
-            && Distance == other.Distance;
+    internal bool HasSameValues(PlaneDeviation other) {
+        return AlongMm == other.AlongMm
+               && AcrossMm == other.AcrossMm
+               && HeightMm == other.HeightMm
+               && CenterAngle == other.CenterAngle
+               && LongitudinalAngle == other.LongitudinalAngle
+               && HeightAngle == other.HeightAngle
+               && Distance == other.Distance;
+    }
 
     // Противоположные нормали описывают параллельные плоскости, в том числе после отражения семейства.
     private static double PlaneAngle(GeometryPoint a, GeometryPoint b) {

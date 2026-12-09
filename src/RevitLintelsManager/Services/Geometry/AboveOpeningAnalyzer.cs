@@ -19,19 +19,23 @@ namespace RevitLintelsManager.Services.Geometry;
 /// <summary>Измеряет кладку и конструкции над верхним центром проёма.</summary>
 internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> openGeometry) : IAboveOpeningAnalyzer {
     /// <summary>Измеряет материал на центральных вертикалях проёмов.</summary>
-    public IReadOnlyList<AboveOpeningFacts> ReadAboveOpenings(IGeometryReadContext geometry,
+    public IReadOnlyList<AboveOpeningFacts> ReadAboveOpenings(
+        IGeometryReadContext geometry,
         IReadOnlyList<ManagerOpeningSnapshot> openings,
-        (IReadOnlyList<StructureCandidate> Candidates, bool Incomplete) structures, ElementId phaseId) {
+        (IReadOnlyList<StructureCandidate> Candidates, bool Incomplete) structures,
+        ElementId phaseId) {
         var results = new List<AboveOpeningFacts>(openings.Count);
         var columns = new List<OpeningProbeColumn>();
         foreach(var opening in openings) {
-            var center = opening.Geometry?.SearchTopCenter ?? ReadOptional(() => ReadSlabProbeCenter(geometry, opening));
+            var center = opening.Geometry?.SearchTopCenter
+                         ?? ReadOptional(() => ReadSlabProbeCenter(geometry, opening));
             if(center is { } origin) {
                 columns.Add(new OpeningProbeColumn(opening, origin));
             } else {
                 results.Add(UnknownTop(opening));
             }
         }
+
         if(columns.Count == 0) {
             return results.AsReadOnly();
         }
@@ -44,56 +48,72 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
                 (false, true) => UpperStructureMaterial.Steel,
                 _ => UpperStructureMaterial.Unknown
             };
-            var source = new UpperStructureSource(null, candidate.UniqueId, candidate.Category, geometry, material: material);
+            var source = new UpperStructureSource(
+                null,
+                candidate.UniqueId,
+                candidate.Category,
+                geometry,
+                material: material);
             AddCandidate(index, unlocated, source, candidate.Bounds);
         }
 
         var linkResources = new List<IDisposable>();
         try {
-            bool linksComplete = AddLinkedSlabs(geometry.Document, phaseId, linkResources,
+            bool linksComplete = AddLinkedSlabs(
+                geometry.Document,
+                phaseId,
+                linkResources,
                 (source, bounds) => AddCandidate(index, unlocated, source, bounds));
             foreach(var column in columns) {
                 var slabs = ReadSlabsAtHead(column, geometry.Document.Application.ShortCurveTolerance);
                 if(slabs.Count > 0) {
-                    results.Add(new AboveOpeningFacts(column.Opening.Element.UniqueId,
-                        new UpperStructureResult(slabs, _lengthEpsilon, null)));
+                    results.Add(
+                        new AboveOpeningFacts(
+                            column.Opening.Element.UniqueId,
+                            new UpperStructureResult(slabs, _lengthEpsilon, null)));
                     continue;
                 }
+
                 if(column.Opening.Geometry is { TopCenter: null, HasConflictingCut: true }) {
                     results.Add(UnknownTop(column.Opening));
                     continue;
                 }
+
                 bool incomplete = structures.Incomplete
-                    || !linksComplete
-                    || unlocated
-                        .Any(id => !column.Opening.IsCutWall(id));
+                                  || !linksComplete
+                                  || unlocated
+                                      .Any(id => !column.Opening.IsCutWall(id));
                 var measured = MeasureColumn(geometry, column, incomplete);
-                results.Add(column.Opening.Geometry.TopCenter.HasValue || measured.LimitingStructure is not null
-                    ? measured
-                    : UnknownTop(column.Opening));
+                results.Add(
+                    column.Opening.Geometry.TopCenter.HasValue || measured.LimitingStructure is not null
+                        ? measured
+                        : UnknownTop(column.Opening));
             }
         } finally {
             foreach(var resource in linkResources) {
                 resource.Dispose();
             }
         }
+
         return results.AsReadOnly();
     }
 
     // Проецирует центральную плоскость экземпляра на середину стены и берёт отметку верха относительно уровня.
     private static GeometryPoint? ReadSlabProbeCenter(IGeometryReadContext geometry, ManagerOpeningSnapshot opening) {
         if(opening.Geometry?.Wall is not { } wall
-            || geometry.Document.GetElement(opening.Element.UniqueId) is not FamilyInstance instance
-            || geometry.Document.GetElement(instance.LevelId) is not Level level
-            || geometry.GetWidthPlane(instance) is not { } width
-            || !instance.IsExistsParam(BuiltInParameter.INSTANCE_HEAD_HEIGHT_PARAM)
-            || instance.GetParam(BuiltInParameter.INSTANCE_HEAD_HEIGHT_PARAM) is not { HasValue: true } head) {
+           || geometry.Document.GetElement(opening.Element.UniqueId) is not FamilyInstance instance
+           || geometry.Document.GetElement(instance.LevelId) is not Level level
+           || geometry.GetWidthPlane(instance) is not { } width
+           || !instance.IsExistsParam(BuiltInParameter.INSTANCE_HEAD_HEIGHT_PARAM)
+           || instance.GetParam(BuiltInParameter.INSTANCE_HEAD_HEIGHT_PARAM) is not { HasValue: true } head) {
             return null;
         }
+
         using var pose = instance.GetTransform();
         if(pose.BasisX.Normalize().CrossProduct(AsXyz(wall.Along)).GetLength() > SystemPluginConfig.DirectionEpsilon) {
             return null;
         }
+
         var center = wall.ToLocal(AsPoint(pose.OfPoint(new XYZ(width.Offset, 0, 0))));
         return wall.ToWorld(center.X, 0, level.ProjectElevation + head.AsDouble() - wall.Origin.Z);
     }
@@ -104,50 +124,62 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
         var head = AsXyz(column.Origin);
         var start = head - XYZ.BasisZ * reach;
         foreach((var candidate, var bounds) in column.Candidates) {
-            if(candidate.Category != BuiltInCategory.OST_Floors || bounds.Min.Z > head.Z + _lengthEpsilon) {
+            if(candidate.Category != BuiltInCategory.OST_Floors
+               || bounds.Min.Z > head.Z + _lengthEpsilon) {
                 continue;
             }
+
             var end = new XYZ(head.X, head.Y, Math.Max(head.Z + reach, bounds.Max.Z) + _lengthEpsilon);
             var intervals = candidate.Intersect(start, end);
             if(intervals is null) {
                 continue;
             }
+
             foreach(var interval in intervals) {
                 if(interval.End <= reach) {
                     continue;
                 }
+
                 if(Math.Abs(interval.Start - reach) <= _lengthEpsilon) {
                     hits.Add(candidate.CreateHit(Math.Max(0, interval.Start - reach)));
                 }
+
                 break;
             }
         }
+
         return hits;
     }
 
     // При неподтверждённом верхе сохраняет неизвестную высоту кладки.
     private static AboveOpeningFacts UnknownTop(ManagerOpeningSnapshot opening) {
         string limitationKey = opening.Geometry?.LimitationKey ?? "Geometry.Limitation.MissingUpperCutCenter";
-        return new AboveOpeningFacts(opening.Element.UniqueId, new CentralMasonry(null, 0, limitationKey),
+        return new AboveOpeningFacts(
+            opening.Element.UniqueId,
+            new CentralMasonry(null, 0, limitationKey),
             new UpperStructureResult([], _lengthEpsilon, 0));
     }
 
     // Использует фазу связи и её полное преобразование только для геометрии плит над проёмом.
-    private bool AddLinkedSlabs(Document document, ElementId phaseId, ICollection<IDisposable> resources,
+    private bool AddLinkedSlabs(
+        Document document,
+        ElementId phaseId,
+        ICollection<IDisposable> resources,
         Action<UpperStructureSource, GeometryBounds> addCandidate) {
         var sources = new Dictionary<Document, IGeometryReadContext>();
         using var links = new FilteredElementCollector(document).OfClass(typeof(RevitLinkInstance));
         bool complete = true;
         foreach(var link in links
-            .Cast<RevitLinkInstance>()) {
+                    .Cast<RevitLinkInstance>()) {
             try {
                 var linked = link.GetLinkDocument();
                 if(linked is null
-                    || document.GetElement(link.GetTypeId()) is not RevitLinkType type
-                    || !type.GetPhaseMap().TryGetValue(phaseId, out var linkedPhase)) {
+                   || document.GetElement(link.GetTypeId()) is not RevitLinkType type
+                   || !type.GetPhaseMap().TryGetValue(phaseId, out var linkedPhase)) {
                     complete = false;
                     continue;
                 }
+
                 using var toProject = link.GetTotalTransform();
                 var fromProject = toProject.Inverse;
                 resources.Add(fromProject);
@@ -156,13 +188,15 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
                     sources.Add(linked, geometry);
                     resources.Add(geometry);
                 }
+
                 using var floors = new FilteredElementCollector(linked).OfCategory(BuiltInCategory.OST_Floors)
                     .WhereElementIsNotElementType();
                 foreach(var floor in floors) {
                     if(floor.GetPhaseStatus(linkedPhase) is not (ElementOnPhaseStatus.New
-                        or ElementOnPhaseStatus.Existing)) {
+                       or ElementOnPhaseStatus.Existing)) {
                         continue;
                     }
+
                     string id = $"{link.UniqueId}/{floor.UniqueId}";
                     var source = new UpperStructureSource(floor, id, BuiltInCategory.OST_Floors, geometry, fromProject);
                     addCandidate(source, ToProjectBounds(geometry.GetBounds(floor), toProject));
@@ -171,6 +205,7 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
                 complete = false;
             }
         }
+
         return complete;
     }
 
@@ -179,16 +214,18 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
         if(bounds is null) {
             return null;
         }
+
         using var box = new BoundingBoxXYZ();
         box.Min = AsXyz(bounds.Min);
         box.Max = AsXyz(bounds.Max);
         var points = GetWorldCorners(box)
             .Select(toProject.OfPoint)
             .ToArray();
-        return new GeometryBounds(new GeometryPoint(
-            points.Min(p => p.X),
-            points.Min(p => p.Y),
-            points.Min(p => p.Z)),
+        return new GeometryBounds(
+            new GeometryPoint(
+                points.Min(p => p.X),
+                points.Min(p => p.Y),
+                points.Min(p => p.Z)),
             new GeometryPoint(
                 points.Max(p => p.X),
                 points.Max(p => p.Y),
@@ -196,14 +233,19 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
     }
 
     // Добавляет проверяемый элемент только к вертикалям, пересекающим его рамку над верхом проёма.
-    private static void AddCandidate(MatchColumns<OpeningProbeColumn> index, ISet<string> unlocated, UpperStructureSource candidate,
+    private static void AddCandidate(
+        MatchColumns<OpeningProbeColumn> index,
+        ISet<string> unlocated,
+        UpperStructureSource candidate,
         GeometryBounds bounds) {
         if(bounds is null) {
             unlocated.Add(candidate.UniqueId);
             return;
         }
+
         foreach(var column in index.Within(bounds, _lengthEpsilon)) {
-            if(!column.Opening.IsCutWall(candidate.UniqueId) && bounds.Max.Z > column.Origin.Z) {
+            if(!column.Opening.IsCutWall(candidate.UniqueId)
+               && bounds.Max.Z > column.Origin.Z) {
                 column.Candidates.Add((candidate, bounds));
             }
         }
@@ -219,11 +261,13 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
             .Select(geometry.GetBounds)
             .ToArray();
         double wallTop = boundsByWall
-            .Max(bounds => bounds?.Max.Z) ?? start.Z;
+                             .Max(bounds => bounds?.Max.Z)
+                         ?? start.Z;
         double top = Math.Max(start.Z, wallTop);
         foreach(var candidate in column.Candidates) {
             top = Math.Max(top, candidate.Bounds.Max.Z);
         }
+
         var end = ProbeEnd(geometry, start, top);
         var sections = walls
             .Select((wall, i) => boundsByWall[i] is { } bounds
@@ -231,16 +275,19 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
                 : null)
             .ToList();
         var wallIntervals = sections.Count == 0
-            || sections
-                .Any(part => part is null)
+                            || sections
+                                .Any(part => part is null)
             ? null
             : sections.Count == 1
                 ? sections[0]
-                : MaterialInterval.Union(sections
-                    .SelectMany(part => part));
+                : MaterialInterval.Union(
+                    sections
+                        .SelectMany(part => part));
         double heightScale = Math.Max(1, Math.Max(Math.Abs(start.Z), Math.Abs(wallTop)));
         double roundoff = Math.Min(_lengthEpsilon, SystemPluginConfig.CoordinateRoundoffFactor * heightScale);
-        var masonry = new CentralMasonry(wallIntervals, roundoff,
+        var masonry = new CentralMasonry(
+            wallIntervals,
+            roundoff,
             wallIntervals is null
                 ? "Geometry.Limitation.HostMasonryIntervalsUnavailable"
                 : null);
@@ -249,21 +296,25 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
         double? unknownFrom = incomplete
             ? 0
             : null;
-        foreach(var (candidate, bounds) in column.Candidates) {
+        foreach((var candidate, var bounds) in column.Candidates) {
             var target = end ?? ProbeEnd(geometry, start, bounds.Max.Z);
             var intervals = target is null
                 ? null
                 : candidate.Intersect(start, target);
             if(intervals is null) {
                 double lower = Math.Max(0, bounds.Min.Z - start.Z);
-                if(!unknownFrom.HasValue || lower < unknownFrom.Value) {
+                if(!unknownFrom.HasValue
+                   || lower < unknownFrom.Value) {
                     unknownFrom = lower;
                 }
             } else if(intervals.Count > 0) {
                 hits.Add(candidate.CreateHit(intervals[0].Start));
             }
         }
-        return new AboveOpeningFacts(column.Opening.Element.UniqueId, masonry,
+
+        return new AboveOpeningFacts(
+            column.Opening.Element.UniqueId,
+            masonry,
             new UpperStructureResult(hits, _lengthEpsilon, unknownFrom));
     }
 

@@ -19,13 +19,15 @@ internal interface IParamService {
     /// <returns>Возможность записи параметра данного экземпляра.</returns>
     bool WriteInstanceValue(FamilyInstance instance, LintelParameterValue value);
 
-
     /// <summary>Создаёт каталог параметров семейства в контексте API.</summary>
     /// <param name="document">Исходный документ.</param>
     /// <param name="symbol">Тип семейства.</param>
     /// <param name="instance">Образец экземпляра или null.</param>
     /// <returns>Общий каталог и параметры экземпляра.</returns>
-    (IList<RevitParam> Parameters, IList<RevitParam> InstanceParameters) CreateRevitParams(Document document, FamilySymbol symbol, FamilyInstance instance);
+    (IList<RevitParam> Parameters, IList<RevitParam> InstanceParameters) CreateRevitParams(
+        Document document,
+        FamilySymbol symbol,
+        FamilyInstance instance);
 
     /// <summary>Находит сопоставленный параметр перемычки.</summary>
     /// <param name="family">Семейство.</param>
@@ -82,7 +84,8 @@ internal interface IParamService {
     /// <param name="mappings">Сопоставления параметров сессии.</param>
     /// <returns>Сведения о параметрах по ролям.</returns>
     IReadOnlyDictionary<LintelParameterRole, LintelDefinitionParameter> ReadDefinitionParameters(
-        Document familyDocument, IReadOnlyDictionary<LintelParameterRole, string> mappings);
+        Document familyDocument,
+        IReadOnlyDictionary<LintelParameterRole, string> mappings);
 
     /// <summary>Проверяет доступность сопоставлений для будущей записи в экземпляр перемычки.</summary>
     /// <param name="familyParameters">Состояния параметров в определении семейства.</param>
@@ -90,7 +93,9 @@ internal interface IParamService {
     /// <param name="sample">Необязательный экземпляр для проверки проектных параметров.</param>
     /// <param name="mappings">Неизменяемые сопоставления сессии.</param>
     /// <returns>Доступность параметров по ролям.</returns>
-    IReadOnlyDictionary<LintelParameterRole, LintelParameterFact> ReadLintelParameterFacts(Family family,
+    IReadOnlyDictionary<LintelParameterRole, LintelParameterFact> ReadLintelParameterFacts(
+        Family family,
         IReadOnlyDictionary<LintelParameterRole, LintelDefinitionParameter> familyParameters,
-        FamilyInstance sample, IReadOnlyDictionary<LintelParameterRole, string> mappings);
+        FamilyInstance sample,
+        IReadOnlyDictionary<LintelParameterRole, string> mappings);
 }

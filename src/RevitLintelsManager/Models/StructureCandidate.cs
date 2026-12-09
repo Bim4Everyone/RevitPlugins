@@ -3,9 +3,13 @@ using Autodesk.Revit.DB;
 namespace RevitLintelsManager.Models;
 
 /// <summary>Конструкция выбранной стадии и её принадлежность перечням на срок чтения.</summary>
-internal sealed class StructureCandidate(long id, string uniqueId, BuiltInCategory category,
-    bool concrete, bool steel, GeometryBounds bounds) {
-
+internal sealed class StructureCandidate(
+    long id,
+    string uniqueId,
+    BuiltInCategory category,
+    bool concrete,
+    bool steel,
+    GeometryBounds bounds) {
     public long Id { get; } = id;
     public GeometryBounds Bounds { get; } = bounds;
     public string UniqueId { get; } = uniqueId;

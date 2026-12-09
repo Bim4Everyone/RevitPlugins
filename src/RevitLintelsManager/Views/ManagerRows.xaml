@@ -281,8 +281,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="views:ManagerDetailsPopover.IsAnchor" Value="True">
-                            <Setter TargetName="IconButtonFrame" Property="BorderBrush" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                            <Setter TargetName="IconButtonFrame" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                            <Setter TargetName="IconButtonFrame" Property="BorderBrush"
+                                    Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <Setter TargetName="IconButtonFrame" Property="Background"
+                                    Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                         </Trigger>
                         <Trigger
                             Property="IsMouseOver"
@@ -450,7 +452,6 @@
                 x:Name="InformationButton"
                 Grid.Column="1"
                 Margin="4,0"
-                Padding="0"
                 Style="{StaticResource ManagerIconButtonStyle}"
                 Command="{Binding DataContext.ShowInformationCommand,
                     RelativeSource={RelativeSource AncestorType=Window}}"
@@ -466,7 +467,6 @@
             <ui:Button
                 x:Name="StatusButton"
                 Grid.Column="2"
-                Padding="0"
                 Style="{StaticResource ManagerIconButtonStyle}"
                 Command="{Binding DataContext.ShowWarningsCommand,
                     RelativeSource={RelativeSource AncestorType=Window}}"

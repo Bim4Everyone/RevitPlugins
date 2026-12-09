@@ -6,7 +6,6 @@ namespace RevitLintelsManager.Models;
 
 /// <summary>Данные одного чтения диапазона для последующей записи без хранения объектов Revit.</summary>
 internal sealed class ProcessingReadData {
-
     public LintelFamilyFacts LintelFamily { get; set; }
     public Dictionary<string, (string Name, double Offset)> OpeningPlanes { get; } = [];
     public string AlignmentViewId { get; set; }

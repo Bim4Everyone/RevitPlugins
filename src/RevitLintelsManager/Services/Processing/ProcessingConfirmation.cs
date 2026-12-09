@@ -8,8 +8,11 @@ using RevitLintelsManager.Services.Settings;
 namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Корпоративный диалог с собственными подписями кнопок в пределах одного подтверждения.</summary>
-internal sealed class ProcessingConfirmation(IUIThemeService theme, ILanguageService language,
-    IUIThemeUpdaterService updater, ILocalizationService localization) : IProcessingConfirmation {
+internal sealed class ProcessingConfirmation(
+    IUIThemeService theme,
+    ILanguageService language,
+    IUIThemeUpdaterService updater,
+    ILocalizationService localization) : IProcessingConfirmation {
     /// <inheritdoc />
     public bool Show(int deleteCount, int replaceCount) {
         var context = new SettingsDialogContext(theme, language, updater, new ButtonLocalization(localization));
@@ -19,8 +22,12 @@ internal sealed class ProcessingConfirmation(IUIThemeService theme, ILanguageSer
             (_, 0) => localization.GetLocalizedString("Processing.ConfirmDelete", deleteCount),
             _ => localization.GetLocalizedString("Processing.Confirm", deleteCount, replaceCount)
         };
-        return dialog.Show(message,
-            localization.GetLocalizedString("Manager.Title"), MessageBoxButton.OKCancel, MessageBoxImage.Warning,
-            MessageBoxResult.Cancel) == MessageBoxResult.OK;
+        return dialog.Show(
+                   message,
+                   localization.GetLocalizedString("Manager.Title"),
+                   MessageBoxButton.OKCancel,
+                   MessageBoxImage.Warning,
+                   MessageBoxResult.Cancel)
+               == MessageBoxResult.OK;
     }
 }

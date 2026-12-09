@@ -18,6 +18,7 @@ internal interface ILintelLockReader {
     /// <param name="geometry">Контекст геометрии текущего API-вызова.</param>
     /// <param name="matches">Сопоставления текущего чтения.</param>
     /// <returns>Строки анализа с результатами чтения замков у пар.</returns>
-    IReadOnlyList<OpeningLintelMatch> ReadLocks(IGeometryReadContext geometry,
+    IReadOnlyList<OpeningLintelMatch> ReadLocks(
+        IGeometryReadContext geometry,
         IReadOnlyList<OpeningLintelMatch> matches);
 }

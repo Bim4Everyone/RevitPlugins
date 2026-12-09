@@ -12,6 +12,7 @@ internal static class RevitElementRead {
             name = readName(id);
             names.Add(id, name);
         }
+
         return name;
     }
 
@@ -26,7 +27,9 @@ internal static class RevitElementRead {
 
     // Отделяет ошибки доступа к отдельному объекту от ошибок всего запроса.
     internal static bool IsElementReadException(Exception exception) {
-        return exception is RevitExceptions.InvalidObjectException or RevitExceptions.InvalidOperationException
-            or RevitExceptions.ArgumentException or RevitExceptions.InternalException;
+        return exception is RevitExceptions.InvalidObjectException
+            or RevitExceptions.InvalidOperationException
+            or RevitExceptions.ArgumentException
+            or RevitExceptions.InternalException;
     }
 }

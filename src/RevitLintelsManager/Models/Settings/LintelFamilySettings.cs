@@ -3,10 +3,16 @@
 namespace RevitLintelsManager.Models.Settings;
 
 [method: JsonConstructor]
-internal class LintelFamilySettings(string lintelFamily, string lintelWidth, string lintelThickness,
-    string lintelRightOffset, string lintelLeftOffset, string lintelRightCorner, string lintelLeftCorner,
-    string lintelRightWelding, string lintelLeftWelding) {
-
+internal class LintelFamilySettings(
+    string lintelFamily,
+    string lintelWidth,
+    string lintelThickness,
+    string lintelRightOffset,
+    string lintelLeftOffset,
+    string lintelRightCorner,
+    string lintelLeftCorner,
+    string lintelRightWelding,
+    string lintelLeftWelding) {
     public string LintelFamily { get; } = lintelFamily;
     public string LintelWidth { get; } = lintelWidth;
     public string LintelThickness { get; } = lintelThickness;

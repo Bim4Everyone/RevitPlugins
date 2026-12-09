@@ -14,9 +14,11 @@ internal sealed class VisibleRowCollection : ObservableCollection<ManagerRowView
         foreach(var row in rows) {
             Items.Add(row);
         }
+
         if(countChanged) {
             OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));
         }
+
         OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
         OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
     }

@@ -14,14 +14,18 @@ internal static class CalculationNumbers {
 
     /// <summary>Округляет положительный размер до целого миллиметра.</summary>
     public static double? RoundDimension(double? value) {
-        if(value is not { } mm || !IsFinite(mm) || mm <= 0) {
+        if(value is not { } mm
+           || !IsFinite(mm)
+           || mm <= 0) {
             return null;
         }
+
         // После преобразования в мм значение ровно на половине шага может оказаться на несколько ULP ниже.
         double midpoint = Math.Floor(mm) + 0.5;
         if(Math.Abs(midpoint - mm) <= Math.Abs(mm) * SystemPluginConfig.CoordinateRoundoffFactor) {
             mm = midpoint;
         }
+
         double rounded = Math.Round(mm, MidpointRounding.AwayFromZero);
         return rounded > 0
             ? rounded
@@ -32,9 +36,11 @@ internal static class CalculationNumbers {
     public static double FloorBearing(double limitedMm, double availableFeet, double ruleMm, double roundoffFeet) {
         double maximumFeet = availableFeet + roundoffFeet;
         double upper = Math.Ceiling(limitedMm);
-        if(upper <= ruleMm && RevitGeometry.ToInternalLength(upper) <= maximumFeet) {
+        if(upper <= ruleMm
+           && RevitGeometry.ToInternalLength(upper) <= maximumFeet) {
             return upper;
         }
+
         double lower = Math.Floor(limitedMm);
         // Перевод из футов может погрешностью округлить исходное значение ровно до целого миллиметра.
         return lower > 0 && RevitGeometry.ToInternalLength(lower) > maximumFeet

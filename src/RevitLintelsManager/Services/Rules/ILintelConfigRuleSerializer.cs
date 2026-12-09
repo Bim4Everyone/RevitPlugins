@@ -4,7 +4,6 @@ namespace RevitLintelsManager.Services.Rules;
 
 /// <summary>Читает и сохраняет JSON правил расстановки.</summary>
 internal interface ILintelConfigRuleSerializer {
-
     /// <summary>Читает конфигурацию правил из JSON.</summary>
     /// <param name="configPath">Путь файла.</param>
     /// <returns>Правила или null при отсутствии файла.</returns>

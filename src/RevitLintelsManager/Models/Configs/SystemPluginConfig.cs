@@ -10,7 +10,6 @@ internal class SystemPluginConfig {
     internal const string ManagerSessionKey = "BIM4Everyone.RevitLintelsManager.Session";
     internal const string ManagerViewOwnerField = "RevitUsername";
     internal const string ManagerViewIdField = "ViewUniqueId";
-    internal static readonly Guid ManagerViewSchemaId = new("2ad1c331-0d63-452b-9f38-df4082f11b49");
     internal const int WidthRangeStepMm = 1000;
     internal const int MaximumIncrementalChanges = 128;
     internal const double DirectionEpsilon = 1e-9;
@@ -33,41 +32,41 @@ internal class SystemPluginConfig {
     // Компенсация округления при сравнении отклонения с включительной границей.
     internal const double MatchRoundoffMm = 1e-8;
     internal const double MatchRoundoffDegrees = 1e-10;
+    internal static readonly Guid ManagerViewSchemaId = new("2ad1c331-0d63-452b-9f38-df4082f11b49");
 
     // Коллекция категорий допустимых семейств перемычек
-    public readonly IEnumerable<BuiltInCategory> DefaultLintelCats = [
-        BuiltInCategory.OST_GenericModel
-    ];
+    public readonly IEnumerable<BuiltInCategory> DefaultLintelCats = [BuiltInCategory.OST_GenericModel];
 
     // Коллекция категорий допустимых семейств, над которыми могут устанавливаться перемычки
     public readonly IEnumerable<BuiltInCategory> DefaultOpeningCats = [
-        BuiltInCategory.OST_Doors,
-        BuiltInCategory.OST_Windows
+        BuiltInCategory.OST_Doors, BuiltInCategory.OST_Windows
     ];
 
-    public IReadOnlyList<BuiltInCategory> ReinforcedConcreteCategories { get; } = Array.AsReadOnly([
+    public IReadOnlyList<BuiltInCategory> ReinforcedConcreteCategories { get; } = Array.AsReadOnly(
+    [
         BuiltInCategory.OST_Walls,
         BuiltInCategory.OST_Floors,
         BuiltInCategory.OST_StructuralFraming,
         BuiltInCategory.OST_StructuralColumns,
         BuiltInCategory.OST_StructuralFoundation
     ]);
-    public IReadOnlyList<BuiltInCategory> SteelCategories { get; } = Array.AsReadOnly([
-        BuiltInCategory.OST_StructuralFraming,
-        BuiltInCategory.OST_StructuralColumns
-    ]);
+
+    public IReadOnlyList<BuiltInCategory> SteelCategories { get; } = Array.AsReadOnly(
+        [BuiltInCategory.OST_StructuralFraming, BuiltInCategory.OST_StructuralColumns]);
+
     public double DefaultMinimalBearingMm => 70;
     public double DefaultMaximumCornerDistanceMm => 200;
-    public string DefaultLintelFamilyName  => "ОбщМд_Перемычка";
-    public string LintelWidthParamName  => "Ширина проема";
-    public string LintelThicknessParamName  => "Толщина стены";
-    public string LintelRightOffsetParamName  => "Опирание справа";
-    public string LintelLeftOffsetParamName  => "Опирание слева";
-    public string LintelRightCornerParamName  => "Уголок справа";
-    public string LintelLeftCornerParamName  => "Уголок слева";
-    public string LintelRightWeldingParamName  => "Крепление на металл справа";
-    public string LintelLeftWeldingParamName  => "Крепление на металл слева";
-    public IEnumerable<string> DefaultOpeningFamilyNames  => [
+    public string DefaultLintelFamilyName => "ОбщМд_Перемычка";
+    public string LintelWidthParamName => "Ширина проема";
+    public string LintelThicknessParamName => "Толщина стены";
+    public string LintelRightOffsetParamName => "Опирание справа";
+    public string LintelLeftOffsetParamName => "Опирание слева";
+    public string LintelRightCornerParamName => "Уголок справа";
+    public string LintelLeftCornerParamName => "Уголок слева";
+    public string LintelRightWeldingParamName => "Крепление на металл справа";
+    public string LintelLeftWeldingParamName => "Крепление на металл слева";
+
+    public IEnumerable<string> DefaultOpeningFamilyNames => [
         "Двр_Двр_Однп",
         "Двр_Двр_Двуп",
         "Двр_Про_Проем",
@@ -79,26 +78,23 @@ internal class SystemPluginConfig {
         "Окн_Отв_Прямоуг_Стена",
         "Окн_Вит_Проем"
     ];
-    public IEnumerable<string> DefaultConcreteNames  => [
-        "(К)",
-        "(ЖБ)",
-        "(КР)",
-        "НсщКлн_Прямоуг",
-        "Н\u0063щКлн_Прямоуг",
-        "Несущие фундаменты",
-        "Капитель",
-        "Фундамент",
+
+    public IEnumerable<string> DefaultConcreteNames => [
+        "(К)", "(ЖБ)", "(КР)", "НсщКлн_Прямоуг", "Н\u0063щКлн_Прямоуг", "Несущие фундаменты", "Капитель", "Фундамент"
     ];
-    public IEnumerable<string> DefaultMetalNames  => [
-        "НсщКлн_Стойка"
-    ];
-    public string OpeningWidthParamName  => LabelUtils.GetLabelFor(BuiltInParameter.FAMILY_WIDTH_PARAM);
-    public string DefaultLintelConfigRuleName  => "A101";
-    public string DefaultLintelFixParamName  => "ФОП_Фиксация решения";
-    public double DefaultMinimalHeightAboveLintelMm  => 100;
-    public string DefaultRuleFolderName  => "Rules";
-    public string DefaultSettingFolderName  => "dosymep";
-    public string DefaultSettingPath => @"W:\Проектный институт\Отд.стандарт.BIM и RD\BIM-Ресурсы\5-Надстройки\Bim4Everyone\A101\";
+
+    public IEnumerable<string> DefaultMetalNames => ["НсщКлн_Стойка"];
+
+    public string OpeningWidthParamName => LabelUtils.GetLabelFor(BuiltInParameter.FAMILY_WIDTH_PARAM);
+    public string DefaultLintelConfigRuleName => "A101";
+    public string DefaultLintelFixParamName => "ФОП_Фиксация решения";
+    public double DefaultMinimalHeightAboveLintelMm => 100;
+    public string DefaultRuleFolderName => "Rules";
+    public string DefaultSettingFolderName => "dosymep";
+
+    public string DefaultSettingPath =>
+        @"W:\Проектный институт\Отд.стандарт.BIM и RD\BIM-Ресурсы\5-Надстройки\Bim4Everyone\A101\";
+
     public double DefaultMinWidthMm => 400;
     public double DefaultMaxWidthMm => 900;
     public double DefaultWallSupportMm => 250;
@@ -108,5 +104,5 @@ internal class SystemPluginConfig {
     public int ManagerViewWallTransparency => 40;
     public DisplayStyle ManagerViewDisplayStyle => DisplayStyle.Shading;
     public ViewDetailLevel ManagerViewDetailLevel => ViewDetailLevel.Fine;
-    public string DefaultLintelType => String.Empty;
+    public string DefaultLintelType => string.Empty;
 }

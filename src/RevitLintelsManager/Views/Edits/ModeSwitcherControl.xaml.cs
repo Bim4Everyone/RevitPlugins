@@ -9,14 +9,28 @@ namespace RevitLintelsManager.Views.Edits;
 /// <summary>Переключатель диапазонов на основе реализации RevitRoundingOfAreas.</summary>
 internal partial class ModeSwitcherControl : UserControl {
     public static readonly DependencyProperty ItemsSourceProperty = DependencyProperty.Register(
-        nameof(ItemsSource), typeof(IEnumerable), typeof(ModeSwitcherControl), new PropertyMetadata(null));
+        nameof(ItemsSource),
+        typeof(IEnumerable),
+        typeof(ModeSwitcherControl),
+        new PropertyMetadata(null));
+
     public static readonly DependencyProperty SelectedItemProperty = DependencyProperty.Register(
-        nameof(SelectedItem), typeof(object), typeof(ModeSwitcherControl),
+        nameof(SelectedItem),
+        typeof(object),
+        typeof(ModeSwitcherControl),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+
     public static readonly DependencyProperty DisplayMemberPathProperty = DependencyProperty.Register(
-        nameof(DisplayMemberPath), typeof(string), typeof(ModeSwitcherControl), new PropertyMetadata("Name"));
+        nameof(DisplayMemberPath),
+        typeof(string),
+        typeof(ModeSwitcherControl),
+        new PropertyMetadata("Name"));
+
     public static readonly DependencyProperty ItemInvokedCommandProperty = DependencyProperty.Register(
-        nameof(ItemInvokedCommand), typeof(ICommand), typeof(ModeSwitcherControl), new PropertyMetadata(null));
+        nameof(ItemInvokedCommand),
+        typeof(ICommand),
+        typeof(ModeSwitcherControl),
+        new PropertyMetadata(null));
 
     /// <summary>Создаёт переключатель с повторным вызовом уже выбранного диапазона.</summary>
     public ModeSwitcherControl() {
@@ -27,14 +41,17 @@ internal partial class ModeSwitcherControl : UserControl {
         get => (IEnumerable) GetValue(ItemsSourceProperty);
         set => SetValue(ItemsSourceProperty, value);
     }
+
     public object SelectedItem {
         get => GetValue(SelectedItemProperty);
         set => SetValue(SelectedItemProperty, value);
     }
+
     public string DisplayMemberPath {
         get => (string) GetValue(DisplayMemberPathProperty);
         set => SetValue(DisplayMemberPathProperty, value);
     }
+
     public ICommand ItemInvokedCommand {
         get => (ICommand) GetValue(ItemInvokedCommandProperty);
         set => SetValue(ItemInvokedCommandProperty, value);
@@ -45,10 +62,12 @@ internal partial class ModeSwitcherControl : UserControl {
         if(e.ChangedButton != MouseButton.Left) {
             return;
         }
+
         if(ItemsControl.ContainerFromElement(_innerListBox, e.OriginalSource as DependencyObject)
-            is not ListBoxItem item) {
+           is not ListBoxItem item) {
             return;
         }
+
         _innerListBox.SetCurrentValue(Selector.SelectedItemProperty, item.DataContext);
         item.Focus();
         InvokeItem(item.DataContext);
@@ -64,7 +83,8 @@ internal partial class ModeSwitcherControl : UserControl {
 
     // Передаёт выбранную строку команде VM, не выполняя прикладных операций в контроле.
     private void InvokeItem(object item) {
-        if(item is not null && ItemInvokedCommand?.CanExecute(item) == true) {
+        if(item is not null
+           && ItemInvokedCommand?.CanExecute(item) == true) {
             ItemInvokedCommand.Execute(item);
         }
     }

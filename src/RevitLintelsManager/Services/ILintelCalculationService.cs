@@ -11,9 +11,11 @@ internal interface ILintelCalculationService {
     /// <param name="family">Доступность типа, сопоставлений и семантики семейства.</param>
     /// <param name="config">Неизменяемый снимок настроек и правил сессии.</param>
     /// <returns>Эталон для установки, замены и сравнения.</returns>
-    LintelCalculation Calculate(OpeningLintelMatch match,
+    LintelCalculation Calculate(
+        OpeningLintelMatch match,
         (ManagerWallSnapshot Wall, AboveOpeningFacts Above, OpeningBearingFacts Sides) facts,
-        LintelFamilyFacts family, ManagerConfigSnapshot config);
+        LintelFamilyFacts family,
+        ManagerConfigSnapshot config);
 
     /// <summary>Сравнивает существующую перемычку с единым расчётом и прочитанными фактами пары.</summary>
     /// <param name="pair">Подтверждённая или смещённая пара с результатом чтения замка.</param>

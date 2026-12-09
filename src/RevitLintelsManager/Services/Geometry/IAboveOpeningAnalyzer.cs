@@ -14,7 +14,9 @@ internal interface IAboveOpeningAnalyzer {
     /// <param name="structures">Кандидаты выбранной стадии и признак неполноты их каталога.</param>
     /// <param name="phaseId">Стадия проекта для выбора соответствующей стадии связи.</param>
     /// <returns>Независимые результаты для каждого переданного проёма.</returns>
-    IReadOnlyList<AboveOpeningFacts> ReadAboveOpenings(IGeometryReadContext geometry,
+    IReadOnlyList<AboveOpeningFacts> ReadAboveOpenings(
+        IGeometryReadContext geometry,
         IReadOnlyList<ManagerOpeningSnapshot> openings,
-        (IReadOnlyList<StructureCandidate> Candidates, bool Incomplete) structures, ElementId phaseId);
+        (IReadOnlyList<StructureCandidate> Candidates, bool Incomplete) structures,
+        ElementId phaseId);
 }

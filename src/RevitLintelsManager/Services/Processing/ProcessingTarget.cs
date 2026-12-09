@@ -8,9 +8,12 @@ using RevitLintelsManager.Services.Geometry;
 namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Краткоживущие данные проверенной пары только для синхронного вызова в API-контексте.</summary>
-internal sealed class ProcessingTarget(Document document, FamilyInstance opening, FamilyInstance lintel,
-    OpeningLintelMatch match, LintelCalculation calculation) {
-
+internal sealed class ProcessingTarget(
+    Document document,
+    FamilyInstance opening,
+    FamilyInstance lintel,
+    OpeningLintelMatch match,
+    LintelCalculation calculation) {
     public Document Document { get; } = document;
     public FamilyInstance Opening { get; } = opening;
     public FamilyInstance Lintel { get; } = lintel;

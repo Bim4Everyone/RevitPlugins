@@ -10,7 +10,6 @@ namespace RevitLintelsManager.Services.Session;
 /// <summary>Контракт очереди чтения и навигации и безопасного освобождения ExternalEvent.</summary>
 /// <remarks>Kernel вызывает Dispose после TryDisposeInApiContext; при ошибке до старта — в API-контексте команды.</remarks>
 internal interface IManagerRequestDispatcher : IDisposable {
-
     bool IsPreparingManagerView { get; }
 
     /// <summary>Разрешает первый запрос и последующие обновления сессии.</summary>
@@ -29,8 +28,11 @@ internal interface IManagerRequestDispatcher : IDisposable {
     /// <param name="token">Сигнал отмены всей операции.</param>
     /// <param name="progress">Отчёт о числе обработанных строк.</param>
     /// <returns>Итог завершения группы транзакций.</returns>
-    Task<ProcessingBatchResult> EnqueueBatch(ApprovedProcessingPlan approved, ManagerScope scope,
-        CancellationToken token, IProgress<int> progress);
+    Task<ProcessingBatchResult> EnqueueBatch(
+        ApprovedProcessingPlan approved,
+        ManagerScope scope,
+        CancellationToken token,
+        IProgress<int> progress);
 
     /// <summary>Отменяет ожидающие результаты, сохраняя возможность следующих запросов.</summary>
     void InvalidateRequests();

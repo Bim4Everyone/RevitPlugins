@@ -7,7 +7,6 @@ namespace RevitLintelsManager.Models.Settings;
 /// <summary>Переносимый ключ типа конструкции без идентификатора элемента другого документа.</summary>
 [method: JsonConstructor]
 internal sealed class StructureTypeSettings(string category, string familyName, string typeName) {
-
     public string Category { get; } = category;
     public string FamilyName { get; } = familyName;
     public string TypeName { get; } = typeName;

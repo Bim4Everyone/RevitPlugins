@@ -12,12 +12,15 @@ using RevitLintelsManager.Services.Settings;
 
 namespace RevitLintelsManager.Services.Configuration;
 
-internal class PluginConfigRepository(PluginConfig pluginConfig, SystemPluginConfig systemPluginConfig,
-    RevitRepository revitRepository, ISettingsCatalog settingsCatalog) : IPluginConfigRepository {
+internal class PluginConfigRepository(
+    PluginConfig pluginConfig,
+    SystemPluginConfig systemPluginConfig,
+    RevitRepository revitRepository,
+    ISettingsCatalog settingsCatalog) : IPluginConfigRepository {
     private readonly PluginConfig _pluginConfig = pluginConfig;
-    private readonly SystemPluginConfig _systemPluginConfig = systemPluginConfig;
     private readonly RevitRepository _revitRepository = revitRepository;
     private readonly ISettingsCatalog _settingsCatalog = settingsCatalog;
+    private readonly SystemPluginConfig _systemPluginConfig = systemPluginConfig;
 
     public string ConfigPath => _pluginConfig.ProjectConfigPath;
 
@@ -26,7 +29,7 @@ internal class PluginConfigRepository(PluginConfig pluginConfig, SystemPluginCon
         var setting = _pluginConfig.GetSettings(_revitRepository.Document);
         return setting?.LintelManagerSettings;
     }
-    
+
     /// <inheritdoc />
     public void SaveSettings(LintelManagerSettings lintelManagerSettings) {
         var setting = _pluginConfig.GetSettings(_revitRepository.Document)
@@ -41,18 +44,23 @@ internal class PluginConfigRepository(PluginConfig pluginConfig, SystemPluginCon
             throw;
         }
     }
-    
+
     /// <inheritdoc />
     public LintelManagerSettings GetDefaultLintelManagerSettings() {
         var catalog = _settingsCatalog.GetStructureTypes()
             .ToLookup(type => type.Settings.GetKey());
-        var concrete = FindDefaultTypes(catalog, _systemPluginConfig.ReinforcedConcreteCategories,
-            _systemPluginConfig.DefaultConcreteNames)
+        var concrete = FindDefaultTypes(
+                catalog,
+                _systemPluginConfig.ReinforcedConcreteCategories,
+                _systemPluginConfig.DefaultConcreteNames)
             .ToArray();
         var concreteKeys = concrete
             .Select(type => type.GetKey())
             .ToHashSet();
-        var steel = FindDefaultTypes(catalog, _systemPluginConfig.SteelCategories, _systemPluginConfig.DefaultMetalNames)
+        var steel = FindDefaultTypes(
+                catalog,
+                _systemPluginConfig.SteelCategories,
+                _systemPluginConfig.DefaultMetalNames)
             .Where(type => !concreteKeys.Contains(type.GetKey()))
             .ToArray();
         return new LintelManagerSettings {
@@ -72,7 +80,8 @@ internal class PluginConfigRepository(PluginConfig pluginConfig, SystemPluginCon
     // Подбирает начальные отметки по фрагментам имён типа или семейства в разрешённых категориях.
     private static IEnumerable<StructureTypeSettings> FindDefaultTypes(
         ILookup<(string Category, string FamilyName, string TypeName), StructureTypeSelection> catalog,
-        IReadOnlyList<BuiltInCategory> categories, IEnumerable<string> names) {
+        IReadOnlyList<BuiltInCategory> categories,
+        IEnumerable<string> names) {
         string[] fragments = names
             .ToArray();
         var candidates = catalog
@@ -81,7 +90,7 @@ internal class PluginConfigRepository(PluginConfig pluginConfig, SystemPluginCon
             .Where(type => fragments
                 .Any(fragment =>
                     type.Settings.TypeName?.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0
-                        || type.DisplayFamilyName?.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0))
+                    || type.DisplayFamilyName?.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0))
             .Select(type => type.Settings);
         return LintelManagerConfigResolver.ResolveStructureTypes(candidates, categories, catalog)
             .Where(type => type.Resolution == StructureTypeResolution.Resolved)
@@ -91,15 +100,15 @@ internal class PluginConfigRepository(PluginConfig pluginConfig, SystemPluginCon
     // Создаёт настройки семейства перемычки по умолчанию.
     private LintelFamilySettings GetLintelFamilySettings() {
         return new LintelFamilySettings(
-            lintelFamily: _systemPluginConfig.DefaultLintelFamilyName,
-            lintelWidth: _systemPluginConfig.LintelWidthParamName,
-            lintelThickness: _systemPluginConfig.LintelThicknessParamName,
-            lintelRightOffset: _systemPluginConfig.LintelRightOffsetParamName,
-            lintelLeftOffset: _systemPluginConfig.LintelLeftOffsetParamName,
-            lintelRightCorner: _systemPluginConfig.LintelRightCornerParamName,
-            lintelLeftCorner: _systemPluginConfig.LintelLeftCornerParamName,
-            lintelRightWelding: _systemPluginConfig.LintelRightWeldingParamName,
-            lintelLeftWelding: _systemPluginConfig.LintelLeftWeldingParamName);
+            _systemPluginConfig.DefaultLintelFamilyName,
+            _systemPluginConfig.LintelWidthParamName,
+            _systemPluginConfig.LintelThicknessParamName,
+            _systemPluginConfig.LintelRightOffsetParamName,
+            _systemPluginConfig.LintelLeftOffsetParamName,
+            _systemPluginConfig.LintelRightCornerParamName,
+            _systemPluginConfig.LintelLeftCornerParamName,
+            _systemPluginConfig.LintelRightWeldingParamName,
+            _systemPluginConfig.LintelLeftWeldingParamName);
     }
 
     // Создаёт настройки семейств проёмов по умолчанию.

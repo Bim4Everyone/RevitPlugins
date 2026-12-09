@@ -11,7 +11,10 @@ internal interface IManagerProcessingService {
     /// <param name="token">Запрос отмены всей группы транзакций.</param>
     /// <param name="progress">Получатель количества обработанных строк.</param>
     /// <returns>Состояние пакета и результаты начатых операций после завершения группы.</returns>
-    ProcessingBatchResult ExecuteBatch(ApprovedProcessingPlan approved, CancellationToken token, IProgress<int> progress);
+    ProcessingBatchResult ExecuteBatch(
+        ApprovedProcessingPlan approved,
+        CancellationToken token,
+        IProgress<int> progress);
 
     /// <summary>Подтверждает неизменяемый план до входа в изменяющий API-вызов.</summary>
     /// <param name="plan">Назначения текущего поколения менеджера.</param>

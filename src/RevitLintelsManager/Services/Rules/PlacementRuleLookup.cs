@@ -11,6 +11,7 @@ namespace RevitLintelsManager.Services.Rules;
 /// <summary>Подбирает группу и диапазон для измерения контактов и расчёта перемычки.</summary>
 internal sealed class PlacementRuleLookup(ManagerConfigSnapshot config) {
     private static readonly ConditionalWeakTable<ManagerConfigSnapshot, PlacementRuleLookup> _lookups = new();
+
     private readonly ILookup<string, PlacementRuleSnapshot> _groups = config.Rules
         .Where(group => group is not null)
         .SelectMany(group => group.WallTypes
@@ -36,6 +37,7 @@ internal sealed class PlacementRuleLookup(ManagerConfigSnapshot config) {
         if(string.IsNullOrEmpty(wallTypeId)) {
             return (null, rounded, CalculationIssueCode.WallTypeUnresolved);
         }
+
         var groups = _groups[wallTypeId]
             .Take(2)
             .ToArray();
@@ -44,10 +46,12 @@ internal sealed class PlacementRuleLookup(ManagerConfigSnapshot config) {
                 ? CalculationIssueCode.NoPlacementGroup
                 : CalculationIssueCode.ConflictingPlacementGroups);
         }
+
         var group = groups[0];
         if(!rounded.HasValue) {
             return (null, null, CalculationIssueCode.InvalidDimensions);
         }
+
         var ranges = group.Rules
             .Where(rule => rule is not null && rule.MinWidth <= rounded && rounded <= rule.MaxWidth)
             .Take(2)
@@ -55,12 +59,14 @@ internal sealed class PlacementRuleLookup(ManagerConfigSnapshot config) {
         if(ranges.Length > 1) {
             return (null, rounded, CalculationIssueCode.ConflictingRules);
         }
+
         if(group.Rules.Count == 0
-            || group.Rules
-                .Any(rule =>
-                    rule is null || rule.MinWidth <= 0 || rule.MaxWidth < rule.MinWidth || rule.WallSupport <= 0)) {
+           || group.Rules
+               .Any(rule =>
+                   rule is null || rule.MinWidth <= 0 || rule.MaxWidth < rule.MinWidth || rule.WallSupport <= 0)) {
             return (null, rounded, CalculationIssueCode.InvalidConfiguration);
         }
+
         return ranges.Length == 1
             ? (ranges[0], rounded, null)
             : (null, rounded, CalculationIssueCode.NoWidthRule);

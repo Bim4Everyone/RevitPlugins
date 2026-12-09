@@ -27,7 +27,8 @@ internal static class SettingsPlatformServices {
         kernel.UseWpfUIThemeUpdater();
 
         // Аварийный сервис не должен зависеть от создания основного окна.
-        kernel.Bind<WpfUIMessageBoxService>().ToSelf()
+        kernel.Bind<WpfUIMessageBoxService>()
+            .ToSelf()
             .WithConstructorArgument("theme", context => context.Kernel.Get<SettingsDialogContext>())
             .WithConstructorArgument("localization", context => context.Kernel.Get<SettingsDialogContext>())
             .WithPropertyValue("AllowAttach", false);
@@ -42,10 +43,12 @@ internal static class SettingsPlatformServices {
         } catch(Exception exception) {
             var localization = kernel.Get<ILocalizationService>();
             kernel.Get<ILoggerService>().Warning(exception, localization.GetLocalizedString("MainWindow.OpenFailed"));
-            kernel.Get<WpfUIMessageBoxService>().Show(
-                localization.GetLocalizedString("MainWindow.OpenFailedDetails", exception.Message),
-                localization.GetLocalizedString("Common.Error"),
-                MessageBoxButton.OK, MessageBoxImage.Error);
+            kernel.Get<WpfUIMessageBoxService>()
+                .Show(
+                    localization.GetLocalizedString("MainWindow.OpenFailedDetails", exception.Message),
+                    localization.GetLocalizedString("Common.Error"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
         }
     }
 }

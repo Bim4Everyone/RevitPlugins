@@ -6,7 +6,6 @@ namespace RevitLintelsManager.Services.Rules;
 
 /// <summary>Разрешает выбранные правила с учётом шаблона и файлов проекта.</summary>
 internal interface ILintelConfigRuleResolver {
-
     IList<string> LoadErrors { get; }
     IList<LintelConfigRule> LintelConfigRules { get; }
 

@@ -9,7 +9,10 @@ namespace RevitLintelsManager.Views;
 /// <summary>Карточка сведений, привязанная к кнопке строки менеджера.</summary>
 internal partial class ManagerDetailsPopover {
     public static readonly DependencyProperty IsAnchorProperty = DependencyProperty.RegisterAttached(
-        "IsAnchor", typeof(bool), typeof(ManagerDetailsPopover), new PropertyMetadata(false));
+        "IsAnchor",
+        typeof(bool),
+        typeof(ManagerDetailsPopover),
+        new PropertyMetadata(false));
 
     /// <summary>Создаёт карточку и задаёт предпочтительный порядок её размещения.</summary>
     public ManagerDetailsPopover() {
@@ -60,9 +63,9 @@ internal partial class ManagerDetailsPopover {
     // Учитывает сдвиг карточки от края экрана и выбирает сторону указателя.
     private void UpdatePointer() {
         if(!IsOpen
-            || PlacementTarget is not FrameworkElement anchor
-            || PresentationSource.FromVisual(anchor) is null
-            || PresentationSource.FromVisual(DetailsSurface) is null) {
+           || PlacementTarget is not FrameworkElement anchor
+           || PresentationSource.FromVisual(anchor) is null
+           || PresentationSource.FromVisual(DetailsSurface) is null) {
             return;
         }
 
@@ -70,12 +73,16 @@ internal partial class ManagerDetailsPopover {
         var localAnchor = DetailsSurface.PointFromScreen(anchor.PointToScreen(center));
         bool isAbove = localAnchor.Y > DetailsSurface.ActualHeight / 2;
         double left = DetailsFrame.Margin.Left + DetailsFrame.CornerRadius.TopLeft;
-        double right = DetailsSurface.ActualWidth - DetailsFrame.Margin.Right
-            - DetailsFrame.CornerRadius.TopRight - DetailsPointer.Width;
+        double right = DetailsSurface.ActualWidth
+                       - DetailsFrame.Margin.Right
+                       - DetailsFrame.CornerRadius.TopRight
+                       - DetailsPointer.Width;
         Canvas.SetLeft(DetailsPointer, Math.Max(left, Math.Min(right, localAnchor.X - DetailsPointer.Width / 2)));
-        Canvas.SetTop(DetailsPointer, isAbove
-            ? DetailsSurface.ActualHeight - DetailsFrame.Margin.Bottom
-            : DetailsFrame.Margin.Top - DetailsPointer.Height);
+        Canvas.SetTop(
+            DetailsPointer,
+            isAbove
+                ? DetailsSurface.ActualHeight - DetailsFrame.Margin.Bottom
+                : DetailsFrame.Margin.Top - DetailsPointer.Height);
         DetailsPointerRotation.Angle = isAbove
             ? 180
             : 0;

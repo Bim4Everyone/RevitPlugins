@@ -21,7 +21,9 @@ internal interface IProjectSnapshotReader {
     /// <param name="geometry">Контекст с заранее прочитанными определениями семейств.</param>
     /// <param name="config">Настройки сессии.</param>
     /// <returns>Текущие геометрия, параметры и идентификаторы перемычки.</returns>
-    ManagerLintelSnapshot ReadInstalledLintel(FamilyInstance instance, IGeometryReadContext geometry,
+    ManagerLintelSnapshot ReadInstalledLintel(
+        FamilyInstance instance,
+        IGeometryReadContext geometry,
         ManagerConfigSnapshot config);
 
     /// <summary>Проверяет наличие подходящих экземпляров по фильтрам полного чтения.</summary>
@@ -42,6 +44,9 @@ internal interface IProjectSnapshotReader {
     /// <param name="scope">Диапазон анализа.</param>
     /// <param name="collector">Коллектор элементов диапазона, подготовленный вызывающей стороной.</param>
     /// <returns>Материализованный снимок выбранного диапазона.</returns>
-    ManagerProjectSnapshot ReadScopeSnapshot(ManagerConfigSnapshot config, ElementId phaseId,
-        ManagerScope scope, FilteredElementCollector collector);
+    ManagerProjectSnapshot ReadScopeSnapshot(
+        ManagerConfigSnapshot config,
+        ElementId phaseId,
+        ManagerScope scope,
+        FilteredElementCollector collector);
 }

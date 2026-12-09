@@ -20,6 +20,9 @@ internal interface IPlacementGeometryReader {
     /// <param name="dimensions">Системная ширина и отметка верха относительно уровня в миллиметрах.</param>
     /// <param name="candidates">Соседние стены, допущенные по стадии и типу.</param>
     /// <returns>Основная стена для подбора и геометрия всего проёма.</returns>
-    (Wall Wall, GeometryFacts Geometry) ReadAdjacentOpeningGeometry(IGeometryReadContext geometry,
-        FamilyInstance instance, (double? WidthMm, double? HeadHeightMm) dimensions, IEnumerable<Wall> candidates);
+    (Wall Wall, GeometryFacts Geometry) ReadAdjacentOpeningGeometry(
+        IGeometryReadContext geometry,
+        FamilyInstance instance,
+        (double? WidthMm, double? HeadHeightMm) dimensions,
+        IEnumerable<Wall> candidates);
 }

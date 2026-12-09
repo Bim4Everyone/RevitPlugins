@@ -284,8 +284,6 @@
                     ItemContainerStyle="{StaticResource ManagerChildItemStyle}"
                     ScrollViewer.CanContentScroll="True"
                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                    VirtualizingPanel.IsVirtualizing="True"
-                    VirtualizingPanel.VirtualizationMode="Recycling"
                     VirtualizingPanel.ScrollUnit="Pixel">
                     <ListBox.Template>
                         <ControlTemplate TargetType="{x:Type ListBox}">

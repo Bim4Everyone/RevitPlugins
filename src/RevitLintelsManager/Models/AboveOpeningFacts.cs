@@ -15,14 +15,18 @@ internal sealed class AboveOpeningFacts(string openingId, CentralMasonry masonry
     public string OpeningId { get; } = openingId;
     public CentralMasonry Masonry { get; } = masonry;
     public UpperStructureResult Upper { get; } = upper;
+
     public UpperStructureHit LimitingStructure {
         get {
             if(_slabAtHead is not null) {
                 return _slabAtHead;
             }
-            if(Masonry?.HasMaterial != false || Upper?.State != UpperStructureState.Found) {
+
+            if(Masonry?.HasMaterial != false
+               || Upper?.State != UpperStructureState.Found) {
                 return null;
             }
+
             var nearest = Upper.Nearest[0];
             return Masonry.Intervals.Count == 0 || Masonry.Intervals[0].Start >= nearest.DistanceFeet
                 ? nearest
@@ -33,8 +37,8 @@ internal sealed class AboveOpeningFacts(string openingId, CentralMasonry masonry
     /// <summary>Определяет, позволяет ли измеренная геометрия пропустить подбор перемычки.</summary>
     public bool CanSkipLintelDesign(bool hasExistingLintel, double minimumMm) {
         return _slabAtHead is not null
-            || (hasExistingLintel
-                ? LimitingStructure is not null
-                : Masonry?.IsInsufficientForInstallation(minimumMm) == true);
+               || (hasExistingLintel
+                   ? LimitingStructure is not null
+                   : Masonry?.IsInsufficientForInstallation(minimumMm) == true);
     }
 }

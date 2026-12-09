@@ -14,10 +14,12 @@ internal sealed class UpperStructureResult {
             ? hits
                 .Min(hit => hit.DistanceFeet)
             : double.PositiveInfinity;
-        if(unknownFromFeet.HasValue && unknownFromFeet.Value <= nearest + epsilon) {
+        if(unknownFromFeet.HasValue
+           && unknownFromFeet.Value <= nearest + epsilon) {
             State = UpperStructureState.Unavailable;
             return;
         }
+
         Nearest = hits
             .Where(hit => hit.DistanceFeet <= nearest + epsilon)
             .ToList()

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 namespace RevitLintelsManager.Models;
 
 internal sealed class OpeningLintelVertex(ManagerOpeningSnapshot opening, ManagerLintelSnapshot lintel) {
-
     public ManagerOpeningSnapshot Opening { get; } = opening;
     public ManagerLintelSnapshot Lintel { get; } = lintel;
     public string Id => Opening?.Element.UniqueId ?? Lintel.Element.UniqueId;

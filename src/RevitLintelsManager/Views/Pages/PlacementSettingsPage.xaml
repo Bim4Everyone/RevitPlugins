@@ -9,7 +9,7 @@
     xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
     MaxHeight="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=ui:NavigationView}}"
     ScrollViewer.CanContentScroll="False">
-    
+
     <core:WpfUIPlatformPage.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -17,7 +17,7 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </core:WpfUIPlatformPage.Resources>
-    
+
     <Grid Margin="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -116,7 +116,7 @@
                                 ToolTip="{DynamicResource Rule.Create}"
                                 AutomationProperties.Name="{DynamicResource Rule.Create}"
                                 Command="{Binding DataContext.AddPlaceRuleCommand, 
-                                RelativeSource={RelativeSource TemplatedParent}}" >
+                                RelativeSource={RelativeSource TemplatedParent}}">
                                 <ui:SymbolIcon Symbol="add24" />
                             </ui:Button>
                         </Grid>
@@ -215,7 +215,7 @@
                                 </ListBox.ItemTemplate>
                             </ListBox>
                         </DockPanel>
-                        
+
                         <DataGrid
                             Grid.Column="1"
                             HorizontalAlignment="Stretch"

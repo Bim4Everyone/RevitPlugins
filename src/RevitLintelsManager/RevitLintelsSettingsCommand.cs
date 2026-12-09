@@ -4,9 +4,6 @@ using Autodesk.Revit.UI;
 using dosymep.Bim4Everyone;
 using dosymep.Bim4Everyone.SimpleServices;
 
-using Ninject;
-
-using RevitLintelsManager.Services;
 using RevitLintelsManager.Services.Session;
 using RevitLintelsManager.Services.Settings;
 
@@ -28,7 +25,7 @@ internal class RevitLintelsSettingsCommand : BasePluginCommand {
 
     /// <summary>Открывает окно настроек в сборке, владеющей его WPF-ресурсами.</summary>
     internal static void ShowSettings(UIApplication uiApplication) {
-        using IKernel kernel = uiApplication.CreatePlatformServices();
+        using var kernel = uiApplication.CreatePlatformServices();
         RevitLintelsManagerCommand.ConfigureDependencies(kernel);
         RevitLintelsManagerCommand.ConfigureSettingsDependencies(kernel);
         SettingsPlatformServices.ShowSettingsWindow(kernel);

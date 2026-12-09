@@ -9,7 +9,6 @@ using RevitLintelsManager.Models;
 namespace RevitLintelsManager.ViewModels;
 
 internal class FamilyViewModel(string name, string categoryName, RevitFamily revitFamily) : ItemCheckViewModel(name) {
-
     public string CategoryName { get; } = categoryName;
     public Family Family => revitFamily?.Family;
     public IEnumerable<RevitParam> OrderedParams => revitFamily?.OrderedParams ?? [];

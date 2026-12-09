@@ -6,15 +6,15 @@ using pyRevitLabs.Json;
 namespace RevitLintelsManager.Models.Configs;
 
 /// <summary>
-/// Класс конфигурации плагина.
+///     Класс конфигурации плагина.
 /// </summary>
 internal class PluginConfig : ProjectConfig<RevitSettings> {
-
     [JsonIgnore]
     public override string ProjectConfigPath { get; set; }
+
     [JsonIgnore]
     public override IConfigSerializer Serializer { get; set; }
-    
+
     /// <summary>Загружает проектную конфигурацию через платформенный сериализатор.</summary>
     public static PluginConfig GetPluginConfig(IConfigSerializer configSerializer) {
         return new ProjectConfigBuilder()

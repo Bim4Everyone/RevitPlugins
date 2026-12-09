@@ -60,7 +60,7 @@
                     x:Name="_familySettingsItem"
                     Content="{me:LocalizationSource MainWindow.FamilySettings}">
                     <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="Settings24" FontSize="25"/>
+                        <ui:SymbolIcon Symbol="Settings24" FontSize="25" />
                     </ui:NavigationViewItem.Icon>
                     <ui:NavigationViewItem.InfoBadge>
                         <ui:InfoBadge
@@ -76,7 +76,7 @@
                     x:Name="_placementSettingsItem"
                     Content="{me:LocalizationSource MainWindow.PlacementSettings}">
                     <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="slideSettings24" FontSize="25"/>
+                        <ui:SymbolIcon Symbol="slideSettings24" FontSize="25" />
                     </ui:NavigationViewItem.Icon>
                     <ui:NavigationViewItem.InfoBadge>
                         <ui:InfoBadge
@@ -92,7 +92,7 @@
                     x:Name="_generalSettingsItem"
                     Content="{me:LocalizationSource MainWindow.GeneralSettings}">
                     <ui:NavigationViewItem.Icon>
-                        <ui:SymbolIcon Symbol="Options24" FontSize="25"/>
+                        <ui:SymbolIcon Symbol="Options24" FontSize="25" />
                     </ui:NavigationViewItem.Icon>
                     <ui:NavigationViewItem.InfoBadge>
                         <ui:InfoBadge
@@ -127,5 +127,9 @@
                 IsCancel="True"
                 Click="ButtonCancel_Click" />
         </StackPanel>
+        <ContentPresenter
+            x:Name="_dialogHost"
+            Grid.RowSpan="3"
+            Panel.ZIndex="1" />
     </Grid>
 </core:WpfUIPlatformWindow>

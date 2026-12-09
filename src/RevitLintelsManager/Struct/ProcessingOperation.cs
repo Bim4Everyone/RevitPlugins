@@ -3,9 +3,13 @@ using RevitLintelsManager.Enum;
 namespace RevitLintelsManager.Struct;
 
 /// <summary>Назначение одной строки до подтверждения пользователем.</summary>
-internal readonly struct ProcessingOperation(ManagerItemKey key, ManagerAction action, string openingTypeId,
-    string lintelTypeId, string targetTypeId, ManagerCorrection corrections) {
-
+internal readonly struct ProcessingOperation(
+    ManagerItemKey key,
+    ManagerAction action,
+    string openingTypeId,
+    string lintelTypeId,
+    string targetTypeId,
+    ManagerCorrection corrections) {
     public ManagerItemKey Key { get; } = key;
     public ManagerAction Action { get; } = action;
     public string OpeningTypeId { get; } = openingTypeId;

@@ -36,13 +36,15 @@ internal sealed class MatchColumns<T> {
             ? x1
             : y1;
         for(int i = useX
-            ? x0
-            : y0; i < end; i++) {
+                ? x0
+                : y0;
+            i < end;
+            i++) {
             var entry = sorted[i];
             if(entry.Point.X >= bounds.Min.X - epsilon
-                && entry.Point.X <= bounds.Max.X + epsilon
-                && entry.Point.Y >= bounds.Min.Y - epsilon
-                && entry.Point.Y <= bounds.Max.Y + epsilon) {
+               && entry.Point.X <= bounds.Max.X + epsilon
+               && entry.Point.Y >= bounds.Min.Y - epsilon
+               && entry.Point.Y <= bounds.Max.Y + epsilon) {
                 yield return entry.Item;
             }
         }
@@ -57,12 +59,14 @@ internal sealed class MatchColumns<T> {
             double coord = useX
                 ? items[mid].Point.X
                 : items[mid].Point.Y;
-            if(coord < value || (upper && coord == value)) {
+            if(coord < value
+               || (upper && coord == value)) {
                 low = mid + 1;
             } else {
                 high = mid;
             }
         }
+
         return low;
     }
 }

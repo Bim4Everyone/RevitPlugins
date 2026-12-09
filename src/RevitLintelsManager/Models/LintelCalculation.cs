@@ -8,18 +8,34 @@ namespace RevitLintelsManager.Models;
 
 /// <summary>Расчётное положение и параметры для установки, замены и сравнения.</summary>
 internal sealed class LintelCalculation(
-    ConfigElementKey family, ConfigElementKey type, double? widthMm, double? thicknessMm,
-    AboveOpeningFacts above, BearingResult left, BearingResult right,
-    LintelTarget target, IReadOnlyDictionary<LintelParameterRole, string> parameterNames,
-    LintelPlacementContext context, IEnumerable<CalculationIssue> issues) {
-    private readonly double? _widthMm = widthMm;
+    ConfigElementKey family,
+    ConfigElementKey type,
+    double? widthMm,
+    double? thicknessMm,
+    AboveOpeningFacts above,
+    BearingResult left,
+    BearingResult right,
+    LintelTarget target,
+    IReadOnlyDictionary<LintelParameterRole, string> parameterNames,
+    LintelPlacementContext context,
+    IEnumerable<CalculationIssue> issues) {
     private readonly double? _thicknessMm = thicknessMm;
+    private readonly double? _widthMm = widthMm;
 
     /// <summary>Сохраняет причину отсутствия перемычки, когда подбор для пустого проёма не нужен.</summary>
     public LintelCalculation(ManagerOpeningSnapshot opening, AboveOpeningFacts above)
-        : this(family: null, type: null, widthMm: opening.WidthMm, thicknessMm: null, above: above,
-            left: null, right: null, target: null, parameterNames: null, context: null,
-            issues: []) {
+        : this(
+            null,
+            null,
+            opening.WidthMm,
+            null,
+            above,
+            null,
+            null,
+            null,
+            null,
+            null,
+            []) {
         LintelNotRequired = true;
     }
 
@@ -29,12 +45,19 @@ internal sealed class LintelCalculation(
     public BearingResult Left { get; } = left;
     public BearingResult Right { get; } = right;
     public LintelTarget Target { get; } = target;
-    public IReadOnlyList<LintelParameterValue> Parameters { get; } = PrepareParameters(parameterNames,
-        (widthMm, thicknessMm), (left, right), target?.FamilyLeftAtTarget);
+
+    public IReadOnlyList<LintelParameterValue> Parameters { get; } = PrepareParameters(
+        parameterNames,
+        (widthMm, thicknessMm),
+        (left, right),
+        target?.FamilyLeftAtTarget);
+
     public LintelPlacementContext Context { get; } = context;
+
     public IReadOnlyList<CalculationIssue> Issues { get; } = issues
         .ToList()
         .AsReadOnly();
+
     public bool LintelNotRequired { get; } = above?.LimitingStructure is not null;
     public bool IsApplicable => !LintelNotRequired && Issues.Count == 0;
 
@@ -60,8 +83,10 @@ internal sealed class LintelCalculation(
 
     // Каждой роли семейства назначает значение с того конца, в который она попадает в модели.
     private static IReadOnlyList<LintelParameterValue> PrepareParameters(
-        IReadOnlyDictionary<LintelParameterRole, string> names, (double? Width, double? Thickness) dimensions,
-        (BearingResult Left, BearingResult Right) bearings, BearingSide? physicalLeft) {
+        IReadOnlyDictionary<LintelParameterRole, string> names,
+        (double? Width, double? Thickness) dimensions,
+        (BearingResult Left, BearingResult Right) bearings,
+        BearingSide? physicalLeft) {
         var familyLeft = physicalLeft switch {
             BearingSide.Left => bearings.Left,
             BearingSide.Right => bearings.Right,
@@ -74,9 +99,11 @@ internal sealed class LintelCalculation(
         };
         var result = new List<LintelParameterValue>();
         foreach(var spec in LintelParameterSpec.All) {
-            if(names is null || !names.TryGetValue(spec.Role, out string name)) {
+            if(names is null
+               || !names.TryGetValue(spec.Role, out string name)) {
                 continue;
             }
+
             var side = spec.FamilySide == BearingSide.Left ? familyLeft : familyRight;
             (double? length, bool? flag) = spec.Role switch {
                 LintelParameterRole.Width => (dimensions.Width, (bool?) null),
@@ -89,10 +116,12 @@ internal sealed class LintelCalculation(
                     (null, side?.Welding),
                 _ => (null, null)
             };
-            if(length.HasValue || flag.HasValue) {
+            if(length.HasValue
+               || flag.HasValue) {
                 result.Add(new LintelParameterValue(spec.Role, name, spec.Kind, length, flag));
             }
         }
+
         return result.AsReadOnly();
     }
 }

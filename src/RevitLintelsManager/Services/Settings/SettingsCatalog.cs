@@ -14,24 +14,29 @@ using RevitLintelsManager.Services.Revit;
 namespace RevitLintelsManager.Services.Settings;
 
 /// <summary>Каталоги семейств, стен, стадий и типов конструкций для настройки проекта.</summary>
-internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig systemPluginConfig,
+internal sealed class SettingsCatalog(
+    RevitRepository source,
+    SystemPluginConfig systemPluginConfig,
     IParamService paramService) : ISettingsCatalog {
     private IEnumerable<RevitFamily> _lintelFamilies;
     private IEnumerable<RevitFamily> _openingFamilies;
-    private IEnumerable<WallType> _wallTypes;
     private IReadOnlyList<StructureTypeSelection> _structureTypes;
+    private IEnumerable<WallType> _wallTypes;
+    private Document _document => source.Document;
 
     public string ProjectTitle => _document.Title;
-    public IEnumerable<string> PhaseNames => _document.Phases
-        .Cast<Phase>()
-        .Select(phase => phase.Name);
-    private Document _document => source.Document;
+
+    public IEnumerable<string> PhaseNames =>
+        _document.Phases
+            .Cast<Phase>()
+            .Select(phase => phase.Name);
 
     /// <inheritdoc />
     public ConfigElementKey GetPhaseKey(ElementId id) {
         var phase = _document.GetElement(id);
         return new ConfigElementKey(phase.UniqueId, phase.Name);
     }
+
     public IEnumerable<RevitFamily> LintelFamilies => _lintelFamilies ??= GetLintelFamilies();
     public IEnumerable<RevitFamily> OpeningFamilies => _openingFamilies ??= GetOpeningFamilies(null);
     public IEnumerable<WallType> WallTypes => _wallTypes ??= GetWallTypes();
@@ -41,9 +46,11 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
         if(names?.Count == 0) {
             return [];
         }
+
         string widthName = systemPluginConfig.OpeningWidthParamName;
-        return GetRevitFamilies(systemPluginConfig.DefaultOpeningCats
-            .ToList())
+        return GetRevitFamilies(
+                systemPluginConfig.DefaultOpeningCats
+                    .ToList())
             .Where(family => names is null || names.Contains(family.Family.Name))
             .Where(family => paramService.HasOpeningWidthParameter(family, widthName))
             .ToArray();
@@ -55,9 +62,9 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
             .Cast<Phase>()
             .ToArray();
         return (phases
-            .FirstOrDefault(phase => phase.Name == name)
-            ?? phases
-                .LastOrDefault())?.Id;
+                    .FirstOrDefault(phase => phase.Name == name)
+                ?? phases
+                    .LastOrDefault())?.Id;
     }
 
     /// <summary>Читает ключи типов согласованных категорий в исходном документе.</summary>
@@ -77,33 +84,42 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
     private IReadOnlyList<StructureTypeSelection> ReadStructureTypes() {
         var categories = systemPluginConfig.ReinforcedConcreteCategories
             .Union(systemPluginConfig.SteelCategories);
-        using var filter = new ElementMulticategoryFilter(categories
-            .ToList());
+        using var filter = new ElementMulticategoryFilter(
+            categories
+                .ToList());
         using var collector = new FilteredElementCollector(_document);
-        return collector.WherePasses(filter).WhereElementIsElementType()
+        return collector.WherePasses(filter)
+            .WhereElementIsElementType()
             .Cast<ElementType>()
             .Where(type => type.Category is not null)
             .Select(type => (Type: type, Category: type.Category.GetBuiltInCategory()))
             .Where(item => item.Category != BuiltInCategory.OST_Walls || item.Type is WallType)
             .Where(item => item.Type is not FamilySymbol symbol || symbol.Family is not null)
             .Select(item => new StructureTypeSelection(
-                new StructureTypeSettings(item.Category.ToString(), (item.Type as FamilySymbol)?.Family.Name,
-                    item.Type.Name), StructureTypeResolution.Resolved, item.Type.UniqueId, item.Type.FamilyName))
+                new StructureTypeSettings(
+                    item.Category.ToString(),
+                    (item.Type as FamilySymbol)?.Family.Name,
+                    item.Type.Name),
+                StructureTypeResolution.Resolved,
+                item.Type.UniqueId,
+                item.Type.FamilyName))
             .ToList()
             .AsReadOnly();
     }
 
     // Получает каталог семейств перемычек.
     private IEnumerable<RevitFamily> GetLintelFamilies() {
-        return GetRevitFamilies(systemPluginConfig.DefaultLintelCats
-            .ToList());
+        return GetRevitFamilies(
+            systemPluginConfig.DefaultLintelCats
+                .ToList());
     }
 
     // Читает заданный класс элементов только из допустимых категорий.
     private T[] ReadFamilyElements<T>(IList<BuiltInCategory> categories) where T : Element {
         using var filter = new ElementMulticategoryFilter(categories);
         using var collector = new FilteredElementCollector(_document);
-        return collector.WherePasses(filter).OfClass(typeof(T))
+        return collector.WherePasses(filter)
+            .OfClass(typeof(T))
             .Cast<T>()
             .ToArray();
     }
@@ -116,8 +132,10 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
         var instancesByFamilyId = ReadFamilyElements<FamilyInstance>(categories)
             .Where(instance => instance.Symbol?.Family is not null)
             .GroupBy(instance => instance.Symbol.Family.Id)
-            .ToDictionary(group => group.Key, group => group
-                .First());
+            .ToDictionary(
+                group => group.Key,
+                group => group
+                    .First());
 
         return symbols
             .GroupBy(symbol => symbol.Family.Id)
@@ -126,8 +144,10 @@ internal sealed class SettingsCatalog(RevitRepository source, SystemPluginConfig
                     .First();
                 instancesByFamilyId.TryGetValue(group.Key, out var firstInstance);
 
-                return new RevitFamily(firstSymbol.Family, group
-                    .ToList(),
+                return new RevitFamily(
+                    firstSymbol.Family,
+                    group
+                        .ToList(),
                     () => paramService.CreateRevitParams(_document, firstSymbol, firstInstance)) {
                     SampleInstance = firstInstance
                 };

@@ -20,8 +20,12 @@ using static RevitLintelsManager.Services.Geometry.RevitGeometry;
 namespace RevitLintelsManager.Services.Processing;
 
 /// <summary>Применяет один расчёт к создаваемой перемычке в транзакции Install или Replace.</summary>
-internal sealed class LintelInstallationService(RevitRepository source, IParamService parameters,
-    IProjectSnapshotReader snapshots, IPlacementGeometryReader placements, ILintelLockReader lockReader,
+internal sealed class LintelInstallationService(
+    RevitRepository source,
+    IParamService parameters,
+    IProjectSnapshotReader snapshots,
+    IPlacementGeometryReader placements,
+    ILintelLockReader lockReader,
     ILocalizationService localization)
     : ILintelInstallationService {
     /// <inheritdoc />
@@ -35,25 +39,34 @@ internal sealed class LintelInstallationService(RevitRepository source, IParamSe
         if(instance.CreatedPhaseId != phase.Id) {
             instance.CreatedPhaseId = phase.Id;
         }
+
         if(instance.DemolishedPhaseId != target.Opening.DemolishedPhaseId) {
             instance.DemolishedPhaseId = target.Opening.DemolishedPhaseId;
         }
-        if(document.IsWorkshared && instance.WorksetId.IntegerValue != context.ActiveWorksetId) {
+
+        if(document.IsWorkshared
+           && instance.WorksetId.IntegerValue != context.ActiveWorksetId) {
             instance.SetParamValue(BuiltInParameter.ELEM_PARTITION_PARAM, checked((int) context.ActiveWorksetId));
         }
+
         document.Regenerate();
         foreach(var value in GetValues(target)) {
             token.ThrowIfCancellationRequested();
             if(!parameters.WriteInstanceValue(instance, value)) {
-                throw new InvalidOperationException(localization.GetLocalizedString("Processing.Parameter", value.Name));
+                throw new InvalidOperationException(
+                    localization.GetLocalizedString("Processing.Parameter", value.Name));
             }
         }
+
         document.Regenerate();
         var lintel = snapshots.ReadInstalledLintel(instance, target.LockGeometry, config);
         target.InstalledPair = new OpeningLintelMatch(target.Match.Opening, lintel, MatchState.Confirmed, []);
         token.ThrowIfCancellationRequested();
-        target.CreatedLockId = source.CreateCentralLock(target.LockGeometry, (target.Opening, instance),
-            target.InstalledPair, localization);
+        target.CreatedLockId = source.CreateCentralLock(
+            target.LockGeometry,
+            (target.Opening, instance),
+            target.InstalledPair,
+            localization);
     }
 
     /// <inheritdoc />
@@ -62,14 +75,15 @@ internal sealed class LintelInstallationService(RevitRepository source, IParamSe
         var calculation = target.Calculation;
         var context = calculation.Context;
         if(instance.Symbol.UniqueId != calculation.Type.UniqueId
-            || instance.Symbol.Family.UniqueId != calculation.Family.UniqueId
-            || instance.LevelId != target.Opening.LevelId
-            || instance.WorksetId.IntegerValue != context.ActiveWorksetId
-            || target.Document.GetElement(instance.CreatedPhaseId)?.UniqueId != context.CreatedPhaseId
-            || instance.DemolishedPhaseId != target.Opening.DemolishedPhaseId
-            || instance.DemolishedPhaseId.GetIdValue() != context.DemolishedPhaseId) {
+           || instance.Symbol.Family.UniqueId != calculation.Family.UniqueId
+           || instance.LevelId != target.Opening.LevelId
+           || instance.WorksetId.IntegerValue != context.ActiveWorksetId
+           || target.Document.GetElement(instance.CreatedPhaseId)?.UniqueId != context.CreatedPhaseId
+           || instance.DemolishedPhaseId != target.Opening.DemolishedPhaseId
+           || instance.DemolishedPhaseId.GetIdValue() != context.DemolishedPhaseId) {
             throw new InvalidOperationException(localization.GetLocalizedString("Processing.InstallAttributes"));
         }
+
         foreach(var value in GetValues(target)) {
             bool matches = value.Kind == LintelParameterKind.LengthMm
                 ? value.LengthMm is { } expectedLength
@@ -77,9 +91,11 @@ internal sealed class LintelInstallationService(RevitRepository source, IParamSe
                   && Math.Abs(actualLength - expectedLength) <= SystemPluginConfig.MatchRoundoffMm
                 : value.YesNo is { } expectedFlag && parameters.ReadYesNo(instance, value.Name) == expectedFlag;
             if(!matches) {
-                throw new InvalidOperationException(localization.GetLocalizedString("Processing.InstallValue", value.Name));
+                throw new InvalidOperationException(
+                    localization.GetLocalizedString("Processing.InstallValue", value.Name));
             }
         }
+
         if(!lockReader.ConfirmsCreatedLock(target.LockGeometry, target.InstalledPair, target.CreatedLockId)) {
             throw new InvalidOperationException(localization.GetLocalizedString("Processing.LockFailed"));
         }
@@ -90,16 +106,18 @@ internal sealed class LintelInstallationService(RevitRepository source, IParamSe
         var geometry = placements.ReadLintelGeometry(target.LockGeometry, target.InstalledLintel);
         var expected = target.Calculation.Target.Planes;
         if(geometry.Anchor is not { } anchor
-            || AsXyz(anchor.Center).DistanceTo(AsXyz(expected.Center)) > _lengthEpsilon
-            || !AsXyz(anchor.CenterNormal).IsAlmostEqualTo(AsXyz(expected.CenterNormal))
-            || !AsXyz(anchor.HeightNormal).IsAlmostEqualTo(AsXyz(expected.HeightNormal))) {
+           || AsXyz(anchor.Center).DistanceTo(AsXyz(expected.Center)) > _lengthEpsilon
+           || !AsXyz(anchor.CenterNormal).IsAlmostEqualTo(AsXyz(expected.CenterNormal))
+           || !AsXyz(anchor.HeightNormal).IsAlmostEqualTo(AsXyz(expected.HeightNormal))) {
             throw new InvalidOperationException(localization.GetLocalizedString("Processing.InstallPosition"));
         }
+
         var values = target.Calculation.GetParametersFor(geometry.Placement);
         if(values.Count + 1 != LintelParameterSpec.All.Count
-            || target.Calculation.Context.Fixation is not { } fixation) {
+           || target.Calculation.Context.Fixation is not { } fixation) {
             throw new InvalidOperationException(localization.GetLocalizedString("Processing.InstallValues"));
         }
+
         return values
             .Append(fixation);
     }

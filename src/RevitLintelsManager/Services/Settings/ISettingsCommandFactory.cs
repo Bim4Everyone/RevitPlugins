@@ -6,7 +6,6 @@ namespace RevitLintelsManager.Services.Settings;
 
 /// <summary>Создаёт команды настроек с общей обработкой ошибок и отмены.</summary>
 internal interface ISettingsCommandFactory {
-
     /// <summary>Создаёт команду с обработкой ошибок.</summary>
     /// <param name="execute">Действие.</param>
     /// <param name="canExecute">Проверка доступности.</param>
