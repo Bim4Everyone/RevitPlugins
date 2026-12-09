@@ -21,6 +21,8 @@
     <GridLength x:Key="ManagerActionStatusColumnWidth">0.6*</GridLength>
     <GridLength x:Key="ManagerQuantityColumnWidth">144</GridLength>
     <GridLength x:Key="ManagerGroupFrameInset">38</GridLength>
+    <system:Double x:Key="ManagerGroupTreeWidth">46</system:Double>
+    <GridLength x:Key="ManagerGroupTreeHalfWidth">23</GridLength>
     <Thickness x:Key="ManagerRootBranchMargin">15,0,0,0</Thickness>
     <Style
         x:Key="ManagerColumnHeaderStyle"
@@ -139,17 +141,6 @@
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
     <Style
-        x:Key="ManagerGroupHeaderFrameStyle"
-        BasedOn="{StaticResource ManagerGroupFrameStyle}"
-        TargetType="Border">
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding IsExpanded}" Value="True">
-                <Setter Property="BorderThickness" Value="1,1,1,0" />
-                <Setter Property="CornerRadius" Value="5,5,0,0" />
-            </DataTrigger>
-        </Style.Triggers>
-    </Style>
-    <Style
         x:Key="ManagerGroupRowStyle"
         BasedOn="{StaticResource ManagerGroupFrameStyle}"
         TargetType="Border">
@@ -160,6 +151,24 @@
             <DataTrigger Binding="{Binding IsLastInGroup}" Value="True">
                 <Setter Property="BorderThickness" Value="1,0,1,1" />
                 <Setter Property="CornerRadius" Value="0,0,5,5" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style
+        x:Key="ManagerCurrentRowMarkerStyle"
+        TargetType="Border">
+        <Setter Property="Width" Value="3" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource ManagerInformationBrush}" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                <Setter Property="Visibility" Value="Visible" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
@@ -516,7 +525,34 @@
             <Border
                 Grid.Column="1"
                 Margin="0,8,0,0"
-                Style="{StaticResource ManagerGroupHeaderFrameStyle}" />
+                Style="{StaticResource ManagerGroupFrameStyle}" />
+            <Grid
+                Grid.Column="1"
+                Panel.ZIndex="1"
+                Width="{StaticResource ManagerGroupTreeWidth}"
+                Margin="0,8,0,0"
+                HorizontalAlignment="Left">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Line
+                    x:Name="GroupChildTreeLine"
+                    Grid.Row="1"
+                    Margin="0,11,0,0"
+                    HorizontalAlignment="Center"
+                    Style="{StaticResource ManagerTreeVerticalLineStyle}"
+                    Visibility="Collapsed" />
+                <CheckBox
+                    Grid.RowSpan="2"
+                    Width="24"
+                    MinWidth="0"
+                    Padding="0"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    IsThreeState="False" />
+            </Grid>
             <edits:CustomGroupEditControl
                 Grid.Column="1"
                 Margin="0,8,0,0"
@@ -543,21 +579,14 @@
                             <ColumnDefinition
                                 Width="{StaticResource ManagerQuantityColumnWidth}" />
                         </Grid.ColumnDefinitions>
-                        <CheckBox
-                            Width="24"
-                            MinWidth="0"
-                            Padding="0"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Center"
-                            IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            IsThreeState="False" />
                         <DockPanel
                             Grid.Column="1"
                             Grid.ColumnSpan="2"
-                            Margin="24,0,12,0">
+                            Margin="4,0,12,0">
                             <ui:Button
                                 DockPanel.Dock="Left"
-                                Margin="0,0,12,0"
+                                Width="72"
+                                Margin="0,0,9,0"
                                 Style="{StaticResource ManagerNavigateButtonStyle}"
                                 Command="{Binding DataContext.NavigateCommand,
                                     RelativeSource={RelativeSource AncestorType=Window}}"
@@ -620,7 +649,7 @@
             </edits:CustomGroupEditControl>
             <Grid
                 Grid.ColumnSpan="2"
-                Width="34"
+                Width="{StaticResource ManagerGroupTreeWidth}"
                 Margin="{StaticResource ManagerRootBranchMargin}"
                 HorizontalAlignment="Left"
                 IsHitTestVisible="False">
@@ -634,11 +663,32 @@
                     Grid.RowSpan="3"
                     Style="{StaticResource ManagerTreeVerticalLineStyle}" />
                 <Line
+                    x:Name="GroupRootTreeConnector"
                     Grid.Row="2"
+                    Margin="0,0,11,0"
                     Style="{StaticResource ManagerTreeHorizontalLineStyle}" />
             </Grid>
+            <Border
+                Grid.Column="1"
+                Height="Auto"
+                Margin="0,10,0,2"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Stretch"
+                Style="{StaticResource ManagerCurrentRowMarkerStyle}" />
         </Grid>
         <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                <Setter
+                    TargetName="GroupRootTreeConnector"
+                    Property="Margin"
+                    Value="0,0,23,0" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                <Setter
+                    TargetName="GroupChildTreeLine"
+                    Property="Visibility"
+                    Value="Visible" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding IsInLastVisibleGroup}" Value="True">
                 <Setter
                     TargetName="GroupRootTreeLine"
@@ -652,139 +702,167 @@
         <Grid Margin="10,0,10,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="{StaticResource ManagerGroupFrameInset}" />
+                <ColumnDefinition Width="{StaticResource ManagerGroupTreeHalfWidth}" />
+                <ColumnDefinition Width="{StaticResource ManagerGroupTreeHalfWidth}" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="GroupTopSpacing" Height="0" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+                <RowDefinition x:Name="GroupBottomSpacing" Height="0" />
+            </Grid.RowDefinitions>
             <Line
                 x:Name="RowRootTreeLine"
+                Grid.RowSpan="4"
                 Margin="{StaticResource ManagerRootBranchMargin}"
                 Style="{StaticResource ManagerTreeVerticalLineStyle}" />
             <Border
                 Grid.Column="1"
-                Style="{StaticResource ManagerGroupRowStyle}">
-                <Grid>
-                    <Grid
-                        Width="12"
-                        Margin="22,0,0,0"
-                        HorizontalAlignment="Left"
-                        IsHitTestVisible="False">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="*" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <Line
-                            x:Name="GroupTreeVerticalLine"
-                            Grid.RowSpan="2"
-                            Style="{StaticResource ManagerTreeVerticalLineStyle}" />
-                        <Line
-                            Grid.Row="1"
-                            Style="{StaticResource ManagerTreeHorizontalLineStyle}" />
-                    </Grid>
-                    <Grid
-                        MinHeight="52"
-                        Margin="11,0,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition
-                                Width="30" />
-                            <ColumnDefinition
-                                Width="48" />
-                            <ColumnDefinition
-                                Width="{Binding ActualWidth, ElementName=OpeningColumnHeader}" />
-                            <ColumnDefinition
-                                Width="{Binding ActualWidth, ElementName=LintelColumnHeader}" />
-                            <ColumnDefinition
-                                Width="{Binding ActualWidth, ElementName=ActionsColumnHeader}" />
-                            <ColumnDefinition
-                                Width="{Binding ActualWidth, ElementName=StatusColumnHeader}" />
-                            <ColumnDefinition
-                                Width="{StaticResource ManagerQuantityColumnWidth}" />
-                            <ColumnDefinition
-                                Width="30" />
-                        </Grid.ColumnDefinitions>
-                        <DockPanel
-                            Grid.ColumnSpan="3"
-                            Margin="24,0,12,0">
-                            <CheckBox
-                                DockPanel.Dock="Left"
-                                Width="24"
-                                MinWidth="0"
-                                Margin="0,0,6,0"
-                                Padding="0"
-                                VerticalAlignment="Center"
-                                IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                IsThreeState="False" />
-                            <ui:Button
-                                DockPanel.Dock="Left"
-                                Margin="0,0,12,0"
-                                Style="{StaticResource ManagerNavigateButtonStyle}"
-                                Command="{Binding DataContext.NavigateCommand,
-                                    RelativeSource={RelativeSource AncestorType=Window}}"
-                                CommandParameter="{Binding}"
-                                ToolTip="{me:LocalizationSource Manager.Navigate}">
-                                <ui:SymbolIcon
-                                    Symbol="Search24"
-                                    FontSize="20" />
-                            </ui:Button>
-                            <ContentControl
-                                Style="{StaticResource ManagerElementFieldStyle}"
-                                Content="{Binding Opening}" />
-                        </DockPanel>
-                        <ContentControl
-                            Grid.Column="3"
-                            Margin="0,0,12,0"
-                            Style="{StaticResource ManagerElementFieldStyle}"
-                            Content="{Binding Lintel}" />
-                        <ComboBox
-                            Grid.Column="4"
-                            Height="{StaticResource ManagerRowFieldHeight}"
-                            Margin="0,0,8,0"
-                            Padding="10,7.5"
-                            VerticalAlignment="Center"
-                            VerticalContentAlignment="Center"
-                            ItemsSource="{Binding Actions}"
-                            DisplayMemberPath="Title"
-                            ToolTip="{Binding SelectedAction.Title}"
-                            SelectedItem="{Binding SelectedAction, Mode=TwoWay,
-                                            UpdateSourceTrigger=PropertyChanged}" />
-                        <ContentControl
-                            Grid.Column="5"
-                            Margin="8,0,0,0"
-                            VerticalAlignment="Center"
-                            HorizontalContentAlignment="Stretch"
-                            Content="{Binding ResultStatus}"
-                            ContentTemplate="{StaticResource ManagerRowStatusTemplate}" />
-                        <Button
-                            Grid.Column="6"
-                            Grid.ColumnSpan="2"
-                            HorizontalAlignment="Stretch"
-                            VerticalAlignment="Stretch"
-                            Cursor="Hand"
-                            Command="{Binding DataContext.CollapseGroupCommand,
-                                RelativeSource={RelativeSource AncestorType=Window}}"
-                            CommandParameter="{Binding}"
-                            ToolTip="{DynamicResource Manager.CollapseGroup}"
-                            AutomationProperties.Name="{DynamicResource Manager.CollapseGroup}">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border Background="Transparent" />
-                                </ControlTemplate>
-                            </Button.Template>
-                        </Button>
-                    </Grid>
-                </Grid>
-            </Border>
+                Grid.ColumnSpan="3"
+                Grid.RowSpan="4"
+                Style="{StaticResource ManagerGroupRowStyle}" />
+            <Grid
+                Grid.Column="1"
+                Grid.ColumnSpan="3"
+                Grid.Row="1"
+                Grid.RowSpan="2"
+                MinHeight="52"
+                Margin="12,0,1,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition
+                        Width="30" />
+                    <ColumnDefinition
+                        Width="48" />
+                    <ColumnDefinition
+                        Width="{Binding ActualWidth, ElementName=OpeningColumnHeader}" />
+                    <ColumnDefinition
+                        Width="{Binding ActualWidth, ElementName=LintelColumnHeader}" />
+                    <ColumnDefinition
+                        Width="{Binding ActualWidth, ElementName=ActionsColumnHeader}" />
+                    <ColumnDefinition
+                        Width="{Binding ActualWidth, ElementName=StatusColumnHeader}" />
+                    <ColumnDefinition
+                        Width="{StaticResource ManagerQuantityColumnWidth}" />
+                    <ColumnDefinition
+                        Width="30" />
+                </Grid.ColumnDefinitions>
+                <DockPanel
+                    Grid.ColumnSpan="3"
+                    Margin="34,0,12,0">
+                    <CheckBox
+                        DockPanel.Dock="Left"
+                        Width="24"
+                        MinWidth="0"
+                        Margin="0,0,12,0"
+                        Padding="0"
+                        VerticalAlignment="Center"
+                        IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        IsThreeState="False" />
+                    <ui:Button
+                        DockPanel.Dock="Left"
+                        Margin="0,0,9,0"
+                        Style="{StaticResource ManagerNavigateButtonStyle}"
+                        Command="{Binding DataContext.NavigateCommand,
+                            RelativeSource={RelativeSource AncestorType=Window}}"
+                        CommandParameter="{Binding}"
+                        ToolTip="{me:LocalizationSource Manager.Navigate}">
+                        <ui:SymbolIcon
+                            Symbol="Search24"
+                            FontSize="20" />
+                    </ui:Button>
+                    <ContentControl
+                        Style="{StaticResource ManagerElementFieldStyle}"
+                        Content="{Binding Opening}" />
+                </DockPanel>
+                <ContentControl
+                    Grid.Column="3"
+                    Margin="0,0,12,0"
+                    Style="{StaticResource ManagerElementFieldStyle}"
+                    Content="{Binding Lintel}" />
+                <ComboBox
+                    Grid.Column="4"
+                    Height="{StaticResource ManagerRowFieldHeight}"
+                    Margin="0,0,8,0"
+                    Padding="10,7.5"
+                    VerticalAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    ItemsSource="{Binding Actions}"
+                    DisplayMemberPath="Title"
+                    ToolTip="{Binding SelectedAction.Title}"
+                    SelectedItem="{Binding SelectedAction, Mode=TwoWay,
+                                    UpdateSourceTrigger=PropertyChanged}" />
+                <ContentControl
+                    Grid.Column="5"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
+                    HorizontalContentAlignment="Stretch"
+                    Content="{Binding ResultStatus}"
+                    ContentTemplate="{StaticResource ManagerRowStatusTemplate}" />
+                <Button
+                    Grid.Column="6"
+                    Grid.ColumnSpan="2"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    Cursor="Hand"
+                    Command="{Binding DataContext.CollapseGroupCommand,
+                        RelativeSource={RelativeSource AncestorType=Window}}"
+                    CommandParameter="{Binding}"
+                    ToolTip="{DynamicResource Manager.CollapseGroup}"
+                    AutomationProperties.Name="{DynamicResource Manager.CollapseGroup}">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="Transparent" />
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </Grid>
+            <Line
+                x:Name="GroupTreeVerticalLine"
+                Grid.Column="1"
+                Grid.ColumnSpan="2"
+                Grid.RowSpan="4"
+                HorizontalAlignment="Center"
+                Style="{StaticResource ManagerTreeVerticalLineStyle}" />
+            <Line
+                x:Name="ChildTreeConnector"
+                Grid.Column="2"
+                Grid.Row="2"
+                Style="{StaticResource ManagerTreeHorizontalLineStyle}" />
+            <Border
+                Grid.Column="2"
+                Grid.Row="1"
+                Grid.RowSpan="2"
+                Style="{StaticResource ManagerCurrentRowMarkerStyle}" />
         </Grid>
         <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                <Setter
+                    TargetName="ChildTreeConnector"
+                    Property="Margin"
+                    Value="0,0,13,0" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding IsInLastVisibleGroup}" Value="True">
                 <Setter
                     TargetName="RowRootTreeLine"
                     Property="Visibility"
                     Value="Collapsed" />
             </DataTrigger>
+            <DataTrigger Binding="{Binding IsFirstInGroup}" Value="True">
+                <Setter
+                    TargetName="GroupTopSpacing"
+                    Property="Height"
+                    Value="8" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding IsLastInGroup}" Value="True">
                 <Setter
                     TargetName="GroupTreeVerticalLine"
                     Property="Grid.RowSpan"
-                    Value="1" />
+                    Value="2" />
+                <Setter
+                    TargetName="GroupBottomSpacing"
+                    Property="Height"
+                    Value="8" />
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>

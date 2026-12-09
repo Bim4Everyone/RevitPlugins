@@ -163,6 +163,7 @@ internal sealed class ManagerGroupViewModel : ManagerRowViewModel, IDisposable {
         int previousSelected = SelectedCount;
         int previousProcessing = ProcessingCount;
         if(FilteredItems.Count > 0) {
+            FilteredItems[0].IsFirstInGroup = false;
             FilteredItems[FilteredItems.Count - 1].IsLastInGroup = false;
         }
 
@@ -261,6 +262,7 @@ internal sealed class ManagerGroupViewModel : ManagerRowViewModel, IDisposable {
         for(int index = 0; index < Count; index++) {
             var item = FilteredItems[index];
             item.GroupStatus = status;
+            item.IsFirstInGroup = index == 0;
             item.IsLastInGroup = index == lastIndex;
         }
 

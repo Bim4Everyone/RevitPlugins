@@ -13,6 +13,7 @@ namespace RevitLintelsManager.ViewModels;
 internal sealed class ManagerItemViewModel : ManagerRowViewModel {
     private ManagerElementStatus _groupStatus = ManagerElementStatus.NotAnalyzed;
     private bool _isChecked = true;
+    private bool _isFirstInGroup;
     private bool _isLastInGroup;
     private ManagerAction? _manualAction;
     private ManagerActionViewModel _selectedAction;
@@ -59,6 +60,11 @@ internal sealed class ManagerItemViewModel : ManagerRowViewModel {
     public bool IsLastInGroup {
         get => _isLastInGroup;
         set => RaiseAndSetIfChanged(ref _isLastInGroup, value);
+    }
+
+    public bool IsFirstInGroup {
+        get => _isFirstInGroup;
+        set => RaiseAndSetIfChanged(ref _isFirstInGroup, value);
     }
 
     public ManagerAction CurrentAction => _selectedAction.Action;

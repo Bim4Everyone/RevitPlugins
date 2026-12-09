@@ -207,17 +207,21 @@
             <DockPanel>
                 <Grid
                     DockPanel.Dock="Top"
-                    MinHeight="42">
+                    Height="56">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
                     <Line
-                        Height="6"
-                        Margin="25,0,0,0"
-                        VerticalAlignment="Bottom"
+                        Grid.Row="1"
+                        Margin="25,11,0,0"
                         Visibility="{Binding HasItems, ElementName=RowsList, Converter={StaticResource BoolToVisibility}}"
                         Style="{StaticResource ManagerTreeVerticalLineStyle}" />
                     <CheckBox
+                        Grid.RowSpan="2"
                         Width="24"
                         MinWidth="0"
-                        Margin="14,8,0,0"
+                        Margin="14,0,0,0"
                         Padding="0"
                         HorizontalAlignment="Left"
                         VerticalAlignment="Center"
@@ -227,7 +231,9 @@
                         ToolTip="{me:LocalizationSource Manager.ToggleAllRows}"
                         AutomationProperties.Name="{me:LocalizationSource Manager.ToggleAllRows}" />
                     <!-- Ширины заголовков используются в шаблонах групп и вложенных строк. -->
-                    <Grid Margin="60,8,53,0">
+                    <Grid
+                        Grid.RowSpan="2"
+                        Margin="60,0,53,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="30" />
                             <ColumnDefinition Width="48" />
@@ -244,7 +250,7 @@
                         <TextBlock
                             x:Name="OpeningColumnHeader"
                             Grid.Column="2"
-                            Padding="33,0,0,0"
+                            Padding="45,0,0,0"
                             Style="{StaticResource ManagerColumnHeaderStyle}"
                             Text="{me:LocalizationSource Manager.OpeningColumn}" />
                         <TextBlock
@@ -274,6 +280,7 @@
                 </Grid>
                 <ListBox
                     x:Name="RowsList"
+                    PreviewMouseLeftButtonDown="OnRowsPreviewMouseLeftButtonDown"
                     PreviewMouseWheel="OnRowsPreviewMouseWheel"
                     ScrollViewer.ScrollChanged="OnRowsScrollChanged"
                     IsEnabled="{Binding CanEditRows}"

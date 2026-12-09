@@ -30,6 +30,9 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     private readonly Dictionary<ManagerItemViewModel, string[]> _searchValues = new();
     private readonly VisibleRowCollection _visibleRows = new();
     private int _correctCount;
+    private ManagerGroupKey? _currentGroupKey;
+    private ManagerItemKey? _currentItemKey;
+    private ManagerRowViewModel _currentRow;
     private bool _disposed;
     private HashSet<ManagerElementViewModel> _elements = new();
     private int _filteredCount;
@@ -43,6 +46,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     private bool _isRefreshing;
     private Dictionary<ManagerItemKey, ManagerItemViewModel> _items = new();
     private ManagerDocumentContext _lastContext;
+    private ManagerGroupViewModel _markedGroup;
     private bool _modelIsDirty;
     private string _navigationError;
     private int _processingCount;
@@ -230,6 +234,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         _elements.Clear();
         _expandedGroups.Clear();
         _visibleRows.Clear();
+        SetCurrentRow(null);
         LastContext = null;
         CloseRequested = null;
         DetailsRequested = null;
@@ -451,6 +456,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
 
         _projectionScope = scope;
         _groups = groups.AsReadOnly();
+        RestoreCurrentRow();
         _searchValues.Clear();
         _elements = new HashSet<ManagerElementViewModel>(
             _groups
@@ -462,6 +468,64 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         UpdateResultCounts();
         ApplyResultFilters();
         ProjectionChanged?.Invoke(scope);
+    }
+
+    /// <summary>Отмечает строку, с которой пользователь взаимодействует в текущем диапазоне.</summary>
+    internal void MarkCurrentRow(ManagerRowViewModel row) {
+        if(!CanEditRows || ReferenceEquals(_currentRow, row) || !_visibleRows.Contains(row)) {
+            return;
+        }
+
+        _currentItemKey = (row as ManagerItemViewModel)?.Snapshot.Key;
+        _currentGroupKey = (row as ManagerGroupViewModel)?.Key;
+        SetCurrentRow(row);
+    }
+
+    // Восстанавливает отметку после обновления снимков, в том числе у проёма после удаления перемычки.
+    private void RestoreCurrentRow() {
+        if(_currentItemKey is not { } key) {
+            SetCurrentRow(_currentGroupKey is { } groupKey
+                ? _groups.FirstOrDefault(group => group.Key.Equals(groupKey))
+                : null);
+            return;
+        }
+
+        if(!_items.TryGetValue(key, out var item)) {
+            item = _items.Values.FirstOrDefault(row =>
+                key.OpeningUniqueId is not null && row.Snapshot.Key.OpeningUniqueId == key.OpeningUniqueId);
+            item ??= _items.Values.FirstOrDefault(row =>
+                key.LintelUniqueId is not null && row.Snapshot.Key.LintelUniqueId == key.LintelUniqueId);
+            _currentItemKey = item?.Snapshot.Key ?? key;
+        }
+
+        SetCurrentRow(item);
+    }
+
+    // У дочерней строки оставляет отметку и на заголовке её группы.
+    private void SetCurrentRow(ManagerRowViewModel row) {
+        if(_currentRow is ManagerItemViewModel previous && !ReferenceEquals(previous, row)) {
+            previous.IsCurrent = false;
+        }
+
+        _currentRow = row;
+        var group = row as ManagerGroupViewModel;
+        if(row is ManagerItemViewModel item) {
+            item.IsCurrent = true;
+            group = _groups.FirstOrDefault(candidate => candidate.Key.Equals(item.Snapshot.GroupKey));
+        }
+
+        if(ReferenceEquals(_markedGroup, group)) {
+            return;
+        }
+
+        if(_markedGroup is not null) {
+            _markedGroup.IsCurrent = false;
+        }
+
+        _markedGroup = group;
+        if(group is not null) {
+            group.IsCurrent = true;
+        }
     }
 
     // Хранит объекты представления только для текущей выборки и восстанавливает состояние по ключу строки.

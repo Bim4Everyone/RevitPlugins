@@ -52,7 +52,8 @@ internal partial class ManagerWindow {
         _detailsFactory = detailsFactory;
         _platformEvents = platformEvents;
         DataContextChanged += OnDataContextChanged;
-        RowsList.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnDetailsButtonClick));
+        RowsList.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnRowButtonClick));
+        RowsList.AddHandler(Selector.SelectionChangedEvent, new SelectionChangedEventHandler(OnRowActionChanged));
         PreviewMouseDown += OnDetailsPreviewMouseDown;
         PreviewKeyDown += OnDetailsPreviewKeyDown;
         Deactivated += OnDetailsOwnerChanged;
@@ -94,12 +95,15 @@ internal partial class ManagerWindow {
         }
     }
 
-    // Запоминает кнопку перед синхронным вызовом уже привязанной команды.
-    private void OnDetailsButtonClick(object sender, RoutedEventArgs e) {
-        if(e.OriginalSource is ButtonBase button
-           && _viewModel is not null
-           && (ReferenceEquals(button.Command, _viewModel.ShowInformationCommand)
-               || ReferenceEquals(button.Command, _viewModel.ShowWarningsCommand))) {
+    // Учитывает нажатия кнопок строки мышью и клавиатурой.
+    private void OnRowButtonClick(object sender, RoutedEventArgs e) {
+        if(e.OriginalSource is not ButtonBase button || _viewModel is null) {
+            return;
+        }
+
+        MarkRowFromElement(button);
+        if(ReferenceEquals(button.Command, _viewModel.ShowInformationCommand)
+           || ReferenceEquals(button.Command, _viewModel.ShowWarningsCommand)) {
             _requestedDetailsButton = button;
             Dispatcher.BeginInvoke(
                 DispatcherPriority.Input,
@@ -108,6 +112,24 @@ internal partial class ManagerWindow {
                         _requestedDetailsButton = null;
                     }
                 }));
+        }
+    }
+
+    private void OnRowsPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
+        if(e.OriginalSource is DependencyObject source) {
+            MarkRowFromElement(source);
+        }
+    }
+
+    private void OnRowActionChanged(object sender, SelectionChangedEventArgs e) {
+        if(e.OriginalSource is ComboBox { IsKeyboardFocusWithin: true } comboBox && e.AddedItems.Count > 0) {
+            MarkRowFromElement(comboBox);
+        }
+    }
+
+    private void MarkRowFromElement(DependencyObject source) {
+        if(ItemsControl.ContainerFromElement(RowsList, source) is ListBoxItem { Content: ManagerRowViewModel row }) {
+            _viewModel?.MarkCurrentRow(row);
         }
     }
 
@@ -186,7 +208,8 @@ internal partial class ManagerWindow {
         _platformEvents.LanguageChanged -= OnLanguageChanged;
         _platformEvents.UIThemeChanged -= OnThemeChanged;
         DataContextChanged -= OnDataContextChanged;
-        RowsList.RemoveHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnDetailsButtonClick));
+        RowsList.RemoveHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnRowButtonClick));
+        RowsList.RemoveHandler(Selector.SelectionChangedEvent, new SelectionChangedEventHandler(OnRowActionChanged));
         PreviewMouseDown -= OnDetailsPreviewMouseDown;
         PreviewKeyDown -= OnDetailsPreviewKeyDown;
         Deactivated -= OnDetailsOwnerChanged;

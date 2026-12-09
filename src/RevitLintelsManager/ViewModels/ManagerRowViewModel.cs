@@ -13,6 +13,7 @@ namespace RevitLintelsManager.ViewModels;
 /// <summary>Общие поля строки без предметного расчёта допустимости действий.</summary>
 internal abstract class ManagerRowViewModel : BaseViewModel {
     private readonly IReadOnlyList<ManagerActionViewModel> _actions;
+    private bool _isCurrent;
     private bool _isInLastVisibleGroup;
 
     /// <summary>Материализует только данные представления и локализованные подписи действий.</summary>
@@ -61,6 +62,11 @@ internal abstract class ManagerRowViewModel : BaseViewModel {
     public abstract ManagerActionViewModel SelectedAction { get; set; }
     public virtual string MixedActionsText => null;
     public abstract bool? IsChecked { get; set; }
+
+    public bool IsCurrent {
+        get => _isCurrent;
+        internal set => RaiseAndSetIfChanged(ref _isCurrent, value);
+    }
 
     public bool IsInLastVisibleGroup {
         get => _isInLastVisibleGroup;
