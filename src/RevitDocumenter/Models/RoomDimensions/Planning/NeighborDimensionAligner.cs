@@ -5,6 +5,7 @@ using System.Linq;
 using Autodesk.Revit.DB;
 
 using RevitDocumenter.Models.RoomDimensions.Contours;
+using RevitDocumenter.Models.RoomDimensions.Layout;
 
 namespace RevitDocumenter.Models.RoomDimensions.Planning;
 
@@ -52,6 +53,7 @@ internal static class NeighborDimensionAligner {
     }
 
     private const int _maxGroupSize = 4;
+    private const int _clearanceSteps = 16;
     private const double _directionTolerance = 1e-9;
     private const double _distanceTolerance = 1e-7;
     private static readonly double _maxGap = UnitUtilsHelper.ConvertToInternalValue(500);
@@ -70,6 +72,80 @@ internal static class NeighborDimensionAligner {
         // Сначала выравниваем общие размеры: это может освободить место для переноса первого яруса.
         Align(planned, afterOpenings: true, alignOpenings: false);
         Align(planned, afterOpenings: true, alignOpenings: true);
+    }
+
+    public static void RefineIsolatedChains(IEnumerable<RoomRunResult> rooms) {
+        var planned = rooms.Where(r => r.PlanningOptions != null).ToList();
+        var candidates = planned.SelectMany(r => GetCandidates(r, alignOpenings: false, requireBoundary: false)).ToList();
+        var viewOptions = planned.SelectMany(r => r.Dimensions.Select(d => (Dimension: d, r.PlanningOptions)))
+            .ToDictionary(x => x.Dimension, x => x.PlanningOptions);
+        foreach(var candidate in candidates.Where(c => c.Dimension.Kind == "Chain")) {
+            var options = candidate.Room.PlanningOptions;
+            var issues = GetClearanceIssues(candidate);
+            if((issues.Axis == 0 && issues.Openings == 0) || options.TextSize <= options.CoordinateTolerance
+               || candidates.Any(neighbor => IsAlignedNeighbor(candidate, neighbor))) {
+                continue;
+            }
+            MoveIsolatedChain(candidate, viewOptions, issues);
+        }
+    }
+
+    private static void MoveIsolatedChain(
+        Candidate candidate, Dictionary<VirtualDimension, PlanningOptions> viewOptions, (int Axis, int Openings) issues) {
+        var dimension = candidate.Dimension;
+        var options = candidate.Room.PlanningOptions;
+        double original = dimension.LinePosition;
+        double step = options.TextSize / 8;
+        // При обходе оси сначала пробуем сторону текста. От яруса проёмов уходим внутрь помещения.
+        int preferredSign = issues.Axis > 0
+            ? Math.Sign(DimensionTextHelper.GetTextSide(dimension.Direction).Dot(dimension.Perpendicular))
+            : dimension.SideSign;
+        var problems = GetProblems(candidate);
+        var equipment = GetEquipmentConflicts(candidate);
+        foreach(int sign in new[] { preferredSign, -preferredSign }) {
+            for(int i = 1; i <= _clearanceSteps; i++) {
+                double target = original + sign * i * step;
+                if(!IsValidPosition(candidate, target)
+                   || ContourDimensionPlanner.MovesTextAcrossIgnoredWall(dimension, target, options)) {
+                    continue;
+                }
+                dimension.LinePosition = target;
+                bool accepted = false;
+                try {
+                    var remaining = GetClearanceIssues(candidate);
+                    accepted = remaining.Axis <= issues.Axis && remaining.Openings <= issues.Openings
+                        && remaining != issues
+                        && GetProblems(candidate).IsSubsetOf(problems)
+                        && !GetEquipmentConflicts(candidate).Except(equipment).Any()
+                        && !HasViewConflict(candidate, viewOptions);
+                    if(accepted) {
+                        double shift = UnitUtilsHelper.ConvertFromInternalValue(target - original);
+                        candidate.Room.PlanningLog.Add(
+                            $"Просвет цепочки [{string.Join(", ", dimension.Sources)}]: перенос на {shift:0.#} мм");
+                        return;
+                    }
+                } finally {
+                    if(!accepted) {
+                        dimension.LinePosition = original;
+                    }
+                }
+            }
+        }
+    }
+
+    private static bool IsAlignedNeighbor(Candidate candidate, Candidate neighbor) {
+        if(Math.Abs(candidate.Dimension.LinePosition - neighbor.Dimension.LinePosition)
+           > candidate.Room.PlanningOptions.CoordinateTolerance) {
+            return false;
+        }
+        return (candidate.EndBoundary is ElementId end && end == neighbor.StartBoundary && CanFollow([candidate], neighbor))
+               || (candidate.StartBoundary is ElementId start && start == neighbor.EndBoundary && CanFollow([neighbor], candidate));
+    }
+
+    private static (int Axis, int Openings) GetClearanceIssues(Candidate candidate) {
+        var room = candidate.Room;
+        return (TextConflictCounter.CountGridConflicts(candidate.Dimension, room.PlanningOptions, withGap: true),
+            TextConflictCounter.CountOpeningLineConflicts(candidate.Dimension, room.Dimensions, room.PlanningOptions));
     }
 
     private static void Align(IReadOnlyList<RoomRunResult> planned, bool afterOpenings, bool alignOpenings) {
@@ -102,13 +178,13 @@ internal static class NeighborDimensionAligner {
         }
     }
 
-    private static IEnumerable<Candidate> GetCandidates(RoomRunResult room, bool alignOpenings) {
+    private static IEnumerable<Candidate> GetCandidates(RoomRunResult room, bool alignOpenings, bool requireBoundary = true) {
         var shape = new ContourDimensionPlanner.RoomShape(room.Contour);
         return room.Dimensions.Where(d => !d.InvolvesInner && (alignOpenings
                 ? d.Kind == "Openings"
                 : d.Kind == "Contour" || d.Kind == "Chain"))
             .Select(d => new Candidate(room, shape, d))
-            .Where(c => c.StartBoundary != null || c.EndBoundary != null);
+            .Where(c => !requireBoundary || c.StartBoundary != null || c.EndBoundary != null);
     }
 
     private static bool HasOpeningTier(Candidate candidate) {
@@ -148,7 +224,8 @@ internal static class NeighborDimensionAligner {
         double min = original.Min(s => s.Position);
         double max = original.Max(s => s.Position);
         double tolerance = group.Min(c => c.Room.PlanningOptions.CoordinateTolerance);
-        if(max - min <= tolerance) {
+        bool avoidGrid = protectEquipment && group.Any(c => CountGridConflicts(c) > 0);
+        if(max - min <= tolerance && !avoidGrid) {
             return false;
         }
 
@@ -158,12 +235,16 @@ internal static class NeighborDimensionAligner {
         positions.AddRange(midpoints);
         if(step > tolerance) {
             positions.AddRange([min - step, max + step, min - 2 * step, max + 2 * step]);
+            if(avoidGrid) {
+                positions.AddRange([min - 3 * step, max + 3 * step, min - 4 * step, max + 4 * step]);
+            }
         }
 
         var initialProblems = group.ToDictionary(c => c, GetProblems);
         var initialEquipment = protectEquipment ? group.ToDictionary(c => c, GetEquipmentConflicts) : null;
         List<Layout> best = null;
-        (int TextChanges, int Moved, double Distance) bestScore = (int.MaxValue, int.MaxValue, double.MaxValue);
+        (int GridConflicts, int TextChanges, int Moved, double Distance) bestScore =
+            (int.MaxValue, int.MaxValue, int.MaxValue, double.MaxValue);
         foreach(double position in positions.Where(p => max - p <= _maxGap + _distanceTolerance
                                                         && p - min <= _maxGap + _distanceTolerance)) {
             var moved = original.Where(s => Math.Abs(s.Position - position) > _distanceTolerance).ToList();
@@ -178,7 +259,9 @@ internal static class NeighborDimensionAligner {
                                   || HasViewConflict(s.Candidate, viewOptions))) {
                     continue;
                 }
-                var score = (trial.Zip(moved, (now, before) => CountTextChanges(before, now, tolerance)).Sum(),
+                int gridConflicts = protectEquipment ? group.Sum(CountGridConflicts) : 0;
+                var score = (gridConflicts,
+                    trial.Zip(moved, (now, before) => CountTextChanges(before, now, tolerance)).Sum(),
                     moved.Count, moved.Sum(s => Math.Abs(s.Position - position)));
                 if(score.CompareTo(bestScore) < 0) {
                     bestScore = score;
@@ -190,7 +273,7 @@ internal static class NeighborDimensionAligner {
                 }
             }
         }
-        if(best is null) {
+        if(best is null || best.Count == 0) {
             return false;
         }
 
@@ -233,6 +316,10 @@ internal static class NeighborDimensionAligner {
 
     private static Dictionary<int, ElementId> GetEquipmentConflicts(Candidate candidate) {
         return TextConflictCounter.GetEquipmentConflicts(candidate.Dimension, candidate.Room.PlanningOptions);
+    }
+
+    private static int CountGridConflicts(Candidate candidate) {
+        return TextConflictCounter.CountGridConflicts(candidate.Dimension, candidate.Room.PlanningOptions);
     }
 
     private static bool HasViewConflict(Candidate candidate, Dictionary<VirtualDimension, PlanningOptions> viewOptions) {

@@ -15,6 +15,7 @@ internal sealed class EquipmentTextRefiner {
     // В каждом направлении проверяем до шести высот текста, с более мелким шагом вдоль линии.
     private const int _lineSteps = 12;
     private const int _textSteps = 24;
+    private const int _wallClearanceSteps = 4;
 
     private readonly RoomRunResult _room;
     private readonly ContourDimensionPlanner.RoomShape _shape;
@@ -62,15 +63,16 @@ internal sealed class EquipmentTextRefiner {
             double shift = placement.Position - dimension.LinePosition;
             dimension.LinePosition = placement.Position;
             _room.PlanningLog.Add($"Оборудование {Name(dimension)}: перенос размерной линии на {Mm(shift)} мм"
+                                  + (placement.AdjustedSegments != null ? ", учтён просвет до стены" : "")
                                   + (placement.WindowTick ? ", свободный текст со штрихом на окне" : ""));
         }
-        foreach(var hit in TextConflictCounter.GetEquipmentConflicts(dimension, _options)) {
+        foreach(var hit in TextConflictCounter.GetEquipmentConflicts(dimension, _options, move?.AdjustedSegments)) {
             _room.PlanningLog.Add($"Текст {Name(dimension)} сегмент {Mm(dimension.ExpectedSegments[hit.Key])}: "
                                   + $"оборудование {hit.Value}, подходящий сдвиг не найден");
         }
     }
 
-    private (double Position, bool WindowTick)? FindLinePosition(
+    private (double Position, bool WindowTick, HashSet<int> AdjustedSegments)? FindLinePosition(
         VirtualDimension dimension,
         Dictionary<int, ElementId> hits,
         HashSet<(VirtualDimension Dimension, int Segment)> problems) {
@@ -78,32 +80,74 @@ internal sealed class EquipmentTextRefiner {
             return null;
         }
         double original = dimension.LinePosition;
-        (double Position, bool WindowTick)? best = null;
-        var bestScore = (Hits: int.MaxValue, WindowTick: true, Crossings: int.MaxValue, Distance: double.MaxValue);
-        foreach(double shift in Shifts(_options.TextSize / 2, _lineSteps)) {
-            double position = original + shift;
-            if(dimension.Anchors.Any(a => a.WitnessLength(position) > _options.MaxWitnessLine
-                                        + _options.CoordinateTolerance)
-               || !ContourDimensionPlanner.IsLocalChainPositionValid(
-                   _shape, dimension, position, _room.Dimensions, _options, allowWindowTick: true)
-               || ContourDimensionPlanner.MovesTextAcrossIgnoredWall(dimension, position, _options)) {
-                continue;
-            }
-            bool windowTick = ContourDimensionPlanner.MovesTickIntoWindow(dimension, position, _options);
-            dimension.LinePosition = position;
-            try {
-                var remaining = TextConflictCounter.GetEquipmentConflicts(dimension, _options);
-                var score = (remaining.Count, windowTick,
-                    TextConflictCounter.CountEquipmentOnLine(dimension, position, _options), Math.Abs(shift));
-                if(score.CompareTo(bestScore) < 0 && IsImprovement(dimension, hits, remaining, problems)) {
-                    best = (position, windowTick);
-                    bestScore = score;
-                }
-            } finally {
-                dimension.LinePosition = original;
-            }
+        var wallHits = TextConflictCounter.GetWallTextConflicts(dimension, _shape.Segments, _options);
+        double step = _options.TextSize / 2;
+        var standard = FindBestPosition(Shifts(step, _lineSteps).ToList());
+        if(standard is not { } placement) {
+            return null;
         }
-        return best;
+
+        // Если перенос от оборудования прижал цифры к стене, проверяем тот же зазор по отпечатку текста.
+        var affected = new HashSet<int>(hits.Keys.Where(segment =>
+            !dimension.TextOffsets.TryGetValue(segment, out var offset)
+            || Math.Abs(offset.Across) <= _options.CoordinateTolerance));
+        dimension.LinePosition = placement.Position;
+        try {
+            affected.IntersectWith(TextConflictCounter.GetWallTextConflicts(dimension, _shape.Segments, _options, affected));
+        } finally {
+            dimension.LinePosition = original;
+        }
+        if(affected.Count == 0) {
+            return (placement.Position, placement.WindowTick, null);
+        }
+        var nearby = Shifts(step / 4, _wallClearanceSteps)
+            .Select(shift => placement.Position - original + shift).ToList();
+        var refined = FindBestPosition(nearby, affected);
+        if(refined is { } alternative && alternative.Hits <= placement.Hits
+           && (!alternative.WindowTick || placement.WindowTick)) {
+            return (alternative.Position, alternative.WindowTick, affected);
+        }
+        return (placement.Position, placement.WindowTick, null);
+
+        (double Position, bool WindowTick, int Hits)? FindBestPosition(List<double> shifts, HashSet<int> adjustInk = null) {
+            int coarseCount = shifts.Count;
+            (double Position, bool WindowTick, int Hits)? best = null;
+            var bestScore = (Hits: int.MaxValue, WindowTick: true, Crossings: int.MaxValue, Distance: double.MaxValue);
+            for(int i = 0; i < shifts.Count; i++) {
+                double shift = shifts[i];
+                double position = original + shift;
+                if(dimension.Anchors.Any(a => a.WitnessLength(position) > _options.MaxWitnessLine
+                                            + _options.CoordinateTolerance)
+                   || !ContourDimensionPlanner.IsLocalChainPositionValid(
+                       _shape, dimension, position, _room.Dimensions, _options, allowWindowTick: true)
+                   || ContourDimensionPlanner.MovesTextAcrossIgnoredWall(dimension, position, _options)) {
+                    continue;
+                }
+                bool windowTick = ContourDimensionPlanner.MovesTickIntoWindow(dimension, position, _options);
+                dimension.LinePosition = position;
+                try {
+                    var nearWall = TextConflictCounter.GetWallTextConflicts(dimension, _shape.Segments, _options, adjustInk);
+                    if(!nearWall.IsSubsetOf(wallHits) || (adjustInk != null && nearWall.Overlaps(adjustInk))) {
+                        if(adjustInk is null && i < coarseCount) {
+                            shifts.Add(shift - step / 4);
+                            shifts.Add(shift + step / 4);
+                        }
+                        continue;
+                    }
+                    var remaining = TextConflictCounter.GetEquipmentConflicts(dimension, _options, adjustInk);
+                    var score = (remaining.Count, windowTick,
+                        TextConflictCounter.CountEquipmentOnLine(dimension, position, _options), Math.Abs(shift));
+                    if(score.CompareTo(bestScore) < 0 && IsImprovement(dimension, hits, remaining, problems)
+                       && (adjustInk is null || !remaining.Keys.Any(adjustInk.Contains))) {
+                        best = (position, windowTick, remaining.Count);
+                        bestScore = score;
+                    }
+                } finally {
+                    dimension.LinePosition = original;
+                }
+            }
+            return best;
+        }
     }
 
     private bool ShiftLabels(

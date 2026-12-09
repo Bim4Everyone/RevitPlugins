@@ -39,6 +39,16 @@ internal static class TextConflictCounter {
 
     // Запас от габарита оборудования компенсирует погрешность прямоугольной модели текста.
     private const double _equipmentClearanceRatio = 0.25;
+    private const double _windowSwingClearanceRatio = 0.25;
+    private const double _perpendicularTextGapRatio = 0.25;
+    private const double _openingTextGapRatio = 0.75;
+    private const double _leaderTextGapRatio = 0.4;
+    private const double _leaderShelfGapRatio = 0.6;
+    private const double _printOffsetLimitRatio = 2;
+    private const double _wallTextGapRatio = 0.3;
+    private const double _inkOffsetRatio = 0.25;
+    private const double _gridPrintGapRatio = 0.2;
+    private const double _openingLineGapRatio = 0.5;
 
     // Шаг сдвига текста вдоль сегмента и запас у нового положения, доля высоты текста (50 мм при 1:100)
     private const double _shiftStepRatio = 0.25;
@@ -116,6 +126,112 @@ internal static class TextConflictCounter {
                 }
             }
         }
+    }
+
+    internal static void RefinePrintSpacing(RoomRunResult room) {
+        var options = room.PlanningOptions;
+        if(options is null || options.TextSize <= options.CoordinateTolerance) {
+            return;
+        }
+        var dimensions = room.Dimensions;
+        var shape = new ContourDimensionPlanner.RoomShape(room.Contour);
+        var labels = dimensions.SelectMany(d => GetTextBoxes(d, d.LinePosition, options))
+            .OrderBy(t => t.Leader is null)
+            .ThenBy(t => t.Dimension.Kind == "Openings")
+            .ToList();
+        for(int i = 0; i < labels.Count; i++) {
+            var text = labels[i];
+            var others = labels.Where(t => t != text).ToList();
+            if(!HasShelfLineConflict(text, dimensions, options)
+               && !others.Any(t => HasPrintConflict(text, t, options))) {
+                continue;
+            }
+            var relocated = FindPrintOffset(text, others, dimensions, shape, options);
+            if(relocated != null) {
+                var dimension = text.Dimension;
+                dimension.TextOffsets[text.Segment] = relocated;
+                labels[i] = GetTextBox(dimension, text.Segment, dimension.LinePosition, relocated, 0, options);
+                room.PlanningLog.Add($"Просвет {Describe(text)}: сдвинут {relocated.Mode}, "
+                                     + $"вдоль {Mm(relocated.Along)} мм, поперёк {Mm(relocated.Across)} мм");
+            }
+        }
+    }
+
+    private static TextOffset FindPrintOffset(
+        TextBox text, IReadOnlyList<TextBox> others, IReadOnlyList<VirtualDimension> dimensions,
+        ContourDimensionPlanner.RoomShape shape, PlanningOptions options) {
+        var dimension = text.Dimension;
+        double step = options.TextSize * _shiftStepRatio;
+        bool wider = text.Width > text.Value + options.CoordinateTolerance;
+        var originalEquipment = GetEquipmentConflict(text, options);
+        var offsets = GetTextOffsets(text, wider, text.Segment == 0, text.Segment == dimension.Anchors.Count - 2,
+            step, options).Select(candidate => candidate.Offset);
+        if(HasShelfLineConflict(text, dimensions, options)) {
+            var leader = text.Offset;
+            // Локально меняем высоту полки, сохраняя подходящее положение текста вдоль сегмента.
+            offsets = offsets.Concat(new[] { -2, -1, 1, 2 }.Select(k =>
+                new TextOffset(leader.Along, leader.Across + k * step, leader.Mode, true)));
+        }
+        TextOffset best = null;
+        double bestCost = options.TextSize * _printOffsetLimitRatio + _axisTolerance;
+        foreach(var offset in offsets) {
+            if(!wider && text.Leader is null && offset.Mode != ShiftAlong) {
+                continue;
+            }
+            var candidate = GetTextBox(dimension, text.Segment, dimension.LinePosition, offset, 0, options);
+            double cost = Math.Abs(offset.Along - (text.Offset?.Along ?? 0))
+                          + Math.Abs(offset.Across - (text.Offset?.Across ?? 0));
+            if(cost >= bestCost || others.Any(other => HasPrintConflict(candidate, other, options))
+               || HasShelfLineConflict(candidate, dimensions, options)
+               || FindCandidateConflict(candidate, dimensions, shape.ContainsShape, options) != null
+               || !ExtensionFitsRoom(text, offset, shape.ContainsShape)
+               || GetEquipmentConflict(candidate, options) is ElementId hit && hit != originalEquipment) {
+                continue;
+            }
+            best = offset;
+            bestCost = cost;
+        }
+        return best;
+    }
+
+    private static bool HasPrintConflict(TextBox a, TextBox b, PlanningOptions options) {
+        double leaderGap = options.TextSize * _leaderTextGapRatio;
+        if((a.Leader != null && Distance(GetLeaderShelf(a), b.Corners) < leaderGap)
+           || (b.Leader != null && Distance(GetLeaderShelf(b), a.Corners) < leaderGap)) {
+            return true;
+        }
+        if(a.Leader != null && b.Leader != null
+           && (Intersects(a.Leader, b.Leader) || Intersects(a.Leader, GetLeaderShelf(b))
+               || Intersects(GetLeaderShelf(a), b.Leader) || Intersects(GetLeaderShelf(a), GetLeaderShelf(b)))) {
+            return true;
+        }
+        if(a.Dimension == b.Dimension) {
+            return false;
+        }
+        double dot = Math.Abs(a.Dimension.Direction.Dot(b.Dimension.Direction));
+        if(dot < _axisTolerance) {
+            return Distance(a.Corners, b.Corners) < options.TextSize * _perpendicularTextGapRatio;
+        }
+        bool adjacentOpeningTier = (a.Dimension.Kind == "Openings") != (b.Dimension.Kind == "Openings");
+        return adjacentOpeningTier && dot > 1 - _axisTolerance
+               && Distance(a.Corners, b.Corners) < options.TextSize * _openingTextGapRatio;
+    }
+
+    private static List<Point2D> GetLeaderShelf(TextBox text) {
+        var corner = text.Leader[1];
+        return [corner, corner + text.Dimension.Direction * (text.Width * Math.Sign(text.Offset.Along))];
+    }
+
+    private static bool HasShelfLineConflict(
+        TextBox text, IReadOnlyList<VirtualDimension> dimensions, PlanningOptions options) {
+        if(text.Leader is null) {
+            return false;
+        }
+        var shelf = GetLeaderShelf(text);
+        double gap = options.TextSize * _leaderShelfGapRatio;
+        return dimensions.Any(d => d != text.Dimension
+            && Math.Abs(d.Direction.Cross(text.Dimension.Direction)) <= _axisTolerance
+            && Distance(shelf, GetDimensionLine(d, d.LinePosition)) < gap);
     }
 
     /// <summary>
@@ -302,24 +418,79 @@ internal static class TextConflictCounter {
         }
     }
 
-    internal static Dictionary<int, ElementId> GetEquipmentConflicts(VirtualDimension dimension, PlanningOptions options) {
+    internal static Dictionary<int, ElementId> GetEquipmentConflicts(
+        VirtualDimension dimension, PlanningOptions options, ISet<int> adjustInk = null) {
         var result = new Dictionary<int, ElementId>();
-        double clearance = options.TextSize * _equipmentClearanceRatio;
-        var padding = new Point2D(clearance, clearance);
         foreach(var text in GetTextBoxes(dimension, dimension.LinePosition, options)) {
-            foreach(var equipment in options.EquipmentBounds) {
-                if(Intersects(text.Corners, EquipmentCorners(equipment.Min - padding, equipment.Max + padding))) {
-                    result.Add(text.Segment, equipment.Id);
-                    break;
-                }
+            if(GetEquipmentConflict(text, options, adjustInk?.Contains(text.Segment) == true) is ElementId hit) {
+                result.Add(text.Segment, hit);
             }
         }
         return result;
     }
 
+    private static ElementId GetEquipmentConflict(TextBox text, PlanningOptions options, bool adjustInk = false) {
+        double clearance = options.TextSize * _equipmentClearanceRatio;
+        var padding = new Point2D(clearance, clearance);
+        var box = adjustInk ? GetInkBox(text, options) : text.Corners;
+        return options.EquipmentBounds.FirstOrDefault(e =>
+            Intersects(box, EquipmentCorners(e.Min - padding, e.Max + padding))).Id;
+    }
+
     internal static int CountEquipmentOnLine(VirtualDimension dimension, double position, PlanningOptions options) {
         var line = GetDimensionLine(dimension, position);
         return options.EquipmentBounds.Count(b => Intersects(line, EquipmentCorners(b.Min, b.Max)));
+    }
+
+    internal static HashSet<int> GetWallTextConflicts(
+        VirtualDimension dimension, IReadOnlyList<Segment2D> contour, PlanningOptions options, ISet<int> adjustInk = null) {
+        double gap = options.TextSize * _wallTextGapRatio;
+        return new HashSet<int>(GetTextBoxes(dimension, dimension.LinePosition, options)
+            .Where(t => {
+                var box = adjustInk?.Contains(t.Segment) == true ? GetInkBox(t, options) : t.Corners;
+                return contour.Any(edge => Distance(box, [edge.Start, edge.End]) < gap);
+            })
+            .Select(t => t.Segment));
+    }
+
+    internal static int CountGridConflicts(VirtualDimension dimension, PlanningOptions options, bool withGap = false) {
+        var parallel = options.GridLines
+            .Where(axis => Math.Abs(axis.Direction.Cross(dimension.Direction)) <= _axisTolerance).ToList();
+        if(parallel.Count == 0) {
+            return 0;
+        }
+        double gap = withGap ? options.TextSize * _gridPrintGapRatio : 0;
+        return GetTextBoxes(dimension, dimension.LinePosition, options)
+            .Count(t => CrossesGrid(t, parallel, options, gap));
+    }
+
+    internal static int CountOpeningLineConflicts(
+        VirtualDimension dimension, IReadOnlyList<VirtualDimension> dimensions, PlanningOptions options) {
+        var firstTiers = dimensions.Where(d => d.Kind == "Openings"
+            && d.SideSign == dimension.SideSign
+            && d.Direction.DistanceTo(dimension.Direction) <= _axisTolerance
+            && dimension.Sources.Contains(d.Sources[0])
+            && (dimension.LinePosition - d.LinePosition) * d.SideSign > options.CoordinateTolerance).ToList();
+        if(firstTiers.Count == 0) {
+            return 0;
+        }
+        double gap = options.TextSize * _openingLineGapRatio;
+        var lines = firstTiers.Select(d => GetDimensionLine(d, d.LinePosition)).ToList();
+        return GetTextBoxes(dimension, dimension.LinePosition, options).Select(t => GetInkBox(t, options))
+            .Count(ink => lines.Any(line => Distance(ink, line) < gap));
+    }
+
+    private static bool CrossesGrid(TextBox text, IReadOnlyList<Segment2D> axes, PlanningOptions options, double gap) {
+        var ink = GetInkBox(text, options);
+        return axes.Any(axis => gap > 0
+            ? Distance(ink, [axis.Start, axis.End]) <= gap
+            : Intersects(ink, [axis.Start, axis.End]));
+    }
+
+    private static List<Point2D> GetInkBox(TextBox text, PlanningOptions options) {
+        // На экспорте Revit видимые цифры лежат дальше от линии, чем расчётный прямоугольник текста.
+        var inkOffset = text.Dimension.Perpendicular * (text.Sign * options.TextSize * _inkOffsetRatio);
+        return text.Corners.Select(corner => corner + inkOffset).ToList();
     }
 
     private static Point2D[] EquipmentCorners(Point2D min, Point2D max) {
@@ -430,6 +601,9 @@ internal static class TextConflictCounter {
                           + (placed.Leader is null ? 0 : _leaderLengthWeight * (placed.Leader[1] - placed.Leader[0]).Length)
                           + (crosses ? options.TextSize * _leaderCrossPenaltyRatio : 0)
                           + GetNearnessPenalty(placed, dimensions, contour, options);
+            if(openingConflict?.WindowPivot != null && offset.Mode == ShiftAlong) {
+                cost = Math.Abs(offset.Along);
+            }
             if(priority < bestPriority || (priority == bestPriority && cost < bestCost - _axisTolerance)) {
                 best = offset;
                 bestCost = cost;
@@ -447,8 +621,11 @@ internal static class TextConflictCounter {
         if(Math.Abs(towardPivot) > options.CoordinateTolerance && !wider) {
             return offset.Mode == ShiftAlong && offset.Along * towardPivot > 0 ? 0 : 1;
         }
-        if(wider || keepTextSide) {
+        if(wider) {
             return 0;
+        }
+        if(keepTextSide) {
+            return offset.Mode == ShiftAlong ? 0 : 1;
         }
         if(text.Sign * offset.Across < 0 || crosses) {
             return 2;
@@ -763,7 +940,10 @@ internal static class TextConflictCounter {
             return (TextDoor, $"{TextDoor} {door.DoorId} (с учетом запаса)", null);
         }
         var arc = options.DoorOpeningArcs
-            .FirstOrDefault(a => DistanceToDoorArc(text.Corners, a, clearance) <= clearance);
+            .FirstOrDefault(a => {
+                double gap = a.IsWindow ? options.TextSize * _windowSwingClearanceRatio : clearance;
+                return DistanceToDoorArc(text.Corners, a, gap) <= gap;
+            });
         if(arc is null) {
             return null;
         }

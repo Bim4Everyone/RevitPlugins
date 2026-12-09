@@ -87,6 +87,7 @@ internal class RoomDimensioningService {
                 _revitRepository.Document, _revitRepository.ActiveView).Collect();
             var windowBounds = GetFamilyBounds(BuiltInCategory.OST_Windows)
                 .Select(b => (b.Min, b.Max)).ToList();
+            var gridLines = GetGridLines();
             var equipmentBounds = GetFamilyBounds(
                 BuiltInCategory.OST_PlumbingFixtures, BuiltInCategory.OST_SpecialityEquipment);
             if(settings.Debug.Enabled) {
@@ -137,6 +138,7 @@ internal class RoomDimensioningService {
                         PylonDuplicatesAcrossPylons = roomType.PylonDuplicatesAcrossPylons,
                         IgnoredWallStrips = contour.IgnoredWallStrips,
                         WindowBounds = windowBounds,
+                        GridLines = GetNearbyObstacles(contour, gridLines, l => [l.Start, l.End], textSize),
                         EquipmentBounds = GetNearbyObstacles(
                             contour, equipmentBounds, b => [b.Min, b.Max], textSize),
                         DoorLeaves = GetNearbyObstacles(
@@ -156,6 +158,10 @@ internal class RoomDimensioningService {
                 .AddDimensions(plans, settings.Layout);
             EquipmentTextRefiner.Refine(plans.Select(p => p.Result));
             NeighborDimensionAligner.AlignWithOpenings(plans.Select(p => p.Result));
+            foreach(var (roomResult, _) in plans) {
+                TextConflictCounter.RefinePrintSpacing(roomResult);
+            }
+            NeighborDimensionAligner.RefineIsolatedChains(plans.Select(p => p.Result));
             foreach(var (roomResult, dimensionType) in plans) {
                 TextConflictCounter.Count(roomResult.Dimensions, roomResult.PlanningOptions, roomResult.PlanningLog);
                 foreach(var dimension in roomResult.Dimensions) {
@@ -191,6 +197,26 @@ internal class RoomDimensioningService {
             }
         }
         return bounds;
+    }
+
+    private List<Segment2D> GetGridLines() {
+        var view = _revitRepository.ActiveView;
+        using var collector = new FilteredElementCollector(_revitRepository.Document, view.Id);
+        return collector.OfClass(typeof(Grid)).Cast<Grid>().Where(grid => !grid.IsHidden(view))
+            .SelectMany(grid => GetGridCurves(grid, view))
+            .Select(line => {
+                var start = line.GetEndPoint(0);
+                var end = line.GetEndPoint(1);
+                return new Segment2D(new Point2D(start.X, start.Y), new Point2D(end.X, end.Y));
+            }).ToList();
+    }
+
+    private static IEnumerable<Line> GetGridCurves(Grid grid, View view) {
+        try {
+            return grid.GetCurvesInView(DatumExtentType.ViewSpecific, view).OfType<Line>();
+        } catch(Autodesk.Revit.Exceptions.ArgumentException) {
+            return [];
+        }
     }
 
     private static List<T> GetNearbyObstacles<T>(

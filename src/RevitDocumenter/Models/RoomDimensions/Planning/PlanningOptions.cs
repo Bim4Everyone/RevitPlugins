@@ -32,6 +32,8 @@ internal class PlanningOptions {
     /// </summary>
     public IReadOnlyList<(Point2D Min, Point2D Max)> WindowBounds { get; set; } = [];
 
+    public IReadOnlyList<Segment2D> GridLines { get; set; } = [];
+
     /// <summary>
     /// Габариты сантехнических приборов и специального оборудования поблизости от помещения.
     /// </summary>
