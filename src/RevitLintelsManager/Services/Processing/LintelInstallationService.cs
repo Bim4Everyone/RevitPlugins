@@ -71,10 +71,11 @@ internal sealed class LintelInstallationService(RevitRepository source, IParamSe
             throw new InvalidOperationException(localization.GetLocalizedString("Processing.InstallAttributes"));
         }
         foreach(var value in GetValues(target)) {
-            bool matches = value.LengthMm != null && (value.Kind == LintelParameterKind.LengthMm
-                ? parameters.ReadLengthMm(instance, null, value.Name) is { } actual
-                  && Math.Abs(actual - value.LengthMm.Value) <= SystemPluginConfig.MatchRoundoffMm
-                : parameters.ReadYesNo(instance, value.Name) == value.YesNo);
+            bool matches = value.Kind == LintelParameterKind.LengthMm
+                ? value.LengthMm is { } expectedLength
+                  && parameters.ReadLengthMm(instance, null, value.Name) is { } actualLength
+                  && Math.Abs(actualLength - expectedLength) <= SystemPluginConfig.MatchRoundoffMm
+                : value.YesNo is { } expectedFlag && parameters.ReadYesNo(instance, value.Name) == expectedFlag;
             if(!matches) {
                 throw new InvalidOperationException(localization.GetLocalizedString("Processing.InstallValue", value.Name));
             }
