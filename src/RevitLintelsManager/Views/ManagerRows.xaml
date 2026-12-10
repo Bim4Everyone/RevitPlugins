@@ -532,19 +532,7 @@
                 Width="{StaticResource ManagerGroupTreeWidth}"
                 Margin="0,8,0,0"
                 HorizontalAlignment="Left">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <Line
-                    x:Name="GroupChildTreeLine"
-                    Grid.Row="1"
-                    Margin="0,11,0,0"
-                    HorizontalAlignment="Center"
-                    Style="{StaticResource ManagerTreeVerticalLineStyle}"
-                    Visibility="Collapsed" />
                 <CheckBox
-                    Grid.RowSpan="2"
                     Width="24"
                     MinWidth="0"
                     Padding="0"
@@ -647,10 +635,7 @@
                 </edits:CustomGroupEditControl.HeaderContent>
             </edits:CustomGroupEditControl>
             <Grid
-                Grid.ColumnSpan="2"
-                Width="{StaticResource ManagerGroupTreeWidth}"
                 Margin="{StaticResource ManagerRootBranchMargin}"
-                HorizontalAlignment="Left"
                 IsHitTestVisible="False">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="8" />
@@ -662,9 +647,7 @@
                     Grid.RowSpan="3"
                     Style="{StaticResource ManagerTreeVerticalLineStyle}" />
                 <Line
-                    x:Name="GroupRootTreeConnector"
                     Grid.Row="2"
-                    Margin="0,0,11,0"
                     Style="{StaticResource ManagerTreeHorizontalLineStyle}" />
             </Grid>
             <Border
@@ -676,18 +659,6 @@
                 Style="{StaticResource ManagerCurrentRowMarkerStyle}" />
         </Grid>
         <DataTemplate.Triggers>
-            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                <Setter
-                    TargetName="GroupRootTreeConnector"
-                    Property="Margin"
-                    Value="0,0,23,0" />
-            </DataTrigger>
-            <DataTrigger Binding="{Binding IsExpanded}" Value="True">
-                <Setter
-                    TargetName="GroupChildTreeLine"
-                    Property="Visibility"
-                    Value="Visible" />
-            </DataTrigger>
             <DataTrigger Binding="{Binding IsInLastVisibleGroup}" Value="True">
                 <Setter
                     TargetName="GroupRootTreeLine"
