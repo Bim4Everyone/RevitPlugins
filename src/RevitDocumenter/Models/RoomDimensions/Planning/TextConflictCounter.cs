@@ -69,6 +69,7 @@ internal static class TextConflictCounter {
     // Дальние кандидаты за сегментом и на выноске: число шагов сдвига; уровни подъема выноски
     private const int _farSteps = 6;
     private const int _leaderLevels = 2;
+    private const int _firstValueWithoutLeaderMm = 1000;
     private const int _wallThicknessLeaderSteps = 8;
     private const double _wallThicknessLineGapRatio = 0.2;
     private static readonly double[] _wallThicknessLeaderSlopes = [1, 0.75, 1.25];
@@ -788,6 +789,8 @@ internal static class TextConflictCounter {
     /// или на выноске. За сегмент - только в сторону свободного конца цепочки (first, last): на линии
     /// соседнего сегмента текст читался бы как его размер. За сегмент и на выноске - и дальше, с шагом сдвига.
     /// Текст, который влезает в сегмент, на выноске может стоять ближе к сегменту (D72).
+    /// Размеры от 1000 мм можно двигать только вдоль своего сегмента: Revit может добавить выноску
+    /// и при переносе текста за сегмент или на другую сторону линии.
     /// </summary>
     private static IEnumerable<(TextOffset Offset, double Cost)> GetTextOffsets(
         TextBox text,
@@ -796,18 +799,25 @@ internal static class TextConflictCounter {
         bool last,
         double step,
         PlanningOptions options) {
-        double otherSideClearance = options.TextSize * _oppositeSideClearanceRatio;
-        double otherSide = -text.Sign * (2 * options.TextGap + options.TextSize + otherSideClearance);
-        double sidePenalty = options.TextSize * _otherSidePenaltyRatio;
+        double maxAlong = (text.Value - text.Width) / 2;
         if(!wider) {
-            double room = (text.Value - text.Width) / 2;
-            for(int k = 1; k * step <= room + options.CoordinateTolerance; k++) {
+            for(int k = 1; k * step <= maxAlong + options.CoordinateTolerance; k++) {
                 foreach(double along in new[] { k * step, -k * step }) {
                     yield return (new TextOffset(along, 0, ShiftAlong), Math.Abs(along));
                 }
             }
+        }
+        double displayValue = Math.Round(UnitUtilsHelper.ConvertFromInternalValue(text.Value));
+        if(displayValue >= _firstValueWithoutLeaderMm) {
+            yield break;
+        }
+
+        double otherSideClearance = options.TextSize * _oppositeSideClearanceRatio;
+        double otherSide = -text.Sign * (2 * options.TextGap + options.TextSize + otherSideClearance);
+        double sidePenalty = options.TextSize * _otherSidePenaltyRatio;
+        if(!wider) {
             yield return (new TextOffset(0, otherSide, ShiftOtherSide), sidePenalty);
-            for(int k = 1; k * step <= room + options.CoordinateTolerance; k++) {
+            for(int k = 1; k * step <= maxAlong + options.CoordinateTolerance; k++) {
                 foreach(double along in new[] { k * step, -k * step }) {
                     yield return (new TextOffset(along, otherSide, ShiftOtherSide), sidePenalty + Math.Abs(along));
                 }
