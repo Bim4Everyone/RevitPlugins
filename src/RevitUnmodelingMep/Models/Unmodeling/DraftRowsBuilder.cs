@@ -48,6 +48,7 @@ internal sealed class DraftRowsBuilder {
         Dictionary<string, List<NewRowElement>> elementsByGrouping = new();
         Dictionary<(string System, string EconomicFunction), Element> systemsByNameAndFunction = new();
         UnmodelingCalcCache localCache = cache ?? new UnmodelingCalcCache();
+        long categoryId = long.Parse(config.CategoryId);
 
         foreach(int assignedTypeId in assignedTypes) {
 #if REVIT_2024_OR_GREATER
@@ -55,6 +56,11 @@ internal sealed class DraftRowsBuilder {
 #else
             ElementId typeId = new ElementId(assignedTypeId);
 #endif
+
+            ElementType type = _doc.GetElement(typeId) as ElementType;
+            if(type?.Category == null || type.Category.Id.GetIdValue() != categoryId) {
+                continue;
+            }
 
             if(!localCache.ElementsByTypeId.TryGetValue(typeId, out List<Element> elements)) {
                 elements = CollectionGenerator.GetTypeInstances(_doc, typeId);

@@ -314,7 +314,7 @@ internal class MainViewModel : BaseViewModel {
     }
 
     /// <summary>
-    /// Копирует настройки расходника с новым ключом и суффиксом имени.
+    /// Копирует настройки расходника без назначений, с новым ключом и суффиксом имени.
     /// </summary>
     private void CopyConsumableType(ConsumableTypeItem item) {
         if(item == null || ConsumableTypes == null || !ConsumableTypes.Contains(item)) {
@@ -322,6 +322,7 @@ internal class MainViewModel : BaseViewModel {
         }
 
         ConsumableTypeItem copy = ConsumableTypeItem.FromConfig(GetNextConfigKey(), item.ToConfigItem());
+        copy.AssignedElementIds.Clear();
         copy.ConsumableTypeName = GetUniqueConsumableName(
             (item.ConsumableTypeName ?? string.Empty).Trim()
             + _localizationService.GetLocalizedString("MainViewModel.CopySuffix"));
