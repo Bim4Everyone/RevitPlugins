@@ -34,6 +34,29 @@ internal sealed class RevitRepository(UIApplication uiApplication, ILocalization
                && Document.Equals(activeDocument);
     }
 
+    // Возвращает исходное выделение, если Revit очистил его при открытии менеджера.
+    public void RestoreStartupSelection(ManagerScopeStamp startup) {
+        if(!IsSourceDocumentActive(UIApplication)) {
+            return;
+        }
+
+        var uiDocument = ActiveUIDocument;
+        var selection = uiDocument.Selection;
+        if(startup.ViewUniqueId is null
+           || uiDocument.ActiveView?.UniqueId != startup.ViewUniqueId
+           || selection.GetElementIds().Count != 0) {
+            return;
+        }
+
+        var ids = startup.SelectedElementIds
+            .Select(RevitElementRead.ToElementId)
+            .Where(id => Document.GetElement(id)?.IsValidObject == true)
+            .ToArray();
+        if(ids.Length > 0) {
+            selection.SetElementIds(ids);
+        }
+    }
+
     // Сохраняет идентификаторы выбранного диапазона на время одного Execute.
     public string[] CaptureSelectedElements() {
         return ActiveUIDocument.Selection.GetElementIds()

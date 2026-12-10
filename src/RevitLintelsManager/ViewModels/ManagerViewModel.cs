@@ -77,8 +77,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
             .ToList()
             .AsReadOnly();
         _selectedScope = Scopes
-            .First(scope => scope.Scope == state.InitialScope);
-        _projectionScope = state.InitialScope;
+            .First(scope => scope.Scope == ManagerScope.Project);
         VisibleRows = new ReadOnlyObservableCollection<ManagerRowViewModel>(_visibleRows);
         RefreshCommand = commands.CreateAsync(RefreshContextAsync, () => CanEditRows);
         ProcessCommand = commands.CreateAsync(
@@ -112,7 +111,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
 
     public ManagerScopeViewModel SelectedScope {
         get => _selectedScope;
-        set => RaiseAndSetIfChanged(ref _selectedScope, value);
+        private set => RaiseAndSetIfChanged(ref _selectedScope, value);
     }
 
     public ICommand CloseCommand { get; }
@@ -1008,12 +1007,12 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         _navigationError = null;
         IsRefreshing = true;
         CommandManager.InvalidateRequerySuggested();
-        var scope = SelectedScope?.Scope ?? State.InitialScope;
+        var scope = SelectedScope.Scope;
         var request = new ManagerRequest(
             State.DocumentToken,
             State.AdvanceGeneration(),
             scope,
-            _firstRead && scope == State.InitialScope,
+            _firstRead,
             _deletionCandidates);
         _firstRead = false;
         ManagerDocumentContext context = null;
@@ -1026,7 +1025,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
             await PublishRequestOutcomeAsync(() => {
                     try {
                         if(context is not null) {
-                            ApplyContext(context, scope);
+                            ApplyContext(context);
                         } else if(failure is not null
                                   && IsCurrentResponse(request.DocumentToken, request.Generation)) {
                             ApplyReadError(failure, scope);
@@ -1072,7 +1071,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
     }
 
     // Отбрасывает результат, устаревший между завершением API и исполнением UI continuation.
-    private void ApplyContext(ManagerDocumentContext context, ManagerScope scope) {
+    private void ApplyContext(ManagerDocumentContext context) {
         if(!IsCurrentResponse(context.DocumentToken, context.Generation)) {
             return;
         }
@@ -1083,6 +1082,11 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
         }
 
         _deletionCandidates.Clear();
+        var scope = context.ScopeStamp.Scope;
+        if(SelectedScope.Scope != scope) {
+            SelectedScope = Scopes.First(candidate => candidate.Scope == scope);
+        }
+
         var items = context.AnalyzedRows
             .Select(CreateAnalyzedRow);
         bool retainUnseen = scope != ManagerScope.Project || context.Project.UnreadableCount > 0;

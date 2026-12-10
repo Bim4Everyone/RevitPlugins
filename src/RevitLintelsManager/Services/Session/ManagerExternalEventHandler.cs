@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
+using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 
 using dosymep.SimpleServices;
@@ -351,6 +352,12 @@ internal sealed class ManagerExternalEventHandler : IManagerRequestDispatcher, I
 
     // Повторно проверяет запрос после подготовки вида, которая может вызвать события документа.
     private ManagerDocumentContext ReadInApiContext(UIApplication app, ManagerRequest request) {
+        (View View, ICollection<ElementId> Selection)? initialContext = null;
+        if(request.ResolveInitialScope) {
+            var uiDocument = app.ActiveUIDocument;
+            initialContext = (uiDocument.ActiveView, uiDocument.Selection.GetElementIds().ToArray());
+        }
+
         if(!PrepareManagerView(app)) {
             return null;
         }
@@ -361,7 +368,7 @@ internal sealed class ManagerExternalEventHandler : IManagerRequestDispatcher, I
             }
         }
 
-        return _scopeReader.ReadDocumentContext(app, request, _state);
+        return _scopeReader.ReadDocumentContext(app, request, _state, initialContext);
     }
 
     // Отмечает собственные транзакции вида и преобразует ожидаемый отказ в локализованную диагностику.

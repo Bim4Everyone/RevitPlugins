@@ -266,19 +266,10 @@ internal sealed class ProjectReadCache : IDisposable {
         bool relevant = false;
         foreach(long owner in (previous?.Owners ?? [])
                 .Concat(current?.Owners ?? [])) {
-            relevant |= Inputs.MarkAnnotationOwner(ToElementId(owner));
+            relevant |= Inputs.MarkAnnotationOwner(RevitElementRead.ToElementId(owner));
         }
 
         return relevant;
-    }
-
-    // Восстанавливает ID владельца с учётом разрядности идентификаторов текущей версии Revit.
-    private static ElementId ToElementId(long id) {
-#if REVIT_2024_OR_GREATER
-        return new ElementId(id);
-#else
-        return new ElementId(checked((int) id));
-#endif
     }
 
     // При перезагрузке идентификатор семейства может сохраниться или смениться.
@@ -316,7 +307,7 @@ internal sealed class ProjectReadCache : IDisposable {
         var affected = _annotations.GetRelatedIds(_changedIds);
         affected.UnionWith(_changedIds);
         foreach(long id in affected) {
-            var element = _document.GetElement(ToElementId(id));
+            var element = _document.GetElement(RevitElementRead.ToElementId(id));
             if(element is Dimension or IndependentTag
                || (element is not null and not ElementType
                    && element.Category?.GetBuiltInCategory() == BuiltInCategory.OST_Constraints)) {

@@ -166,7 +166,7 @@
                     Grid.Column="0"
                     IsEnabled="{Binding CanChangeScope}"
                     ItemsSource="{Binding Scopes}"
-                    SelectedItem="{Binding SelectedScope, Mode=TwoWay}"
+                    SelectedItem="{Binding SelectedScope, Mode=OneWay}"
                     ItemInvokedCommand="{Binding SelectScopeCommand}" />
                 <ui:Button
                     Grid.Column="1"

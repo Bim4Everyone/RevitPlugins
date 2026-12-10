@@ -55,6 +55,7 @@ internal sealed class ManagerSession(
     private bool _releaseScheduled;
     private long? _returnRefreshGeneration;
     private bool _started;
+    private ManagerDocumentContext _startupSelectionContext;
     private bool _subscribed;
     private bool _windowClosed;
 
@@ -145,7 +146,7 @@ internal sealed class ManagerSession(
                 return null;
             }
 
-            var scope = viewModel.LastContext?.ScopeStamp?.Scope ?? viewModel.State.InitialScope;
+            var scope = viewModel.LastContext?.ScopeStamp?.Scope ?? viewModel.SelectedScope.Scope;
             using var dialog = progressFactory.CreateDialog();
             dialog.MaxValue = plan.Operations.Count;
             dialog.DisplayTitleFormat = localization.GetLocalizedString("Processing.Progress");
@@ -200,6 +201,10 @@ internal sealed class ManagerSession(
 
             await viewModel.LoadInitialContextAsync();
             if(!viewModel.State.IsClosing) {
+                if(viewModel.LastContext is { ScopeStamp.Scope: ManagerScope.Selected } context) {
+                    _startupSelectionContext = context;
+                }
+
                 window.Show();
             }
         } catch(Exception exception) {
@@ -243,6 +248,7 @@ internal sealed class ManagerSession(
 
         UpdateDocumentState(true);
         requests.PumpInApiContext();
+        RestoreStartupSelection();
         RefreshChangedScope();
     }
 
@@ -291,7 +297,7 @@ internal sealed class ManagerSession(
         }
 
         if(!affectsAnalysis) {
-            if(viewModel.SelectedScope?.Scope == ManagerScope.View
+            if(viewModel.SelectedScope.Scope == ManagerScope.View
                && repository.IsSourceDocumentActive(repository.UIApplication)) {
                 var activeView = repository.ActiveUIDocument.ActiveView;
                 _checkViewMembership |= e.GetModifiedElementIds()
@@ -361,6 +367,24 @@ internal sealed class ManagerSession(
         viewModel.SetBlocked(isBlocked);
     }
 
+    // Восстанавливает потерянное выделение один раз после показа окна, до проверки изменений диапазона.
+    private void RestoreStartupSelection() {
+        if(!window.IsVisible || _startupSelectionContext is not { } startup) {
+            return;
+        }
+
+        _startupSelectionContext = null;
+        if(viewModel.State.IsBlocked || startup.Generation != viewModel.State.Generation) {
+            return;
+        }
+
+        try {
+            repository.RestoreStartupSelection(startup.ScopeStamp);
+        } catch(Exception exception) when(RevitElementRead.IsElementReadException(exception)) {
+            logger.Warning(exception, localization.GetLocalizedString("Manager.StartupSelectionRestoreFailed"));
+        }
+    }
+
     // Сравнивает источник текущего диапазона на Idling и ставит изменившийся диапазон в существующую очередь.
     private void RefreshChangedScope() {
         if(!window.IsVisible
@@ -375,7 +399,7 @@ internal sealed class ManagerSession(
             _observedScope = context.ScopeStamp;
         }
 
-        var scope = viewModel.SelectedScope?.Scope ?? viewModel.State.InitialScope;
+        var scope = viewModel.SelectedScope.Scope;
         bool visibilityChanged = _checkViewMembership
                                  && scope == ManagerScope.View
                                  && scopeReader.HasViewMembershipChanged(context, viewModel.State.Config);

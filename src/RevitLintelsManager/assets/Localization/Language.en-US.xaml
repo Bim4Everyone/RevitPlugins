@@ -110,6 +110,7 @@
     <system:String x:Key="Manager.StartFailed">The configuration could not be loaded or the manager could not be opened. See the log for details.</system:String>
     <system:String x:Key="Manager.SignalRejected">The request could not be sent to Revit. Try refreshing again.</system:String>
     <system:String x:Key="Manager.ReadFailed">Project data could not be read. Try refreshing again.</system:String>
+    <system:String x:Key="Manager.StartupSelectionRestoreFailed">The selection could not be restored when opening the manager.</system:String>
     <system:String x:Key="Manager.ViewPreparationFailed">
         The personal 3D view could not be prepared. Check the view type, phase, view template restrictions,
         and project editing permissions, then refresh. See the log for details.

@@ -12,13 +12,13 @@ internal sealed class ManagerRequest(
     Guid documentToken,
     long generation,
     ManagerScope scope = ManagerScope.Project,
-    bool useInitialContext = false,
+    bool resolveInitialScope = false,
     IEnumerable<ManagerItemKey> deletionCandidates = null,
     IEnumerable<ManagerItemKey> navigationItems = null) {
     public Guid DocumentToken { get; } = documentToken;
     public long Generation { get; } = generation;
     public ManagerScope Scope { get; } = scope;
-    public bool UseInitialContext { get; } = useInitialContext;
+    public bool ResolveInitialScope { get; } = resolveInitialScope;
 
     public IReadOnlyList<ManagerItemKey> DeletionCandidates { get; } = deletionCandidates is null
         ? Array.Empty<ManagerItemKey>()

@@ -82,8 +82,7 @@ internal class RevitLintelsManagerCommand : BasePluginCommand {
                 return;
             }
 
-            var snapshot = resolver.CreateSnapshot(config);
-            var state = kernel.Get<IManagerScopeReader>().CaptureInitialState(snapshot);
+            var state = new ManagerSessionState(resolver.CreateSnapshot(config));
             kernel.Get<ISettingsCatalog>().ReleaseCatalogs();
             ConfigureSessionDependencies(kernel, state);
             var session = kernel.Get<IManagerSession>();

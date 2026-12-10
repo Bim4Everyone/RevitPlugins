@@ -24,26 +24,6 @@ internal sealed class ManagerScopeReader(
     IManagerAnalysisService analysis) : IManagerScopeReader {
     private Document _document => source.Document;
 
-    /// <summary>Запоминает исходные вид и выделение и определяет диапазон по подходящим экземплярам.</summary>
-    public ManagerSessionState CaptureInitialState(ManagerConfigSnapshot config) {
-        var uiDocument = source.ActiveUIDocument;
-        var view = uiDocument.ActiveView;
-        var selection = uiDocument.Selection.GetElementIds();
-        var phaseId = source.GetReadPhaseId(config);
-        var scope = HasScopeElements(ManagerScope.Selected)
-            ? ManagerScope.Selected
-            : HasScopeElements(ManagerScope.View)
-                ? ManagerScope.View
-                : ManagerScope.Project;
-        return new ManagerSessionState(config, view?.UniqueId, GetSelectionUniqueIds(selection), scope);
-
-        // Метод проверяет стартовый диапазон фильтрами последующего чтения.
-        bool HasScopeElements(ManagerScope candidate) {
-            using var collector = CreateScopeCollector(candidate, view, selection);
-            return collector is not null && snapshots.HasMatchingFamilies(collector, config, phaseId);
-        }
-    }
-
     /// <summary>Читает контекст действующего диапазона из проверки исходного документа на Idling.</summary>
     public ManagerScopeStamp CaptureScopeStamp(ManagerScope scope) {
         var uiDocument = source.ActiveUIDocument;
@@ -85,15 +65,12 @@ internal sealed class ManagerScopeReader(
             .Any(id => current.Contains(id) != previous.Contains(id));
     }
 
-    /// <summary>Читает снимки выбранного диапазона только из Execute обработчика ExternalEvent.</summary>
-    /// <param name="app">Приложение текущего API-вызова.</param>
-    /// <param name="request">Неизменяемая идентичность запроса.</param>
-    /// <param name="state">Зафиксированные настройки, исходные вид и выделение сессии.</param>
-    /// <returns>Независимый контекст или null при чужом/недоступном документе.</returns>
+    /// <inheritdoc />
     public ManagerDocumentContext ReadDocumentContext(
         UIApplication app,
         ManagerRequest request,
-        ManagerSessionState state) {
+        ManagerSessionState state,
+        (View View, ICollection<ElementId> Selection)? initialContext) {
         var activeDocument = app.ActiveUIDocument;
         if(!_document.IsValidObject
            || activeDocument?.Document?.IsValidObject != true
@@ -104,17 +81,16 @@ internal sealed class ManagerScopeReader(
         }
 
         var phaseId = source.GetReadPhaseId(state.Config);
-        var view = activeDocument.ActiveView;
-        if(request.UseInitialContext
-           && request.Scope == ManagerScope.View) {
-            view = state.InitialViewUniqueId is string initialView
-                ? ReadOptional(() => _document.GetElement(initialView) as View)
-                : null;
-        }
-
-        var selection = GetScopeSelection(activeDocument, request, state);
-        using var collector = CreateScopeCollector(request.Scope, view, selection);
-        var project = snapshots.ReadScopeSnapshot(state.Config, phaseId, request.Scope, collector);
+        var (view, selection) = initialContext ?? (
+            activeDocument.ActiveView,
+            request.Scope == ManagerScope.Selected
+                ? activeDocument.Selection.GetElementIds()
+                : Array.Empty<ElementId>());
+        var scope = initialContext.HasValue
+            ? ResolveInitialScope(view, selection, state.Config, phaseId)
+            : request.Scope;
+        using var collector = CreateScopeCollector(scope, view, selection);
+        var project = snapshots.ReadScopeSnapshot(state.Config, phaseId, scope, collector);
         var previous = state.AnalysisContext;
         var rows = project.Matches
             .Select(row => {
@@ -143,7 +119,7 @@ internal sealed class ManagerScopeReader(
             request.DocumentToken,
             request.Generation,
             project,
-            CreateScopeStamp(request.Scope, viewUniqueId, selection),
+            CreateScopeStamp(scope, viewUniqueId, selection),
             GetRemovedKeys(request),
             rows);
         if(request.Generation == state.Generation
@@ -196,33 +172,22 @@ internal sealed class ManagerScopeReader(
         }
     }
 
-    // Восстанавливает исходные ключи только для первого запроса, затем использует текущее выделение.
-    private ICollection<ElementId> GetScopeSelection(
-        UIDocument uiDocument,
-        ManagerRequest request,
-        ManagerSessionState state) {
-        if(request.Scope != ManagerScope.Selected) {
-            return Array.Empty<ElementId>();
+    // Проверяет стартовый диапазон теми же фильтрами, что и последующее чтение.
+    private ManagerScope ResolveInitialScope(
+        View view,
+        ICollection<ElementId> selection,
+        ManagerConfigSnapshot config,
+        ElementId phaseId) {
+        if(selection.Count > 0 && HasScopeElements(ManagerScope.Selected)) {
+            return ManagerScope.Selected;
         }
 
-        if(!request.UseInitialContext) {
-            return uiDocument.Selection.GetElementIds();
+        return HasScopeElements(ManagerScope.View) ? ManagerScope.View : ManagerScope.Project;
+
+        bool HasScopeElements(ManagerScope candidate) {
+            using var collector = CreateScopeCollector(candidate, view, selection);
+            return collector is not null && snapshots.HasMatchingFamilies(collector, config, phaseId);
         }
-
-        return state.InitialSelectionUniqueIds
-            .Select(key => ReadOptional(() => _document.GetElement(key)?.Id))
-            .Where(id => id is not null)
-            .ToArray();
-    }
-
-    // Сохраняет ключи доступных элементов выделения для чтения стартового диапазона.
-    private string[] GetSelectionUniqueIds(IEnumerable<ElementId> selection) {
-        return selection
-            .Where(id => id is not null && id != ElementId.InvalidElementId)
-            .Select(id => ReadOptional(() => _document.GetElement(id)?.UniqueId))
-            .Where(key => key is not null)
-            .Distinct()
-            .ToArray();
     }
 
     // Сохраняет только те признаки контекста, изменение которых влияет на данный диапазон.
@@ -232,9 +197,7 @@ internal sealed class ManagerScopeReader(
         IEnumerable<ElementId> selection) {
         return new ManagerScopeStamp(
             scope,
-            scope == ManagerScope.View
-                ? viewUniqueId
-                : null,
+            scope == ManagerScope.Project ? null : viewUniqueId,
             scope == ManagerScope.Selected
                 ? selection
                     .Where(id => id is not null)

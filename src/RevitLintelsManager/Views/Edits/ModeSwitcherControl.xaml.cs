@@ -18,7 +18,7 @@ internal partial class ModeSwitcherControl : UserControl {
         nameof(SelectedItem),
         typeof(object),
         typeof(ModeSwitcherControl),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+        new PropertyMetadata(null));
 
     public static readonly DependencyProperty DisplayMemberPathProperty = DependencyProperty.Register(
         nameof(DisplayMemberPath),

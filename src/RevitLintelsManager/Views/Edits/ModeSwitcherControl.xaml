@@ -106,7 +106,7 @@
         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
         ItemContainerStyle="{StaticResource ModeSwitcherItemStyle}"
         ItemsSource="{Binding ItemsSource, ElementName=_this}"
-        SelectedItem="{Binding SelectedItem, ElementName=_this, Mode=TwoWay}"
+        SelectedItem="{Binding SelectedItem, ElementName=_this, Mode=OneWay}"
         DisplayMemberPath="{Binding DisplayMemberPath, ElementName=_this}">
         <ListBox.ItemsPanel>
             <ItemsPanelTemplate>

@@ -110,6 +110,7 @@
     <system:String x:Key="Manager.StartFailed">Не удалось загрузить конфигурацию или открыть менеджер. Подробности записаны в журнал.</system:String>
     <system:String x:Key="Manager.SignalRejected">Не удалось передать запрос в Revit. Повторите обновление.</system:String>
     <system:String x:Key="Manager.ReadFailed">Не удалось прочитать данные проекта. Повторите обновление.</system:String>
+    <system:String x:Key="Manager.StartupSelectionRestoreFailed">Не удалось восстановить выделение при открытии менеджера.</system:String>
     <system:String x:Key="Manager.ViewPreparationFailed">
         Не удалось подготовить персональный 3D-вид. Проверьте тип вида, стадию, ограничения шаблона
         и права на изменение проекта, затем повторите обновление. Подробности записаны в журнал.
