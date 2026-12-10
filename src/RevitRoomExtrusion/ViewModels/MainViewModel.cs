@@ -1,11 +1,8 @@
-using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows.Input;
 
 using Autodesk.Revit.DB;
-using Autodesk.Revit.DB.Architecture;
 
 using dosymep.SimpleServices;
 using dosymep.WPF.Commands;
@@ -21,8 +18,6 @@ internal class MainViewModel : BaseViewModel {
     private readonly PluginConfig _pluginConfig;
     private readonly RevitRepository _revitRepository;
     private readonly ILocalizationService _localizationService;
-    private readonly FamilyLoadOptions _familyLoadOptions;
-    private readonly FamilyPathFinder _familyPathFinder;
 
     private string _errorText;
     private string _extrusionHeightMm;
@@ -32,23 +27,18 @@ internal class MainViewModel : BaseViewModel {
     public MainViewModel(
         PluginConfig pluginConfig,
         RevitRepository revitRepository,
-        ILocalizationService localizationService,
-        FamilyLoadOptions familyLoadOptions,
-        FamilyPathFinder familyPathFinder) {
+        ILocalizationService localizationService) {
 
         _pluginConfig = pluginConfig;
         _revitRepository = revitRepository;
         _localizationService = localizationService;
-        _familyLoadOptions = familyLoadOptions;
-        _familyPathFinder = familyPathFinder;
 
         LoadViewCommand = RelayCommand.Create(LoadView);
-        AcceptViewCommand = RelayCommand.Create(AcceptView, CanAcceptView);
+        AcceptViewCommand = RelayCommand.Create(SaveConfig, CanAcceptView);
     }
 
     public ICommand LoadViewCommand { get; }
     public ICommand AcceptViewCommand { get; }
-    public List<Room> SelectedRooms { get; set; }
 
     public string ErrorText {
         get => _errorText;
@@ -70,17 +60,6 @@ internal class MainViewModel : BaseViewModel {
     // Метод загрузки конфигурации
     private void LoadView() {
         LoadConfig();
-    }
-
-    // Основной метод
-    private void AcceptView() {
-        SaveConfig();
-        SelectedRooms = _revitRepository.GetSelectedRooms();
-        double extrusionHeightDouble = Convert.ToDouble(_extrusionHeightMm);
-        string familyPath = _familyPathFinder.GetFamilyTemplatePath();
-        var instanceManager = new InstanceManager(_localizationService, _revitRepository, _familyLoadOptions);
-        instanceManager.CreateInstances(
-            SelectedRooms, _extrusionFamilyName, extrusionHeightDouble, _isJoinExtrusionChecked, familyPath);
     }
 
     // Метод проверки возможности выполнения основного метода

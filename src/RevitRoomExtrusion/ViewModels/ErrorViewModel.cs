@@ -1,57 +1,38 @@
-using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Input;
 
 using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.Architecture;
 
 using dosymep.SimpleServices;
 using dosymep.WPF.Commands;
-using dosymep.WPF.ViewModels;
 
 using RevitRoomExtrusion.Models;
 
-
 namespace RevitRoomExtrusion.ViewModels;
-internal class ErrorViewModel : BaseViewModel {
+
+internal class ErrorViewModel {
     private readonly ILocalizationService _localizationService;
-    private readonly RevitRepository _revitRepository;
-    private readonly RoomChecker _roomChecker;
-    private ObservableCollection<RoomErrorViewModel> _errorRooms;
 
-    public ErrorViewModel(
-        ILocalizationService localizationService, RevitRepository revitRepository, RoomChecker roomChecker) {
+    public ErrorViewModel(ILocalizationService localizationService, RoomSelectionHandler selection) {
         _localizationService = localizationService;
-        _revitRepository = revitRepository;
-        _roomChecker = roomChecker;
-
-        LoadViewCommand = RelayCommand.Create(LoadView);
-        ShowElementCommand = RelayCommand.Create<ElementId>(ShowElement);
+        ShowElementCommand = RelayCommand.Create<ElementId>(id => selection.Select([id]));
+        SelectGroupCommand = RelayCommand.Create<WarningGroupViewModel>(group =>
+            selection.Select(group.Rooms.Select(room => room.ElementId).ToList()));
     }
 
-    public ICommand LoadViewCommand { get; }
     public ICommand ShowElementCommand { get; }
+    public ICommand SelectGroupCommand { get; }
+    public IReadOnlyList<WarningGroupViewModel> Groups { get; private set; }
 
-    public ObservableCollection<RoomErrorViewModel> ErrorRooms {
-        get => _errorRooms;
-        set => RaiseAndSetIfChanged(ref _errorRooms, value);
-    }
-
-    // Метод загрузки ошибок
-    private void LoadView() {
-        ErrorRooms = GetErrorRooms();
-    }
-
-    // Метод выделения помещения
-    private void ShowElement(ElementId elementId) {
-        _revitRepository.SetSelectedRoom(elementId);
-    }
-
-    // Метод получения неправильных помещений
-    private ObservableCollection<RoomErrorViewModel> GetErrorRooms() {
-        return new ObservableCollection<RoomErrorViewModel>(
-            _revitRepository.GetSelectedRooms()
-            .Where(_roomChecker.CheckInvalidRoom)
-            .Select(roomError => new RoomErrorViewModel(
-                _localizationService, _roomChecker, roomError, ShowElementCommand)));
+    /// <summary>Готовит снимок результатов для просмотра после завершения команды Revit.</summary>
+    public void Load(IEnumerable<(Room Room, RoomWarning Warning)> warnings) {
+        Groups = warnings.GroupBy(item => item.Warning)
+            .Select(group => new WarningGroupViewModel(
+                _localizationService.GetLocalizedString($"RoomErrorViewModel.{group.Key}"),
+                _localizationService.GetLocalizedString($"RoomErrorViewModel.{group.Key}Description"),
+                group.Select(item => new RoomErrorViewModel(item.Room, _localizationService)).ToList()))
+            .ToList();
     }
 }

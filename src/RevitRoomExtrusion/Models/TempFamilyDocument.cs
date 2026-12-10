@@ -8,142 +8,189 @@ using Autodesk.Revit.DB;
 using dosymep.Revit;
 using dosymep.SimpleServices;
 
+using RevitExceptions = Autodesk.Revit.Exceptions;
 
 namespace RevitRoomExtrusion.Models;
-internal class TempFamilyDocument {
-    private const string _extension = ".rfa";
-    private readonly ILocalizationService _localizationService;
-    private readonly RevitRepository _revitRepository;
-    private readonly FamilyLoadOptions _familyLoadOptions;
 
-    private readonly string _familyPath;
-    private readonly string _tempDirectory = Path.GetTempPath();
-    private readonly string _familyName;
-    private readonly double _location;
-    private readonly int _normalDirection = 10;
+internal class TempFamilyDocument(
+    ILocalizationService localizationService, RevitRepository revitRepository, FamilyLoadOptions familyLoadOptions) {
 
-    public TempFamilyDocument(
-        ILocalizationService localizationService,
-        RevitRepository revitRepository,
-        FamilyLoadOptions familyLoadOptions,
-        string familyName,
-        int location) {
-        _localizationService = localizationService;
-        _revitRepository = revitRepository;
-        _familyLoadOptions = familyLoadOptions;
-        _familyName = familyName;
-        _location = location;
-        _familyPath = _localizationService.GetLocalizedString(
-            "FamilyDocument.FamilyName", _tempDirectory, _familyName, _location, _extension);
-    }
+    private sealed class ExtrusionFailures : IFailuresPreprocessor {
+        public bool Rejected { get; private set; }
 
-    //Метод загрузки в проект и получения типоразмера семейства
-    public FamilySymbol GetFamilySymbol(List<RoomElement> roomList, double amount, bool joinExtrusionChecked, string familyTemplatePath) {
-        try {
-            CreateFile(roomList, amount, joinExtrusionChecked, familyTemplatePath);
-            FamilySymbol familySymbol = null;
-            bool loadSuccess = _revitRepository.Document.LoadFamily(_familyPath, _familyLoadOptions, out var family);
-            familySymbol = _revitRepository.GetFamilySymbol(family);
-
-            if(!loadSuccess || family == null) {
-                return null;
-            }
-            if(familySymbol != null) {
-                if(!familySymbol.IsActive) {
-                    familySymbol.Activate();
+        /// <inheritdoc />
+        public FailureProcessingResult PreprocessFailures(FailuresAccessor accessor) {
+            var severity = accessor.GetSeverity();
+            if(severity == FailureSeverity.Warning) {
+                foreach(var warning in accessor.GetFailureMessages(FailureSeverity.Warning)) {
+                    if(warning.GetFailureDefinitionId() == BuiltInFailures.InaccurateFailures.InaccurateSketchLine) {
+                        accessor.DeleteWarning(warning);
+                    }
                 }
             }
-            return familySymbol;
-
-        } finally {
-            DeleteFile();
+            Rejected = severity == FailureSeverity.Error;
+            return Rejected ? FailureProcessingResult.ProceedWithRollBack : FailureProcessingResult.Continue;
         }
     }
 
-    //Метод создания файла
-    private void CreateFile(List<RoomElement> roomList, double amount, bool joinExtrusionChecked, string familyTemplatePath) {
-        Document document = null;
+    /// <summary>Строит семейство по помещениям одной отметки. Для пустого результата возвращает null.</summary>
+    public FamilySymbol LoadFamily(
+        string name, string templatePath, IEnumerable<RoomElement> rooms, double height, bool join,
+        IDictionary<ElementId, RoomWarning> warnings) {
+        string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(directory, name + ".rfa");
+        Directory.CreateDirectory(directory);
         try {
-            document = _revitRepository.Application.NewFamilyDocument(familyTemplatePath);
-            string transactionName = _localizationService.GetLocalizedString("FamilyDocument.TransactionName");
-            using(var t = document.StartTransaction(transactionName)) {
-                CreateExtrusions(document, roomList, amount, joinExtrusionChecked);
-                t.Commit();
+            var document = revitRepository.Application.NewFamilyDocument(templatePath);
+            try {
+                double heightFt = UnitUtils.ConvertToInternalUnits(height, UnitTypeId.Millimeters);
+                if(!BuildExtrusions(document, rooms, heightFt, join, warnings)) {
+                    return null;
+                }
+                using var options = new SaveAsOptions();
+                document.SaveAs(path, options);
+            } finally {
+                document.Close(false);
             }
-            var opt = new SaveAsOptions {
-                OverwriteExistingFile = true
-            };
-            document.SaveAs(_familyPath, opt);
+            if(!revitRepository.Document.LoadFamily(path, familyLoadOptions, out var family) || family == null) {
+                throw new InvalidOperationException(
+                    localizationService.GetLocalizedString("FamilyDocument.LoadFailed", name));
+            }
+            var symbol = revitRepository.GetFamilySymbol(family);
+            if(!symbol.IsActive) {
+                symbol.Activate();
+            }
+            return symbol;
         } finally {
-            document?.Close(false);
+            DeleteTempFile(path, directory);
         }
     }
 
-    //Метод удаления файла
-    private void DeleteFile() {
-        try {
-            if(File.Exists(_familyPath)) {
-                File.Delete(_familyPath);
+    // Готовит общую плоскость и передаёт на объединение только зафиксированные выдавливания.
+    private bool BuildExtrusions(
+        Document document, IEnumerable<RoomElement> rooms, double height, bool join,
+        IDictionary<ElementId, RoomWarning> warnings) {
+        string transactionName = localizationService.GetLocalizedString("FamilyDocument.TransactionName");
+        SketchPlane sketchPlane;
+        using(var setup = document.StartTransaction(transactionName)) {
+            document.OwnerFamily.FamilyCategory = Category.GetCategory(document, BuiltInCategory.OST_Roads);
+            using var plane = Plane.CreateByNormalAndOrigin(XYZ.BasisZ, XYZ.Zero);
+            sketchPlane = SketchPlane.Create(document, plane);
+            EnsureCommitted(setup.Commit());
+        }
+
+        string materialName = localizationService.GetLocalizedString("FamilyDocument.MaterialName");
+        var materialId = new FilteredElementCollector(document).OfClass(typeof(Material))
+            .FirstOrDefault(material => material.Name.Equals(materialName, StringComparison.OrdinalIgnoreCase))?.Id;
+        var extrusions = new Dictionary<ElementId, Extrusion>();
+        foreach(var room in rooms) {
+            var extrusion = TryCreateExtrusion(document, room, sketchPlane, height, transactionName);
+            if(extrusion == null) {
+                warnings.Add(room.Room.Id, RoomWarning.DamagedBoundary);
+            } else {
+                extrusions.Add(room.Room.Id, extrusion);
             }
+        }
+        if(extrusions.Count == 0) {
+            return false;
+        }
+        if(materialId != null) {
+            using var materials = document.StartTransaction(transactionName);
+            foreach(var extrusion in extrusions.Values) {
+                extrusion.SetParamValue(BuiltInParameter.MATERIAL_ID_PARAM, materialId);
+            }
+            EnsureCommitted(materials.Commit());
+        }
+        if(join && extrusions.Count > 1
+            && !TryJoinExtrusions(document, extrusions.Values, sketchPlane, height, materialId, transactionName)) {
+            foreach(var id in extrusions.Keys) {
+                warnings.Add(id, RoomWarning.NotJoined);
+            }
+        }
+        return true;
+    }
+
+    // Изолирует ошибку контура, в том числе обнаруженную Revit только при завершении транзакции.
+    private Extrusion TryCreateExtrusion(
+        Document document, RoomElement room, SketchPlane plane, double height, string transactionName) {
+        using var transaction = document.StartTransaction(transactionName);
+        var failures = ConfigureFailures(transaction);
+        Extrusion extrusion;
+        try {
+            var profile = room.GetBoundaryArrArray();
+            extrusion = document.FamilyCreate.NewExtrusion(true, profile, plane, height);
+        } catch(Exception ex) when(IsGeometryFailure(ex)) {
+            transaction.RollBack();
+            return null;
+        }
+        return CommitExtrusion(transaction, failures) ? extrusion : null;
+    }
+
+    // При отказе объединения откатывает только замену исходных выдавливаний.
+    private bool TryJoinExtrusions(
+        Document document, IReadOnlyCollection<Extrusion> extrusions, SketchPlane plane, double height,
+        ElementId materialId, string transactionName) {
+        using var transaction = document.StartTransaction(transactionName);
+        var failures = ConfigureFailures(transaction);
+        try {
+            var profiles = revitRepository.GetUnitedProfiles(extrusions);
+            if(profiles.Count == 0) {
+                transaction.RollBack();
+                return false;
+            }
+            foreach(var profile in profiles) {
+                var joined = document.FamilyCreate.NewExtrusion(true, profile, plane, height);
+                if(materialId != null) {
+                    joined.SetParamValue(BuiltInParameter.MATERIAL_ID_PARAM, materialId);
+                }
+            }
+            document.Delete(extrusions.Select(extrusion => extrusion.Id).ToList());
+        } catch(Exception ex) when(IsGeometryFailure(ex)) {
+            transaction.RollBack();
+            return false;
+        }
+        return CommitExtrusion(transaction, failures);
+    }
+
+    // NewExtrusion также выдаёт InternalException для соприкасающихся внутренних контуров.
+    private static bool IsGeometryFailure(Exception exception) {
+        return exception is RevitExceptions.ArgumentException
+            || exception.GetType() == typeof(RevitExceptions.InvalidOperationException)
+            || exception.GetType() == typeof(RevitExceptions.InternalException);
+    }
+
+    // Обрабатывает ошибки только внутри транзакции построения геометрии.
+    private ExtrusionFailures ConfigureFailures(Transaction transaction) {
+        var failures = new ExtrusionFailures();
+        using var options = transaction.GetFailureHandlingOptions();
+        transaction.SetFailureHandlingOptions(options.SetFailuresPreprocessor(failures).SetClearAfterRollback(true));
+        return failures;
+    }
+
+    // Отличает отклонённую геометрию от ошибки документа или отмены операции.
+    private bool CommitExtrusion(Transaction transaction, ExtrusionFailures failures) {
+        var status = transaction.Commit();
+        if(status == TransactionStatus.RolledBack && failures.Rejected) {
+            return false;
+        }
+        EnsureCommitted(status);
+        return true;
+    }
+
+    // Прерывает загрузку, если обязательное изменение семейства не зафиксировано.
+    private void EnsureCommitted(TransactionStatus status) {
+        if(status != TransactionStatus.Committed) {
+            throw new InvalidOperationException(localizationService.GetLocalizedString("FamilyDocument.BuildFailed"));
+        }
+    }
+
+    // Удаляет только файл и временный каталог этого запуска.
+    private void DeleteTempFile(string path, string directory) {
+        try {
+            File.Delete(path);
+            Directory.Delete(directory);
         } catch(UnauthorizedAccessException) {
+        } catch(IOException) {
         }
-    }
-
-    //Метод создания выдавливаний
-    private void CreateExtrusions(Document document, List<RoomElement> roomList, double extrusionHeight, bool joinExtrusionChecked) {
-        var familyCategory = Category.GetCategory(document, BuiltInCategory.OST_Roads);
-        var materialElementId = GetMaterialElementId(document);
-        document.OwnerFamily.FamilyCategory = familyCategory;
-
-        if(!joinExtrusionChecked) {
-            foreach(var extrusion in GetExtrusionsList(document, roomList, extrusionHeight)) {
-                SetMaterial(document, extrusion);
-            }
-        } else {
-            var extrusionsList = GetExtrusionsList(document, roomList, extrusionHeight);
-            var newArrArray = _revitRepository.GetUnitedArrArray(extrusionsList);
-            SetMaterial(document, CreateExtrusion(document, newArrArray, extrusionHeight));
-            foreach(var extrusion in extrusionsList) {
-                document.Delete(extrusion.Id);
-            }
-        }
-    }
-
-    //Метод получения списка выдавливаний
-    private List<Extrusion> GetExtrusionsList(Document document, List<RoomElement> roomList, double extrusionHeight) {
-        return roomList
-            .Select(roomElement => CreateExtrusion(document, roomElement.GetBoundaryArrArray(), extrusionHeight))
-            .ToList();
-    }
-
-    //Метод назначения материала
-    private void SetMaterial(Document document, Extrusion extrusion) {
-        var materialElementId = GetMaterialElementId(document);
-        if(materialElementId.IsNotNull()) {
-            extrusion.SetParamValue(BuiltInParameter.MATERIAL_ID_PARAM, materialElementId);
-        }
-    }
-
-    //Метод получения нужного материала
-    private ElementId GetMaterialElementId(Document document) {
-        string materialName = _localizationService.GetLocalizedString("FamilyDocument.MaterialName");
-        return new FilteredElementCollector(document)
-                .OfClass(typeof(Material))
-                .WhereElementIsNotElementType()
-                .Where(mat => mat.Name.Equals(materialName, StringComparison.OrdinalIgnoreCase))
-                .FirstOrDefault()
-                ?.Id;
-    }
-
-    //Метод создания одного выдавливания
-    private Extrusion CreateExtrusion(Document document, CurveArrArray curveArrArray, double amount) {
-        var normal = new XYZ(0, 0, _normalDirection);
-        var originPlane = new XYZ(0, 0, 0);
-        var plane = Plane.CreateByNormalAndOrigin(normal, originPlane);
-        var sketchPlane = SketchPlane.Create(document, plane);
-        var familyCreator = document.FamilyCreate;
-        double amountFt = UnitUtils.ConvertToInternalUnits(amount, UnitTypeId.Millimeters);
-        var extrusion = familyCreator.NewExtrusion(true, curveArrArray, sketchPlane, amountFt);
-        return extrusion;
     }
 }

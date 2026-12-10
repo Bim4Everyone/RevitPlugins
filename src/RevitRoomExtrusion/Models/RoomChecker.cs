@@ -1,46 +1,41 @@
+using System.Collections.Generic;
 using System.Linq;
 
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Architecture;
 
-using dosymep.Revit;
-
-
 namespace RevitRoomExtrusion.Models;
-internal class RoomChecker {
-    private readonly RevitRepository _revitRepository;
-    private readonly SpatialElementBoundaryOptions _options = new();
 
-    public RoomChecker(RevitRepository revitRepository) {
-        _revitRepository = revitRepository;
+internal class RoomChecker(RevitRepository revitRepository) {
+    /// <summary>Проверяет исходный выбор после размещения и учитывает фактический результат построения.</summary>
+    public IList<(Room Room, RoomWarning Warning)> GetWarnings(
+        IReadOnlyCollection<Room> rooms, IReadOnlyDictionary<ElementId, RoomWarning> buildWarnings) {
+        using var options = new SpatialElementBoundaryOptions();
+        var warnings = new List<(Room, RoomWarning)>();
+        foreach(var room in rooms) {
+            var warning = GetWarning(room, buildWarnings, options);
+            if(warning.HasValue) {
+                warnings.Add((room, warning.Value));
+            }
+        }
+        return warnings;
     }
 
-    // Метод проверки выделено ли что-то в проекте
-    public bool CheckSelection() {
-        return _revitRepository.GetSelectedRooms()
-            .Count() > 0;
-    }
-
-    // Метод проверки неправильных помещений
-    public bool CheckRooms() {
-        return _revitRepository.GetSelectedRooms()
-            .All(room => !CheckInvalidRoom(room));
-    }
-
-    // Метод проверки пересекающихся, избыточных и неокруженных помещений
-    public bool CheckInvalidRoom(Room room) {
-        return room.IsNotEnclosed()
-            || room.IsRedundant()
-            || CheckEqualBoundary(room);
-    }
-
-    // Метод выявления пересекающихся помещений
-    public bool CheckEqualBoundary(Room room) {
-        return _revitRepository.GetEqualCurves(
-            room.GetBoundarySegments(_options)
-                .SelectMany(segments => segments)
-                .Select(segment => segment.GetCurve())
-                .ToList())
-            .Any();
+    // Сохраняет причины для неразмещённых, неокружённых и избыточных помещений.
+    private RoomWarning? GetWarning(
+        Room room, IReadOnlyDictionary<ElementId, RoomWarning> buildWarnings, SpatialElementBoundaryOptions options) {
+        if(room.Location is not LocationPoint) {
+            return RoomWarning.NotPlaced;
+        }
+        if(room.Area == 0) {
+            return room.GetBoundarySegments(options)?.Count > 0 ? RoomWarning.RedundantError : RoomWarning.NotEnclosed;
+        }
+        if(buildWarnings.TryGetValue(room.Id, out var warning)) {
+            return warning;
+        }
+        var curves = room.GetBoundarySegments(options)?.SelectMany(loop => loop).Select(segment => segment.GetCurve());
+        return curves != null && revitRepository.GetEqualCurves(curves.ToList()).Any()
+            ? RoomWarning.IntersectBoundary
+            : null;
     }
 }

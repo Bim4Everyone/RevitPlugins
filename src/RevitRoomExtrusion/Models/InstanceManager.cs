@@ -9,79 +9,53 @@ using Autodesk.Revit.DB.Structure;
 using dosymep.Revit;
 using dosymep.SimpleServices;
 
-
 namespace RevitRoomExtrusion.Models;
-internal class InstanceManager {
-    private readonly ILocalizationService _localizationService;
-    private readonly RevitRepository _revitRepository;
-    private readonly FamilyLoadOptions _familyLoadOptions;
 
-    public InstanceManager(
-        ILocalizationService localizationService, RevitRepository revitRepository, FamilyLoadOptions familyLoadOptions) {
-        _localizationService = localizationService;
-        _revitRepository = revitRepository;
-        _familyLoadOptions = familyLoadOptions;
-    }
+internal class InstanceManager(
+    ILocalizationService localizationService, RevitRepository revitRepository, TempFamilyDocument familyDocument) {
 
-    // Основной метод по созданию, загрузке семейства и размещению в модели
-    public void CreateInstances(
-        List<Room> listRoom, string familyName, double extrusionHeight, bool joinExtrusionChecked, string familyTemplatePath) {
-        string transactionName = _localizationService.GetLocalizedString("InstanceManager.TransactionName");
-        using var t = _revitRepository.Document.StartTransaction(transactionName);
-        var view3d = _revitRepository.GetView3D(familyName);
-        var roomElements = listRoom
-            .Select(room => new RoomElement(_revitRepository, room, view3d))
-            .ToList();
-        var groupedRooms = roomElements
-            .GroupBy(re => re.GetCleanFloorLocationPoint());
-        foreach(var groupRooms in groupedRooms) {
-            int locationKey = groupRooms.Key;
-            var tempFamilyDocument = new TempFamilyDocument(
-                _localizationService, _revitRepository, _familyLoadOptions, familyName, locationKey);
+    /// <summary>Загружает и размещает семейства по отметкам и возвращает предупреждения построения.</summary>
+    public IReadOnlyDictionary<ElementId, RoomWarning> CreateInstances(
+        IReadOnlyCollection<Room> rooms, string familyName, double height, bool join, string templatePath) {
+        var warnings = new Dictionary<ElementId, RoomWarning>();
+        var names = revitRepository.GetFamilyNames();
+        string transactionName = localizationService.GetLocalizedString("InstanceManager.TransactionName");
+        using var transaction = revitRepository.Document.StartTransaction(transactionName);
+        var view = revitRepository.GetView3D(familyName);
+        var groups = rooms.Select(room => new RoomElement(revitRepository, room, view))
+            .GroupBy(room => room.GetCleanFloorLocationPoint());
+        bool placed = false;
+        foreach(var group in groups) {
+            if(group.Key is not int elevation) {
+                continue;
+            }
 
-            var famSymbol = tempFamilyDocument.GetFamilySymbol(
-                groupRooms.ToList(), extrusionHeight, joinExtrusionChecked, familyTemplatePath);
-
-            if(!IsPlacedFamilyInstance(familyName)) {
-                PlaceFamilyInstance(famSymbol, groupRooms, locationKey);
+            string baseName = localizationService.GetLocalizedString(
+                "FamilyDocument.FamilyName", familyName, elevation);
+            string availableName = baseName;
+            for(int suffix = 1; !names.Add(availableName); suffix++) {
+                availableName = $"{baseName}_{suffix}";
+            }
+            var symbol = familyDocument.LoadFamily(availableName, templatePath, group, height, join, warnings);
+            if(symbol != null) {
+                var firstRoom = group.First(room =>
+                    !warnings.TryGetValue(room.Room.Id, out var warning) || warning == RoomWarning.NotJoined);
+                PlaceFamilyInstance(symbol, firstRoom, elevation);
+                placed = true;
             }
         }
-        t.Commit();
+        if(!placed) {
+            transaction.RollBack();
+        } else if(transaction.Commit() != TransactionStatus.Committed) {
+            throw new InvalidOperationException(localizationService.GetLocalizedString("InstanceManager.Failed"));
+        }
+        return warnings;
     }
 
-    // Метод по размещению экземпляров семейства в модели
-    public void PlaceFamilyInstance(FamilySymbol symbol, IGrouping<int, RoomElement> groupRooms, double location) {
-        var firstRoom = groupRooms
-            .FirstOrDefault();
-        double locationRoom = 0;
-        if(firstRoom != null) {
-            locationRoom = firstRoom.GetOriginalLocationPoint();
-        }
-        double locationFt = UnitUtils.ConvertToInternalUnits(location, UnitTypeId.Millimeters);
-        double locationPlace = locationFt - locationRoom + _revitRepository.GetBasePointLocation();
-        var xyz = new XYZ(0, 0, locationPlace);
-        var familyInstance = _revitRepository.Document.Create.NewFamilyInstance(
-            xyz,
-            symbol,
-            StructuralType.NonStructural);
-    }
-
-    // Метод проверки размещенных семейств
-    public bool IsPlacedFamilyInstance(string familyName) {
-        var family = new FilteredElementCollector(_revitRepository.Document)
-            .OfClass(typeof(Family))
-            .FirstOrDefault(f => f.Name.Equals(familyName, StringComparison.InvariantCultureIgnoreCase));
-        if(family != null) {
-            var symbolId = new FilteredElementCollector(_revitRepository.Document)
-                .WherePasses(new FamilySymbolFilter(family.Id))
-                .Select(selector => selector.Id)
-                .FirstOrDefault();
-            if(symbolId.IsNotNull()) {
-                return new FilteredElementCollector(_revitRepository.Document)
-                    .WherePasses(new FamilyInstanceFilter(_revitRepository.Document, symbolId))
-                    .Any();
-            }
-        }
-        return false;
+    // Размещает семейство относительно исходной отметки успешно построенного помещения.
+    private void PlaceFamilyInstance(FamilySymbol symbol, RoomElement room, int elevation) {
+        double elevationFt = UnitUtils.ConvertToInternalUnits(elevation, UnitTypeId.Millimeters);
+        double height = elevationFt - room.GetOriginalLocationPoint() + revitRepository.GetBasePointLocation();
+        revitRepository.Document.Create.NewFamilyInstance(new XYZ(0, 0, height), symbol, StructuralType.NonStructural);
     }
 }

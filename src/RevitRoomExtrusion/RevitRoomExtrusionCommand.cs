@@ -29,10 +29,28 @@ public class RevitRoomExtrusionCommand : BasePluginCommand {
     }
 
     protected override void Execute(UIApplication uiApplication) {
-        using var kernel = uiApplication.CreatePlatformServices();
+        var kernel = uiApplication.CreatePlatformServices();
+        bool reportOpen = false;
+        try {
+            var report = Run(kernel);
+            if(report != null) {
+                report.Closed += (_, _) => kernel.Dispose();
+                report.Show();
+                reportOpen = true;
+            }
+        } finally {
+            if(!reportOpen) {
+                kernel.Dispose();
+            }
+        }
+    }
+
+    // Выполняет построение и готовит немодальный отчёт по исходному выбору.
+    private ErrorWindow Run(IKernel kernel) {
 
         // Используем сервис обновления тем для WinUI
         kernel.UseWpfUIThemeUpdater();
+        kernel.UseWpfUIMessageBox();
 
         kernel.Bind<RevitRepository>()
             .ToSelf()
@@ -46,6 +64,7 @@ public class RevitRoomExtrusionCommand : BasePluginCommand {
         kernel.Bind<FamilyPathFinder>()
             .ToSelf()
             .InSingletonScope();
+        kernel.Bind<RoomSelectionHandler>().ToSelf().InSingletonScope();
 
         // Настройка конфигурации плагина
         kernel.Bind<PluginConfig>()
@@ -53,7 +72,6 @@ public class RevitRoomExtrusionCommand : BasePluginCommand {
 
         // Настройка запуска окон
         kernel.BindMainWindow<MainViewModel, MainWindow>();
-        kernel.BindMainWindow<ErrorViewModel, ErrorWindow>();
 
         // Настройка локализации,
         // получение имени сборки откуда брать текст
@@ -79,21 +97,35 @@ public class RevitRoomExtrusionCommand : BasePluginCommand {
             throw new OperationCanceledException();
         }
 
-        var roomChecker = kernel.Get<RoomChecker>();
-        if(roomChecker.CheckSelection()) {
-            if(roomChecker.CheckRooms()) {
-                Notification(kernel.Get<MainWindow>());
-            } else {
-                var errorWindow = kernel.Get<ErrorWindow>();
-                errorWindow.Show();
-                throw new OperationCanceledException();
-            }
-        } else {
+        var rooms = kernel.Get<RevitRepository>().GetSelectedRooms();
+        if(rooms.Count == 0) {
             string stringMessegeBody = localizationService.GetLocalizedString("Command.MessegeBody");
             string stringMessegeTitle = localizationService.GetLocalizedString("Command.MessegeTitle");
             messageBoxService.Show(
                 stringMessegeBody, stringMessegeTitle, MessageBoxButton.OK, MessageBoxImage.Exclamation);
             throw new OperationCanceledException();
         }
+        var window = kernel.Get<MainWindow>();
+        bool? accepted = window.ShowDialog();
+        if(accepted != true) {
+            Notification(accepted);
+            return null;
+        }
+
+        var settings = (MainViewModel) window.DataContext;
+        var instanceManager = kernel.Get<InstanceManager>();
+        var buildWarnings = pathFinder.WithTemporaryTemplate(templatePath => instanceManager.CreateInstances(
+            rooms, settings.ExtrusionFamilyName, Convert.ToDouble(settings.ExtrusionHeightMm),
+            settings.IsJoinExtrusionChecked, templatePath));
+        var warnings = kernel.Get<RoomChecker>().GetWarnings(rooms, buildWarnings);
+        if(warnings.Count == 0) {
+            Notification(true);
+            return null;
+        }
+        var reportModel = kernel.Get<ErrorViewModel>();
+        reportModel.Load(warnings);
+        var report = kernel.Get<ErrorWindow>();
+        report.DataContext = reportModel;
+        return report;
     }
 }
