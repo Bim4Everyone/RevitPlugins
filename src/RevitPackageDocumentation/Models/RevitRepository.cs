@@ -183,26 +183,21 @@ internal class RevitRepository {
         .ToList();
 
     /// <summary>
-    /// Возвращает список всех типов видовых экранов в проекте
+    /// Возвращает типоразмеры видовых экранов проекта для выбора в модулях комплекта, отсортированные по имени.
     /// </summary>
     /// <remarks>
-    /// Типы видовых экранов берутся как типы, на которые можно заменить тип по умолчанию (GetSimilarTypes),
-    /// без перебора всех типоразмеров проекта
+    /// Типоразмеры ищутся в документе, поэтому в список попадают и те, которые ещё не используются на листах.
+    /// Встроенный параметр <see cref="BuiltInParameter.VIEWPORT_ATTR_SHOW_EXTENSION_LINE"/>
+    /// («Показать выносную линию») относится к настройкам типоразмера видового экрана.
+    /// Наличие этого параметра служит признаком типоразмера. Его значение влияет только на отображение линии,
+    /// поэтому типоразмеры с выключенной линией тоже включаются в список.
     /// </remarks>
-    private List<ElementType> GetViewportTypes() {
-        if(Document.GetElement(Document.GetDefaultElementTypeId(ElementTypeGroup.ViewportType))
-           is not ElementType defaultElementType) {
-            return [];
-        }
-
-        return defaultElementType.GetSimilarTypes()
-            .Append(defaultElementType.Id)
-            .Distinct()
-            .Select(id => Document.GetElement(id) as ElementType)
-            .Where(type => type != null && type.FamilyName == defaultElementType.FamilyName)
-            .OrderBy(a => a.Name)
-            .ToList();
-    }
+    private List<ElementType> GetViewportTypes() => new FilteredElementCollector(Document)
+        .WhereElementIsElementType()
+        .OfType<ElementType>()
+        .Where(type => type.IsExistsParam(BuiltInParameter.VIEWPORT_ATTR_SHOW_EXTENSION_LINE))
+        .OrderBy(type => type.Name)
+        .ToList();
 
     /// <summary>
     /// Возвращает список всех типов текста в проекте
