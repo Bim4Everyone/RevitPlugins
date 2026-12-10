@@ -22,7 +22,6 @@ namespace RevitLintelsManager.Services.Navigation;
 internal sealed class ManagerNavigationService(
     RevitRepository source,
     IManagerViewService views,
-    SystemPluginConfig systemPluginConfig,
     ILocalizationService localization) : IManagerNavigationService {
     private Document _document => source.Document;
 
@@ -116,7 +115,7 @@ internal sealed class ManagerNavigationService(
         }
 
         double margin = UnitUtils.ConvertToInternalUnits(
-            systemPluginConfig.NavigationSectionBoxMarginMm,
+            PluginConfig.SystemPluginConfig.NavigationSectionBoxMarginMm,
             UnitTypeId.Millimeters);
         var padding = new XYZ(margin, margin, margin);
         minimum -= padding;

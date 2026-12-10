@@ -164,7 +164,7 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
         }
 
         using var pose = instance.GetTransform();
-        if(pose.BasisX.Normalize().CrossProduct(AsXyz(wall.Along)).GetLength() > SystemPluginConfig.DirectionEpsilon) {
+        if(pose.BasisX.Normalize().CrossProduct(AsXyz(wall.Along)).GetLength() > PluginConfig.SystemPluginConfig.DirectionEpsilon) {
             return null;
         }
 
@@ -357,7 +357,7 @@ internal sealed class AboveOpeningAnalyzer(Func<Document, IGeometryReadContext> 
         }
 
         double heightScale = Math.Max(1, Math.Max(Math.Abs(start.Z), Math.Abs(top)));
-        double roundoff = Math.Min(_lengthEpsilon, SystemPluginConfig.CoordinateRoundoffFactor * heightScale);
+        double roundoff = Math.Min(_lengthEpsilon, PluginConfig.SystemPluginConfig.CoordinateRoundoffFactor * heightScale);
         var masonry = hostUnavailable
             ? new CentralMasonry(null, roundoff, "Geometry.Limitation.HostMasonryIntervalsUnavailable")
             : new CentralMasonry(MaterialInterval.Union(wallIntervals), roundoff);

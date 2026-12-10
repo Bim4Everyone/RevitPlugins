@@ -13,7 +13,7 @@ internal sealed class CentralMasonry(
     double roundoffFeet,
     string limitationKey = null) : ContinuousMaterial(intervals, roundoffFeet, limitationKey) {
     private readonly double _roundoffMm = Math.Max(
-        SystemPluginConfig.MatchRoundoffMm,
+        PluginConfig.SystemPluginConfig.MatchRoundoffMm,
         RevitGeometry.ToMillimeters(roundoffFeet));
 
     public double? HeightMm => LengthMm;

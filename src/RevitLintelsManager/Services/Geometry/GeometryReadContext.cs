@@ -82,7 +82,7 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
             var faces = solids
                 .SelectMany(solid => solid.Faces.OfType<PlanarFace>())
                 .Where(face => face.FaceNormal.DotProduct(up) < 0
-                               && face.FaceNormal.CrossProduct(up).GetLength() <= SystemPluginConfig.DirectionEpsilon
+                               && face.FaceNormal.CrossProduct(up).GetLength() <= PluginConfig.SystemPluginConfig.DirectionEpsilon
                                && Math.Abs((face.Origin - center).DotProduct(up)) <= _lengthEpsilon)
                 .ToList();
             if(faces.Count == 0) {
@@ -379,7 +379,7 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
     // У бокового пересечения с зоной нижняя грань лежит в плоскости опирания и имеет ненулевую площадь.
     private static bool IsBearingSection(PlanarFace face, double elevation) {
         return face.FaceNormal.Z < 0
-               && face.FaceNormal.CrossProduct(XYZ.BasisZ).GetLength() <= SystemPluginConfig.DirectionEpsilon
+               && face.FaceNormal.CrossProduct(XYZ.BasisZ).GetLength() <= PluginConfig.SystemPluginConfig.DirectionEpsilon
                && Math.Abs(face.Origin.Z - elevation) <= _lengthEpsilon;
     }
 
@@ -520,7 +520,7 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
                     double offset = (point.XYZPoint - start).DotProduct(direction);
                     breaks.Add(offset);
                     double sign = face.ComputeNormal(point.UVPoint).DotProduct(direction);
-                    if(Math.Abs(sign) > SystemPluginConfig.DirectionEpsilon
+                    if(Math.Abs(sign) > PluginConfig.SystemPluginConfig.DirectionEpsilon
                        && ContainsFacePoint(face, point.XYZPoint, false)) {
                         (sign < 0
                             ? entries
@@ -712,7 +712,7 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
         using var pose = instance.GetTransform();
         var normal = plane.Normal.Normalize();
         if(!pose.IsConformal
-           || normal.CrossProduct(pose.BasisX.Normalize()).GetLength() > SystemPluginConfig.DirectionEpsilon) {
+           || normal.CrossProduct(pose.BasisX.Normalize()).GetLength() > PluginConfig.SystemPluginConfig.DirectionEpsilon) {
             return null;
         }
 
@@ -740,7 +740,7 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
             using var plane = datum.GetPlane();
             int axis = Array.FindIndex(
                 axes,
-                v => plane.Normal.CrossProduct(v).GetLength() <= SystemPluginConfig.DirectionEpsilon);
+                v => plane.Normal.CrossProduct(v).GetLength() <= PluginConfig.SystemPluginConfig.DirectionEpsilon);
             if(axis < 0
                || origins.ContainsKey(axis)
                || string.IsNullOrEmpty(datum.Name)
@@ -776,7 +776,7 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
            || wall.IsStackedWallMember
            || wall.Location is not LocationCurve location
            || location.Curve is not Line line
-           || Math.Abs(line.Direction.Z) > SystemPluginConfig.DirectionEpsilon) {
+           || Math.Abs(line.Direction.Z) > PluginConfig.SystemPluginConfig.DirectionEpsilon) {
             return null;
         }
 
@@ -804,7 +804,7 @@ internal sealed class GeometryReadContext(Document document, ILocalizationServic
         double? offset = null;
         foreach(var reference in HostObjectUtils.GetSideFaces(wall, side)) {
             if(wall.GetGeometryObjectFromReference(reference) is not PlanarFace face
-               || face.FaceNormal.CrossProduct(normal).GetLength() > SystemPluginConfig.DirectionEpsilon) {
+               || face.FaceNormal.CrossProduct(normal).GetLength() > PluginConfig.SystemPluginConfig.DirectionEpsilon) {
                 return null;
             }
 

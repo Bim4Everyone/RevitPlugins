@@ -33,7 +33,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
     private readonly ILintelConfigRuleSerializer _serializer;
     private readonly LintelManagerSettings _settings;
     private readonly ILintelConfigRuleStorage _storage;
-    private readonly SystemPluginConfig _systemConfig;
+    private readonly PluginConfig.SystemPluginConfig _systemConfig;
     private ObservableCollection<string> _lintelTypes;
     private LintelConfigRuleViewModel _selectedConfig;
     private bool _updating;
@@ -41,7 +41,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
     /// <summary>Связывает команды редактора с каталогами, файлами правил и диалогами.</summary>
     public PlacementSettingsViewModel(
         ISettingsCatalog repository,
-        SystemPluginConfig systemConfig,
+        PluginConfig.SystemPluginConfig systemConfig,
         ILocalizationService localization,
         ILintelConfigRuleStorage storage,
         ILintelConfigRuleSerializer serializer,
@@ -188,7 +188,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
     private LintelConfigRuleViewModel CreateConfigViewModel(LintelConfigRule source) {
         var config = new LintelConfigRuleViewModel(
             source.RuleConfigName,
-            SameName(source.RuleConfigName, _systemConfig.DefaultLintelConfigRuleName));
+            SameName(source.RuleConfigName, PluginConfig.SystemPluginConfig.DefaultLintelConfigRuleName));
         foreach(var sourceRule in source.LintelPlaceRules ?? []) {
             var rule = CreatePlaceRule(
                 config,
@@ -434,7 +434,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
         try {
             string name = Path.GetFileNameWithoutExtension(_saveDialog.File.FullName);
             if(!LintelConfigRuleStorage.IsValidRuleName(name)
-               || SameName(name, _systemConfig.DefaultLintelConfigRuleName)) {
+               || SameName(name, PluginConfig.SystemPluginConfig.DefaultLintelConfigRuleName)) {
                 throw new InvalidDataException(Text("Dialog.InvalidName"));
             }
 
@@ -541,10 +541,10 @@ internal class PlacementSettingsViewModel : BaseViewModel {
             name,
             [
                 new LintelRule(
-                    (int) _systemConfig.DefaultMinWidthMm,
-                    (int) _systemConfig.DefaultMaxWidthMm,
-                    (int) _systemConfig.DefaultWallSupportMm,
-                    _systemConfig.DefaultLintelType)
+                    (int) PluginConfig.SystemPluginConfig.DefaultMinWidthMm,
+                    (int) PluginConfig.SystemPluginConfig.DefaultMaxWidthMm,
+                    (int) PluginConfig.SystemPluginConfig.DefaultWallSupportMm,
+                    PluginConfig.SystemPluginConfig.DefaultLintelType)
             ]);
         config.PlaceRules.Add(rule);
         config.SelectedRule = rule;
@@ -602,16 +602,16 @@ internal class PlacementSettingsViewModel : BaseViewModel {
             out int previousMaxWidth);
         int min = hasPreviousMaxWidth
             ? previousMaxWidth + 1
-            : (int) _systemConfig.DefaultMinWidthMm;
+            : (int) PluginConfig.SystemPluginConfig.DefaultMinWidthMm;
         int max = hasPreviousMaxWidth
-            ? (int) Math.Min((long) previousMaxWidth + SystemPluginConfig.WidthRangeStepMm, int.MaxValue)
-            : (int) _systemConfig.DefaultMaxWidthMm;
+            ? (int) Math.Min((long) previousMaxWidth + PluginConfig.SystemPluginConfig.WidthRangeStepMm, int.MaxValue)
+            : (int) PluginConfig.SystemPluginConfig.DefaultMaxWidthMm;
         rules.Add(
             new LintelRuleViewModel(
                 new LintelRule(
                     min,
                     max,
-                    (int) _systemConfig.DefaultWallSupportMm,
+                    (int) PluginConfig.SystemPluginConfig.DefaultWallSupportMm,
                     rules
                         .LastOrDefault()
                         ?.LintelType
@@ -626,7 +626,7 @@ internal class PlacementSettingsViewModel : BaseViewModel {
     // Проверяет допустимость и уникальность имени конфигурации.
     private bool IsNewConfigName(string name) {
         return LintelConfigRuleStorage.IsValidRuleName(name)
-               && !SameName(name, _systemConfig.DefaultLintelConfigRuleName)
+               && !SameName(name, PluginConfig.SystemPluginConfig.DefaultLintelConfigRuleName)
                && !Configs
                    .Any(config => SameName(config.Name, name));
     }

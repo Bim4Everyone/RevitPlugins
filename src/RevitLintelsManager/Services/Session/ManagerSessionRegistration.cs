@@ -27,27 +27,27 @@ internal sealed class ManagerSessionRegistration : IDisposable {
         var domain = AppDomain.CurrentDomain;
         domain.AssemblyLoad -= OnAssemblyLoaded;
         _activate = null;
-        if(ReferenceEquals(domain.GetData(SystemPluginConfig.ManagerSessionKey), _commands)) {
-            domain.SetData(SystemPluginConfig.ManagerSessionKey, null);
+        if(ReferenceEquals(domain.GetData(PluginConfig.SystemPluginConfig.ManagerSessionKey), _commands)) {
+            domain.SetData(PluginConfig.SystemPluginConfig.ManagerSessionKey, null);
         }
     }
 
     /// <summary>Резервирует сессию на UI-потоке Revit или активирует уже открытый менеджер.</summary>
     public static ManagerSessionRegistration RegisterOrActivate() {
         var domain = AppDomain.CurrentDomain;
-        if(domain.GetData(SystemPluginConfig.ManagerSessionKey) is Tuple<Action, Action<UIApplication>> commands) {
+        if(domain.GetData(PluginConfig.SystemPluginConfig.ManagerSessionKey) is Tuple<Action, Action<UIApplication>> commands) {
             commands.Item1();
             return null;
         }
 
         var registration = new ManagerSessionRegistration();
-        domain.SetData(SystemPluginConfig.ManagerSessionKey, registration._commands);
+        domain.SetData(PluginConfig.SystemPluginConfig.ManagerSessionKey, registration._commands);
         return registration;
     }
 
     /// <summary>Открывает настройки из сборки, которой принадлежат ресурсы открытого менеджера.</summary>
     public static bool TryShowSettings(UIApplication application) {
-        if(AppDomain.CurrentDomain.GetData(SystemPluginConfig.ManagerSessionKey) is not
+        if(AppDomain.CurrentDomain.GetData(PluginConfig.SystemPluginConfig.ManagerSessionKey) is not
            Tuple<Action, Action<UIApplication>> commands) {
             return false;
         }

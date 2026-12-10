@@ -20,7 +20,7 @@ internal sealed class SideProbe(
     double? ruleMm,
     double roundoffFeet) {
     private static readonly double _adjoiningWallGapLimitFeet =
-        ToInternalLength(SystemPluginConfig.AdjoiningWallGapLimitMm);
+        ToInternalLength(PluginConfig.SystemPluginConfig.AdjoiningWallGapLimitMm);
 
     public ManagerOpeningSnapshot Opening { get; } = opening;
     public GeometryPoint? Start { get; } = start;

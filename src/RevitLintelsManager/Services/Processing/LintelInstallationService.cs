@@ -88,7 +88,7 @@ internal sealed class LintelInstallationService(
             bool matches = value.Kind == LintelParameterKind.LengthMm
                 ? value.LengthMm is { } expectedLength
                   && parameters.ReadLengthMm(instance, null, value.Name) is { } actualLength
-                  && Math.Abs(actualLength - expectedLength) <= SystemPluginConfig.MatchRoundoffMm
+                  && Math.Abs(actualLength - expectedLength) <= PluginConfig.SystemPluginConfig.MatchRoundoffMm
                 : value.YesNo is { } expectedFlag && parameters.ReadYesNo(instance, value.Name) == expectedFlag;
             if(!matches) {
                 throw new InvalidOperationException(

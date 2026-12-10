@@ -10,7 +10,7 @@ namespace RevitLintelsManager.Services.Geometry;
 /// <summary>Числовая точность, координаты и мировые границы Revit.</summary>
 internal static class RevitGeometry {
     // Техническая точность в футах, отдельно от ShortCurveTolerance и инженерных допусков.
-    internal static readonly double _lengthEpsilon = ToInternalLength(SystemPluginConfig.GeometryLengthEpsilonMm);
+    internal static readonly double _lengthEpsilon = ToInternalLength(PluginConfig.SystemPluginConfig.GeometryLengthEpsilonMm);
 
     // Переводит миллиметры во внутренние футы, сохраняя неконечные значения для проверок геометрии.
     internal static double ToInternalLength(double millimeters) {

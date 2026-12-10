@@ -6,8 +6,7 @@
     xmlns:enums="clr-namespace:RevitLintelsManager.Enum"
     xmlns:views="clr-namespace:RevitLintelsManager.Views"
     xmlns:edits="clr-namespace:RevitLintelsManager.Views.Edits"
-    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore">
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary
             Source="Edits/CustomGroupEditControl.xaml" />
@@ -209,6 +208,7 @@
     <Style
         x:Key="ManagerNavigateButtonStyle"
         TargetType="ui:Button">
+        <Setter Property="ToolTip" Value="{DynamicResource Manager.Navigate}" />
         <Setter Property="Width" Value="{StaticResource ManagerRowFieldHeight}" />
         <Setter Property="Height" Value="{StaticResource ManagerRowFieldHeight}" />
         <Setter Property="MinWidth" Value="0" />
@@ -590,8 +590,7 @@
                                 Style="{StaticResource ManagerNavigateButtonStyle}"
                                 Command="{Binding DataContext.NavigateCommand,
                                     RelativeSource={RelativeSource AncestorType=Window}}"
-                                CommandParameter="{Binding}"
-                                ToolTip="{me:LocalizationSource Manager.Navigate}">
+                                CommandParameter="{Binding}">
                                 <ui:SymbolIcon
                                     Symbol="Search24"
                                     FontSize="20" />
@@ -765,8 +764,7 @@
                         Style="{StaticResource ManagerNavigateButtonStyle}"
                         Command="{Binding DataContext.NavigateCommand,
                             RelativeSource={RelativeSource AncestorType=Window}}"
-                        CommandParameter="{Binding}"
-                        ToolTip="{me:LocalizationSource Manager.Navigate}">
+                        CommandParameter="{Binding}">
                         <ui:SymbolIcon
                             Symbol="Search24"
                             FontSize="20" />

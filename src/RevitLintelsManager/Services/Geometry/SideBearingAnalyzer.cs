@@ -273,7 +273,7 @@ internal sealed class SideBearingAnalyzer : ISideBearingAnalyzer {
                     Math.Max(Math.Abs(bounds.Min.Y), Math.Abs(bounds.Max.Y))));
         }
 
-        double roundoff = Math.Min(_lengthEpsilon, SystemPluginConfig.CoordinateRoundoffFactor * scale);
+        double roundoff = Math.Min(_lengthEpsilon, PluginConfig.SystemPluginConfig.CoordinateRoundoffFactor * scale);
         return new SideProbe(
             side,
             opening,

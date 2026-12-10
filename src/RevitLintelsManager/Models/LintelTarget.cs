@@ -24,8 +24,8 @@ internal sealed class LintelTarget(AlignmentPlanes planes, int familyLeftSign) {
 
         double x = Dot(placement.CenterNormal, Planes.CenterNormal);
         double z = Dot(placement.HeightNormal, Planes.HeightNormal);
-        double limit = Math.Cos(SystemPluginConfig.MatchAngleToleranceDegrees * Math.PI / 180)
-                       - SystemPluginConfig.CoordinateRoundoffFactor;
+        double limit = Math.Cos(PluginConfig.SystemPluginConfig.MatchAngleToleranceDegrees * Math.PI / 180)
+                       - PluginConfig.SystemPluginConfig.CoordinateRoundoffFactor;
         if(!IsParallel(Math.Abs(x), limit)
            || !IsParallel(z, limit)) {
             return null;
@@ -39,7 +39,7 @@ internal sealed class LintelTarget(AlignmentPlanes planes, int familyLeftSign) {
 
     // Проверяет сопоставимость направлений с учётом машинной погрешности скалярного произведения.
     private static bool IsParallel(double dot, double limit) {
-        return dot >= limit && dot <= 1 + SystemPluginConfig.CoordinateRoundoffFactor;
+        return dot >= limit && dot <= 1 + PluginConfig.SystemPluginConfig.CoordinateRoundoffFactor;
     }
 
     // Возвращает косинус угла между единичными направлениями.

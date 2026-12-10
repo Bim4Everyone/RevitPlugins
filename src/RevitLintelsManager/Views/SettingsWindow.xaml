@@ -109,7 +109,7 @@
             HorizontalAlignment="Right">
             <ui:TextBlock
                 Margin="8"
-                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                Foreground="Orange"
                 VerticalAlignment="Center"
                 TextWrapping="Wrap"
                 Text="{Binding ErrorText}" />

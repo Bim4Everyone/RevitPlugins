@@ -109,7 +109,7 @@ internal sealed class LintelCorrectionService(
             move += height * delta.DotProduct(height);
         }
 
-        if(move.GetLength() > SystemPluginConfig.LockCoincidenceToleranceFeet) {
+        if(move.GetLength() > PluginConfig.SystemPluginConfig.LockCoincidenceToleranceFeet) {
             ElementTransformUtils.MoveElement(target.Document, instance.Id, move);
             target.BeforeCorrection.ExpectedPose =
                 Transform.CreateTranslation(move).Multiply(target.BeforeCorrection.ExpectedPose);

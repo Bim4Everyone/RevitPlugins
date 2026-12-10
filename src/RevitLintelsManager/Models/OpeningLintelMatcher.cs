@@ -306,7 +306,7 @@ internal static class OpeningLintelMatcher {
         }
 
         double heightTolerance = RevitGeometry.ToInternalLength(
-            search.Limits.SearchMm + SystemPluginConfig.MatchRoundoffMm);
+            search.Limits.SearchMm + PluginConfig.SystemPluginConfig.MatchRoundoffMm);
         return candidates
             .Where(lintel => lintel.Geometry?.Anchor is not { } anchor
                              || anchor.Center.Z + heightTolerance >= sill);

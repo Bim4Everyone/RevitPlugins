@@ -25,7 +25,7 @@ internal class FamilySettingsViewModel : BaseViewModel {
     private readonly ILocalizationService _localizationService;
     private readonly ObservableCollection<FamilyViewModel> _openingFamilyViewModels;
     private readonly ObservableCollection<FamilyViewModel> _selectedOpeningFamilyViewModels;
-    private readonly SystemPluginConfig _systemPluginConfig;
+    private readonly PluginConfig.SystemPluginConfig _systemPluginConfig;
     private ObservableCollection<FamilyViewModel> _filteredLintelFamilies;
     private ObservableCollection<FamilyViewModel> _filteredOpeningFamilies;
     private ObservableCollection<ParamViewModel> _lintelParametersDouble;
@@ -45,7 +45,7 @@ internal class FamilySettingsViewModel : BaseViewModel {
     /// <summary>Восстанавливает выбор семейств и параметров из каталога текущего проекта.</summary>
     public FamilySettingsViewModel(
         ISettingsCatalog catalog,
-        SystemPluginConfig systemPluginConfig,
+        PluginConfig.SystemPluginConfig systemPluginConfig,
         ILocalizationService localizationService,
         LintelManagerSettings settings,
         ISettingsCommandFactory commandFactory) {
@@ -198,7 +198,7 @@ internal class FamilySettingsViewModel : BaseViewModel {
     public string OpeningFamiliesHint =>
         _localizationService.GetLocalizedString(
             "FamilySettingsPage.OpeningFamiliesHint",
-            _systemPluginConfig.OpeningWidthParamName);
+            PluginConfig.SystemPluginConfig.OpeningWidthParamName);
 
     public event Action SelectionChanged;
 
@@ -333,14 +333,14 @@ internal class FamilySettingsViewModel : BaseViewModel {
         _familySettings.TryGetValue(SelectedLintelFamilyViewModel?.Name ?? string.Empty, out var settings);
         settings ??= new LintelFamilySettings(
             null,
-            _systemPluginConfig.LintelWidthParamName,
-            _systemPluginConfig.LintelThicknessParamName,
-            _systemPluginConfig.LintelRightOffsetParamName,
-            _systemPluginConfig.LintelLeftOffsetParamName,
-            _systemPluginConfig.LintelRightCornerParamName,
-            _systemPluginConfig.LintelLeftCornerParamName,
-            _systemPluginConfig.LintelRightWeldingParamName,
-            _systemPluginConfig.LintelLeftWeldingParamName);
+            PluginConfig.SystemPluginConfig.LintelWidthParamName,
+            PluginConfig.SystemPluginConfig.LintelThicknessParamName,
+            PluginConfig.SystemPluginConfig.LintelRightOffsetParamName,
+            PluginConfig.SystemPluginConfig.LintelLeftOffsetParamName,
+            PluginConfig.SystemPluginConfig.LintelRightCornerParamName,
+            PluginConfig.SystemPluginConfig.LintelLeftCornerParamName,
+            PluginConfig.SystemPluginConfig.LintelRightWeldingParamName,
+            PluginConfig.SystemPluginConfig.LintelLeftWeldingParamName);
         SelectedLintelWidthParam = SelectParameter(LintelParametersDouble, settings.LintelWidth);
         SelectedLintelThicknessParam = SelectParameter(LintelParametersDouble, settings.LintelThickness);
         SelectedLintelRightOffsetParam = SelectParameter(LintelParametersDouble, settings.LintelRightOffset);

@@ -14,13 +14,13 @@ namespace RevitLintelsManager.Services.Configuration;
 
 internal class PluginConfigRepository(
     PluginConfig pluginConfig,
-    SystemPluginConfig systemPluginConfig,
+    PluginConfig.SystemPluginConfig systemPluginConfig,
     RevitRepository revitRepository,
     ISettingsCatalog settingsCatalog) : IPluginConfigRepository {
     private readonly PluginConfig _pluginConfig = pluginConfig;
     private readonly RevitRepository _revitRepository = revitRepository;
     private readonly ISettingsCatalog _settingsCatalog = settingsCatalog;
-    private readonly SystemPluginConfig _systemPluginConfig = systemPluginConfig;
+    private readonly PluginConfig.SystemPluginConfig _systemPluginConfig = systemPluginConfig;
 
     public string ConfigPath => _pluginConfig.ProjectConfigPath;
 
@@ -52,7 +52,7 @@ internal class PluginConfigRepository(
         var concrete = FindDefaultTypes(
                 catalog,
                 _systemPluginConfig.ReinforcedConcreteCategories,
-                _systemPluginConfig.DefaultConcreteNames)
+                PluginConfig.SystemPluginConfig.DefaultConcreteNames)
             .ToArray();
         var concreteKeys = concrete
             .Select(type => type.GetKey())
@@ -60,17 +60,17 @@ internal class PluginConfigRepository(
         var steel = FindDefaultTypes(
                 catalog,
                 _systemPluginConfig.SteelCategories,
-                _systemPluginConfig.DefaultMetalNames)
+                PluginConfig.SystemPluginConfig.DefaultMetalNames)
             .Where(type => !concreteKeys.Contains(type.GetKey()))
             .ToArray();
         return new LintelManagerSettings {
             LintelFamilySettings = GetLintelFamilySettings(),
             OpeningFamilySettings = GetOpeningFamilySettings(),
-            LintelConfigRuleName = _systemPluginConfig.DefaultLintelConfigRuleName,
-            LintelFixParamName = _systemPluginConfig.DefaultLintelFixParamName,
-            MinimalHeightAboveOpeningMm = _systemPluginConfig.DefaultMinimalHeightAboveLintelMm,
-            MinimalBearingMm = _systemPluginConfig.DefaultMinimalBearingMm,
-            MaximumCornerDistanceMm = _systemPluginConfig.DefaultMaximumCornerDistanceMm,
+            LintelConfigRuleName = PluginConfig.SystemPluginConfig.DefaultLintelConfigRuleName,
+            LintelFixParamName = PluginConfig.SystemPluginConfig.DefaultLintelFixParamName,
+            MinimalHeightAboveOpeningMm = PluginConfig.SystemPluginConfig.DefaultMinimalHeightAboveLintelMm,
+            MinimalBearingMm = PluginConfig.SystemPluginConfig.DefaultMinimalBearingMm,
+            MaximumCornerDistanceMm = PluginConfig.SystemPluginConfig.DefaultMaximumCornerDistanceMm,
             StructureWallTypeNames = [],
             ReinforcedConcreteTypes = concrete,
             SteelTypes = steel
@@ -100,19 +100,19 @@ internal class PluginConfigRepository(
     // Создаёт настройки семейства перемычки по умолчанию.
     private LintelFamilySettings GetLintelFamilySettings() {
         return new LintelFamilySettings(
-            _systemPluginConfig.DefaultLintelFamilyName,
-            _systemPluginConfig.LintelWidthParamName,
-            _systemPluginConfig.LintelThicknessParamName,
-            _systemPluginConfig.LintelRightOffsetParamName,
-            _systemPluginConfig.LintelLeftOffsetParamName,
-            _systemPluginConfig.LintelRightCornerParamName,
-            _systemPluginConfig.LintelLeftCornerParamName,
-            _systemPluginConfig.LintelRightWeldingParamName,
-            _systemPluginConfig.LintelLeftWeldingParamName);
+            PluginConfig.SystemPluginConfig.DefaultLintelFamilyName,
+            PluginConfig.SystemPluginConfig.LintelWidthParamName,
+            PluginConfig.SystemPluginConfig.LintelThicknessParamName,
+            PluginConfig.SystemPluginConfig.LintelRightOffsetParamName,
+            PluginConfig.SystemPluginConfig.LintelLeftOffsetParamName,
+            PluginConfig.SystemPluginConfig.LintelRightCornerParamName,
+            PluginConfig.SystemPluginConfig.LintelLeftCornerParamName,
+            PluginConfig.SystemPluginConfig.LintelRightWeldingParamName,
+            PluginConfig.SystemPluginConfig.LintelLeftWeldingParamName);
     }
 
     // Создаёт настройки семейств проёмов по умолчанию.
     private OpeningFamilySettings GetOpeningFamilySettings() {
-        return new OpeningFamilySettings(_systemPluginConfig.DefaultOpeningFamilyNames);
+        return new OpeningFamilySettings(PluginConfig.SystemPluginConfig.DefaultOpeningFamilyNames);
     }
 }

@@ -39,7 +39,7 @@ internal class GeneralSettingsViewModel : BaseViewModel {
         ILocalizationService localizationService,
         FamilySettingsViewModel familySettings,
         LintelManagerSettings settings,
-        SystemPluginConfig systemConfig) {
+        PluginConfig.SystemPluginConfig systemConfig) {
         _localizationService = localizationService;
         _paramService = paramService;
         _familySettings = familySettings;
@@ -52,10 +52,10 @@ internal class GeneralSettingsViewModel : BaseViewModel {
                         ?? Phases
                             .LastOrDefault();
         MinimalHeightText = settings.MinimalHeightAboveOpeningMm.ToString(CultureInfo.CurrentCulture);
-        double minimalBearing = settings.MinimalBearingMm ?? systemConfig.DefaultMinimalBearingMm;
+        double minimalBearing = settings.MinimalBearingMm ?? PluginConfig.SystemPluginConfig.DefaultMinimalBearingMm;
         _minimalBearingText = minimalBearing.ToString("R", CultureInfo.CurrentCulture);
         double cornerDistance = settings.MaximumCornerDistanceMm
-                                ?? systemConfig.DefaultMaximumCornerDistanceMm;
+                                ?? PluginConfig.SystemPluginConfig.DefaultMaximumCornerDistanceMm;
         _maximumCornerDistanceText = cornerDistance.ToString("R", CultureInfo.CurrentCulture);
         _matchAlignmentText = settings.MatchAlignmentMm.ToString("R", CultureInfo.CurrentCulture);
         _matchSearchText = settings.MatchSearchMm.ToString("R", CultureInfo.CurrentCulture);

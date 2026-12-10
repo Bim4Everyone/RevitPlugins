@@ -16,7 +16,7 @@ namespace RevitLintelsManager.Services.Settings;
 /// <summary>Каталоги семейств, стен, стадий и типов конструкций для настройки проекта.</summary>
 internal sealed class SettingsCatalog(
     RevitRepository source,
-    SystemPluginConfig systemPluginConfig,
+    PluginConfig.SystemPluginConfig systemPluginConfig,
     IParamService paramService) : ISettingsCatalog {
     private IEnumerable<RevitFamily> _lintelFamilies;
     private IEnumerable<RevitFamily> _openingFamilies;
@@ -47,7 +47,7 @@ internal sealed class SettingsCatalog(
             return [];
         }
 
-        string widthName = systemPluginConfig.OpeningWidthParamName;
+        string widthName = PluginConfig.SystemPluginConfig.OpeningWidthParamName;
         return GetRevitFamilies(
                 systemPluginConfig.DefaultOpeningCats
                     .ToList())

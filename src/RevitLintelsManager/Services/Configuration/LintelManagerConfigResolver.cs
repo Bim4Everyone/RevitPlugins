@@ -19,7 +19,7 @@ internal class LintelManagerConfigResolver(
     ISettingsCatalog repository,
     ILintelConfigRuleResolver ruleResolver,
     IParamService paramService,
-    SystemPluginConfig systemConfig)
+    PluginConfig.SystemPluginConfig systemConfig)
     : ILintelManagerConfigResolver {
     /// <inheritdoc />
     public LintelManagerConfig BuildLintelManagerConfig(LintelManagerSettings settings) {
@@ -86,9 +86,9 @@ internal class LintelManagerConfigResolver(
             paramService.GetFixParam(lintelFamily, openingFamilies, settings.LintelFixParamName),
             settings.MinimalHeightAboveOpeningMm,
             new MatchLimits(settings.MatchAlignmentMm, settings.MatchSearchMm),
-            settings.MinimalBearingMm ?? systemConfig.DefaultMinimalBearingMm,
+            settings.MinimalBearingMm ?? PluginConfig.SystemPluginConfig.DefaultMinimalBearingMm,
             settings.MaximumCornerDistanceMm
-            ?? systemConfig.DefaultMaximumCornerDistanceMm,
+            ?? PluginConfig.SystemPluginConfig.DefaultMaximumCornerDistanceMm,
             concrete,
             steel,
             structuralWallIds.Count == 0
@@ -181,7 +181,7 @@ internal class LintelManagerConfigResolver(
             .ToArray();
         return families.Length == 0
             ? null
-            : new OpeningFamilyConfig(families, systemConfig.OpeningWidthParamName);
+            : new OpeningFamilyConfig(families, PluginConfig.SystemPluginConfig.OpeningWidthParamName);
     }
 
     /// <summary>Разрешает составные ключи в допустимых категориях и пропускает отсутствующие типы.</summary>

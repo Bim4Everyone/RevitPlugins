@@ -648,7 +648,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
             return;
         }
 
-        bool replaceRows = group.Count > SystemPluginConfig.MaximumIncrementalChanges;
+        bool replaceRows = group.Count > PluginConfig.SystemPluginConfig.MaximumIncrementalChanges;
         bool restoreScroll = replaceRows || !group.IsExpanded;
         if(restoreScroll) {
             ProjectionChanging?.Invoke(_projectionScope);
@@ -930,7 +930,7 @@ internal sealed class ManagerViewModel : BaseViewModel, IDisposable {
             .Count(row => !targetRows.Contains(row));
         int added = rows
             .Count(row => !existingRows.Contains(row));
-        if(removed + added > SystemPluginConfig.MaximumIncrementalChanges) {
+        if(removed + added > PluginConfig.SystemPluginConfig.MaximumIncrementalChanges) {
             _visibleRows.ReplaceRows(rows);
             return;
         }

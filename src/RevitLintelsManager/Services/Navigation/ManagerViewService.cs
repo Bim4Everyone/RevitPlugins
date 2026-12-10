@@ -18,7 +18,6 @@ namespace RevitLintelsManager.Services.Navigation;
 /// <summary>Подготавливает персональный 3D-вид менеджера и управляет его транзакциями.</summary>
 internal sealed class ManagerViewService(
     RevitRepository source,
-    SystemPluginConfig systemPluginConfig,
     ILocalizationService localization) : IManagerViewService {
     private readonly HashSet<string> _viewTransactionNames = new(StringComparer.Ordinal);
 
@@ -31,7 +30,7 @@ internal sealed class ManagerViewService(
 
     /// <inheritdoc />
     public View3D GetOwnedView(string uniqueId, string username) {
-        var schema = Schema.Lookup(SystemPluginConfig.ManagerViewSchemaId);
+        var schema = Schema.Lookup(PluginConfig.SystemPluginConfig.ManagerViewSchemaId);
         return schema is not null
                && _document.GetElement(uniqueId) is View3D view
                && IsManagerView(view, schema, username)
@@ -54,7 +53,7 @@ internal sealed class ManagerViewService(
         }
 
         var phaseId = source.GetReadPhaseId(config);
-        var schema = Schema.Lookup(SystemPluginConfig.ManagerViewSchemaId);
+        var schema = Schema.Lookup(PluginConfig.SystemPluginConfig.ManagerViewSchemaId);
         var existingView = schema is null
             ? null
             : FindManagerView(schema, owner);
@@ -118,11 +117,11 @@ internal sealed class ManagerViewService(
         using var entity = view.GetEntity(schema);
         return entity.IsValid()
                && string.Equals(
-                   entity.Get<string>(SystemPluginConfig.ManagerViewOwnerField),
+                   entity.Get<string>(PluginConfig.SystemPluginConfig.ManagerViewOwnerField),
                    owner,
                    StringComparison.Ordinal)
                && string.Equals(
-                   entity.Get<string>(SystemPluginConfig.ManagerViewIdField),
+                   entity.Get<string>(PluginConfig.SystemPluginConfig.ManagerViewIdField),
                    view.UniqueId,
                    StringComparison.Ordinal);
     }
@@ -168,10 +167,10 @@ internal sealed class ManagerViewService(
 
     // Создаёт схему с неизменным GUID для поиска вида после повторного открытия RVT.
     private static Schema CreateManagerViewSchema() {
-        using var builder = new SchemaBuilder(SystemPluginConfig.ManagerViewSchemaId);
-        builder.SetSchemaName(SystemPluginConfig.ManagerViewSchemaName);
-        builder.AddSimpleField(SystemPluginConfig.ManagerViewOwnerField, typeof(string));
-        builder.AddSimpleField(SystemPluginConfig.ManagerViewIdField, typeof(string));
+        using var builder = new SchemaBuilder(PluginConfig.SystemPluginConfig.ManagerViewSchemaId);
+        builder.SetSchemaName(PluginConfig.SystemPluginConfig.ManagerViewSchemaName);
+        builder.AddSimpleField(PluginConfig.SystemPluginConfig.ManagerViewOwnerField, typeof(string));
+        builder.AddSimpleField(PluginConfig.SystemPluginConfig.ManagerViewIdField, typeof(string));
         return builder.Finish();
     }
 
@@ -180,8 +179,8 @@ internal sealed class ManagerViewService(
         var view = View3D.CreateIsometric(_document, typeId);
         view.Name = name;
         using var entity = new Entity(schema);
-        entity.Set(SystemPluginConfig.ManagerViewOwnerField, owner);
-        entity.Set(SystemPluginConfig.ManagerViewIdField, view.UniqueId);
+        entity.Set(PluginConfig.SystemPluginConfig.ManagerViewOwnerField, owner);
+        entity.Set(PluginConfig.SystemPluginConfig.ManagerViewIdField, view.UniqueId);
         view.SetEntity(entity);
         return view;
     }
@@ -203,17 +202,17 @@ internal sealed class ManagerViewService(
     // Сверяет графику, чтобы повторная подготовка настроенного вида не открывала транзакцию.
     private bool HasManagerViewAppearance(View3D view) {
         if(view.AreAnnotationCategoriesHidden
-           || view.DisplayStyle != systemPluginConfig.ManagerViewDisplayStyle
-           || view.DetailLevel != systemPluginConfig.ManagerViewDetailLevel
+           || view.DisplayStyle != PluginConfig.SystemPluginConfig.ManagerViewDisplayStyle
+           || view.DetailLevel != PluginConfig.SystemPluginConfig.ManagerViewDetailLevel
            || GetAnnotationVisibilityChanges(view)
                .Any()
            || GetHiddenSectionBoxIds(view).Count > 0) {
             return false;
         }
 
-        var wallCategoryId = new ElementId(systemPluginConfig.ManagerViewWallCategory);
+        var wallCategoryId = new ElementId(PluginConfig.SystemPluginConfig.ManagerViewWallCategory);
         using var overrides = view.GetCategoryOverrides(wallCategoryId);
-        return overrides.Transparency == systemPluginConfig.ManagerViewWallTransparency;
+        return overrides.Transparency == PluginConfig.SystemPluginConfig.ManagerViewWallTransparency;
     }
 
     // Настраивает только требуемые свойства и сохраняет остальные переопределения категории стен.
@@ -228,18 +227,18 @@ internal sealed class ManagerViewService(
         }
 
         ShowHiddenSectionBox(view);
-        if(view.DisplayStyle != systemPluginConfig.ManagerViewDisplayStyle) {
-            view.DisplayStyle = systemPluginConfig.ManagerViewDisplayStyle;
+        if(view.DisplayStyle != PluginConfig.SystemPluginConfig.ManagerViewDisplayStyle) {
+            view.DisplayStyle = PluginConfig.SystemPluginConfig.ManagerViewDisplayStyle;
         }
 
-        if(view.DetailLevel != systemPluginConfig.ManagerViewDetailLevel) {
-            view.DetailLevel = systemPluginConfig.ManagerViewDetailLevel;
+        if(view.DetailLevel != PluginConfig.SystemPluginConfig.ManagerViewDetailLevel) {
+            view.DetailLevel = PluginConfig.SystemPluginConfig.ManagerViewDetailLevel;
         }
 
-        var wallCategoryId = new ElementId(systemPluginConfig.ManagerViewWallCategory);
+        var wallCategoryId = new ElementId(PluginConfig.SystemPluginConfig.ManagerViewWallCategory);
         using var overrides = view.GetCategoryOverrides(wallCategoryId);
-        if(overrides.Transparency != systemPluginConfig.ManagerViewWallTransparency) {
-            overrides.SetSurfaceTransparency(systemPluginConfig.ManagerViewWallTransparency);
+        if(overrides.Transparency != PluginConfig.SystemPluginConfig.ManagerViewWallTransparency) {
+            overrides.SetSurfaceTransparency(PluginConfig.SystemPluginConfig.ManagerViewWallTransparency);
             view.SetCategoryOverrides(wallCategoryId, overrides);
         }
 
@@ -250,7 +249,7 @@ internal sealed class ManagerViewService(
 
     // Возвращает только категории, видимость которых нужно изменить на персональном виде.
     private IEnumerable<(ElementId Id, bool Hidden)> GetAnnotationVisibilityChanges(View3D view) {
-        var sectionBoxId = new ElementId(systemPluginConfig.ManagerViewSectionBoxCategory);
+        var sectionBoxId = new ElementId(PluginConfig.SystemPluginConfig.ManagerViewSectionBoxCategory);
         if(view.GetCategoryHidden(sectionBoxId)) {
             yield return (sectionBoxId, false);
         }
@@ -271,7 +270,7 @@ internal sealed class ManagerViewService(
             return [];
         }
 
-        using var filter = new ElementCategoryFilter(systemPluginConfig.ManagerViewSectionBoxCategory);
+        using var filter = new ElementCategoryFilter(PluginConfig.SystemPluginConfig.ManagerViewSectionBoxCategory);
         return view.GetDependentElements(filter)
             .Where(id => _document.GetElement(id).IsHidden(view))
             .ToList();

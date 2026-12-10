@@ -166,7 +166,7 @@ internal class RevitLintelsManagerCommand : BasePluginCommand {
         kernel.Bind<PluginConfig>()
             .ToMethod(context => PluginConfig.GetPluginConfig(context.Kernel.Get<IConfigSerializer>()))
             .InSingletonScope();
-        kernel.Bind<SystemPluginConfig>().ToSelf().InSingletonScope();
+        kernel.Bind<PluginConfig.SystemPluginConfig>().ToSelf().InSingletonScope();
         kernel.Bind<ILintelConfigRuleStorage>().To<LintelConfigRuleStorage>().InSingletonScope();
         kernel.Bind<ILintelConfigRuleSerializer>().To<LintelConfigRuleSerializer>().InSingletonScope();
         kernel.Bind<ILintelConfigRuleResolver>().To<LintelConfigRuleResolver>().InSingletonScope();

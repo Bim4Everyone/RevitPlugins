@@ -14,13 +14,13 @@ internal class LintelConfigRuleResolver(
     ILoggerService loggerService,
     ILintelConfigRuleStorage storage,
     ILintelConfigRuleSerializer serializer,
-    SystemPluginConfig systemPluginConfig,
+    PluginConfig.SystemPluginConfig systemPluginConfig,
     ILocalizationService localization)
     : ILintelConfigRuleResolver {
     private readonly ILoggerService _loggerService = loggerService;
     private readonly ILintelConfigRuleSerializer _serializer = serializer;
     private readonly ILintelConfigRuleStorage _storage = storage;
-    private readonly SystemPluginConfig _systemPluginConfig = systemPluginConfig;
+    private readonly PluginConfig.SystemPluginConfig _systemPluginConfig = systemPluginConfig;
     private readonly LintelConfigRuleValidator _validator = new();
     private IList<LintelConfigRule> _configs;
 
@@ -51,7 +51,7 @@ internal class LintelConfigRuleResolver(
 
         var template = LoadConfig(_storage.TemplateConfigRulePath, true);
         if(template is not null) {
-            template.RuleConfigName = _systemPluginConfig.DefaultLintelConfigRuleName;
+            template.RuleConfigName = PluginConfig.SystemPluginConfig.DefaultLintelConfigRuleName;
             var local = configs.Find(config => string.Equals(
                 config.RuleConfigName,
                 template.RuleConfigName,

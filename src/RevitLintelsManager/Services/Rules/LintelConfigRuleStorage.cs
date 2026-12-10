@@ -12,11 +12,11 @@ namespace RevitLintelsManager.Services.Rules;
 
 internal class LintelConfigRuleStorage(
     ILoggerService loggerService,
-    SystemPluginConfig systemPluginConfig,
+    PluginConfig.SystemPluginConfig systemPluginConfig,
     ILocalizationService localization)
     : ILintelConfigRuleStorage {
     private readonly ILoggerService _loggerService = loggerService;
-    private readonly SystemPluginConfig _systemPluginConfig = systemPluginConfig;
+    private readonly PluginConfig.SystemPluginConfig _systemPluginConfig = systemPluginConfig;
 
     public string ProjectConfigRuleDirectory => GetProjectConfigRuleDirectory();
     public string TemplateConfigRulePath => GetTemplateConfigRulePath();
@@ -61,10 +61,10 @@ internal class LintelConfigRuleStorage(
     private string GetProjectConfigRuleDirectory() {
         string directory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-            _systemPluginConfig.DefaultSettingFolderName,
+            PluginConfig.SystemPluginConfig.DefaultSettingFolderName,
             ModuleEnvironment.RevitVersion,
             nameof(RevitLintelsManager),
-            _systemPluginConfig.DefaultRuleFolderName);
+            PluginConfig.SystemPluginConfig.DefaultRuleFolderName);
 
         try {
             Directory.CreateDirectory(directory);
@@ -79,13 +79,13 @@ internal class LintelConfigRuleStorage(
     // Метод получения корпоративного конфига
     private string GetTemplateConfigRulePath() {
         string directory = Path.Combine(
-            _systemPluginConfig.DefaultSettingPath,
+            PluginConfig.SystemPluginConfig.DefaultSettingPath,
             ModuleEnvironment.RevitVersion,
             nameof(RevitLintelsManager));
 
         string path = Path.Combine(
             directory,
-            _systemPluginConfig.DefaultLintelConfigRuleName + ".json");
+            PluginConfig.SystemPluginConfig.DefaultLintelConfigRuleName + ".json");
 
         if(Directory.Exists(directory)
            && File.Exists(path)) {

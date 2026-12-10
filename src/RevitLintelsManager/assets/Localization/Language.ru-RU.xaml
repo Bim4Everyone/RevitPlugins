@@ -209,6 +209,7 @@
     <system:String x:Key="Manager.FilterCorrect">Корректные: {0}</system:String>
     <system:String x:Key="Manager.FilterEmpty">Нет строк, соответствующих фильтрам.</system:String>
     <system:String x:Key="Manager.Search">Поиск по типоразмеру, уровню, ID и другим сведениям</system:String>
+    <system:String x:Key="Manager.Refresh">Обновить данные</system:String>
     <system:String x:Key="Manager.ToggleAllRows">Отметить или снять отметки со всех результатов</system:String>
     <system:String x:Key="Manager.OpeningColumn">Типоразмер проёма</system:String>
     <system:String x:Key="Manager.LintelColumn">Типоразмер перемычки</system:String>

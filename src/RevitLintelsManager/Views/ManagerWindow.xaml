@@ -180,7 +180,8 @@
                     Style="{StaticResource AccentActionButtonStyle}"
                     Icon="{ui:SymbolIcon ArrowSync24, FontSize=20}"
                     Command="{Binding RefreshCommand}"
-                    AutomationProperties.Name="{Binding Text, Source={x:Static NavigationCommands.Refresh}}" />
+                    ToolTip="{DynamicResource Manager.Refresh}"
+                    AutomationProperties.Name="{DynamicResource Manager.Refresh}" />
             </Grid>
         </Grid>
         <Border

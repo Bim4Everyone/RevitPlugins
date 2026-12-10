@@ -211,6 +211,7 @@
     <system:String x:Key="Manager.FilterCorrect">Correct: {0}</system:String>
     <system:String x:Key="Manager.FilterEmpty">No rows match the filters.</system:String>
     <system:String x:Key="Manager.Search">Search by type, level, ID, or other details</system:String>
+    <system:String x:Key="Manager.Refresh">Refresh data</system:String>
     <system:String x:Key="Manager.ToggleAllRows">Check or clear all results</system:String>
     <system:String x:Key="Manager.OpeningColumn">Opening type</system:String>
     <system:String x:Key="Manager.LintelColumn">Lintel type</system:String>

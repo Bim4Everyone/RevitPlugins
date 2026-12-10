@@ -23,7 +23,7 @@ namespace RevitLintelsManager.Services.Project;
 /// <summary>Собирает независимые снимки элементов и объединяет результаты анализа одного чтения.</summary>
 internal sealed class ProjectSnapshotReader(
     RevitRepository source,
-    SystemPluginConfig systemPluginConfig,
+    PluginConfig.SystemPluginConfig systemPluginConfig,
     IParamService paramService,
     Func<Document, IGeometryReadContext> openGeometry,
     IPlacementGeometryReader placements,

@@ -210,8 +210,8 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
             return;
         }
 
-        double distanceLimit = SystemPluginConfig.CalculationPositionToleranceMm + SystemPluginConfig.MatchRoundoffMm;
-        double angleLimit = SystemPluginConfig.MatchAngleToleranceDegrees + SystemPluginConfig.MatchRoundoffDegrees;
+        double distanceLimit = PluginConfig.SystemPluginConfig.CalculationPositionToleranceMm + PluginConfig.SystemPluginConfig.MatchRoundoffMm;
+        double angleLimit = PluginConfig.SystemPluginConfig.MatchAngleToleranceDegrees + PluginConfig.SystemPluginConfig.MatchRoundoffDegrees;
         if(Math.Abs(contact.AlongMm) > distanceLimit) {
             result.Add(new LintelDifference(LintelDifferenceCode.Along));
         }
@@ -283,8 +283,8 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
             }
 
             if(Math.Abs(expected - length)
-               <= SystemPluginConfig.CalculationLengthToleranceMm
-               + SystemPluginConfig.MatchRoundoffMm) {
+               <= PluginConfig.SystemPluginConfig.CalculationLengthToleranceMm
+               + PluginConfig.SystemPluginConfig.MatchRoundoffMm) {
                 return true;
             }
 
@@ -461,7 +461,7 @@ internal sealed class LintelCalculationService : ILintelCalculationService {
 
     // Требует правую горизонтальную систему стены и направленную вверх ось высоты.
     private static bool HasWallAxes(AlignmentPlanes planes, WallFrame wall) {
-        double epsilon = SystemPluginConfig.CoordinateRoundoffFactor;
+        double epsilon = PluginConfig.SystemPluginConfig.CoordinateRoundoffFactor;
         var along = planes.CenterNormal;
         var normal = planes.LongitudinalNormal;
         var up = planes.HeightNormal;

@@ -229,7 +229,7 @@ internal sealed class LintelLockReader(RevitRepository source, ILoggerService lo
            || !IsFinitePoint(center)
            || !IsFinitePoint(expectedNormal)
            || expectedNormal.IsZeroLength()
-           || normal.CrossProduct(expectedNormal).GetLength() > SystemPluginConfig.DirectionEpsilon
+           || normal.CrossProduct(expectedNormal).GetLength() > PluginConfig.SystemPluginConfig.DirectionEpsilon
            || Math.Abs((center - planePoint).DotProduct(normal)) > _lengthEpsilon) {
             return [];
         }
