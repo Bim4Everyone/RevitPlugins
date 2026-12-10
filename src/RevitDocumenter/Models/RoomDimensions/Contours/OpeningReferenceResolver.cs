@@ -72,7 +72,7 @@ internal sealed class OpeningReferenceResolver {
             var openings = new List<OpeningDimensionPlanner.Opening>();
             foreach(var instance in HostIds(line).SelectMany(id => byHost[id])) {
                 if(instance.Location is not LocationPoint location
-                   || !InsideWallSpan(Project(location.Point, basis), basis)) {
+                   || !OpeningDimensionPlanner.IsWithinWallSpan(basis, Project(location.Point, basis))) {
                     continue;
                 }
                 try {
@@ -105,15 +105,14 @@ internal sealed class OpeningReferenceResolver {
         var anchors = family;
         if(cut.Count == 2 && differentFromFamily) {
             using var probeLine = VirtualDimensionBuilder.CreateLine(basis);
-            List<DimensionAnchor> test = [basis.Anchors[0], ..cut, basis.Anchors[basis.Anchors.Count - 1]];
+            var test = OpeningDimensionPlanner.GetChainAnchors(basis, cut);
             if(ProbeMatches(probeLine, test, type)) {
                 anchors = cut;
             } else {
                 room.PlanningLog.Add($"Проём {instance.Id}: Revit отклонил грани выреза стены");
             }
         }
-        if(anchors.Count != 2 || !InsideWallSpan(anchors[0].Coordinate, basis)
-                              || !InsideWallSpan(anchors[1].Coordinate, basis)) {
+        if(anchors.Count != 2) {
             room.PlanningLog.Add($"Проём {instance.Id}: не найдены две привязки внутри стены "
                                  + $"[{string.Join(", ", basis.Sources)}]");
             return null;
@@ -146,7 +145,7 @@ internal sealed class OpeningReferenceResolver {
         var anchors = faces.Where(f => f.Ids.Contains(openingId)
                                        && Math.Abs(Math.Abs(Project(f.Normal, basis)) - 1) <= 1e-4)
             .Select(f => CreateJamb(f.Reference, Project(f.Origin, basis), basis))
-            .Where(a => InsideWallSpan(a.Coordinate, basis))
+            .Where(a => OpeningDimensionPlanner.IsWithinWallSpan(basis, a.Coordinate))
             .OrderBy(a => a.Coordinate).ToList();
         return OuterAnchors(anchors);
     }
@@ -159,24 +158,34 @@ internal sealed class OpeningReferenceResolver {
         var namedRefs = (instance.GetReferences(FamilyInstanceReferenceType.StrongReference) ?? [])
             .Concat(instance.GetReferences(FamilyInstanceReferenceType.WeakReference) ?? [])
             .Where(r => IsOpeningPlane(instance.GetReferenceName(r)));
+        var start = basis.Anchors[0];
+        var end = basis.Anchors[basis.Anchors.Count - 1];
         var named = OuterAnchors(Measure(namedRefs));
         return named.Count == 2 ? named : OuterAnchors(Measure(boundaryRefs));
 
         IEnumerable<DimensionAnchor> Measure(IEnumerable<Reference> references) {
             foreach(var reference in references) {
-                double? distance = WithProbe(line, [basis.Anchors[0].Reference, reference], type, dimension => {
-                    if(dimension.Value is not double width) {
-                        return null;
-                    }
-                    double coordinate = basis.Min + width;
-                    double midpoint = Project(dimension.Origin, basis);
-                    return Math.Abs(2 * midpoint - basis.Min - coordinate) <= _tolerance
-                        ? coordinate : (double?) null;
-                });
-                if(distance is double value && InsideWallSpan(value, basis)) {
+                double? coordinate = MeasureFrom(start, reference);
+                // У совмещённых привязок Revit может не создать пробный размер.
+                if(coordinate is null || Math.Abs(coordinate.Value - start.Coordinate) <= _tolerance) {
+                    coordinate = MeasureFrom(end, reference) ?? coordinate;
+                }
+                if(coordinate is double value && OpeningDimensionPlanner.IsWithinWallSpan(basis, value)) {
                     yield return CreateJamb(reference, value, basis);
                 }
             }
+        }
+
+        double? MeasureFrom(DimensionAnchor anchor, Reference reference) {
+            return WithProbe(line, [anchor.Reference, reference], type, dimension => {
+                if(dimension.Value is not double width) {
+                    return null;
+                }
+                double midpoint = Project(dimension.Origin, basis);
+                double coordinate = anchor.Coordinate + (midpoint < anchor.Coordinate ? -width : width);
+                return Math.Abs(2 * midpoint - anchor.Coordinate - coordinate) <= _tolerance
+                    ? coordinate : (double?) null;
+            });
         }
     }
 
@@ -263,9 +272,5 @@ internal sealed class OpeningReferenceResolver {
 
     private static double Project(XYZ point, VirtualDimension basis) {
         return point.X * basis.Direction.X + point.Y * basis.Direction.Y;
-    }
-
-    private static bool InsideWallSpan(double coordinate, VirtualDimension basis) {
-        return coordinate > basis.Min + _tolerance && coordinate < basis.Max - _tolerance;
     }
 }

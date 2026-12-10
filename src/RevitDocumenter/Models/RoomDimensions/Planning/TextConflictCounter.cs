@@ -160,6 +160,19 @@ internal static class TextConflictCounter {
         }
     }
 
+    internal static TextOffset FindAlongPrintOffset(
+        VirtualDimension dimension, int segment, IReadOnlyList<VirtualDimension> dimensions,
+        ContourDimensionPlanner.RoomShape shape, PlanningOptions options) {
+        dimension.TextOffsets.TryGetValue(segment, out var currentOffset);
+        var text = GetTextBox(dimension, segment, dimension.LinePosition, currentOffset, 0, options);
+        if(text is null || text.Leader != null || text.Width > text.Value + options.CoordinateTolerance) {
+            return null;
+        }
+        var others = dimensions.SelectMany(d => GetTextBoxes(d, d.LinePosition, options))
+            .Where(other => other.Dimension != dimension || other.Segment != segment).ToList();
+        return FindPrintOffset(text, others, dimensions, shape, options);
+    }
+
     private static TextOffset FindPrintOffset(
         TextBox text, IReadOnlyList<TextBox> others, IReadOnlyList<VirtualDimension> dimensions,
         ContourDimensionPlanner.RoomShape shape, PlanningOptions options) {

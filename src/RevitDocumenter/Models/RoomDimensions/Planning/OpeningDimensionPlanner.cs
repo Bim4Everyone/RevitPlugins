@@ -13,6 +13,7 @@ internal static class OpeningDimensionPlanner {
     // При тесной раскладке проверяем полушаги двух ярусов от первого положения.
     private const int _extraHalfTiers = 4;
     private const int _crossingLineAttempts = 3;
+    private const double _wallEndTolerance = 1.0 / 304.8;
 
     internal sealed class Opening {
         public Opening(ElementId id, DimensionAnchor start, DimensionAnchor end, bool opensIntoRoom) {
@@ -62,18 +63,31 @@ internal static class OpeningDimensionPlanner {
         }
     }
 
+    internal static bool IsWithinWallSpan(VirtualDimension basis, double coordinate) {
+        return coordinate >= basis.Min - _wallEndTolerance && coordinate <= basis.Max + _wallEndTolerance;
+    }
+
+    internal static List<DimensionAnchor> GetChainAnchors(
+        VirtualDimension basis, IEnumerable<DimensionAnchor> jambs) {
+        var anchors = jambs.ToList();
+        // Если откос совпадает с краем стены, его привязка образует первый или последний штрих.
+        if(anchors[0].Coordinate - basis.Min > _wallEndTolerance) {
+            anchors.Insert(0, basis.Anchors[0]);
+        }
+        if(basis.Max - anchors[anchors.Count - 1].Coordinate > _wallEndTolerance) {
+            anchors.Add(basis.Anchors[basis.Anchors.Count - 1]);
+        }
+        return anchors;
+    }
+
     private static bool TryPlace(
         WallSide side, List<Opening> openings, Func<RoomRunResult, VirtualDimension, bool> verifyDimension) {
         var room = side.Room;
         var basis = side.WallDimension;
         var options = room.PlanningOptions;
-        var anchors = new List<DimensionAnchor> { basis.Anchors[0] };
-        foreach(var opening in openings) {
-            anchors.Add(opening.Start);
-            anchors.Add(opening.End);
-        }
-        anchors.Add(basis.Anchors[basis.Anchors.Count - 1]);
-        if(anchors.Zip(anchors.Skip(1), (a, b) => b.Coordinate - a.Coordinate)
+        var anchors = GetChainAnchors(basis, openings.SelectMany(o => new[] { o.Start, o.End }));
+        // Если проём занимает весь пролёт, размер стены уже показывает ту же ширину.
+        if(anchors.Count < 3 || anchors.Zip(anchors.Skip(1), (a, b) => b.Coordinate - a.Coordinate)
             .Any(gap => gap <= options.CoordinateTolerance)) {
             return false;
         }
@@ -106,8 +120,25 @@ internal static class OpeningDimensionPlanner {
         double original = total.LinePosition;
         double firstTier = basis.LinePosition;
         var originalOffsets = total.TextOffsets.ToList();
+        (VirtualDimension Dimension, int Segment, TextOffset Offset)? neighborText = null;
         bool accepted = false;
         try {
+            var log = FindOpeningTier(allowNeighborShift: false) ?? FindOpeningTier(allowNeighborShift: true);
+            if(log is null || !verifyDimension(room, chain)) {
+                return false;
+            }
+            PreferCenteredOpeningText(shape, chain, layout, options, log);
+            AddDimensions(room, chain, total, replaced, log);
+            accepted = true;
+            return true;
+        } finally {
+            if(!accepted) {
+                RestoreTotal();
+                RestoreNeighborText();
+            }
+        }
+
+        List<string> FindOpeningTier(bool allowNeighborShift) {
             for(int i = 0; i <= _extraHalfTiers; i++) {
                 RestoreTotal();
                 chain.LinePosition = firstTier + chain.SideSign * i * step / 2;
@@ -115,26 +146,15 @@ internal static class OpeningDimensionPlanner {
                    || !IsFit(shape, chain, chain.LinePosition, others, options)) {
                     continue;
                 }
-                var log = PlaceWallDimension();
-                if(log is null) {
-                    continue;
+                var log = PlaceWallDimension(allowNeighborShift);
+                if(log != null) {
+                    return log;
                 }
-                if(!verifyDimension(room, chain)) {
-                    return false;
-                }
-                PreferCenteredOpeningText(shape, chain, layout, options, log);
-                AddDimensions(room, chain, total, replaced, log);
-                accepted = true;
-                return true;
             }
-            return false;
-        } finally {
-            if(!accepted) {
-                RestoreTotal();
-            }
+            return null;
         }
 
-        List<string> PlaceWallDimension() {
+        List<string> PlaceWallDimension(bool allowNeighborShift) {
             // Сначала проверяем увеличенный просвет над подписями. В тесном месте оставляем обычный ярус.
             var targets = new[] { options.PreferredOverallTierStep, step }
                 .Select(gap => chain.LinePosition + chain.SideSign * gap)
@@ -157,8 +177,47 @@ internal static class OpeningDimensionPlanner {
                 if(problems.IsSubsetOf(baseline)) {
                     return log;
                 }
+                if(allowNeighborShift && TryShiftNeighborText(problems, log)) {
+                    return log;
+                }
             }
             return null;
+        }
+
+        bool TryShiftNeighborText(HashSet<(VirtualDimension Dimension, int Segment)> problems, List<string> log) {
+            var added = problems.Except(baseline).Take(2).ToList();
+            if(added.Count != 1 || movable.Contains(added[0].Dimension)) {
+                return false;
+            }
+            var (neighbor, segment) = added[0];
+            var offset = TextConflictCounter.FindAlongPrintOffset(neighbor, segment, layout, shape, options);
+            if(offset is null) {
+                return false;
+            }
+            neighbor.TextOffsets.TryGetValue(segment, out var previous);
+            neighborText = (neighbor, segment, previous);
+            neighbor.TextOffsets[segment] = offset;
+            if(!TextConflictCounter.GetLayoutProblems(layout, shape.ContainsShape, options).IsSubsetOf(baseline)) {
+                RestoreNeighborText();
+                return false;
+            }
+            double shift = UnitUtilsHelper.ConvertFromInternalValue(offset.Along - (previous?.Along ?? 0));
+            log.Add($"Размер [{string.Join(", ", neighbor.Sources)}], сегмент {segment + 1}: "
+                    + $"сдвиг текста вдоль линии на {shift:0.#} мм для цепочки проёмов");
+            return true;
+        }
+
+        void RestoreNeighborText() {
+            if(neighborText is not { } originalText) {
+                return;
+            }
+            var (neighbor, segment, offset) = originalText;
+            if(offset is null) {
+                neighbor.TextOffsets.Remove(segment);
+            } else {
+                neighbor.TextOffsets[segment] = offset;
+            }
+            neighborText = null;
         }
 
         void RestoreTotal() {
