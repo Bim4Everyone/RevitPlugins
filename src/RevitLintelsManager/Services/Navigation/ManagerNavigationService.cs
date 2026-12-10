@@ -219,7 +219,6 @@ internal sealed class ManagerNavigationService(
         }
 
         if(_document.IsReadOnly
-           || _document.IsReadOnlyFile
            || _document.IsModifiable
            || _document.IsFamilyDocument) {
             throw new InvalidOperationException(
