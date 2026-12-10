@@ -55,6 +55,12 @@ internal sealed class DraftRowsBuilder {
 #else
             ElementId typeId = new ElementId(assignedTypeId);
 #endif
+            
+            long categoryId = long.Parse(config.CategoryId);
+            ElementType type = _doc.GetElement(typeId) as ElementType;
+            if(type?.Category == null || type.Category.Id.GetIdValue() != categoryId) {
+                continue;
+            }
 
             if(!localCache.ElementsByTypeId.TryGetValue(typeId, out List<Element> elements)) {
                 elements = CollectionGenerator.GetTypeInstances(_doc, typeId);
