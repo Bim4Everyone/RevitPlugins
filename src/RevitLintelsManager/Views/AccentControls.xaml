@@ -1,0 +1,24 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary
+            Source="pack://application:,,,/Wpf.Ui;component/Controls/Button/Button.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <SolidColorBrush x:Key="AccentControlForegroundBrush" Color="White" />
+
+    <Style
+        x:Key="AccentActionButtonStyle"
+        TargetType="ui:Button"
+        BasedOn="{StaticResource DefaultUiButtonStyle}">
+        <Setter Property="Appearance" Value="Primary" />
+        <Style.Triggers>
+            <Trigger Property="Appearance" Value="Primary">
+                <Setter Property="Foreground" Value="{StaticResource AccentControlForegroundBrush}" />
+                <Setter Property="PressedForeground" Value="{StaticResource AccentControlForegroundBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>

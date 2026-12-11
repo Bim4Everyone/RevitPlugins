@@ -1,0 +1,54 @@
+<ui:ContentDialog
+    x:Class="RevitLintelsManager.Views.NameInputDialog"
+    x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:local="clr-namespace:RevitLintelsManager.Views"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    Title="{Binding Title}"
+    DialogWidth="520"
+    PrimaryButtonText="{me:LocalizationSource Common.Ok}"
+    PrimaryButtonAppearance="Primary"
+    IsPrimaryButtonEnabled="{Binding IsValid}"
+    DefaultButton="Primary"
+    CloseButtonText="{me:LocalizationSource MainWindow.ButtonCancel}"
+    FocusManager.IsFocusScope="True"
+    KeyboardNavigation.TabNavigation="Cycle"
+    Loaded="OnLoaded">
+    <ui:ContentDialog.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="pack://application:,,,/Wpf.Ui;component/Controls/ContentDialog/ContentDialog.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style
+                BasedOn="{StaticResource {x:Type ui:ContentDialog}}"
+                TargetType="{x:Type local:NameInputDialog}" />
+        </ResourceDictionary>
+    </ui:ContentDialog.Resources>
+    <StackPanel>
+        <ui:TextBlock
+            Margin="0,0,0,8"
+            Text="{me:LocalizationSource Dialog.Name}" />
+        <ui:TextBox
+            x:Name="_nameTextBox"
+            MaxLength="150"
+            Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+        <ui:TextBlock
+            Margin="0,8,0,0"
+            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+            TextWrapping="Wrap"
+            Text="{Binding ErrorText}">
+            <ui:TextBlock.Style>
+                <Style TargetType="{x:Type ui:TextBlock}">
+                    <Style.Triggers>
+                        <Trigger Property="Text" Value="">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </ui:TextBlock.Style>
+        </ui:TextBlock>
+    </StackPanel>
+</ui:ContentDialog>

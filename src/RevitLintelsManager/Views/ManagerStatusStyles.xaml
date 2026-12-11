@@ -1,0 +1,81 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <SolidColorBrush
+        x:Key="ManagerInformationBrush"
+        Color="#3F8BD8" />
+    <SolidColorBrush
+        x:Key="ManagerWarningBrush"
+        Color="Orange" />
+    <SolidColorBrush
+        x:Key="ManagerSuccessBrush"
+        Color="#279B70" />
+    <SolidColorBrush
+        x:Key="ManagerFixedBrush"
+        Color="#A3653D" />
+    <SolidColorBrush
+        x:Key="ManagerSuccessBackgroundBrush"
+        Color="#26279B70" />
+    <SolidColorBrush
+        x:Key="ManagerWarningBackgroundBrush"
+        Color="#26FFA500" />
+    <SolidColorBrush
+        x:Key="ManagerFixedBackgroundBrush"
+        Color="#26A3653D" />
+    <Style
+        x:Key="ManagerStatusIconStyle"
+        TargetType="ui:SymbolIcon">
+        <Setter
+            Property="FontSize"
+            Value="20" />
+        <Setter
+            Property="Symbol"
+            Value="CheckmarkCircle24" />
+        <Setter
+            Property="Foreground"
+            Value="{DynamicResource ManagerSuccessBrush}" />
+        <Style.Triggers>
+            <DataTrigger
+                Binding="{Binding IsAnalysisPending}"
+                Value="True">
+                <Setter
+                    Property="Symbol"
+                    Value="QuestionCircle24" />
+                <Setter
+                    Property="Foreground"
+                    Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            </DataTrigger>
+            <DataTrigger
+                Binding="{Binding HasWarnings}"
+                Value="True">
+                <Setter
+                    Property="Symbol"
+                    Value="ErrorCircle24" />
+                <Setter
+                    Property="Foreground"
+                    Value="{DynamicResource ManagerWarningBrush}" />
+            </DataTrigger>
+            <DataTrigger
+                Binding="{Binding IsLintelToRemove}"
+                Value="True">
+                <Setter
+                    Property="Symbol"
+                    Value="Delete24" />
+                <Setter
+                    Property="Foreground"
+                    Value="{DynamicResource ManagerWarningBrush}" />
+            </DataTrigger>
+            <DataTrigger
+                Binding="{Binding IsFixed}"
+                Value="True">
+                <Setter
+                    Property="Symbol"
+                    Value="LockClosed24" />
+                <Setter
+                    Property="Foreground"
+                    Value="{DynamicResource ManagerFixedBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>

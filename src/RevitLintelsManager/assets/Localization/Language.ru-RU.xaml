@@ -1,0 +1,434 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:system="clr-namespace:System;assembly=mscorlib">
+    <system:String x:Key="MainWindow.Settings">Настройки</system:String>
+    <system:String x:Key="MainWindow.PlacementSettings">Настройки расстановки</system:String>
+    <system:String x:Key="MainWindow.GeneralSettings">Настройки общие</system:String>
+    <system:String x:Key="Common.Ok">ОК</system:String>
+    <system:String x:Key="Common.Error">Ошибка настроек</system:String>
+    <system:String x:Key="Search.Family">Поиск по имени семейства</system:String>
+    <system:String x:Key="Search.WallType">Поиск по имени типоразмера</system:String>
+    <system:String x:Key="General.FixParameter">Параметр блокировки для семейств проёмов и перемычек</system:String>
+    <system:String x:Key="General.Phase">Стадия проекта</system:String>
+    <system:String x:Key="General.MinimalHeight">Минимальная высота кладки над проёмом для установки перемычки, мм</system:String>
+    <system:String x:Key="General.Millimeters">Миллиметры</system:String>
+    <system:String x:Key="General.MatchAlignment">Минимальное смещение для поиска пары, мм</system:String>
+    <system:String x:Key="General.MatchSearch">Максимальное смещение для поиска пары, мм</system:String>
+    <system:String x:Key="Validation.MatchLimits">Введите конечные числа. Минимальное смещение должно быть не меньше нуля, а максимальное — не меньше минимального.</system:String>
+    <system:String x:Key="General.MinimalBearing">Минимально допустимое опирание на кладку, мм</system:String>
+    <system:String x:Key="General.MaximumCornerDistance">Максимальное расстояние до ЖБ или металла для установки уголка, мм</system:String>
+    <system:String x:Key="General.MaximumCornerDistanceHint">Расстояние измеряется от кромки проёма до ближайшей грани конструкции по всей толщине перемычки. При расстоянии, равном указанному, уголок тоже ставится.</system:String>
+    <system:String x:Key="General.LimitingStructures">Ограничивающие конструкции</system:String>
+    <system:String x:Key="General.ReinforcedConcreteTypes">Железобетонные конструкции</system:String>
+    <system:String x:Key="General.SteelTypes">Металлические конструкции</system:String>
+    <system:String x:Key="General.Category.OST_Walls">Стены</system:String>
+    <system:String x:Key="General.Category.OST_Floors">Перекрытия</system:String>
+    <system:String x:Key="General.Category.OST_StructuralFraming">Несущий каркас</system:String>
+    <system:String x:Key="General.Category.OST_StructuralColumns">Несущие колонны</system:String>
+    <system:String x:Key="General.Category.OST_StructuralFoundation">Несущие фундаменты</system:String>
+    <system:String x:Key="Search.StructureType">Поиск по типоразмеру</system:String>
+    <system:String x:Key="Validation.MinimalBearing">Введите число не меньше 1 мм.</system:String>
+    <system:String x:Key="Validation.SelectLintelFamily">Выберите семейство перемычки.</system:String>
+    <system:String x:Key="Validation.SelectOpeningFamilies">Выберите хотя бы одно семейство проёмов.</system:String>
+    <system:String x:Key="Validation.SelectFamilyParameters">Выберите все параметры перемычки и проёмов.</system:String>
+    <system:String x:Key="Validation.SelectFixParameter">Выберите общий для выбранных семейств параметр экземпляра типа «Да/Нет».</system:String>
+    <system:String x:Key="Validation.SelectPhase">Выберите стадию проекта.</system:String>
+    <system:String x:Key="Validation.MinimalHeight">Введите неотрицательную толщину кладки над проёмом в миллиметрах.</system:String>
+    <system:String x:Key="Validation.SelectConfig">Выберите или создайте конфигурацию правил.</system:String>
+    <system:String x:Key="Validation.ConfigRules">Конфигурация должна иметь корректное имя и хотя бы одну вкладку правил.</system:String>
+    <system:String x:Key="Validation.RuleName">Имена вкладок правил должны быть заполнены и не повторяться.</system:String>
+    <system:String x:Key="Validation.EmptyRules">Добавьте хотя бы один диапазон ширины проёма.</system:String>
+    <system:String x:Key="Validation.RuleDimensions">Ширина и опирание должны быть положительными целыми числами; конец диапазона не меньше начала.</system:String>
+    <system:String x:Key="Validation.RuleSequence">Диапазоны должны идти без пересечений и пропусков: следующий начинается с предыдущего максимума + 1 мм.</system:String>
+    <system:String x:Key="Validation.MissingLintelType">Выберите существующий типоразмер выбранного семейства перемычки.</system:String>
+    <system:String x:Key="Validation.DuplicateWall">Тип стены может быть назначен только одной вкладке конфигурации.</system:String>
+    <system:String x:Key="Validation.RulesFolder">Не удалось открыть папку пользовательских правил.</system:String>
+    <system:String x:Key="Dialog.Name">Имя</system:String>
+    <system:String x:Key="Dialog.InvalidName">Введите уникальное имя. Для конфигурации нельзя использовать имя A101, служебные имена Windows и недопустимые символы имени файла.</system:String>
+    <system:String x:Key="Config.Current">Текущая конфигурация</system:String>
+    <system:String x:Key="Config.Create">Создать конфигурацию</system:String>
+    <system:String x:Key="Config.NewName">Новая конфигурация</system:String>
+    <system:String x:Key="Config.Import">Загрузить конфигурацию</system:String>
+    <system:String x:Key="Config.Save">Сохранить конфигурацию</system:String>
+    <system:String x:Key="Config.SaveAs">Сохранить как…</system:String>
+    <system:String x:Key="Config.Delete">Удалить конфигурацию</system:String>
+    <system:String x:Key="Config.Copy">Копировать для текущего проекта</system:String>
+    <system:String x:Key="Config.JsonFilter">Файлы JSON (*.json)|*.json</system:String>
+    <system:String x:Key="Config.InvalidFile">Файл не содержит конфигурацию правил перемычек.</system:String>
+    <system:String x:Key="Config.ReplaceConfirm">Конфигурация с этим именем уже существует. Заменить её текущими правилами?</system:String>
+    <system:String x:Key="Config.DeleteConfirm">Удалить конфигурацию?</system:String>
+    <system:String x:Key="Config.ReadOnlyNote">Корпоративные правила защищены от изменений. Назначения типов стен сохраняются для текущего проекта.</system:String>
+    <system:String x:Key="Config.LoadErrors">Не удалось прочитать следующие файлы правил:</system:String>
+    <system:String x:Key="Rule.Create">Добавить правило стены</system:String>
+    <system:String x:Key="Rule.Rename">Переименовать правило стены</system:String>
+    <system:String x:Key="Rule.Delete">Удалить правило стены</system:String>
+    <system:String x:Key="Rule.OpeningWidth">Ширина, мм</system:String>
+    <system:String x:Key="Rule.Support">Опирание, мм</system:String>
+    <system:String x:Key="Rule.LintelType">Типоразмер перемычки</system:String>
+    <system:String x:Key="Rule.AddRange">Добавить диапазон</system:String>
+    <system:String x:Key="Rule.DeleteRange">Удалить диапазон</system:String>
+    <system:String x:Key="MainWindow.Title">Настройки менеджера перемычек</system:String>
+    <system:String x:Key="MainWindow.FamilySettings">Настройки семейств</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelFamilies">Соответствие параметров плагина и перемычки</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelFamiliesHint">Семейства категории «{0}»</system:String>
+    <system:String x:Key="FamilySettingsPage.OpeningFamilies">Выбор семейств проёмов</system:String>
+    <system:String x:Key="FamilySettingsPage.OpeningFamiliesHint">Семейства с параметром «{0}»</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelWidthParamLabel">Ширина проёма</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelThicknessParamLabel">Толщина перемычки</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelRightOffsetParamLabel">Опирание справа</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelLeftOffsetParamLabel">Опирание слева</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelRightCornerParamLabel">Уголок справа</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelLeftCornerParamLabel">Уголок слева</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelRightWeldingParamLabel">Крепление на металл справа</system:String>
+    <system:String x:Key="FamilySettingsPage.LintelLeftWeldingParamLabel">Крепление на металл слева</system:String>
+    <system:String x:Key="FamilySettingsViewModel.ParamNoSelect">&lt; Параметр не выбран &gt;</system:String>
+    <system:String x:Key="MainWindow.ButtonOk">Сохранить</system:String>
+    <system:String x:Key="MainWindow.ButtonCancel">Отмена</system:String>
+    <system:String x:Key="LintelConfigRuleResolver.DefaultRuleWallName">Стена</system:String>
+    <system:String x:Key="RevitLintelsManagerCommand.SettingsCheckNecessaryMessageTitle">Ошибки настройки плагина</system:String>
+    <system:String x:Key="Manager.Title">Менеджер перемычек</system:String>
+    <system:String x:Key="Manager.Close">Закрыть</system:String>
+    <system:String x:Key="Manager.DocumentChanged">Активный документ изменился. Вернитесь в исходный документ для продолжения работы.</system:String>
+    <system:String x:Key="Manager.Validation.ProjectRequired">Откройте проект Revit перед запуском менеджера.</system:String>
+    <system:String x:Key="Manager.Validation.SettingsMissing">Настройки проекта не сохранены.</system:String>
+    <system:String x:Key="Manager.Validation.LintelFamily">Сохранённое семейство перемычки отсутствует в проекте.</system:String>
+    <system:String x:Key="Manager.Validation.MinimalBearing">Минимальное опирание должно быть конечным числом не меньше 1 мм.</system:String>
+    <system:String x:Key="Manager.Validation.MaximumCornerDistance">Максимальное расстояние для установки уголка должно быть конечным числом не меньше 1 мм.</system:String>
+    <system:String x:Key="Manager.Validation.AmbiguousStructureType">Сохранённому ключу конструкции соответствует несколько типов.</system:String>
+    <system:String x:Key="Manager.Validation.InvalidStructureType">Сохранённый ключ конструкции содержит неполные или некорректные данные.</system:String>
+    <system:String x:Key="Manager.Validation.StructureTypeCategory">Категория сохранённого типа недопустима для его перечня конструкций.</system:String>
+    <system:String x:Key="Manager.Validation.DuplicateStructureType">Один и тот же тип указан несколько раз в перечне конструкций.</system:String>
+    <system:String x:Key="Manager.Validation.StructureTypeConflict">Один и тот же тип указан в перечнях железобетонных и металлических конструкций.</system:String>
+    <system:String x:Key="Manager.Validation.AmbiguousWallType">Имени стены в назначении правила соответствует несколько типов.</system:String>
+    <system:String x:Key="Manager.Validation.InvalidSettingsJson">Файл настроек проекта содержит некорректный JSON или поля неверного формата.</system:String>
+    <system:String x:Key="Manager.Validation.Parameters">Не удалось разрешить все сопоставленные параметры перемычки и проёмов.</system:String>
+    <system:String x:Key="Manager.Validation.Rules">Выбранная конфигурация правил недоступна, пуста или содержит некорректные вкладки.</system:String>
+    <system:String x:Key="Manager.Validation.PlacementWalls">Назначьте типы стен группам правил выбранной конфигурации расстановки.</system:String>
+    <system:String x:Key="Manager.Validation.StructureRuleConflict">Тип железобетонной стены не может одновременно иметь правило расстановки.</system:String>
+    <system:String x:Key="Manager.SettingsCommandHint">Проверьте настройки отдельной командой «Настройки менеджера перемычек».</system:String>
+    <system:String x:Key="Manager.StartFailed">Не удалось загрузить конфигурацию или открыть менеджер. Подробности записаны в журнал.</system:String>
+    <system:String x:Key="Manager.SignalRejected">Не удалось передать запрос в Revit. Повторите обновление.</system:String>
+    <system:String x:Key="Manager.ReadFailed">Не удалось прочитать данные проекта. Повторите обновление.</system:String>
+    <system:String x:Key="Manager.StartupSelectionRestoreFailed">Не удалось восстановить выделение при открытии менеджера.</system:String>
+    <system:String x:Key="Manager.ViewPreparationFailed">
+        Не удалось подготовить персональный 3D-вид. Проверьте тип вида, стадию, ограничения шаблона
+        и права на изменение проекта, затем повторите обновление. Подробности записаны в журнал.
+    </system:String>
+    <system:String x:Key="Manager.ViewAppearanceFailed">
+        Revit не применил настройки графики персонального 3D-вида.
+    </system:String>
+    <system:String x:Key="Manager.WindowReleaseFailed">Ошибка при закрытии окна менеджера.</system:String>
+    <system:String x:Key="Manager.PlatformEventsReleaseFailed">
+        Ошибка при отключении событий языка и темы менеджера.
+    </system:String>
+    <system:String x:Key="Manager.ContainerReleaseFailed">Ошибка при освобождении контейнера менеджера.</system:String>
+    <system:String x:Key="Geometry.MeasureOpeningPlanes">Измерение центральных плоскостей проёмов</system:String>
+    <system:String x:Key="Geometry.MeasureOpeningPlanesStartFailed">
+        Не удалось начать измерение центральных плоскостей проёмов.
+    </system:String>
+    <system:String x:Key="Geometry.MeasureOpeningPlanesRollbackFailed">
+        Не удалось откатить измерение центральных плоскостей проёмов.
+    </system:String>
+    <system:String x:Key="Manager.ViewTransaction">Подготовка 3D-вида менеджера перемычек</system:String>
+    <system:String x:Key="Manager.ViewTransactionStartFailed">
+        Не удалось начать транзакцию подготовки персонального 3D-вида.
+    </system:String>
+    <system:String x:Key="Manager.ViewTransactionCommitFailed">
+        Revit не сохранил изменения персонального 3D-вида.
+    </system:String>
+    <system:String x:Key="Manager.DataOutdated">Модель изменилась. Обновите данные текущего диапазона.</system:String>
+    <system:String x:Key="Manager.PreviousData">Показаны данные предыдущего чтения.</system:String>
+    <system:String x:Key="Manager.ReadPartial">Не удалось прочитать часть элементов проекта ({0}).</system:String>
+    <system:String x:Key="Manager.ProjectEmpty">На выбранной стадии нет проёмов и перемычек настроенных семейств.</system:String>
+    <system:String x:Key="Manager.ScopeEmpty">В этом диапазоне нет подходящих проёмов и перемычек.</system:String>
+    <system:String x:Key="Manager.Unmatched">—</system:String>
+    <system:String x:Key="Manager.ClosePending">Окно ожидает завершения запроса Revit перед освобождением ресурсов.</system:String>
+    <system:String x:Key="Manager.Action.Correct">Скорректировать перемычку</system:String>
+    <system:String x:Key="Manager.Action.Correct.Group">Скорректировать перемычки</system:String>
+    <system:String x:Key="Manager.Action.Correct.Width">Скорректировать ширину</system:String>
+    <system:String x:Key="Manager.Action.Correct.Thickness">Скорректировать толщину</system:String>
+    <system:String x:Key="Manager.Action.Correct.Bearing">Скорректировать опирание</system:String>
+    <system:String x:Key="Manager.Action.Correct.Attachments">Скорректировать крепления</system:String>
+    <system:String x:Key="Manager.Action.Correct.Position">Выровнять по проёму</system:String>
+    <system:String x:Key="Manager.Action.Correct.Dimensions">Скорректировать все габариты</system:String>
+    <system:String x:Key="Manager.Action.Correct.PositionAndDimensions">Скорректировать положение и габариты</system:String>
+    <system:String x:Key="Manager.Action.Correct.PositionAndAttachments">Скорректировать положение и крепления</system:String>
+    <system:String x:Key="Manager.Action.Correct.DimensionsAndAttachments">Скорректировать габариты и крепления</system:String>
+    <system:String x:Key="Manager.Action.Delete">Удалить</system:String>
+    <system:String x:Key="Manager.Action.Install">Установить перемычку</system:String>
+    <system:String x:Key="Manager.Action.Lock">Поставить замок</system:String>
+    <system:String x:Key="Manager.Action.Replace">Заменить</system:String>
+    <system:String x:Key="Manager.Action.SetFixation">Зафиксировать</system:String>
+    <system:String x:Key="Manager.Action.ClearFixation">Снять фиксацию</system:String>
+    <system:String x:Key="Manager.Action.Skip">Пропустить</system:String>
+    <system:String x:Key="Manager.Count">{0}&#160;шт.</system:String>
+    <system:String x:Key="Manager.Information">Информация</system:String>
+    <system:String x:Key="Manager.InformationOpening">Информация о проёме</system:String>
+    <system:String x:Key="Manager.InformationLintel">Информация о перемычке</system:String>
+    <system:String x:Key="Manager.Navigate">Показать элементы</system:String>
+    <system:String x:Key="Manager.CollapseGroup">Свернуть группу</system:String>
+    <system:String x:Key="Manager.Navigating">Показываем элементы в Revit…</system:String>
+    <system:String x:Key="Manager.NavigationFailed">Revit не смог показать элементы на персональном 3D-виде.</system:String>
+    <system:String x:Key="Manager.NavigationTargetsUnavailable">
+        Выбранные элементы больше недоступны в проекте.
+    </system:String>
+    <system:String x:Key="Manager.NavigationBoundsUnavailable">
+        Не удалось определить пространственные границы всех выбранных элементов.
+    </system:String>
+    <system:String x:Key="Manager.NavigationSectionBoxTransaction">
+        Рамка 3D-вида менеджера перемычек
+    </system:String>
+    <system:String x:Key="Manager.NavigationViewUnavailable">
+        Персональный 3D-вид недоступен.
+    </system:String>
+    <system:String x:Key="Manager.NavigationTargetsChanged">
+        Цели навигации изменились при переходе в 3D-вид.
+    </system:String>
+    <system:String x:Key="Manager.NavigationSelectionFailed">
+        Revit не выделил все цели на персональном 3D-виде.
+    </system:String>
+    <system:String x:Key="Manager.NavigationSourceUnavailable">
+        Исходный проект недоступен для навигации.
+    </system:String>
+    <system:String x:Key="Manager.NavigationSectionBoxFailed">
+        Revit не активировал рамку служебного вида.
+    </system:String>
+    <system:String x:Key="Manager.NavigationViewportUnavailable">
+        Окно персонального 3D-вида недоступно для приближения.
+    </system:String>
+    <system:String x:Key="Manager.NoLintel">&lt; Нет перемычки &gt;</system:String>
+    <system:String x:Key="Manager.LintelNotRequired">&lt; Перемычка не требуется &gt;</system:String>
+    <system:String x:Key="Manager.NoOpening">&lt; Нет проёма &gt;</system:String>
+    <system:String x:Key="Manager.MultipleOpenings">&lt; Несколько проемов &gt;</system:String>
+    <system:String x:Key="Manager.Process">Обработать (0)</system:String>
+    <system:String x:Key="Manager.Project">Во всём проекте</system:String>
+    <system:String x:Key="Manager.FilterAll">Всего элементов: {0}</system:String>
+    <system:String x:Key="Manager.FilterFixed">Зафиксированные: {0}</system:String>
+    <system:String x:Key="Manager.FilterWarning">С предупреждениями: {0}</system:String>
+    <system:String x:Key="Manager.FilterCorrect">Корректные: {0}</system:String>
+    <system:String x:Key="Manager.FilterEmpty">Нет строк, соответствующих фильтрам.</system:String>
+    <system:String x:Key="Manager.Search">Поиск по типоразмеру, уровню, ID и другим сведениям</system:String>
+    <system:String x:Key="Manager.Refresh">Обновить данные</system:String>
+    <system:String x:Key="Manager.ToggleAllRows">Отметить или снять отметки со всех результатов</system:String>
+    <system:String x:Key="Manager.OpeningColumn">Типоразмер проёма</system:String>
+    <system:String x:Key="Manager.LintelColumn">Типоразмер перемычки</system:String>
+    <system:String x:Key="Manager.ActionsColumn">Возможные действия</system:String>
+    <system:String x:Key="Manager.StatusColumn">Статус</system:String>
+    <system:String x:Key="Manager.QuantityColumn">Количество</system:String>
+    <system:String x:Key="Manager.Selected">Выделенные</system:String>
+    <system:String x:Key="Manager.Status.Correct">Соответствует</system:String>
+    <system:String x:Key="Manager.RowStatus.Correct">Корректно</system:String>
+    <system:String x:Key="Manager.Status.Fixed">Зафиксирован</system:String>
+    <system:String x:Key="Manager.Status.Grouped">В группе модели</system:String>
+    <system:String x:Key="Manager.Status.Missing">Элемент отсутствует</system:String>
+    <system:String x:Key="Manager.Status.LintelNotRequired">Перемычка не требуется</system:String>
+    <system:String x:Key="Manager.Status.LintelToRemove">Перемычка к удалению</system:String>
+    <system:String x:Key="Manager.Status.Warning">Предупреждение</system:String>
+    <system:String x:Key="Manager.Status.NotAnalyzed">Анализ не выполнен</system:String>
+    <system:String x:Key="Manager.Variants">&lt; Варианты &gt;</system:String>
+    <system:String x:Key="Manager.View">Видимые на виде</system:String>
+    <system:String x:Key="Manager.ProcessCount">Обработать ({0})</system:String>
+    <system:String x:Key="Manager.Busy">Обновление данных…</system:String>
+    <system:String x:Key="Manager.Closing">Завершение запроса и закрытие менеджера…</system:String>
+    <system:String x:Key="Manager.DiagnosticUnavailable">Текст предупреждения недоступен</system:String>
+    <system:String x:Key="Manager.Info.Family">Семейство</system:String>
+    <system:String x:Key="Manager.Info.FamilyCaption">Семейство · {0}</system:String>
+    <system:String x:Key="Manager.Info.FixedLintel">Зафиксирована</system:String>
+    <system:String x:Key="Manager.Info.FixedOpening">Зафиксирован</system:String>
+    <system:String x:Key="Manager.Info.Group">Группа модели</system:String>
+    <system:String x:Key="Manager.Info.Id">ID элемента</system:String>
+    <system:String x:Key="Manager.Info.Level">Уровень</system:String>
+    <system:String x:Key="Manager.Info.Type">Типоразмер</system:String>
+    <system:String x:Key="Manager.Info.Workset">Рабочий набор</system:String>
+    <system:String x:Key="Manager.Info.CreatedPhase">Стадия создания</system:String>
+    <system:String x:Key="Manager.Info.DemolishedPhase">Стадия сноса</system:String>
+    <system:String x:Key="Manager.No">Нет</system:String>
+    <system:String x:Key="Manager.NoWarnings">Нет предупреждений</system:String>
+    <system:String x:Key="Manager.Unavailable">Нет данных</system:String>
+    <system:String x:Key="Manager.Yes">Да</system:String>
+    <system:String x:Key="Manager.HasWarnings">Есть предупреждения</system:String>
+    <system:String x:Key="Manager.CorrectOpening">Проём соответствует требованиям</system:String>
+    <system:String x:Key="Manager.CorrectLintel">Перемычка установлена корректно</system:String>
+    <system:String x:Key="Manager.Diagnostic.Fixed">Элемент зафиксирован в Revit.</system:String>
+    <system:String x:Key="Manager.Diagnostic.FixUnavailable">Не удалось проверить параметр фиксации.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Grouped">Перемычка входит в группу модели.</system:String>
+    <system:String x:Key="Manager.Diagnostic.GroupUnavailable">Не удалось проверить принадлежность перемычки к группе.</system:String>
+    <system:String x:Key="Manager.Diagnostic.LintelMissing">Над проемом отсутствует перемычка</system:String>
+    <system:String x:Key="Manager.Diagnostic.OpeningMissing">Для перемычки не найден проём.</system:String>
+    <system:String x:Key="Manager.Diagnostic.OpeningCutConflict">Конфликт проёмов. Соседний вырез разрывает контур проёма.</system:String>
+    <system:String x:Key="Manager.Diagnostic.CompetingOpenings">Конфликт проёмов. На одну перемычку претендует несколько проёмов.</system:String>
+    <system:String x:Key="Manager.Diagnostic.MatchAmbiguous">Для однозначного сопоставления недостаточно данных: найдено несколько кандидатов.</system:String>
+    <system:String x:Key="Manager.Diagnostic.MatchOneWay">Связь проёма и перемычки подтверждена только в одном направлении.</system:String>
+    <system:String x:Key="Manager.Diagnostic.MatchIncomplete">Сопоставление проёма и перемычки не удалось завершить.</system:String>
+    <system:String x:Key="Manager.Diagnostic.CalculationUnavailable">Расчёт перемычки для этого проёма недоступен.</system:String>
+    <system:String x:Key="Manager.Diagnostic.NoMasonryOrUpperStructure">Над проёмом нет ни кладки, ни перекрывающей конструкции.</system:String>
+    <system:String x:Key="Manager.Diagnostic.UpperStructureUnavailable">Не удалось проверить конструкции над проёмом.</system:String>
+    <system:String x:Key="Manager.Diagnostic.OpeningCutUnavailable">Не удалось подтвердить геометрию выреза в стене.</system:String>
+    <system:String x:Key="Manager.Diagnostic.OpeningCutClippedAtWallEnd">Торец стены обрезает вырез проёма.</system:String>
+    <system:String x:Key="Manager.Diagnostic.NoMasonryAbove">Над центром проёма нет кладки.</system:String>
+    <system:String x:Key="Manager.Diagnostic.MasonryBelowInstallationThreshold">Недостаточно кладки для установки перемычки. Над проёмом {0} мм, для установки требуется не менее {1} мм.</system:String>
+    <system:String x:Key="Manager.Diagnostic.SlabAbove">Ближайшая конструкция над проёмом — ЖБ перекрытие.</system:String>
+    <system:String x:Key="Manager.Diagnostic.LinkedSlabAbove">Ближайшая конструкция над проёмом — ЖБ перекрытие из связанной модели.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Upper.OST_StructuralFraming">Ближайшая конструкция над проёмом — элемент несущего каркаса.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Upper.Concrete.OST_StructuralFraming">Ближайшая конструкция над проёмом — ЖБ элемент каркаса.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Upper.Concrete.OST_Walls">Ближайшая конструкция над проёмом — ЖБ стена.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Upper.Concrete.OST_StructuralColumns">Ближайшая конструкция над проёмом — ЖБ колонна.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Upper.Concrete.OST_StructuralFoundation">Ближайшая конструкция над проёмом — ЖБ фундамент.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Upper.Steel.OST_StructuralFraming">Ближайшая конструкция над проёмом — Металл. элемент каркаса.</system:String>
+    <system:String x:Key="Manager.Diagnostic.NoBearing.Left">Слева от проёма нет кладки и подходящего примыкания.</system:String>
+    <system:String x:Key="Manager.Diagnostic.NoBearing.Right">Справа от проёма нет кладки и подходящего примыкания.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.WallTypeUnresolved">Не удалось определить стену или её тип.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.NoPlacementGroup">Для типа стены не назначены правила расстановки.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.ConflictingPlacementGroups">Тип стены назначен нескольким группам правил расстановки.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.ConflictingRules">Ширине проёма соответствуют несколько диапазонов одного правила.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.NoWidthRule">Ни одно правило не охватывает ширину проёма.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.InvalidConfiguration">Настройки расчёта содержат некорректные данные.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.InvalidDimensions">Не удалось определить размеры проёма или стены.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.LintelTypeUnavailable">Типоразмер перемычки из правила недоступен.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.GeometryUnavailable">Не удалось подтвердить геометрию проёма или его опор.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.InsufficientCentralMasonry">Над центром проёма недостаточно непрерывной кладки.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.FamilySemanticsUnavailable">Не удалось подтвердить опорные плоскости или стороны семейства.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.ParameterUnavailable">Параметр «{0}» недоступен для расстановки.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.InvalidPlacementContext">Не удалось определить данные для размещения, включая уровень, стадии или рабочий набор.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Family">Семейство перемычки отличается от настроенного.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Type">Типоразмер перемычки отличается от выбранного правилами.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Width">Ширина перемычки не соответствует ширине проёма.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Length">Длина в параметре «{0}» отличается от расчёта.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Flag">Значение параметра «{0}» отличается от расчёта.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.ParameterUnavailable">Не удалось прочитать параметр экземпляра «{0}».</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.SideParametersUnavailable">Не удалось однозначно сопоставить параметры сторон с ориентацией экземпляра.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Level">Уровень перемычки отличается от уровня проёма.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.LevelUnavailable">Не удалось сравнить уровни проёма и перемычки.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.CreatedPhase">Стадия создания перемычки отличается от настроенной.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.CreatedPhaseUnavailable">Не удалось сравнить стадию создания перемычки.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.DemolishedPhase">Стадия сноса перемычки отличается от стадии сноса проёма.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.DemolishedPhaseUnavailable">Не удалось сравнить стадии сноса проёма и перемычки.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Along">Перемычка смещена вдоль стены относительно центра проёма.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Across">Перемычка смещена относительно середины толщины стены.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Height">Отметка перемычки отличается от верха проёма.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.Orientation">Ориентация перемычки отклоняется от расчётной.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.GeometryUnavailable">Не удалось проверить положение и ориентацию перемычки.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.LockMissing">Между центральными плоскостями проёма и перемычки нет замка.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Compare.LockUnavailable">Не удалось достоверно проверить центральный геометрический замок.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.InsufficientSideMasonry.Left">Недостаточно кладки для опирания слева.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.NoEligibleAttachment.Left">Не подтверждено допустимое крепление слева.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.ContactAmbiguous.Left">Примыкание слева неоднозначно.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.SideGeometryUnavailable.Left">Не удалось подтвердить геометрию опирания слева.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.InsufficientSideMasonry.Right">Недостаточно кладки для опирания справа.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.NoEligibleAttachment.Right">Не подтверждено допустимое крепление справа.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.ContactAmbiguous.Right">Примыкание справа неоднозначно.</system:String>
+    <system:String x:Key="Manager.Diagnostic.Calculation.SideGeometryUnavailable.Right">Не удалось подтвердить геометрию опирания справа.</system:String>
+    <system:String x:Key="Processing.ConfirmReplace" xml:space="preserve">Будут заменены перемычки: {0}. Продолжить работу?&#10;&#10;При замене значения параметров экземпляра будут удалены!</system:String>
+    <system:String x:Key="Processing.ConfirmDelete">Будут удалены перемычки: {0}. Продолжить обработку?</system:String>
+    <system:String x:Key="Processing.Confirm" xml:space="preserve">Будут удалены перемычки: {0}. Будут заменены перемычки: {1}. Продолжить работу?&#10;&#10;При замене значения параметров экземпляра будут удалены!</system:String>
+    <system:String x:Key="Processing.Continue">Продолжить</system:String>
+    <system:String x:Key="Processing.DocumentReadOnly">Документ недоступен для записи в текущей транзакции.</system:String>
+    <system:String x:Key="Processing.ValidationFailed">Ошибка проверки назначения менеджера.</system:String>
+    <system:String x:Key="Processing.OperationLog">Действие {0}, проём {1}, перемычка {2}. Результат {3}. {4}</system:String>
+    <system:String x:Key="Processing.TransactionStatus">Статус транзакции при завершении {0}, при проверке {1}.</system:String>
+    <system:String x:Key="Processing.RequestUnavailable">Назначение уже использовано либо больше не разрешено.</system:String>
+    <system:String x:Key="Processing.StaleOrCanceled">Документ или анализ больше не актуален либо обработка отменена.</system:String>
+    <system:String x:Key="Processing.ActionUnavailable">Назначенное действие недоступно.</system:String>
+    <system:String x:Key="Processing.Transaction">Обработка строки менеджера перемычек</system:String>
+    <system:String x:Key="Processing.Batch">Обработка перемычек</system:String>
+    <system:String x:Key="Processing.RowFailed">Не удалось выполнить назначенное действие. {0}</system:String>
+    <system:String x:Key="Processing.RowSkipped">Действие пропущено. {0}</system:String>
+    <system:String x:Key="Processing.BatchAborted">Пакет прерван при обработке сбоя Revit. Для следующих изменений откройте менеджер повторно.</system:String>
+    <system:String x:Key="Processing.BatchStatus">Статус группы транзакций при завершении — {0}.</system:String>
+    <system:String x:Key="Processing.Progress">Обработано {0} из {1}</system:String>
+    <system:String x:Key="Processing.TransactionAlreadyOpen">Повторная проверка требует документа без открытой транзакции.</system:String>
+    <system:String x:Key="Processing.PairChanged">Изменились состав пары или тип элемента. Обновите анализ.</system:String>
+    <system:String x:Key="Processing.Parameter">Параметр «{0}» недоступен для записи.</system:String>
+    <system:String x:Key="Processing.FixationFailed">Не удалось подтвердить новое значение параметра фиксации.</system:String>
+    <system:String x:Key="Processing.FixationGroup">Элемент входит в группу модели. Не удалось изменить параметр фиксации.</system:String>
+    <system:String x:Key="Processing.FixationOpeningGroup">Проём (ID {0}) входит в группу модели (ID {1}).</system:String>
+    <system:String x:Key="Processing.FixationLintelGroup">Перемычка (ID {0}) входит в группу модели (ID {1}).</system:String>
+    <system:String x:Key="Processing.Missing">Элемент {0} отсутствует в исходном документе.</system:String>
+    <system:String x:Key="Processing.Ownership">Элемент {0} занят другим пользователем или требует обновления из хранилища.</system:String>
+    <system:String x:Key="Processing.LockPlanes">Центральные плоскости не совмещены.</system:String>
+    <system:String x:Key="Processing.LockReference">Не удалось определить центральную ссылку элемента {0}.</system:String>
+    <system:String x:Key="Processing.LockFailed">Не удалось подтвердить созданный центральный замок.</system:String>
+    <system:String x:Key="Processing.DeleteCascade">При обработке перемычки {0} Revit также удаляет посторонние элементы [{1}].</system:String>
+    <system:String x:Key="Processing.DeletePair">Не удалось подтвердить удаление исходной перемычки и сохранность проёма и стены.</system:String>
+    <system:String x:Key="Processing.ReplacePair">Не удалось подтвердить замену исходной перемычки и сохранность проёма со стеной.</system:String>
+    <system:String x:Key="Processing.LockParametersChanged">При создании замка изменились параметры одного из экземпляров.</system:String>
+    <system:String x:Key="Processing.InstallType">Тип перемычки или уровень недоступен для одноуровневой установки.</system:String>
+    <system:String x:Key="Processing.InstallPosition">Не подтверждены центр, отметка или ориентация установленной перемычки.</system:String>
+    <system:String x:Key="Processing.InstallValues">Расчёт не содержит полного набора значений для экземпляра.</system:String>
+    <system:String x:Key="Processing.InstallAttributes">Тип, уровень, рабочий набор или стадии установленной перемычки отличаются от расчёта.</system:String>
+    <system:String x:Key="Processing.InstallValue">После установки значение параметра «{0}» отличается от расчёта.</system:String>
+    <system:String x:Key="Processing.CorrectIncomplete">Повторное сравнение не подтвердило исправление положения и расчётных параметров перемычки.</system:String>
+    <system:String x:Key="Processing.CorrectDependencies">Не удалось подтвердить сохранение исходных свойств проёма и перемычки.</system:String>
+    <system:String x:Key="Processing.AnnotationRemoval">Не удалось удалить все связанные размеры и марки перемычки {0}.</system:String>
+
+    <system:String x:Key="Common.OperationFailed">Не удалось выполнить операцию. {0}</system:String>
+    <system:String x:Key="MainWindow.OpenFailed">Ошибка окна настроек перемычек.</system:String>
+    <system:String x:Key="MainWindow.OpenFailedDetails">Не удалось открыть настройки перемычек. {0}</system:String>
+    <system:String x:Key="MainWindow.SaveFailed">Не удалось сохранить настройки. {0}</system:String>
+    <system:String x:Key="Config.OperationFailed">Не удалось выполнить операцию с правилами. {0}</system:String>
+    <system:String x:Key="Config.ValidationError">{0}: {1}</system:String>
+    <system:String x:Key="Config.RulesFolderAccessFailed">Не удалось открыть папку правил «{0}». {1}</system:String>
+    <system:String x:Key="Config.RuleLoadFailed">Не удалось прочитать файл правил «{0}». {1}</system:String>
+    <system:String x:Key="Config.RuleSaveFailed">Не удалось сохранить файл правил «{0}». {1}</system:String>
+    <system:String x:Key="General.StructureTypeLabel">{0}: {1}</system:String>
+    <system:String x:Key="Rule.RangeSeparator">–</system:String>
+    <system:String x:Key="MessageBox.Ok">ОК</system:String>
+    <system:String x:Key="MessageBox.Cancel">Отмена</system:String>
+    <system:String x:Key="MessageBox.Yes">Да</system:String>
+    <system:String x:Key="MessageBox.No">Нет</system:String>
+    <system:String x:Key="ProgressDialog.Title">Обработка перемычек</system:String>
+    <system:String x:Key="ProgressDialog.CancelButton">Отмена</system:String>
+    <system:String x:Key="ProgressDialog.Canceling">Отмена операции…</system:String>
+    <system:String x:Key="ProgressDialog.PleaseWait">Подождите…</system:String>
+    <system:String x:Key="ProgressDialog.PleaseWaitFormat">Обработано {0} из {1}</system:String>
+
+    <system:String x:Key="Manager.InvalidDefaultAction">Действие по умолчанию должно входить в допустимые действия.</system:String>
+    <system:String x:Key="Manager.DuplicateGroupItem">Дочерняя строка не должна повторяться в группе.</system:String>
+    <system:String x:Key="Manager.SessionAlreadyStarted">Сессия менеджера уже запущена.</system:String>
+    <system:String x:Key="Manager.DocumentTrackingAlreadyStarted">Отслеживание изменений документа уже включено.</system:String>
+    <system:String x:Key="Manager.WindowResourcesUnavailable">Ресурсы окна менеджера перемычек недоступны.</system:String>
+    <system:String x:Key="Manager.WindowResourceCacheUnavailable">Не удалось закрепить ресурсы менеджера в кэше WPF.</system:String>
+    <system:String x:Key="Manager.Validation.PhaseRemoved">Настроенная стадия удалена из исходного документа.</system:String>
+    <system:String x:Key="Manager.ViewUsernameUnavailable">Имя пользователя Revit недоступно.</system:String>
+    <system:String x:Key="Manager.ViewSourceUnavailable">Исходный документ недоступен для подготовки 3D-вида.</system:String>
+    <system:String x:Key="Manager.ViewTypeUnavailable">В исходном документе нет типа 3D-вида.</system:String>
+    <system:String x:Key="Manager.ViewName">Менеджер перемычек_{0}</system:String>
+    <system:String x:Key="Manager.ViewPhaseUnavailable">Стадия служебного 3D-вида недоступна для изменения.</system:String>
+    <system:String x:Key="Manager.ViewPhaseNotAssigned">Revit не назначил выбранную стадию на служебном 3D-виде.</system:String>
+
+    <system:String x:Key="Manager.MatchLimitation.PartialCatalog">Каталог экземпляров прочитан частично.</system:String>
+    <system:String x:Key="Manager.MatchLimitation.LintelPlanesUnavailable">Недоступны плоскости перемычки.</system:String>
+    <system:String x:Key="Manager.MatchLimitation.IncompleteLintelLocations">Часть привязок перемычек не удалось локализовать.</system:String>
+    <system:String x:Key="Manager.MatchLimitation.UnverifiedOpeningCandidate">Не удалось исключить проём с неподтверждённым вырезом.</system:String>
+    <system:String x:Key="Manager.MatchLimitation.CutPlanesUnavailable">Недоступны плоскости выреза стены.</system:String>
+    <system:String x:Key="Geometry.Limitation.MissingUpperCutCenter">Не определён верхний центр выреза.</system:String>
+    <system:String x:Key="Geometry.Limitation.HostMasonryIntervalsUnavailable">Не удалось измерить интервалы материала стены-хоста.</system:String>
+    <system:String x:Key="Geometry.Limitation.LintelReferencePlanesUnavailable">Не подтверждена привязка к трём центральным плоскостям семейства.</system:String>
+    <system:String x:Key="Geometry.Limitation.WallSidePlanesUnavailable">Не определены боковые плоскости прямой стены.</system:String>
+    <system:String x:Key="Geometry.Limitation.ClosedHostCutUnavailable">Не подтверждён замкнутый сверху вырез стены-хоста.</system:String>
+    <system:String x:Key="Geometry.Limitation.OpenCutTop">Открытый верх выреза.</system:String>
+    <system:String x:Key="Geometry.Limitation.DiscontinuousMultiWallCut">Грани проёма в нескольких стенах не образуют непрерывный прямоугольный вырез.</system:String>
+    <system:String x:Key="Geometry.Limitation.OpenMultiWallCutTop">Открытый верх выреза в нескольких стенах.</system:String>
+    <system:String x:Key="Geometry.Limitation.MasonryFromCutEdgeUnavailable">Не удалось измерить тело стены от кромки выреза.</system:String>
+    <system:String x:Key="Geometry.Limitation.CutEdgeOrWallAxisUnavailable">Не определена кромка выреза или ось стены.</system:String>
+    <system:String x:Key="Geometry.Limitation.AdjoiningMasonryUnavailable">Не удалось измерить примыкающую кладку.</system:String>
+    <system:String x:Key="Geometry.Limitation.PlacementRangeUnavailable">Не определён диапазон правила для ширины проёма и типа стены.</system:String>
+    <system:String x:Key="Geometry.Limitation.BearingContactsUnavailable">Не удалось проверить геометрию всех возможных примыканий.</system:String>
+    <system:String x:Key="Geometry.Limitation.MasonryLengthUnavailable">Не удалось определить доступную длину кладки.</system:String>
+    <system:String x:Key="Geometry.Limitation.MixedBearingContact">На одной границе подтверждены и ЖБ, и металлическое примыкания.</system:String>
+
+    <system:String x:Key="Processing.LockVerificationLog">Проверка центрального замка {0}, проём {1}, перемычка {2}. Состояние {3}, причина {4}.</system:String>
+    <system:String x:Key="Processing.NativeFailureLog">{0} Revit {1}: {2}</system:String>
+    <system:String x:Key="Processing.FailureSeverity.None">Сообщение</system:String>
+    <system:String x:Key="Processing.FailureSeverity.Warning">Предупреждение</system:String>
+    <system:String x:Key="Processing.FailureSeverity.Error">Ошибка</system:String>
+    <system:String x:Key="Processing.FailureSeverity.DocumentCorruption">Повреждение документа</system:String>
+    <system:String x:Key="Processing.TransactionStatus.Uninitialized">не инициализирована</system:String>
+    <system:String x:Key="Processing.TransactionStatus.Started">начата</system:String>
+    <system:String x:Key="Processing.TransactionStatus.RolledBack">откачена</system:String>
+    <system:String x:Key="Processing.TransactionStatus.Committed">зафиксирована</system:String>
+    <system:String x:Key="Processing.TransactionStatus.Pending">ожидает завершения</system:String>
+    <system:String x:Key="Processing.TransactionStatus.Error">ошибка</system:String>
+    <system:String x:Key="Processing.TransactionStatus.Proceed">продолжение</system:String>
+</ResourceDictionary>

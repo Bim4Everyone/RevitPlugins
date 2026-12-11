@@ -1,0 +1,838 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:system="clr-namespace:System;assembly=mscorlib"
+    xmlns:vm="clr-namespace:RevitLintelsManager.ViewModels"
+    xmlns:enums="clr-namespace:RevitLintelsManager.Enum"
+    xmlns:views="clr-namespace:RevitLintelsManager.Views"
+    xmlns:edits="clr-namespace:RevitLintelsManager.Views.Edits"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary
+            Source="Edits/CustomGroupEditControl.xaml" />
+        <ResourceDictionary
+            Source="ManagerStatusStyles.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+    <system:Double x:Key="ManagerToolbarControlHeight">36</system:Double>
+    <Thickness x:Key="ManagerHeaderItemMargin">0,0,12,0</Thickness>
+    <system:Double x:Key="ManagerRowFieldHeight">36</system:Double>
+    <system:Double x:Key="ManagerActionStatusColumnMinWidth">180</system:Double>
+    <GridLength x:Key="ManagerActionStatusColumnWidth">0.6*</GridLength>
+    <GridLength x:Key="ManagerQuantityColumnWidth">144</GridLength>
+    <GridLength x:Key="ManagerGroupFrameInset">38</GridLength>
+    <system:Double x:Key="ManagerGroupTreeWidth">46</system:Double>
+    <GridLength x:Key="ManagerGroupTreeHalfWidth">23</GridLength>
+    <Thickness x:Key="ManagerRootBranchMargin">15,0,0,0</Thickness>
+    <Style
+        x:Key="ManagerColumnHeaderStyle"
+        TargetType="TextBlock">
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style
+        x:Key="ManagerFilterLabelStyle"
+        TargetType="ContentControl">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Viewbox
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        StretchDirection="DownOnly">
+                        <TextBlock
+                            FontSize="15"
+                            FontWeight="Bold"
+                            Text="{TemplateBinding Content}" />
+                    </Viewbox>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style
+        x:Key="ManagerFilterIconStyle"
+        TargetType="ui:SymbolIcon">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource ManagerInformationBrush}" />
+        <Style.Triggers>
+            <Trigger Property="Symbol" Value="LockClosed24">
+                <Setter Property="Foreground" Value="{DynamicResource ManagerFixedBrush}" />
+            </Trigger>
+            <Trigger Property="Symbol" Value="ErrorCircle24">
+                <Setter Property="Foreground" Value="{DynamicResource ManagerWarningBrush}" />
+            </Trigger>
+            <Trigger Property="Symbol" Value="CheckmarkCircle24">
+                <Setter Property="Foreground" Value="{DynamicResource ManagerSuccessBrush}" />
+            </Trigger>
+            <DataTrigger
+                Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                Value="True">
+                <Setter
+                    Property="Foreground"
+                    Value="{DynamicResource AccentControlForegroundBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style
+        x:Key="ManagerFilterButtonStyle"
+        TargetType="RadioButton">
+        <Setter Property="MinHeight" Value="67" />
+        <Setter Property="Margin" Value="{StaticResource ManagerHeaderItemMargin}" />
+        <Setter Property="Padding" Value="20,6,4,6" />
+        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border
+                        x:Name="Frame"
+                        Padding="{TemplateBinding Padding}"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{DynamicResource ControlStrokeColorSecondaryBrush}"
+                        BorderThickness="1"
+                        CornerRadius="5"
+                        SnapsToDevicePixels="True">
+                        <ContentPresenter
+                            VerticalAlignment="Center"
+                            TextElement.Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter
+                                TargetName="Frame"
+                                Property="Background"
+                                Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter
+                                TargetName="Frame"
+                                Property="Opacity"
+                                Value="0.85" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter
+                                Property="Foreground"
+                                Value="{DynamicResource AccentControlForegroundBrush}" />
+                            <Setter
+                                TargetName="Frame"
+                                Property="Background"
+                                Value="{DynamicResource AccentButtonBackground}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Frame" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style
+        x:Key="ManagerGroupFrameStyle"
+        TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorSecondaryBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+    </Style>
+    <Style
+        x:Key="ManagerGroupRowStyle"
+        BasedOn="{StaticResource ManagerGroupFrameStyle}"
+        TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}" />
+        <Setter Property="BorderThickness" Value="1,0,1,0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsLastInGroup}" Value="True">
+                <Setter Property="BorderThickness" Value="1,0,1,1" />
+                <Setter Property="CornerRadius" Value="0,0,5,5" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style
+        x:Key="ManagerCurrentRowMarkerStyle"
+        TargetType="Border">
+        <Setter Property="Width" Value="3" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource ManagerInformationBrush}" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style
+        x:Key="ManagerTreeLineStyle"
+        TargetType="Line">
+        <Setter Property="Opacity" Value="0.65" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeDashArray" Value="0.5,2.5" />
+        <Setter Property="StrokeDashCap" Value="Round" />
+        <Setter Property="Stroke" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style
+        x:Key="ManagerTreeVerticalLineStyle"
+        BasedOn="{StaticResource ManagerTreeLineStyle}"
+        TargetType="Line">
+        <Setter Property="Y2" Value="1" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Stretch" Value="Fill" />
+    </Style>
+    <Style
+        x:Key="ManagerTreeHorizontalLineStyle"
+        BasedOn="{StaticResource ManagerTreeLineStyle}"
+        TargetType="Line">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="X2" Value="1" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Stretch" Value="Fill" />
+    </Style>
+    <Style
+        x:Key="ManagerGroupControlStyle"
+        BasedOn="{StaticResource {x:Type edits:CustomGroupEditControl}}"
+        TargetType="edits:CustomGroupEditControl">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style
+        x:Key="ManagerNavigateButtonStyle"
+        TargetType="ui:Button">
+        <Setter Property="ToolTip" Value="{DynamicResource Manager.Navigate}" />
+        <Setter Property="Width" Value="{StaticResource ManagerRowFieldHeight}" />
+        <Setter Property="Height" Value="{StaticResource ManagerRowFieldHeight}" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ui:Button">
+                    <Border
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4">
+                        <ContentPresenter
+                            x:Name="Glyph"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            TextElement.Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Glyph" Property="Opacity" Value="0.55" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Opacity" Value="0.85" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style
+        x:Key="ManagerIconButtonStyle"
+        TargetType="ui:Button">
+        <Setter
+            Property="Width"
+            Value="22" />
+        <Setter
+            Property="Height"
+            Value="22" />
+        <Setter
+            Property="MinWidth"
+            Value="0" />
+        <Setter
+            Property="MinHeight"
+            Value="0" />
+        <Setter
+            Property="Padding"
+            Value="0" />
+        <Setter
+            Property="Background"
+            Value="Transparent" />
+        <Setter
+            Property="BorderThickness"
+            Value="0" />
+        <Setter
+            Property="Cursor"
+            Value="Hand" />
+        <Setter
+            Property="Template">
+            <Setter.Value>
+                <ControlTemplate
+                    TargetType="ui:Button">
+                    <Border
+                        x:Name="IconButtonFrame"
+                        CornerRadius="4"
+                        BorderThickness="1"
+                        BorderBrush="Transparent"
+                        Background="Transparent">
+                        <ContentPresenter
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="views:ManagerDetailsPopover.IsAnchor" Value="True">
+                            <Setter TargetName="IconButtonFrame" Property="BorderBrush"
+                                    Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <Setter TargetName="IconButtonFrame" Property="Background"
+                                    Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                        </Trigger>
+                        <Trigger
+                            Property="IsMouseOver"
+                            Value="True">
+                            <Setter
+                                Property="Opacity"
+                                Value="0.7" />
+                        </Trigger>
+                        <Trigger
+                            Property="IsKeyboardFocused"
+                            Value="True">
+                            <Setter
+                                Property="Opacity"
+                                Value="0.7" />
+                        </Trigger>
+                        <Trigger
+                            Property="IsEnabled"
+                            Value="False">
+                            <Setter
+                                Property="Opacity"
+                                Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style
+        x:Key="ManagerChildItemStyle"
+        TargetType="ListBoxItem">
+        <Setter
+            Property="Margin"
+            Value="0,0,12,0" />
+        <Setter
+            Property="Padding"
+            Value="0" />
+        <Setter
+            Property="Focusable"
+            Value="False" />
+        <Setter
+            Property="HorizontalContentAlignment"
+            Value="Stretch" />
+        <Setter
+            Property="Template">
+            <Setter.Value>
+                <ControlTemplate
+                    TargetType="ListBoxItem">
+                    <ContentPresenter
+                        HorizontalAlignment="Stretch" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <DataTemplate x:Key="ManagerRowStatusTemplate">
+        <Border
+            x:Name="RowStatusSurface"
+            Height="{StaticResource ManagerRowFieldHeight}"
+            Padding="8,0,4,0"
+            CornerRadius="6"
+            Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+            <DockPanel>
+                <ui:SymbolIcon
+                    x:Name="RowStatusIcon"
+                    Margin="0,0,6,0"
+                    VerticalAlignment="Center"
+                    FontSize="20"
+                    Symbol="QuestionCircle24"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <TextBlock
+                    x:Name="RowStatusLabel"
+                    VerticalAlignment="Center"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                    Text="{DynamicResource Manager.Status.NotAnalyzed}"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+            </DockPanel>
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding}" Value="{x:Static enums:ManagerElementStatus.Correct}">
+                <Setter
+                    TargetName="RowStatusSurface"
+                    Property="Background"
+                    Value="{StaticResource ManagerSuccessBackgroundBrush}" />
+                <Setter TargetName="RowStatusIcon" Property="Symbol" Value="CheckmarkCircle24" />
+                <Setter
+                    TargetName="RowStatusLabel"
+                    Property="Text"
+                    Value="{DynamicResource Manager.RowStatus.Correct}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding}" Value="{x:Static enums:ManagerElementStatus.Warning}">
+                <Setter
+                    TargetName="RowStatusSurface"
+                    Property="Background"
+                    Value="{StaticResource ManagerWarningBackgroundBrush}" />
+                <Setter TargetName="RowStatusIcon" Property="Symbol" Value="ErrorCircle24" />
+                <Setter
+                    TargetName="RowStatusLabel"
+                    Property="Text"
+                    Value="{DynamicResource Manager.Status.Warning}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding}" Value="{x:Static enums:ManagerElementStatus.Fixed}">
+                <Setter
+                    TargetName="RowStatusSurface"
+                    Property="Background"
+                    Value="{StaticResource ManagerFixedBackgroundBrush}" />
+                <Setter TargetName="RowStatusIcon" Property="Symbol" Value="LockClosed24" />
+                <Setter
+                    TargetName="RowStatusLabel"
+                    Property="Text"
+                    Value="{DynamicResource Manager.Status.Fixed}" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+    <Style
+        x:Key="ManagerElementFieldStyle"
+        TargetType="ContentControl">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Border
+                        Height="{StaticResource ManagerRowFieldHeight}"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                        <ContentPresenter />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style
+        x:Key="ManagerGroupElementFieldStyle"
+        BasedOn="{StaticResource ManagerElementFieldStyle}"
+        TargetType="ContentControl">
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <DataTemplate
+        DataType="{x:Type vm:ManagerElementViewModel}">
+        <Grid Margin="8,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition
+                    Width="*" />
+                <ColumnDefinition
+                    Width="Auto" />
+                <ColumnDefinition
+                    Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                x:Name="ElementName"
+                VerticalAlignment="Center"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                Text="{Binding TypeName}"
+                TextTrimming="CharacterEllipsis">
+                <TextBlock.ToolTip>
+                    <ToolTip
+                        Content="{Binding PlacementTarget.DataContext.TypeName, RelativeSource={RelativeSource Self}}"
+                        Foreground="{Binding PlacementTarget.Foreground, RelativeSource={RelativeSource Self}}" />
+                </TextBlock.ToolTip>
+            </TextBlock>
+            <ui:Button
+                x:Name="InformationButton"
+                Grid.Column="1"
+                Margin="4,0"
+                Style="{StaticResource ManagerIconButtonStyle}"
+                Command="{Binding DataContext.ShowInformationCommand,
+                    RelativeSource={RelativeSource AncestorType=Window}}"
+                CommandParameter="{Binding}"
+                ToolTip="{Binding InformationToolTip}">
+                <ui:SymbolIcon
+                    x:Name="InformationIcon"
+                    Symbol="Info24"
+                    FontSize="20"
+                    Foreground="{DynamicResource ManagerInformationBrush}"
+                    ToolTip="{Binding InformationToolTip}" />
+            </ui:Button>
+            <ui:Button
+                x:Name="StatusButton"
+                Grid.Column="2"
+                Style="{StaticResource ManagerIconButtonStyle}"
+                Command="{Binding DataContext.ShowWarningsCommand,
+                    RelativeSource={RelativeSource AncestorType=Window}}"
+                CommandParameter="{Binding}"
+                ToolTip="{Binding StatusToolTip}">
+                <ui:SymbolIcon
+                    x:Name="StatusIcon"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource ManagerStatusIconStyle}"
+                    ToolTip="{Binding StatusToolTip}" />
+            </ui:Button>
+        </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger
+                Binding="{Binding ShowStatus}"
+                Value="False">
+                <Setter
+                    TargetName="StatusButton"
+                    Property="Visibility"
+                    Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger
+                Binding="{Binding ShowInformation}"
+                Value="False">
+                <Setter
+                    TargetName="InformationButton"
+                    Property="Visibility"
+                    Value="Collapsed" />
+            </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsLintelNotRequired}" Value="True" />
+                    <Condition Binding="{Binding IsFixed}" Value="False" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="StatusIcon" Property="Symbol" Value="CheckmarkCircle24" />
+                <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource ManagerSuccessBrush}" />
+            </MultiDataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+    <DataTemplate
+        DataType="{x:Type vm:ManagerGroupViewModel}">
+        <Grid Margin="10,0,10,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{StaticResource ManagerGroupFrameInset}" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border
+                Grid.Column="1"
+                Margin="0,8,0,0"
+                Style="{StaticResource ManagerGroupFrameStyle}" />
+            <Grid
+                Grid.Column="1"
+                Panel.ZIndex="1"
+                Width="{StaticResource ManagerGroupTreeWidth}"
+                Margin="0,8,0,0"
+                HorizontalAlignment="Left">
+                <CheckBox
+                    Width="24"
+                    MinWidth="0"
+                    Padding="0"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    IsThreeState="False" />
+            </Grid>
+            <edits:CustomGroupEditControl
+                Grid.Column="1"
+                Margin="0,8,0,0"
+                Style="{StaticResource ManagerGroupControlStyle}"
+                ContentPadding="0"
+                IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
+                <edits:CustomGroupEditControl.HeaderContent>
+                    <Grid
+                        MinHeight="44"
+                        Margin="-3,0,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="30" />
+                            <ColumnDefinition
+                                Width="48" />
+                            <ColumnDefinition
+                                Width="{Binding ActualWidth, ElementName=OpeningColumnHeader}" />
+                            <ColumnDefinition
+                                Width="{Binding ActualWidth, ElementName=LintelColumnHeader}" />
+                            <ColumnDefinition
+                                Width="{Binding ActualWidth, ElementName=ActionsColumnHeader}" />
+                            <ColumnDefinition
+                                Width="{Binding ActualWidth, ElementName=StatusColumnHeader}" />
+                            <ColumnDefinition
+                                Width="{StaticResource ManagerQuantityColumnWidth}" />
+                        </Grid.ColumnDefinitions>
+                        <DockPanel
+                            Grid.Column="1"
+                            Grid.ColumnSpan="2"
+                            Margin="4,0,12,0">
+                            <ui:Button
+                                DockPanel.Dock="Left"
+                                Width="72"
+                                Margin="0,0,9,0"
+                                Style="{StaticResource ManagerNavigateButtonStyle}"
+                                Command="{Binding DataContext.NavigateCommand,
+                                    RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding}">
+                                <ui:SymbolIcon
+                                    Symbol="Search24"
+                                    FontSize="20" />
+                            </ui:Button>
+                            <ContentControl
+                                Style="{StaticResource ManagerGroupElementFieldStyle}"
+                                Content="{Binding Opening}" />
+                        </DockPanel>
+                        <ContentControl
+                            Grid.Column="3"
+                            Margin="0,0,12,0"
+                            Style="{StaticResource ManagerGroupElementFieldStyle}"
+                            Content="{Binding Lintel}" />
+                        <Grid
+                            Grid.Column="4"
+                            Margin="0,0,8,0"
+                            VerticalAlignment="Center">
+                            <ComboBox
+                                Height="{StaticResource ManagerRowFieldHeight}"
+                                Padding="10,7.5"
+                                FontWeight="Normal"
+                                VerticalContentAlignment="Center"
+                                ItemsSource="{Binding Actions}"
+                                DisplayMemberPath="Title"
+                                ToolTip="{Binding SelectedAction.Title}"
+                                SelectedItem="{Binding SelectedAction, Mode=TwoWay,
+                                    UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock
+                                Margin="12,0,32,0"
+                                FontWeight="Normal"
+                                VerticalAlignment="Center"
+                                IsHitTestVisible="False"
+                                Text="{Binding MixedActionsText}"
+                                TextTrimming="CharacterEllipsis"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </Grid>
+                        <ContentControl
+                            Grid.Column="5"
+                            Margin="8,0,0,0"
+                            FontWeight="Normal"
+                            VerticalAlignment="Center"
+                            HorizontalContentAlignment="Stretch"
+                            Content="{Binding GroupStatus}"
+                            ContentTemplate="{StaticResource ManagerRowStatusTemplate}" />
+                        <TextBlock
+                            Grid.Column="6"
+                            FontWeight="Normal"
+                            TextAlignment="Center"
+                            VerticalAlignment="Center"
+                            Text="{Binding CountText}"
+                            ToolTip="{Binding CountText}"
+                            TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                </edits:CustomGroupEditControl.HeaderContent>
+            </edits:CustomGroupEditControl>
+            <Grid
+                Margin="{StaticResource ManagerRootBranchMargin}"
+                IsHitTestVisible="False">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="8" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Line
+                    x:Name="GroupRootTreeLine"
+                    Grid.RowSpan="3"
+                    Style="{StaticResource ManagerTreeVerticalLineStyle}" />
+                <Line
+                    Grid.Row="2"
+                    Style="{StaticResource ManagerTreeHorizontalLineStyle}" />
+            </Grid>
+            <Border
+                Grid.Column="1"
+                Height="Auto"
+                Margin="0,10,0,2"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Stretch"
+                Style="{StaticResource ManagerCurrentRowMarkerStyle}" />
+        </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsInLastVisibleGroup}" Value="True">
+                <Setter
+                    TargetName="GroupRootTreeLine"
+                    Property="Grid.RowSpan"
+                    Value="2" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+    <DataTemplate
+        DataType="{x:Type vm:ManagerItemViewModel}">
+        <Grid Margin="10,0,10,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{StaticResource ManagerGroupFrameInset}" />
+                <ColumnDefinition Width="{StaticResource ManagerGroupTreeHalfWidth}" />
+                <ColumnDefinition Width="{StaticResource ManagerGroupTreeHalfWidth}" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="GroupTopSpacing" Height="0" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="*" />
+                <RowDefinition x:Name="GroupBottomSpacing" Height="0" />
+            </Grid.RowDefinitions>
+            <Line
+                x:Name="RowRootTreeLine"
+                Grid.RowSpan="4"
+                Margin="{StaticResource ManagerRootBranchMargin}"
+                Style="{StaticResource ManagerTreeVerticalLineStyle}" />
+            <Border
+                Grid.Column="1"
+                Grid.ColumnSpan="3"
+                Grid.RowSpan="4"
+                Style="{StaticResource ManagerGroupRowStyle}" />
+            <Grid
+                Grid.Column="1"
+                Grid.ColumnSpan="3"
+                Grid.Row="1"
+                Grid.RowSpan="2"
+                MinHeight="52"
+                Margin="12,0,1,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition
+                        Width="30" />
+                    <ColumnDefinition
+                        Width="48" />
+                    <ColumnDefinition
+                        Width="{Binding ActualWidth, ElementName=OpeningColumnHeader}" />
+                    <ColumnDefinition
+                        Width="{Binding ActualWidth, ElementName=LintelColumnHeader}" />
+                    <ColumnDefinition
+                        Width="{Binding ActualWidth, ElementName=ActionsColumnHeader}" />
+                    <ColumnDefinition
+                        Width="{Binding ActualWidth, ElementName=StatusColumnHeader}" />
+                    <ColumnDefinition
+                        Width="{StaticResource ManagerQuantityColumnWidth}" />
+                    <ColumnDefinition
+                        Width="30" />
+                </Grid.ColumnDefinitions>
+                <DockPanel
+                    Grid.ColumnSpan="3"
+                    Margin="34,0,12,0">
+                    <CheckBox
+                        DockPanel.Dock="Left"
+                        Width="24"
+                        MinWidth="0"
+                        Margin="0,0,12,0"
+                        Padding="0"
+                        VerticalAlignment="Center"
+                        IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        IsThreeState="False" />
+                    <ui:Button
+                        DockPanel.Dock="Left"
+                        Margin="0,0,9,0"
+                        Style="{StaticResource ManagerNavigateButtonStyle}"
+                        Command="{Binding DataContext.NavigateCommand,
+                            RelativeSource={RelativeSource AncestorType=Window}}"
+                        CommandParameter="{Binding}">
+                        <ui:SymbolIcon
+                            Symbol="Search24"
+                            FontSize="20" />
+                    </ui:Button>
+                    <ContentControl
+                        Style="{StaticResource ManagerElementFieldStyle}"
+                        Content="{Binding Opening}" />
+                </DockPanel>
+                <ContentControl
+                    Grid.Column="3"
+                    Margin="0,0,12,0"
+                    Style="{StaticResource ManagerElementFieldStyle}"
+                    Content="{Binding Lintel}" />
+                <ComboBox
+                    Grid.Column="4"
+                    Height="{StaticResource ManagerRowFieldHeight}"
+                    Margin="0,0,8,0"
+                    Padding="10,7.5"
+                    VerticalAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    ItemsSource="{Binding Actions}"
+                    DisplayMemberPath="Title"
+                    ToolTip="{Binding SelectedAction.Title}"
+                    SelectedItem="{Binding SelectedAction, Mode=TwoWay,
+                                    UpdateSourceTrigger=PropertyChanged}" />
+                <ContentControl
+                    Grid.Column="5"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
+                    HorizontalContentAlignment="Stretch"
+                    Content="{Binding ResultStatus}"
+                    ContentTemplate="{StaticResource ManagerRowStatusTemplate}" />
+                <Button
+                    Grid.Column="6"
+                    Grid.ColumnSpan="2"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    Cursor="Hand"
+                    Command="{Binding DataContext.CollapseGroupCommand,
+                        RelativeSource={RelativeSource AncestorType=Window}}"
+                    CommandParameter="{Binding}"
+                    ToolTip="{DynamicResource Manager.CollapseGroup}"
+                    AutomationProperties.Name="{DynamicResource Manager.CollapseGroup}">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="Transparent" />
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </Grid>
+            <Line
+                x:Name="GroupTreeVerticalLine"
+                Grid.Column="1"
+                Grid.ColumnSpan="2"
+                Grid.RowSpan="4"
+                HorizontalAlignment="Center"
+                Style="{StaticResource ManagerTreeVerticalLineStyle}" />
+            <Line
+                x:Name="ChildTreeConnector"
+                Grid.Column="2"
+                Grid.Row="2"
+                Style="{StaticResource ManagerTreeHorizontalLineStyle}" />
+            <Border
+                Grid.Column="2"
+                Grid.Row="1"
+                Grid.RowSpan="2"
+                Style="{StaticResource ManagerCurrentRowMarkerStyle}" />
+        </Grid>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                <Setter
+                    TargetName="ChildTreeConnector"
+                    Property="Margin"
+                    Value="0,0,13,0" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsInLastVisibleGroup}" Value="True">
+                <Setter
+                    TargetName="RowRootTreeLine"
+                    Property="Visibility"
+                    Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsFirstInGroup}" Value="True">
+                <Setter
+                    TargetName="GroupTopSpacing"
+                    Property="Height"
+                    Value="8" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsLastInGroup}" Value="True">
+                <Setter
+                    TargetName="GroupTreeVerticalLine"
+                    Property="Grid.RowSpan"
+                    Value="2" />
+                <Setter
+                    TargetName="GroupBottomSpacing"
+                    Property="Height"
+                    Value="8" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+</ResourceDictionary>
