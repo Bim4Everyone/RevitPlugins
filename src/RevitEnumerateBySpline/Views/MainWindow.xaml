@@ -17,8 +17,8 @@
     Height="875"
     Width="1300"
     
-    MinHeight="875"
-    MinWidth="1300"
+    MinHeight="675"
+    MinWidth="1100"
    
     d:DataContext="{d:DesignInstance vms:MainViewModel, IsDesignTimeCreatable=False}">
 
