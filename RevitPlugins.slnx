@@ -241,6 +241,9 @@
   <Project Path="src/RevitSleeves/RevitSleeves.csproj">
     <Platform Project="x64" />
   </Project>
+  <Project Path="src/RevitSpatialDiagnostics/RevitSpatialDiagnostics.csproj">
+    <Platform Project="x64" />
+  </Project>
   <Project Path="src/RevitSplitMepCurve/RevitSplitMepCurve.csproj">
     <Platform Project="x64" />
   </Project>
