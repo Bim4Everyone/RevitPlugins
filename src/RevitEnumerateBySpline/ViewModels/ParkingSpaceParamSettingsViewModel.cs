@@ -4,6 +4,7 @@ using System.Linq;
 
 using Autodesk.Revit.DB;
 
+using dosymep.Bim4Everyone;
 using dosymep.WPF.ViewModels;
 
 using RevitEnumerateBySpline.Models;
@@ -57,31 +58,34 @@ internal class ParkingSpaceParamSettingsViewModel : BaseViewModel {
     /// <summary>Загружает параметры машино-мест в форму.</summary>
     /// <param name="settings">Сохранённые настройки проекта.</param>
     public void LoadView(ConfigSettings? settings) {
-        DependentSearchParams = new ObservableCollection<ParamViewModel>(GetParamViewModels());
+        var searchParams = _paramService.AllSpatialRevitParams.Where(param => param.StorageType == StorageType.String);
+        DependentSearchParams = CreateParamViewModels(searchParams);
         SelectedDependentSearchParam = DependentSearchParams
-            .FirstOrDefault(param => param?.RevitParam?.Name == settings?.DependentSearchParam?.Name) 
+            .FirstOrDefault(param => param.RevitParam?.Name == settings?.DependentSearchParam?.Name)
             ?? DependentSearchParams.FirstOrDefault();
 
         SearchKey = settings?.SearchKey;
 
-        DependentParams = new ObservableCollection<ParamViewModel>(GetParamViewModels());
+        var writableParams = _paramService.AllSpatialRevitParams.Where(IsWritableTextParam);
+        DependentParams = CreateParamViewModels(writableParams);
         SelectedDependentParam = DependentParams
-            .FirstOrDefault(param => param?.RevitParam?.Name == settings?.DependentParam?.Name)
+            .FirstOrDefault(param => param.RevitParam?.Name == settings?.DependentParam?.Name)
             ?? DependentParams.FirstOrDefault();
-    } 
+    }
 
-    // Получает параметры помещений.
-    private IEnumerable<ParamViewModel> GetParamViewModels() {
-        var spatialElements = _revitRepository.AllSpatialModels;
-        return _paramService.AllSpatialRevitParams
-            .Where(revitParam => spatialElements.All(spatialModel =>
-                _paramService.TryGetParam(revitParam, spatialModel.SpatialElement, out var param)
-                && param is { StorageType: StorageType.String,
-                    IsReadOnly: false
-                }))
-            .Select(param => new ParamViewModel {
-                Name = param.Name,
-                RevitParam = param
-            });
+    // Проверяет возможность записи текста во все помещения документа.
+    private bool IsWritableTextParam(RevitParam revitParam) {
+        return _revitRepository.AllSpatialModels.All(room =>
+            _paramService.TryGetParam(revitParam, room.SpatialElement, out var param)
+            && param is { StorageType: StorageType.String, IsReadOnly: false });
+    }
+
+    // Создаёт элементы списка для выбора параметра.
+    private static ObservableCollection<ParamViewModel> CreateParamViewModels(IEnumerable<RevitParam> parameters) {
+        var items = parameters.Select(param => new ParamViewModel {
+            Name = param.Name,
+            RevitParam = param
+        });
+        return new ObservableCollection<ParamViewModel>(items);
     }
 }

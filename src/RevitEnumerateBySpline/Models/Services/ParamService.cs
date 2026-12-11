@@ -196,15 +196,13 @@ internal class ParamService : IParamService {
     // Собирает идентификаторы параметров помещений.
     private ICollection<ElementId> GetAllParamElementIds() {
         var categoryId = new ElementId(BuiltInCategory.OST_Rooms);
-
-        var parameterIds = ParameterFilterUtilities
-            .GetFilterableParametersInCommon(_revitRepository.Document, [categoryId]);
         var phaseParameterId = new ElementId(BuiltInParameter.ROOM_PHASE);
-        if(!parameterIds.Contains(phaseParameterId)) {
-            parameterIds.Add(phaseParameterId);
-        }
+        var nameParameterId = new ElementId(_systemPluginConfig.SystemRoomNameParamId);
 
-        return parameterIds;
+        return ParameterFilterUtilities
+            .GetFilterableParametersInCommon(_revitRepository.Document, [categoryId])
+            .Union([phaseParameterId, nameParameterId])
+            .ToList();
     }
 
     // Находит параметр имени по умолчанию.
