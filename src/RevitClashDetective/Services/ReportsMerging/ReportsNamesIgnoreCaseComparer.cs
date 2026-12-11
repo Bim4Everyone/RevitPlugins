@@ -14,7 +14,7 @@ internal class ReportsNamesIgnoreCaseComparer : IEqualityComparer<ReportViewMode
             return true;
         }
 
-        return x.Name.Equals(y.Name, StringComparison.Ordinal);
+        return x.Name.Equals(y.Name, StringComparison.CurrentCultureIgnoreCase);
     }
 
     public int GetHashCode(ReportViewModel obj) {
@@ -34,6 +34,6 @@ internal class ReportsNamesIgnoreCaseComparer : IEqualityComparer<ReportViewMode
             return 1;
         }
 
-        return string.Compare(x.Name, y.Name, StringComparison.Ordinal);
+        return string.Compare(x.Name, y.Name, StringComparison.CurrentCultureIgnoreCase);
     }
 }

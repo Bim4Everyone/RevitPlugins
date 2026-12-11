@@ -23,7 +23,8 @@ internal class ReportsMergeViewModel : BaseViewModel {
     public ReportsMergeViewModel(
         RevitRepository revitRepository,
         ILocalizationService localization,
-        ReportSetsIntersectionResult reportsMerging
+        ReportSetsIntersectionResult reportsMerging,
+        ICommand showClashCommand
     ) {
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
         _localization = localization ?? throw new ArgumentNullException(nameof(localization));
@@ -33,11 +34,11 @@ internal class ReportsMergeViewModel : BaseViewModel {
             .._reportsMerging.GetMergePairs(_localization).Select(p => new ReportMergePairViewModel(_localization, p))
         ];
         VisibleReports = [.._allMergePairs.Where(p => p.ClashesCount > 0)];
-        AcceptMergeCommand = RelayCommand.Create(() => { }, CanAcceptMerge);
+        ShowClashCommand = showClashCommand ?? throw new ArgumentNullException(nameof(showClashCommand));
         PickElementCommand = RelayCommand.Create<ElementModel>(PickElement, CanPickElement);
     }
 
-    public ICommand AcceptMergeCommand { get; }
+    public ICommand ShowClashCommand { get; }
 
     public ICommand PickElementCommand { get; }
 
@@ -55,19 +56,11 @@ internal class ReportsMergeViewModel : BaseViewModel {
     }
 
     public ICollection<ReportViewModel> GetMergeResult() {
-        if(!CanAcceptMerge()) {
-            throw new InvalidOperationException();
-        }
-
         List<ReportViewModel> result = [
             .._reportsMerging.LeftOuterSet.Reports, .. _reportsMerging.RightOuterSet.Reports
         ];
         result.AddRange(_allMergePairs.Select(p => p.GetResultReport()));
         return result;
-    }
-
-    private bool CanAcceptMerge() {
-        return true;
     }
 
     private void PickElement(ElementModel element) {

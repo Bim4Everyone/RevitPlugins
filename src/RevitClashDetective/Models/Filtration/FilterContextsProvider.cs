@@ -10,33 +10,20 @@ namespace RevitClashDetective.Models.Filtration;
 
 /// <summary>
 /// Предоставляет контексты фильтров поисковых наборов из конфига.
-/// <para/>
-/// Наборы, сохраненные предыдущими версиями плагина, конвертируются на лету:
-/// в новый формат они попадут при первом сохранении конфига в редакторе поисковых наборов.
 /// </summary>
 internal class FilterContextsProvider {
-    private readonly FiltersConfig _config;
     private readonly IFilterContextParser _filterContextParser;
-    private readonly LegacyFilterConverter _legacyFilterConverter;
 
-    public FilterContextsProvider(
-        FiltersConfig config,
-        IFilterContextParser filterContextParser,
-        LegacyFilterConverter legacyFilterConverter) {
-        _config = config ?? throw new ArgumentNullException(nameof(config));
+    public FilterContextsProvider(IFilterContextParser filterContextParser) {
         _filterContextParser = filterContextParser ?? throw new ArgumentNullException(nameof(filterContextParser));
-        _legacyFilterConverter = legacyFilterConverter
-                                 ?? throw new ArgumentNullException(nameof(legacyFilterConverter));
     }
 
     /// <summary>
     /// Возвращает названия поисковых наборов и их контексты фильтров.
     /// Наборы, которые не удалось прочитать, пропускаются.
     /// </summary>
-    public ICollection<NamedFilterContext> GetFilterContexts() {
-        return _config.FilterSettings.Count > 0
-            ? GetFilterContexts(_config.FilterSettings).ToArray()
-            : GetLegacyFilterContexts().ToArray();
+    public ICollection<NamedFilterContext> GetFilterContexts(FiltersConfig config) {
+        return GetFilterContexts(config.FilterSettings).ToArray();
     }
 
     private IEnumerable<NamedFilterContext> GetFilterContexts(ICollection<FilterSettings> filterSettings) {
@@ -47,12 +34,4 @@ internal class FilterContextsProvider {
         }
     }
 
-    private IEnumerable<NamedFilterContext> GetLegacyFilterContexts() {
-        foreach(var legacyFilter in _config.Filters) {
-            var provider = _legacyFilterConverter.Convert(legacyFilter);
-            if(provider.CanGetFilter(out _)) {
-                yield return new NamedFilterContext(legacyFilter.Name, provider.GetFilter());
-            }
-        }
-    }
 }

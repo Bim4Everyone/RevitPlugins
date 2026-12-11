@@ -18,6 +18,7 @@ internal class EntityNameViewModel : BaseViewModel {
     private readonly List<string> _existingNames;
     private string _name;
     private string _errorText;
+    private bool _isValid;
 
     /// <param name="localization">Сервис локализации</param>
     /// <param name="existingNames">Уже занятые имена</param>
@@ -25,22 +26,31 @@ internal class EntityNameViewModel : BaseViewModel {
     public EntityNameViewModel(
         ILocalizationService localization,
         IEnumerable<string> existingNames,
-        string currentName = null) {
+        string currentName = null,
+        string title = null) {
 
         _localization = localization ?? throw new ArgumentNullException(nameof(localization));
         if(existingNames is null) { throw new ArgumentNullException(nameof(existingNames)); }
         _existingNames = existingNames.ToList();
+        Title = title ?? _localization.GetLocalizedString("EntityNameView.Title");
         Name = currentName;
 
         AcceptCommand = RelayCommand.Create(() => { }, CanAccept);
     }
 
+    public string Title { get; }
+
     public ICommand AcceptCommand { get; }
 
     public string Name {
         get => _name;
-        set => RaiseAndSetIfChanged(ref _name, value);
+        set {
+            RaiseAndSetIfChanged(ref _name, value);
+            RaiseAndSetIfChanged(ref _isValid, Validate(), nameof(IsValid));
+        }
     }
+
+    public bool IsValid => _isValid;
 
     public string ErrorText {
         get => _errorText;
@@ -48,6 +58,10 @@ internal class EntityNameViewModel : BaseViewModel {
     }
 
     private bool CanAccept() {
+        return IsValid;
+    }
+
+    private bool Validate() {
         if(string.IsNullOrWhiteSpace(Name)) {
             ErrorText = _localization.GetLocalizedString("EntityNameView.Validation.EmptyName");
             return false;

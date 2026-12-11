@@ -1,0 +1,81 @@
+<core:WpfUIPlatformUserControl
+    x:Class="RevitClashDetective.Views.Controls.PageMenuControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:core="clr-namespace:dosymep.WpfUI.Core"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    xmlns:converters="clr-namespace:dosymep.WpfCore.Converters;assembly=dosymep.WpfCore"
+    mc:Ignorable="d"
+    x:Name="_this"
+    d:DesignHeight="48"
+    d:DesignWidth="800"
+    x:ClassModifier="internal">
+    <core:WpfUIPlatformUserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../../Resources/CustomStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <converters:BoolToVisibilityConverter
+                x:Key="BoolToVisibilityConverter"
+                TrueValue="Visible"
+                FalseValue="Collapsed" />
+        </ResourceDictionary>
+    </core:WpfUIPlatformUserControl.Resources>
+    <Border Style="{StaticResource CustomBorder}">
+        <DockPanel>
+            <ui:Button
+                ToolTip="{me:LocalizationSource MainWindow.AddCheck}"
+                Command="{Binding AddButtonCommand, ElementName=_this}"
+                Content="{ui:SymbolIcon Symbol=Add20}" />
+            <ui:Button
+                Margin="8 0 0 0"
+                ToolTip="{me:LocalizationSource MainWindow.CopyCheck}"
+                Command="{Binding CopyButtonCommand, ElementName=_this}"
+                Content="{ui:SymbolIcon Symbol=Copy20}" />
+            <ui:Button
+                Margin="8 0 0 0"
+                ToolTip="{me:LocalizationSource MainWindow.RenameCheck}"
+                Command="{Binding RenameButtonCommand, ElementName=_this}"
+                Content="{ui:SymbolIcon Symbol=Rename20}" />
+            <ui:Button
+                Appearance="Danger"
+                Margin="8 0 0 0"
+                ToolTip="{me:LocalizationSource MainWindow.DeleteCheck}"
+                Command="{Binding RemoveButtonCommand, ElementName=_this}"
+                CommandParameter="{Binding RemoveButtonCommandParameter, ElementName=_this}"
+                Content="{ui:SymbolIcon Symbol=Delete20}" />
+            <ui:Button
+                Margin="8 0 0 0"
+                ToolTip="{me:LocalizationSource MainWindow.Load}"
+                Command="{Binding LoadButtonCommand, ElementName=_this}"
+                Content="{ui:SymbolIcon Symbol=ArrowDownload20}" />
+            <ui:Button
+                Margin="8 0 0 0"
+                ToolTip="{me:LocalizationSource MainWindow.Save}"
+                Command="{Binding SaveButtonCommand, ElementName=_this}"
+                Content="{ui:SymbolIcon Symbol=Save20}" />
+            <ui:Button
+                Margin="8 0 0 0"
+                ToolTip="{me:LocalizationSource MainWindow.SaveAs}"
+                Command="{Binding ExportButtonCommand, ElementName=_this}"
+                Content="{ui:SymbolIcon Symbol=ArrowExportUp20}" />
+            <ui:TextBlock
+                Margin="8 0 0 0"
+                VerticalAlignment="Center"
+                Padding="0"
+                FontWeight="Bold"
+                FontSize="{DynamicResource ControlContentThemeFontSize}"
+                Visibility="{Binding ShowSaveChangesPrompt, ElementName=_this, Converter={StaticResource BoolToVisibilityConverter}}"
+                Text="{me:LocalizationSource PageMenu.SaveChangesPrompt}" />
+            <ui:TextBlock
+                Margin="8 0 0 0"
+                HorizontalAlignment="Left"
+                Style="{StaticResource CustomErrorText}"
+                ToolTip="{Binding PageWarningMessage, ElementName=_this}"
+                Text="{Binding PageWarningMessage, ElementName=_this}" />
+        </DockPanel>
+    </Border>
+</core:WpfUIPlatformUserControl>

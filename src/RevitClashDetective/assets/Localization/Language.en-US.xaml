@@ -1,4 +1,4 @@
-﻿<ResourceDictionary
+<ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:system="clr-namespace:System;assembly=mscorlib">
@@ -12,6 +12,14 @@
 
     <system:String
         x:Key="SettingsWindow.Title">Settings</system:String>
+    <system:String
+        x:Key="ChecksPage.Title">Checks</system:String>
+    <system:String
+        x:Key="ChecksPage.Run">Run checks</system:String>
+    <system:String
+        x:Key="PageMenu.SaveChangesPrompt">Save changes</system:String>
+    <system:String
+        x:Key="PageMenu.Retry">Retry</system:String>
 
     <system:String
         x:Key="ElementVisibilitySettings.ColorLabel">Color:</system:String>
@@ -131,19 +139,35 @@
     <system:String
         x:Key="FilterCreation.DeleteFilterPrompt">Delete filters "{0}"?</system:String>
     <system:String
-        x:Key="FilterCreation.SuccessSave">Search sets successfully saved</system:String>
-    <system:String
-        x:Key="FilterCreation.SuccessLoad">Search sets file successfully loaded</system:String>
-    <system:String
         x:Key="FilterCreation.SavePrompt">Save search sets?</system:String>
     <system:String
         x:Key="FilterCreation.CannotSavePrompt">Unable to save current configuration, close window without saving?</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Back">Back to search sets</system:String>
+    <system:String
+        x:Key="SearchSetPreview.ShowAll">Show entire set</system:String>
+    <system:String
+        x:Key="SearchSetPreview.ShowAllTooltip">Show the entire element set on the view</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Title">Search set check:</system:String>
+    <system:String
+        x:Key="SearchSetPreview.File">File</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Category">Category</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Id">Id</system:String>
+    <system:String
+        x:Key="SearchSetPreview.FamilyName">Family name</system:String>
+    <system:String
+        x:Key="SearchSetPreview.TypeName">Type name</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Invert">Invert</system:String>
 
     <system:String
         xml:space="preserve"
         x:Key="FilterCreation.Validation.NotLoadedFilters">Failed to load search sets:\
-{0}
-They may contain categories or parameters that are not available in this file.</system:String>
+    {0}
+    They may contain categories or parameters that are not available in this file.</system:String>
 
     <system:String
         x:Key="MainWindow.Title">Clash Checks</system:String>
@@ -178,12 +202,6 @@ They may contain categories or parameters that are not available in this file.</
     <system:String
         x:Key="MainWindow.CheckDefaultName">Untitled</system:String>
     <system:String
-        x:Key="MainWindow.SuccessClashDetection">Clash detection completed successfully</system:String>
-    <system:String
-        x:Key="MainWindow.SuccessSave">Check file successfully saved</system:String>
-    <system:String
-        x:Key="MainWindow.SuccessLoad">Check file successfully loaded</system:String>
-    <system:String
         x:Key="MainWindow.SavePrompt">Save checks settings?</system:String>
 
     <system:String
@@ -204,17 +222,7 @@ They may contain categories or parameters that are not available in this file.</
         x:Key="MainWindow.Validation.SelectAnyCheck">At least one check must be selected for clash detection.</system:String>
 
     <system:String
-        x:Key="Navigator.DeletePrompt">Are you sure you want to delete the file?</system:String>
-    <system:String
-        x:Key="Navigator.SavePrompt">Save clash reports?</system:String>
-    <system:String
-        x:Key="Navigator.CannotSavePrompt">Unable to save current configuration, close window without saving?</system:String>
-    <system:String
-        x:Key="Navigator.SuccessSave">File successfully saved</system:String>
-    <system:String
-        x:Key="Navigator.SuccessLoad">File successfully loaded</system:String>
-    <system:String
-        x:Key="Navigator.ClashComments">Comments of clash '{0}'</system:String>
+        x:Key="Navigator.ClashComments">Comments of clash "{0}"</system:String>
 
     <system:String
         x:Key="ReportsMerge.ConflictedClashes">Conflicted clashes</system:String>
@@ -230,6 +238,10 @@ They may contain categories or parameters that are not available in this file.</
 
     <system:String
         x:Key="ConfigLoader.InvalidFile">Invalid configuration file.</system:String>
+    <system:String
+        x:Key="SearchSetsPage.Error.LegacyFormat">This file uses the old search-set format. Export the search sets from a version that uses RevitFiltration.</system:String>
+    <system:String
+        x:Key="ChecksPage.DeletePrompt">Delete the selected checks? {0}</system:String>
 
     <system:String
         x:Key="ClashStatus.Active">Active</system:String>
@@ -239,4 +251,342 @@ They may contain categories or parameters that are not available in this file.</
         x:Key="ClashStatus.Solved">Solved</system:String>
     <system:String
         x:Key="ClashStatus.Imaginary">No intersection</system:String>
+    <system:String
+        x:Key="ClashDetectiveWindow.Title">Clash Detective</system:String>
+    <system:String
+        x:Key="Navigator.Title">Navigator</system:String>
+    <system:String
+        x:Key="Navigator.DeleteReportPrompt">Report "{0}" and all comments on its clashes will be deleted permanently.</system:String>
+    <system:String
+        x:Key="Delete">Delete</system:String>
+    <system:String
+        x:Key="Close">Close</system:String>
+    <system:String
+        x:Key="NavigatorPage.Load">Load report from file</system:String>
+    <system:String
+        x:Key="NavigatorPage.SaveAllReports">Save all reports</system:String>
+    <system:String
+        x:Key="NavigatorPage.SaveAs">Save as…</system:String>
+    <system:String
+        x:Key="NavigatorPage.OpenFolder">Open reports folder</system:String>
+    <system:String
+        x:Key="NavigatorPage.Delete">Delete report</system:String>
+    <system:String
+        x:Key="NavigatorPage.ReportNotFound">Report "{0}" not found.</system:String>
+    <system:String
+        x:Key="NavigatorPage.ReportConflict">Report "{0}" changed on disk. Unsaved changes are preserved.</system:String>
+    <system:String
+        x:Key="NavigatorPage.NameHeader">Name</system:String>
+    <system:String
+        x:Key="NavigatorPage.StatusHeader">Status</system:String>
+    <system:String
+        x:Key="LoadModeDialog.Load">Load</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Title">Report loading: conflicting clashes</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Description">Some clashes in the file differ from the open report. For each clash choose which values to keep. Other clashes will be merged automatically.</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.ReportsTree">Reports requiring attention</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Existing">Existing version</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Importing">Importing version</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Result">Result</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.ClashInfo">Clash information</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Show">Show</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Load">Load</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.SelectClash">Select a clash on the left</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.File">File</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Category">Category</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Family">Family</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Element1">Element 1</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Element2">Element 2</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Comments">Comments</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Name">Name</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Status">Status</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.ShowComments">Show comments</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.PickElement">Select element in model</system:String>
+    <system:String
+        x:Key="NavigatorPage.Clashes">Clashes</system:String>
+    <system:String
+        x:Key="NavigatorPage.ShowImaginary">Elements without intersections</system:String>
+    <system:String
+        x:Key="NavigatorPage.ShowImaginaryTooltip">Shows elements from this check's search sets that don't form clashes. The intersection percentage is recalculated.</system:String>
+    <system:String
+        x:Key="NavigatorPage.Stats">Selections intersection:</system:String>
+    <system:String
+        x:Key="NavigatorPage.NoIntersection">no intersection</system:String>
+    <system:String
+        x:Key="NavigatorPage.Selected">Selected:</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickInModel">Select in model</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickFirst">Select elements 1 of selected clashes</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickSecond">Select elements 2 of selected clashes</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickBoth">Select both elements of selected clashes</system:String>
+    <system:String
+        x:Key="NavigatorPage.Show">Show</system:String>
+    <system:String
+        x:Key="NavigatorPage.ShowTooltip">Show on 3D view</system:String>
+    <system:String
+        x:Key="NavigatorPage.OpenComments">Open comments</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.ClashName">Name</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.ClashStatus">Status</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.Comments">Comm.</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.IntersectionVolume">Volume, m³</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstElementIntersectionPercentage">% el. 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondElementIntersectionPercentage">% el. 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstId">Id 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstCategory">Category 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstFamilyName">Family 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstTypeName">Type 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstLevel">Level 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstDocumentName">File 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstElementVolume">Volume 1, m³</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondId">Id 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondCategory">Category 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondFamilyName">Family 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondTypeName">Type 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondLevel">Level 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondDocumentName">File 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondElementVolume">Volume 2, m³</system:String>
+    <system:String
+        x:Key="CommentsDialog.Empty">No comments yet</system:String>
+    <system:String
+        x:Key="CommentsDialog.NewComment">New comment</system:String>
+    <system:String
+        x:Key="CommentsDialog.Add">Add comment</system:String>
+    <system:String
+        x:Key="CommentsDialog.Delete">Delete comment</system:String>
+    <system:String
+        x:Key="ClashProperty.ClashName">Name</system:String>
+    <system:String
+        x:Key="ClashProperty.ClashStatus">Status</system:String>
+    <system:String
+        x:Key="ClashProperty.Comments">Comments</system:String>
+    <system:String
+        x:Key="ClashProperty.IntersectionVolume">Intersection volume, m³</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstElementIntersectionPercentage">Element 1 intersection, %</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondElementIntersectionPercentage">Element 2 intersection, %</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstId">Id 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstCategory">Category 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstFamilyName">Family 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstTypeName">Type 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstLevel">Level 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstDocumentName">File 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstElementVolume">Volume 1, m³</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondId">Id 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondCategory">Category 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondFamilyName">Family 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondTypeName">Type 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondLevel">Level 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondDocumentName">File 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondElementVolume">Volume 2, m³</system:String>
+    <system:String
+        x:Key="ClashPropertyGroup.Clash">Clash</system:String>
+    <system:String
+        x:Key="ClashPropertyGroup.FirstElement">Element 1</system:String>
+    <system:String
+        x:Key="ClashPropertyGroup.SecondElement">Element 2</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Title">List columns</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Description">Check the properties to show as columns. The additional parameters list is edited in the properties panel.</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Extra">Additional</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Apply">Apply</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Default">Default</system:String>
+    <system:String
+        x:Key="NavigatorPage.Columns">List columns</system:String>
+    <system:String
+        x:Key="NavigatorPage.Search">Search all properties</system:String>
+    <system:String
+        x:Key="NavigatorPage.Filter">Filter by properties</system:String>
+    <system:String
+        x:Key="NavigatorPage.ClearFilter">Clear filter</system:String>
+    <system:String
+        x:Key="FilterDialog.Title">Clash filter</system:String>
+    <system:String
+        x:Key="FilterDialog.Description">Rules compare clash and element property values as case-insensitive text.</system:String>
+    <system:String
+        x:Key="FilterDialog.ShowWhen">Show when matching</system:String>
+    <system:String
+        x:Key="FilterDialog.MatchAll">all rules (AND)</system:String>
+    <system:String
+        x:Key="FilterDialog.MatchAny">any rule (OR)</system:String>
+    <system:String
+        x:Key="FilterDialog.Value">Value</system:String>
+    <system:String
+        x:Key="FilterDialog.AddRule">Add rule</system:String>
+    <system:String
+        x:Key="FilterDialog.RemoveRule">Remove rule</system:String>
+    <system:String
+        x:Key="FilterDialog.Reset">Reset</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.Contains">contains</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.NotContains">does not contain</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.Equals">equals</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.NotEquals">does not equal</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.StartsWith">starts with</system:String>
+    <system:String
+        x:Key="NavigatorPage.Grouping">Grouping</system:String>
+    <system:String
+        x:Key="NavigatorPage.ClearGrouping">Clear grouping</system:String>
+    <system:String
+        x:Key="GroupingDialog.Title">Grouping</system:String>
+    <system:String
+        x:Key="GroupingDialog.Description">Grouping levels from outermost to innermost.</system:String>
+    <system:String
+        x:Key="GroupingDialog.AddLevel">Add level</system:String>
+    <system:String
+        x:Key="GroupingDialog.Up">Move up</system:String>
+    <system:String
+        x:Key="GroupingDialog.Down">Move down</system:String>
+    <system:String
+        x:Key="GroupingDialog.RemoveLevel">Remove level</system:String>
+    <system:String
+        x:Key="GroupingDialog.Empty">Ungrouped list</system:String>
+    <system:String
+        x:Key="GroupingDialog.Clear">Clear grouping</system:String>
+    <system:String
+        x:Key="Details.ClashProperties">Clash properties</system:String>
+    <system:String
+        x:Key="Details.ElementProperties">Element properties</system:String>
+    <system:String
+        x:Key="Details.Visited">Viewed</system:String>
+    <system:String
+        x:Key="Details.Collapse">Collapse</system:String>
+    <system:String
+        x:Key="Details.Expand">Expand properties</system:String>
+    <system:String
+        x:Key="Details.Name">Name</system:String>
+    <system:String
+        x:Key="Details.Status">Status</system:String>
+    <system:String
+        x:Key="Details.Volume">Intersection volume, m³</system:String>
+    <system:String
+        x:Key="Details.Percent1">Element 1 intersection %</system:String>
+    <system:String
+        x:Key="Details.Percent2">Element 2 intersection %</system:String>
+    <system:String
+        x:Key="Details.Comments">Comments</system:String>
+    <system:String
+        x:Key="Details.InvalidData">The intersection percentage could not be calculated.</system:String>
+    <system:String
+        x:Key="Details.Rename">Rename clash</system:String>
+    <system:String
+        x:Key="Details.NoSelection">Select a clash from the list</system:String>
+    <system:String
+        x:Key="Details.Imaginary">Element without a clash</system:String>
+    <system:String
+        x:Key="Details.Element1">Element 1</system:String>
+    <system:String
+        x:Key="Details.Element2">Element 2</system:String>
+    <system:String
+        x:Key="Details.NoElement">Missing</system:String>
+    <system:String
+        x:Key="Details.Id">Id</system:String>
+    <system:String
+        x:Key="Details.Category">Category</system:String>
+    <system:String
+        x:Key="Details.Family">Family</system:String>
+    <system:String
+        x:Key="Details.Type">Type</system:String>
+    <system:String
+        x:Key="Details.Level">Level</system:String>
+    <system:String
+        x:Key="Details.File">File</system:String>
+    <system:String
+        x:Key="Details.ElementVolume">Volume, m³</system:String>
+    <system:String
+        x:Key="Details.NoParams">No additional parameters</system:String>
+    <system:String
+        x:Key="ClashRenameDialog.Title">Rename clash</system:String>
+    <system:String
+        x:Key="Save">Save</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Title">3D view settings</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.SectionBox">Apply section box</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.SectionBoxMode">Section box mode</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.SectionBoxOffset">Section box offset, mm</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Isolate">Isolate clash elements</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Color">Color clash elements</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Element1">Element 1</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Element2">Element 2</system:String>
+    <system:String
+        x:Key="NavigatorParamsDialog.Title">Additional parameters</system:String>
+    <system:String
+        x:Key="NavigatorParamsDialog.Description">Parameter values appear in order in element properties and are available in filters, grouping, and columns.</system:String>
+    <system:String
+        x:Key="NavigatorParamsDialog.Empty">Use + to add a parameter.</system:String>
+    <system:String
+        x:Key="NavigatorPage.ViewSettings">3D view settings</system:String>
+    <system:String
+        x:Key="Details.ExtraParams">Additional parameters</system:String>
 </ResourceDictionary>

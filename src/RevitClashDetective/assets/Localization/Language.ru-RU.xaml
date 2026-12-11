@@ -1,4 +1,4 @@
-﻿<ResourceDictionary
+<ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:system="clr-namespace:System;assembly=mscorlib">
@@ -12,6 +12,14 @@
 
     <system:String
         x:Key="SettingsWindow.Title">Настройки</system:String>
+    <system:String
+        x:Key="ChecksPage.Title">Проверки</system:String>
+    <system:String
+        x:Key="ChecksPage.Run">Выполнить проверки</system:String>
+    <system:String
+        x:Key="PageMenu.SaveChangesPrompt">Сохраните изменения</system:String>
+    <system:String
+        x:Key="PageMenu.Retry">Повторить</system:String>
 
     <system:String
         x:Key="ElementVisibilitySettings.ColorLabel">Цвет:</system:String>
@@ -131,19 +139,35 @@
     <system:String
         x:Key="FilterCreation.DeleteFilterPrompt">Удалить фильтры "{0}"?</system:String>
     <system:String
-        x:Key="FilterCreation.SuccessSave">Поисковые наборы успешно сохранены</system:String>
-    <system:String
-        x:Key="FilterCreation.SuccessLoad">Файл поисковых наборов успешно загружен</system:String>
-    <system:String
         x:Key="FilterCreation.SavePrompt">Сохранить поисковые наборы?</system:String>
     <system:String
         x:Key="FilterCreation.CannotSavePrompt">Нельзя сохранить текущую конфигурацию, закрыть окно без сохранения?</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Back">Назад к поисковым наборам</system:String>
+    <system:String
+        x:Key="SearchSetPreview.ShowAll">Показать весь набор</system:String>
+    <system:String
+        x:Key="SearchSetPreview.ShowAllTooltip">Показать весь набор элементов на виде целиком</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Title">Проверка поискового набора:</system:String>
+    <system:String
+        x:Key="SearchSetPreview.File">Файл</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Category">Категория</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Id">Идентификатор</system:String>
+    <system:String
+        x:Key="SearchSetPreview.FamilyName">Имя семейства</system:String>
+    <system:String
+        x:Key="SearchSetPreview.TypeName">Имя типоразмера</system:String>
+    <system:String
+        x:Key="SearchSetPreview.Invert">Инвертировать</system:String>
 
     <system:String
         xml:space="preserve"
         x:Key="FilterCreation.Validation.NotLoadedFilters">Не удалось загрузить поисковые наборы:
-{0}
-Скорее всего в них есть категории или параметры, недоступные в этом файле.</system:String>
+    {0}
+    Скорее всего в них есть категории или параметры, недоступные в этом файле.</system:String>
 
     <system:String
         x:Key="MainWindow.Title">Проверки на коллизии</system:String>
@@ -178,12 +202,6 @@
     <system:String
         x:Key="MainWindow.CheckDefaultName">Без имени</system:String>
     <system:String
-        x:Key="MainWindow.SuccessClashDetection">Проверка на коллизии прошла успешно</system:String>
-    <system:String
-        x:Key="MainWindow.SuccessSave">Файл проверок успешно сохранен</system:String>
-    <system:String
-        x:Key="MainWindow.SuccessLoad">Файл проверок успешно загружен</system:String>
-    <system:String
         x:Key="MainWindow.SavePrompt">Сохранить настройки проверок?</system:String>
 
     <system:String
@@ -204,17 +222,7 @@
         x:Key="MainWindow.Validation.SelectAnyCheck">Для поиска коллизий должна быть выбрана хотя бы одна проверка.</system:String>
 
     <system:String
-        x:Key="Navigator.DeletePrompt">Вы уверены, что хотите удалить файл?</system:String>
-    <system:String
-        x:Key="Navigator.SavePrompt">Сохранить отчеты о коллизиях?</system:String>
-    <system:String
-        x:Key="Navigator.CannotSavePrompt">Нельзя сохранить текущую конфигурацию, закрыть окно без сохранения?</system:String>
-    <system:String
-        x:Key="Navigator.SuccessSave">Файл успешно сохранен</system:String>
-    <system:String
-        x:Key="Navigator.SuccessLoad">Файл успешно загружен</system:String>
-    <system:String
-        x:Key="Navigator.ClashComments">Комментарии коллизии '{0}'</system:String>
+        x:Key="Navigator.ClashComments">Комментарии коллизии «{0}»</system:String>
 
     <system:String
         x:Key="ReportsMerge.ConflictedClashes">Конфликтующие коллизии</system:String>
@@ -230,6 +238,10 @@
 
     <system:String
         x:Key="ConfigLoader.InvalidFile">Неверный файл конфигурации.</system:String>
+    <system:String
+        x:Key="SearchSetsPage.Error.LegacyFormat">Файл использует старый формат поисковых наборов. Экспортируйте наборы из версии с RevitFiltration.</system:String>
+    <system:String
+        x:Key="ChecksPage.DeletePrompt">Удалить выбранные проверки? {0}</system:String>
 
     <system:String
         x:Key="ClashStatus.Active">Активно</system:String>
@@ -239,4 +251,342 @@
         x:Key="ClashStatus.Solved">Исправлено</system:String>
     <system:String
         x:Key="ClashStatus.Imaginary">Нет пересечения</system:String>
+    <system:String
+        x:Key="ClashDetectiveWindow.Title">Диспетчер коллизий</system:String>
+    <system:String
+        x:Key="Navigator.Title">Навигатор</system:String>
+    <system:String
+        x:Key="Navigator.DeleteReportPrompt">Отчёт «{0}» и все комментарии к его коллизиям будут удалены без возможности восстановления.</system:String>
+    <system:String
+        x:Key="Delete">Удалить</system:String>
+    <system:String
+        x:Key="Close">Закрыть</system:String>
+    <system:String
+        x:Key="NavigatorPage.Load">Загрузить отчёт из файла</system:String>
+    <system:String
+        x:Key="NavigatorPage.SaveAllReports">Сохранить все отчёты</system:String>
+    <system:String
+        x:Key="NavigatorPage.SaveAs">Сохранить как…</system:String>
+    <system:String
+        x:Key="NavigatorPage.OpenFolder">Открыть папку с отчётами</system:String>
+    <system:String
+        x:Key="NavigatorPage.Delete">Удалить отчёт</system:String>
+    <system:String
+        x:Key="NavigatorPage.ReportNotFound">Отчёт «{0}» не найден.</system:String>
+    <system:String
+        x:Key="NavigatorPage.ReportConflict">Отчёт «{0}» изменился на диске. Несохранённые изменения сохранены.</system:String>
+    <system:String
+        x:Key="NavigatorPage.NameHeader">Название</system:String>
+    <system:String
+        x:Key="NavigatorPage.StatusHeader">Статус</system:String>
+    <system:String
+        x:Key="LoadModeDialog.Load">Загрузить</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Title">Загрузка отчёта: конфликтующие коллизии</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Description">Часть коллизий в файле отличается от открытого отчёта. Для каждой коллизии выберите, какие значения оставить. Остальные коллизии объединятся автоматически.</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.ReportsTree">Отчёты, требующие внимания</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Existing">Существующая версия</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Importing">Импортируемая версия</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Result">Итоговый вариант</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.ClashInfo">Информация о коллизии</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Show">Показать</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Load">Загрузить</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.SelectClash">Выберите коллизию слева</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.File">Файл</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Category">Категория</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Family">Семейство</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Element1">Элемент 1</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Element2">Элемент 2</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Comments">Комментарии</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Name">Название</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.Status">Статус</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.ShowComments">Показать комментарии</system:String>
+    <system:String
+        x:Key="ReportsMergeDialog.PickElement">Выделить элемент в модели</system:String>
+    <system:String
+        x:Key="NavigatorPage.Clashes">Коллизии</system:String>
+    <system:String
+        x:Key="NavigatorPage.ShowImaginary">Элементы без пересечений</system:String>
+    <system:String
+        x:Key="NavigatorPage.ShowImaginaryTooltip">Показывает элементы из поисковых наборов данной проверки, которые не образуют коллизий. При этом процент пересечения пересчитывается.</system:String>
+    <system:String
+        x:Key="NavigatorPage.Stats">Пересечение выборок:</system:String>
+    <system:String
+        x:Key="NavigatorPage.NoIntersection">без пересечения</system:String>
+    <system:String
+        x:Key="NavigatorPage.Selected">Выбрано:</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickInModel">Выделить в модели</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickFirst">Выделить элементы 1 выбранных коллизий</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickSecond">Выделить элементы 2 выбранных коллизий</system:String>
+    <system:String
+        x:Key="NavigatorPage.PickBoth">Выделить оба элемента выбранных коллизий</system:String>
+    <system:String
+        x:Key="NavigatorPage.Show">Показать</system:String>
+    <system:String
+        x:Key="NavigatorPage.ShowTooltip">Показать на 3D-виде</system:String>
+    <system:String
+        x:Key="NavigatorPage.OpenComments">Открыть комментарии</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.ClashName">Название</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.ClashStatus">Статус</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.Comments">Комм.</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.IntersectionVolume">Объём, м³</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstElementIntersectionPercentage">% эл. 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondElementIntersectionPercentage">% эл. 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstId">Id 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstCategory">Категория 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstFamilyName">Семейство 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstTypeName">Тип 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstLevel">Уровень 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstDocumentName">Файл 1</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.FirstElementVolume">Объём 1, м³</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondId">Id 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondCategory">Категория 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondFamilyName">Семейство 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondTypeName">Тип 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondLevel">Уровень 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondDocumentName">Файл 2</system:String>
+    <system:String
+        x:Key="NavigatorPage.Header.SecondElementVolume">Объём 2, м³</system:String>
+    <system:String
+        x:Key="CommentsDialog.Empty">Комментариев пока нет</system:String>
+    <system:String
+        x:Key="CommentsDialog.NewComment">Новый комментарий</system:String>
+    <system:String
+        x:Key="CommentsDialog.Add">Добавить комментарий</system:String>
+    <system:String
+        x:Key="CommentsDialog.Delete">Удалить комментарий</system:String>
+    <system:String
+        x:Key="ClashProperty.ClashName">Название</system:String>
+    <system:String
+        x:Key="ClashProperty.ClashStatus">Статус</system:String>
+    <system:String
+        x:Key="ClashProperty.Comments">Комментарии</system:String>
+    <system:String
+        x:Key="ClashProperty.IntersectionVolume">Объём пересечения, м³</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstElementIntersectionPercentage">% пересечения элемента 1</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondElementIntersectionPercentage">% пересечения элемента 2</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstId">Id 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstCategory">Категория 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstFamilyName">Семейство 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstTypeName">Тип 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstLevel">Уровень 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstDocumentName">Файл 1</system:String>
+    <system:String
+        x:Key="ClashProperty.FirstElementVolume">Объём 1, м³</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondId">Id 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondCategory">Категория 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondFamilyName">Семейство 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondTypeName">Тип 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondLevel">Уровень 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondDocumentName">Файл 2</system:String>
+    <system:String
+        x:Key="ClashProperty.SecondElementVolume">Объём 2, м³</system:String>
+    <system:String
+        x:Key="ClashPropertyGroup.Clash">Коллизия</system:String>
+    <system:String
+        x:Key="ClashPropertyGroup.FirstElement">Элемент 1</system:String>
+    <system:String
+        x:Key="ClashPropertyGroup.SecondElement">Элемент 2</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Title">Столбцы списка</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Description">Отметьте свойства, которые показывать столбцами. Список дополнительных параметров редактируется в панели свойств.</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Extra">Дополнительные</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Apply">Применить</system:String>
+    <system:String
+        x:Key="ColumnsDialog.Default">По умолчанию</system:String>
+    <system:String
+        x:Key="NavigatorPage.Columns">Столбцы списка</system:String>
+    <system:String
+        x:Key="NavigatorPage.Search">Поиск по всем свойствам</system:String>
+    <system:String
+        x:Key="NavigatorPage.Filter">Фильтр по свойствам</system:String>
+    <system:String
+        x:Key="NavigatorPage.ClearFilter">Сбросить фильтр</system:String>
+    <system:String
+        x:Key="FilterDialog.Title">Фильтр коллизий</system:String>
+    <system:String
+        x:Key="FilterDialog.Description">Условия сравнивают строковые значения свойств коллизии и её элементов. Регистр не учитывается.</system:String>
+    <system:String
+        x:Key="FilterDialog.ShowWhen">Показывать, если выполняются</system:String>
+    <system:String
+        x:Key="FilterDialog.MatchAll">все условия (И)</system:String>
+    <system:String
+        x:Key="FilterDialog.MatchAny">любое условие (ИЛИ)</system:String>
+    <system:String
+        x:Key="FilterDialog.Value">Значение</system:String>
+    <system:String
+        x:Key="FilterDialog.AddRule">Добавить условие</system:String>
+    <system:String
+        x:Key="FilterDialog.RemoveRule">Удалить условие</system:String>
+    <system:String
+        x:Key="FilterDialog.Reset">Сбросить</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.Contains">содержит</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.NotContains">не содержит</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.Equals">равно</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.NotEquals">не равно</system:String>
+    <system:String
+        x:Key="ClashFilterOperator.StartsWith">начинается с</system:String>
+    <system:String
+        x:Key="NavigatorPage.Grouping">Группировка</system:String>
+    <system:String
+        x:Key="NavigatorPage.ClearGrouping">Убрать группировку</system:String>
+    <system:String
+        x:Key="GroupingDialog.Title">Группировка</system:String>
+    <system:String
+        x:Key="GroupingDialog.Description">Уровни вложенности, сверху вниз.</system:String>
+    <system:String
+        x:Key="GroupingDialog.AddLevel">Добавить уровень</system:String>
+    <system:String
+        x:Key="GroupingDialog.Up">Выше</system:String>
+    <system:String
+        x:Key="GroupingDialog.Down">Ниже</system:String>
+    <system:String
+        x:Key="GroupingDialog.RemoveLevel">Удалить уровень</system:String>
+    <system:String
+        x:Key="GroupingDialog.Empty">Без группировки — плоский список</system:String>
+    <system:String
+        x:Key="GroupingDialog.Clear">Без группировки</system:String>
+    <system:String
+        x:Key="Details.ClashProperties">Свойства коллизии</system:String>
+    <system:String
+        x:Key="Details.ElementProperties">Свойства элементов</system:String>
+    <system:String
+        x:Key="Details.Visited">Просмотрено</system:String>
+    <system:String
+        x:Key="Details.Collapse">Свернуть</system:String>
+    <system:String
+        x:Key="Details.Expand">Показать панель свойств</system:String>
+    <system:String
+        x:Key="Details.Name">Название</system:String>
+    <system:String
+        x:Key="Details.Status">Статус</system:String>
+    <system:String
+        x:Key="Details.Volume">Объём пересечения, м³</system:String>
+    <system:String
+        x:Key="Details.Percent1">% пересечения элемента 1</system:String>
+    <system:String
+        x:Key="Details.Percent2">% пересечения элемента 2</system:String>
+    <system:String
+        x:Key="Details.Comments">Комментарии</system:String>
+    <system:String
+        x:Key="Details.InvalidData">Не удалось рассчитать процент пересечения.</system:String>
+    <system:String
+        x:Key="Details.Rename">Переименовать коллизию</system:String>
+    <system:String
+        x:Key="Details.NoSelection">Выберите коллизию в списке</system:String>
+    <system:String
+        x:Key="Details.Imaginary">Элемент без пересечения</system:String>
+    <system:String
+        x:Key="Details.Element1">Элемент 1</system:String>
+    <system:String
+        x:Key="Details.Element2">Элемент 2</system:String>
+    <system:String
+        x:Key="Details.NoElement">нет</system:String>
+    <system:String
+        x:Key="Details.Id">Id</system:String>
+    <system:String
+        x:Key="Details.Category">Категория</system:String>
+    <system:String
+        x:Key="Details.Family">Семейство</system:String>
+    <system:String
+        x:Key="Details.Type">Тип</system:String>
+    <system:String
+        x:Key="Details.Level">Уровень</system:String>
+    <system:String
+        x:Key="Details.File">Файл</system:String>
+    <system:String
+        x:Key="Details.ElementVolume">Объём, м³</system:String>
+    <system:String
+        x:Key="Details.NoParams">Список дополнительных параметров пуст</system:String>
+    <system:String
+        x:Key="ClashRenameDialog.Title">Переименовать коллизию</system:String>
+    <system:String
+        x:Key="Save">Сохранить</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Title">Настройки показа на 3D-виде</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.SectionBox">Делать 3D подрезку</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.SectionBoxMode">Режим 3D подрезки</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.SectionBoxOffset">Отступ подрезки, мм</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Isolate">Изолировать элементы коллизии</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Color">Окрашивать элементы коллизии</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Element1">Элемент 1</system:String>
+    <system:String
+        x:Key="ViewSettingsDialog.Element2">Элемент 2</system:String>
+    <system:String
+        x:Key="NavigatorParamsDialog.Title">Дополнительные параметры</system:String>
+    <system:String
+        x:Key="NavigatorParamsDialog.Description">Значения параметров показываются в свойствах элементов сверху вниз и доступны в фильтре, группировке и столбцах.</system:String>
+    <system:String
+        x:Key="NavigatorParamsDialog.Empty">Список пуст. Добавьте параметр кнопкой «+».</system:String>
+    <system:String
+        x:Key="NavigatorPage.ViewSettings">Настройки показа на 3D-виде</system:String>
+    <system:String
+        x:Key="Details.ExtraParams">Дополнительные параметры</system:String>
 </ResourceDictionary>

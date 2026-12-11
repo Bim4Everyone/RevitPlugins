@@ -57,10 +57,6 @@ internal class SearchSetViewModel : BaseViewModel {
         Grid = new GridControlViewModel(_revitRepository, _elements);
     }
 
-    /// <summary>
-    /// Возвращает элементы заданных в наборе категорий, которые проходят правила фильтра,
-    /// либо элементы, попадающие в инвертированный набор.
-    /// </summary>
     private IEnumerable<ElementModel> FindElements(DocInfo docInfo) {
         var categories = FilterContext.SelectedCategories.ToList();
         return new FilteredElementCollector(docInfo.Doc)

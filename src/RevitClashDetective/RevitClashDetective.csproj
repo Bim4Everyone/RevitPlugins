@@ -1,6 +1,5 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<UseDevExpress>true</UseDevExpress>
 		<UseRevitClashes>true</UseRevitClashes>
 		<UseRevitFiltration>true</UseRevitFiltration>
 		<UseWpfUI>true</UseWpfUI>

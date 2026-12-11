@@ -32,7 +32,7 @@
         <Rectangle
             Width="30"
             Height="30"
-            Margin="10 0 20 0"
+            Margin="8 0 14 0"
             StrokeThickness="2"
             RadiusX="4"
             RadiusY="4"
@@ -54,7 +54,7 @@
             Style="{StaticResource CustomLabel}"
             Content="{Binding TransparencyLabel}" />
         <Slider
-            Margin="10 0"
+            Margin="8 0"
             Width="100"
             Minimum="0"
             Maximum="100"

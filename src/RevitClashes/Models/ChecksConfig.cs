@@ -32,32 +32,3 @@ internal class ChecksConfig : ProjectConfig {
             .Build<ChecksConfig>();
     }
 }
-
-internal class Check {
-    public string Name { get; set; }
-    public SelectionConfig FirstSelection { get; set; }
-    public SelectionConfig SecondSelection { get; set; }
-}
-
-internal class SelectionConfig {
-    public List<string> Filters { get; set; } = [];
-    public List<string> Files { get; set; } = [];
-}
-
-internal class RevitClashDetectiveConfig : ProjectConfig {
-    [JsonIgnore]
-    public override string ProjectConfigPath { get; set; }
-    [JsonIgnore]
-    public override IConfigSerializer Serializer { get; set; }
-    public string LastRunPath { get; set; }
-
-    public static RevitClashDetectiveConfig GetRevitClashDetectiveConfig() {
-        return new dosymep.Bim4Everyone.ProjectConfigs.ProjectConfigBuilder()
-            .SetPluginName(nameof(RevitClashDetective))
-            .SetProjectConfigName(nameof(RevitClashDetectiveConfig))
-            .SetRevitVersion(ModuleEnvironment.RevitVersion)
-            .SetSerializer(new ConfigSerializer())
-            .Build<RevitClashDetectiveConfig>();
-
-    }
-}

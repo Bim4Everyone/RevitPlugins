@@ -3,9 +3,9 @@
   "Solution": "RevitPlugins.slnx",
   "PluginName": "RevitClashDetective",
   "PublishDirectory": "01.BIM.extension\\BIM.tab\\bin",
-  "RevitVersions": ["Rv2020", "Rv2021", "Rv2022", "Rv2023", "Rv2024"],
+  "RevitVersions": ["Rv2022", "Rv2023", "Rv2024"],
   "IconUrl": "https://icons8.com/icon/14079/search",
-  "BundleName": "Навигатор коллизий",
+  "BundleName": "Коллизии",
   "BundleType": "InvokeButton",
-  "BundleOutput": "01.BIM.extension\\BIM.tab\\Проверки.panel\\коллизии.stack"
+  "BundleOutput": "01.BIM.extension\\BIM.tab\\Проверки.panel"
 }

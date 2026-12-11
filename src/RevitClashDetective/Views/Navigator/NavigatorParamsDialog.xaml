@@ -1,0 +1,101 @@
+<ui:ContentDialog
+    x:Class="RevitClashDetective.Views.Navigator.NavigatorParamsDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    xmlns:navigator="clr-namespace:RevitClashDetective.Views.Navigator"
+    x:ClassModifier="internal"
+    Title="{me:LocalizationSource NavigatorParamsDialog.Title}"
+    DialogMaxWidth="760"
+    PrimaryButtonAppearance="Primary"
+    PrimaryButtonText="{me:LocalizationSource Save}"
+    IsPrimaryButtonEnabled="{Binding CanSave}"
+    CloseButtonText="{me:LocalizationSource Cancel}">
+    <ui:ContentDialog.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../../Resources/CustomStyles.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Wpf.Ui;component/Controls/ContentDialog/ContentDialog.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style
+                BasedOn="{StaticResource {x:Type ui:ContentDialog}}"
+                TargetType="{x:Type navigator:NavigatorParamsDialog}" />
+        </ResourceDictionary>
+    </ui:ContentDialog.Resources>
+    <StackPanel>
+        <Border
+            ToolTip="{me:LocalizationSource SettingsWindow.ParamsTooltip}"
+            Style="{StaticResource CustomBorder}">
+            <DockPanel
+                LastChildFill="True">
+                <Label
+                    DockPanel.Dock="Top"
+                    Content="{me:LocalizationSource SettingsWindow.ParamsLabel}" />
+                <DockPanel
+                    DockPanel.Dock="Top"
+                    HorizontalAlignment="Left">
+                    <ui:Button
+                        Width="Auto"
+                        ToolTip="{me:LocalizationSource SettingsWindow.AddParamTooltip}"
+                        Content="{ui:SymbolIcon Symbol=Add20}"
+                        Command="{Binding AddParamCommand}" />
+                    <ui:Button
+                        Width="Auto"
+                        Margin="4 0"
+                        ToolTip="{me:LocalizationSource SettingsWindow.RemoveParamTooltip}"
+                        Content="{ui:SymbolIcon Symbol=Delete20}"
+                        Command="{Binding RemoveParamCommand}"
+                        CommandParameter="{Binding SelectedParam}" />
+                    <ui:Button
+                        Width="Auto"
+                        ToolTip="{me:LocalizationSource SettingsWindow.MoveParamUpTooltip}"
+                        Content="{ui:SymbolIcon Symbol=ArrowUp20}"
+                        Command="{Binding MoveParamUpCommand}"
+                        CommandParameter="{Binding SelectedParam}" />
+                    <ui:Button
+                        Margin="4 0 0 0"
+                        Width="Auto"
+                        ToolTip="{me:LocalizationSource SettingsWindow.MoveParamDownTooltip}"
+                        Content="{ui:SymbolIcon Symbol=ArrowDown20}"
+                        Command="{Binding MoveParamDownCommand}"
+                        CommandParameter="{Binding SelectedParam}" />
+                </DockPanel>
+                <ui:ListView
+                    MaxHeight="320"
+                    SelectionMode="Single"
+                    ItemsSource="{Binding Params}"
+                    SelectedItem="{Binding SelectedParam}">
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Border
+                                Style="{StaticResource CustomBorder}">
+                                <DockPanel
+                                    LastChildFill="True">
+                                    <ui:Button
+                                        Margin="4 0 0 0"
+                                        Width="Auto"
+                                        Height="36"
+                                        DockPanel.Dock="Right"
+                                        HorizontalAlignment="Right"
+                                        ToolTip="{me:LocalizationSource SettingsWindow.RemoveParamTooltip}"
+                                        Content="{ui:SymbolIcon Symbol=Delete20}"
+                                        Command="{Binding DataContext.RemoveParamCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                        CommandParameter="{Binding}" />
+                                    <ui:TextBox
+                                        Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                        ToolTip="{Binding Name}" />
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ui:ListView>
+            </DockPanel>
+        </Border>
+        <ui:TextBlock
+            Margin="0 4 0 0"
+            TextWrapping="Wrap"
+            Style="{StaticResource CustomErrorText}"
+            Text="{Binding ErrorText}" />
+    </StackPanel>
+</ui:ContentDialog>

@@ -10,19 +10,16 @@ using Autodesk.Revit.UI;
 using dosymep.Bim4Everyone;
 using dosymep.Bim4Everyone.ProjectParams;
 using dosymep.Bim4Everyone.SimpleServices;
-using dosymep.Bim4Everyone.SystemParams;
 using dosymep.Revit;
 using dosymep.Revit.Geometry;
 using dosymep.SimpleServices;
 
 using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.Models.Extensions;
-using RevitClashDetective.Models.FilterableValueProviders;
 using RevitClashDetective.Models.GraphicView;
 using RevitClashDetective.Models.Handlers;
 using RevitClashDetective.Models.Interfaces;
 
-using ParameterValueProvider = RevitClashDetective.Models.FilterableValueProviders.ParameterValueProvider;
 
 namespace RevitClashDetective.Models;
 internal class RevitRepository {
@@ -176,12 +173,6 @@ internal class RevitRepository {
         return doc == null || elementId.IsNull() ? null : doc.GetElement(elementId);
     }
 
-    public List<Collector> GetCollectors() {
-        return DocInfos
-            .Select(item => new Collector(item.Doc))
-            .ToList();
-    }
-
     public List<RevitLinkInstance> GetRevitLinkInstances() {
         return new FilteredElementCollector(Doc)
             .OfClass(typeof(RevitLinkInstance))
@@ -208,16 +199,6 @@ internal class RevitRepository {
     public List<Category> GetCategories() {
         return ParameterFilterProvider.GetAllModelCategories(Doc, _view)
             .Select(c => Category.GetCategory(Doc, c))
-            .ToList();
-    }
-
-    public List<ParameterValueProvider> GetParameters(Document doc, IEnumerable<Category> categories) {
-        return categories
-            .SelectMany(item => ParameterFilterUtilities.GetFilterableParametersInCommon(doc, new[] { item.Id }).Select(p => GetParam(doc, item, p)))
-            .Where(item => item.RevitParam.Id != Enum.GetName(typeof(BuiltInParameter), BuiltInParameter.ELEM_PARTITION_PARAM))
-            .GroupBy(item => item.Name)
-            .Where(item => item.Count() > categories.Count() - 1)
-            .SelectMany(FilterParamProviders)
             .ToList();
     }
 
@@ -264,6 +245,7 @@ internal class RevitRepository {
             .Where(e => e != null)
             .Where(e => e.IsFromDocument(Doc))
             .Select(e => e.Id)
+            .Distinct()
             .ToArray();
         if(elements.Length == 0) {
             return;
@@ -284,13 +266,16 @@ internal class RevitRepository {
             .Where(item => item.DocInfo != null && item.Element != null)
             .ToArray();
         var references = new List<Reference>();
+        var selected = new HashSet<(ElementId LinkId, ElementId ElementId)>();
         foreach(var elInfo in elementsInfo) {
             if(elInfo.Element.IsFromDocument(Doc)) {
-                references.Add(new Reference(elInfo.Element));
+                if(selected.Add((ElementId.InvalidElementId, elInfo.Element.Id))) {
+                    references.Add(new Reference(elInfo.Element));
+                }
             } else {
-                var link = links.FirstOrDefault(l => l.GetLinkDocument().Equals(elInfo.DocInfo.Doc)
+                var link = links.FirstOrDefault(l => Equals(l.GetLinkDocument(), elInfo.DocInfo.Doc)
                     && l.GetTransform().AlmostEqual(elInfo.DocInfo.Transform));
-                if(link != null) {
+                if(link != null && selected.Add((link.Id, elInfo.Element.Id))) {
                     references.Add(new Reference(elInfo.Element).CreateLinkReference(link));
                 }
             }
@@ -547,24 +532,6 @@ internal class RevitRepository {
             .Where(item => item.Bb != null && item.Transform != null)
             .Select(item => item.Bb.GetTransformedBoundingBox(item.Transform))
             .ToArray();
-    }
-
-    private ParameterValueProvider GetParam(Document doc, Category category, ElementId elementId) {
-        var revitParam = ParameterInitializer.InitializeParameter(doc, elementId);
-        return elementId.IsSystemId()
-            ? new ParameterValueProvider(this, revitParam, $"{revitParam.Name} ({category.Name})")
-            : new ParameterValueProvider(this, revitParam);
-    }
-
-    private IEnumerable<ParameterValueProvider> FilterParamProviders(IEnumerable<ParameterValueProvider> providers) {
-        if(providers.First().RevitParam is SystemParam) {
-            if(providers.All(item => item.RevitParam.Id.Equals(providers.First().RevitParam.Id, StringComparison.CurrentCultureIgnoreCase))) {
-                providers.First().DisplayValue = providers.First().Name;
-                return new[] { providers.First() };
-            }
-            return providers;
-        }
-        return new[] { providers.First() };
     }
 
     private bool IsRvtLink(RevitLinkInstance link) {

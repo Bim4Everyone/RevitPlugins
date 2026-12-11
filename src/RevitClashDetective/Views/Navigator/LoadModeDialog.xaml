@@ -1,0 +1,48 @@
+<ui:ContentDialog
+    x:Class="RevitClashDetective.Views.Navigator.LoadModeDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    xmlns:vm="clr-namespace:RevitClashDetective.ViewModels.Navigator"
+    xmlns:navigator="clr-namespace:RevitClashDetective.Views.Navigator"
+    mc:Ignorable="d"
+    x:ClassModifier="internal"
+    Title="{me:LocalizationSource ReportsResolver.Header}"
+    DialogMaxWidth="560"
+    PrimaryButtonAppearance="Primary"
+    PrimaryButtonText="{me:LocalizationSource LoadModeDialog.Load}"
+    CloseButtonText="{me:LocalizationSource Cancel}"
+    d:DataContext="{d:DesignInstance vm:LoadModeViewModel, IsDesignTimeCreatable=False}">
+    <ui:ContentDialog.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary
+                    Source="pack://application:,,,/Wpf.Ui;component/Controls/ContentDialog/ContentDialog.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style
+                BasedOn="{StaticResource {x:Type ui:ContentDialog}}"
+                TargetType="{x:Type navigator:LoadModeDialog}" />
+        </ResourceDictionary>
+    </ui:ContentDialog.Resources>
+    <StackPanel>
+        <ui:TextBlock
+            TextWrapping="Wrap"
+            Text="{Binding Description}" />
+        <ItemsControl
+            Margin="0 14 0 0"
+            ItemsSource="{Binding Options}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <RadioButton
+                        Margin="0 4"
+                        GroupName="LoadMode"
+                        Content="{Binding Name}"
+                        IsChecked="{Binding IsSelected}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</ui:ContentDialog>

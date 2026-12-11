@@ -38,13 +38,22 @@ internal class ProvidersClashDetector {
         _secondElements = _secondProvider.GetElements();
     }
 
+    [Obsolete("Use GetClashes(IProgressDialogFactory) instead.")]
     public List<ClashModel> GetClashes() {
+        return _mainElements.Count == 0
+            ? []
+            : GetClashes(GetPlatformService<IProgressDialogFactory>());
+    }
+
+    public List<ClashModel> GetClashes(IProgressDialogFactory progressDialogFactory) {
+        if(progressDialogFactory is null) {
+            throw new ArgumentNullException(nameof(progressDialogFactory));
+        }
         if(_mainElements.Count == 0) {
             return [];
         }
-        using var pb = GetPlatformService<IProgressDialogService>();
+        using var pb = progressDialogFactory.CreateDialog();
         pb.StepValue = _progressBarStep;
-        pb.DisplayTitleFormat = "Идёт расчёт... [{0}\\{1}]";
         var progress = pb.CreateProgress();
         pb.MaxValue = _secondElements.Count;
         var ct = pb.CreateCancellationToken();

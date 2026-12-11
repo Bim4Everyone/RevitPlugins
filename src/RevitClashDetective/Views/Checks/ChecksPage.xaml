@@ -1,0 +1,224 @@
+<core:WpfUIPlatformPage
+    x:Class="RevitClashDetective.Views.Checks.ChecksPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:core="clr-namespace:dosymep.WpfUI.Core"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+    xmlns:clashDetective="clr-namespace:RevitClashDetective.ViewModels.Checks"
+    xmlns:converters="clr-namespace:dosymep.WpfCore.Converters;assembly=dosymep.WpfCore"
+    xmlns:checks="clr-namespace:RevitClashDetective.Views.Checks"
+    xmlns:controls="clr-namespace:RevitClashDetective.Views.Controls"
+    ScrollViewer.CanContentScroll="False"
+    mc:Ignorable="d"
+    d:DesignHeight="650"
+    d:DesignWidth="1000"
+    d:DataContext="{d:DesignInstance clashDetective:ChecksPageViewModel, IsDesignTimeCreatable=False}"
+    x:ClassModifier="internal">
+    <core:WpfUIPlatformPage.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../../Resources/CustomStyles.xaml" />
+                <ResourceDictionary Source="../../Resources/CustomDataGrid.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Wpf.Ui;component/Controls/DataGrid/DataGrid.xaml" />
+                <ResourceDictionary
+                    Source="pack://application:,,,/Wpf.Ui;component/Controls/Button/Button.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <ui:TextBlock
+                x:Key="NameLabel"
+                Text="{me:LocalizationSource MainWindow.NameLabel}" />
+            <ui:TextBlock
+                x:Key="FirstSelectionLabel"
+                Text="{me:LocalizationSource MainWindow.FirstSelectionLabel}" />
+            <ui:TextBlock
+                x:Key="SecondSelectionLabel"
+                Text="{me:LocalizationSource MainWindow.SecondSelectionLabel}" />
+            <ui:TextBlock
+                x:Key="ShowClashesTooltip"
+                Text="{me:LocalizationSource MainWindow.ShowClashes}" />
+            <converters:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
+            <converters:BoolToVisibilityConverter
+                x:Key="InverseBoolToVisibilityConverter"
+                TrueValue="Collapsed" />
+        </ResourceDictionary>
+    </core:WpfUIPlatformPage.Resources>
+    <core:WpfUIPlatformPage.InputBindings>
+        <KeyBinding
+            Key="S"
+            Modifiers="Control"
+            Command="{Binding SaveClashesCommand}" />
+    </core:WpfUIPlatformPage.InputBindings>
+    <i:Interaction.Triggers>
+        <i:EventTrigger EventName="Loaded">
+            <i:InvokeCommandAction Command="{Binding InitializeCommand}" />
+        </i:EventTrigger>
+    </i:Interaction.Triggers>
+    <Grid IsEnabled="{Binding CanCancel}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <controls:PageMenuControl
+            Grid.Row="0"
+            Margin="0 0 0 8"
+            AddButtonCommand="{Binding AddCheckCommand}"
+            CopyButtonCommand="{Binding CopyCheckCommand}"
+            RenameButtonCommand="{Binding RenameCheckCommand}"
+            RemoveButtonCommand="{Binding RemoveCheckCommand}"
+            RemoveButtonCommandParameter="{Binding SelectedItems, ElementName=ChecksGrid}"
+            LoadButtonCommand="{Binding LoadClashCommand}"
+            SaveButtonCommand="{Binding SaveClashesCommand}"
+            ExportButtonCommand="{Binding SaveAsClashesCommand}"
+            ShowSaveChangesPrompt="{Binding HasUnsavedChanges}"
+            PageWarningMessage="{Binding ErrorText}" />
+
+        <Border
+            Grid.Row="1"
+            Style="{StaticResource CustomBorder}">
+            <DockPanel LastChildFill="True">
+                <DockPanel
+                    Margin="0 0 0 8"
+                    DockPanel.Dock="Top">
+                    <ui:TextBox
+                        DockPanel.Dock="Right"
+                        MinWidth="300"
+                        MaxWidth="300"
+                        HorizontalAlignment="Right"
+                        Text="{Binding ChecksFilter, UpdateSourceTrigger=PropertyChanged}"
+                        PlaceholderText="{me:LocalizationSource MainWindow.CheckSearch}" />
+                </DockPanel>
+                <ui:DataGrid
+                    x:Name="ChecksGrid"
+                    SelectionMode="Extended"
+                    AutoGenerateColumns="False"
+                    CanUserDeleteRows="False"
+                    CanUserReorderColumns="False"
+                    GridLinesVisibility="Horizontal"
+                    Style="{StaticResource CustomResizableDataGridStyle}"
+                    SelectedItem="{Binding SelectedCheck}"
+                    ItemsSource="{Binding Checks.View, UpdateSourceTrigger=PropertyChanged}">
+                    <ui:DataGrid.CellStyle>
+                        <Style
+                            TargetType="DataGridCell"
+                            BasedOn="{StaticResource DefaultDataGridCellStyle}">
+                            <Setter
+                                Property="VerticalAlignment"
+                                Value="Stretch" />
+                            <Setter
+                                Property="VerticalContentAlignment"
+                                Value="Stretch" />
+                            <Setter
+                                Property="HorizontalAlignment"
+                                Value="Stretch" />
+                            <Setter
+                                Property="HorizontalContentAlignment"
+                                Value="Stretch" />
+                            <Setter
+                                Property="Padding"
+                                Value="4 0" />
+                        </Style>
+                    </ui:DataGrid.CellStyle>
+                    <ui:DataGrid.Columns>
+                        <DataGridTemplateColumn
+                            Width="Auto"
+                            CanUserResize="False"
+                            CanUserSort="False">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <DockPanel HorizontalAlignment="Center">
+                                        <ui:SymbolIcon
+                                            Symbol="Warning20"
+                                            Visibility="{Binding ErrorText, Converter={StaticResource StringToVisibilityConverter}}"
+                                            ToolTip="{Binding ErrorText}" />
+                                        <CheckBox
+                                            Padding="0"
+                                            Margin="4 0 0 0"
+                                            IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn
+                            Width="150"
+                            CanUserSort="True"
+                            SortMemberPath="Name"
+                            Header="{StaticResource NameLabel}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ui:TextBlock
+                                        VerticalAlignment="Center"
+                                        TextTrimming="CharacterEllipsis"
+                                        ToolTip="{Binding Name}"
+                                        Text="{Binding Name}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn
+                            Width="*"
+                            CanUserSort="False"
+                            Header="{StaticResource FirstSelectionLabel}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <checks:SelectionView DataContext="{Binding FirstSelection, UpdateSourceTrigger=PropertyChanged}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn
+                            Width="*"
+                            CanUserSort="False"
+                            Header="{StaticResource SecondSelectionLabel}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <checks:SelectionView DataContext="{Binding SecondSelection, UpdateSourceTrigger=PropertyChanged}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn
+                            Width="Auto"
+                            CanUserResize="False"
+                            CanUserSort="False">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ui:Button
+                                        Command="{Binding ShowClashesCommand}"
+                                        ToolTip="{StaticResource ShowClashesTooltip}"
+                                        Content="{ui:SymbolIcon Symbol=Notebook20}"
+                                        Appearance="Primary">
+                                    </ui:Button>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </ui:DataGrid.Columns>
+                </ui:DataGrid>
+            </DockPanel>
+        </Border>
+
+        <StackPanel
+            Grid.Row="2"
+            Orientation="Horizontal"
+            HorizontalAlignment="Right">
+            <ui:TextBlock
+                Margin="8"
+                Text="{Binding ErrorText}"
+                Style="{StaticResource CustomErrorText}" />
+            <ui:Button
+                Width="100"
+                Margin="8"
+                Content="{me:LocalizationSource PageMenu.Retry}"
+                Command="{Binding InitializeCommand}"
+                Visibility="{Binding IsInitialized, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+            <ui:Button
+                MinWidth="100"
+                Margin="8"
+                IsDefault="True"
+                IsEnabled="{Binding CanCancel}"
+                Content="{me:LocalizationSource ChecksPage.Run}"
+                Command="{Binding FindClashesCommand}" />
+        </StackPanel>
+    </Grid>
+</core:WpfUIPlatformPage>

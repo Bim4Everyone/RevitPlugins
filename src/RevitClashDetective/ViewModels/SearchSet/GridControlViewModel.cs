@@ -1,103 +1,56 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Dynamic;
 using System.Linq;
+using System.Windows.Data;
 using System.Windows.Input;
 
 using Autodesk.Revit.DB;
 
 using dosymep.Revit;
 using dosymep.WPF.Commands;
-using dosymep.WPF.ViewModels;
-
-using pyRevitLabs.Json;
 
 using RevitClashDetective.Models;
 using RevitClashDetective.Models.Clashes;
 
 namespace RevitClashDetective.ViewModels.SearchSet;
-internal class GridControlViewModel : BaseViewModel {
+
+internal class GridControlViewModel {
     private readonly RevitRepository _revitRepository;
-    private readonly IEnumerable<ElementModel> _elements;
 
-    public GridControlViewModel(RevitRepository revitRepository,
-        IEnumerable<ElementModel> elements) {
+    public GridControlViewModel(RevitRepository revitRepository, IEnumerable<ElementModel> elements) {
         _revitRepository = revitRepository ?? throw new ArgumentNullException(nameof(revitRepository));
-        _elements = elements ?? throw new ArgumentNullException(nameof(elements));
-        InitializeRows();
+        if(elements is null) {
+            throw new ArgumentNullException(nameof(elements));
+        }
 
-        SelectCommand = RelayCommand.Create<ExpandoObject>(SelectElement, CanSelectElement);
+        Rows = new ListCollectionView(elements.Select(CreateRow).Where(row => row is not null).ToArray());
+        SelectCommand = RelayCommand.Create<SearchSetRow>(SelectElement, row => row is not null);
     }
 
-    public ObservableCollection<ExpandoObject> Rows { get; set; }
+    public ListCollectionView Rows { get; }
 
     public ICommand SelectCommand { get; }
 
-    private void InitializeRows() {
-        Rows = [];
-        foreach(var elementModel in _elements) {
-            var element = elementModel.GetElement(_revitRepository.DocInfos);
-            if(element is null) {
-                continue;
-            }
-            IDictionary<string, object> row = new ExpandoObject();
-            row.Add("File", RevitRepository.GetDocumentName(element.Document));
-            row.Add("Transform", JsonConvert.SerializeObject(elementModel.TransformModel));
-            row.Add("Category", element.Category?.Name);
-            row.Add("FamilyName", element.GetTypeId().IsNotNull() ? (element.Document.GetElement(element.GetTypeId()) as ElementType)?.FamilyName : null);
-            row.Add("Name", element.Name);
-            row.Add("Id", element.Id.GetIdValue());
-            Rows.Add((ExpandoObject) row);
+    private SearchSetRow CreateRow(ElementModel model) {
+        var element = model.GetElement(_revitRepository.DocInfos);
+        if(element is null) {
+            return null;
         }
+
+        var type = element.GetTypeId().IsNotNull()
+            ? element.Document.GetElement(element.GetTypeId()) as ElementType
+            : null;
+        return new SearchSetRow(
+            model,
+            RevitRepository.GetDocumentName(element.Document),
+            element.Category?.Name,
+            element.Id.GetIdValue(),
+            type?.FamilyName,
+            element.Name);
     }
 
-    private void SelectElement(ExpandoObject row) {
-        ((IDictionary<string, object>) row).TryGetValue("Id", out object resultId);
-        ((IDictionary<string, object>) row).TryGetValue("File", out object resultFile);
-        ((IDictionary<string, object>) row).TryGetValue("Transform", out object transform);
-        if(resultId == null) {
-            return;
-        }
-        if(resultFile != null) {
-            var element = GetElement(
-                GetElementId(resultId),
-                resultFile.ToString(),
-                JsonConvert.DeserializeObject<TransformModel>(transform.ToString()));
-            if(element != null) {
-                _revitRepository.SelectAndShowElement(new[] { element });
-            }
-        }
+    private void SelectElement(SearchSetRow row) {
+        _revitRepository.SelectAndShowElement([row.Element]);
     }
 
-    private bool CanSelectElement(ExpandoObject row) {
-        return row != null;
-    }
-
-    private ElementModel GetElement(ElementId id, string documentName, TransformModel transform) {
-        var doc = GetDocument(documentName);
-        return doc != null && id.IsNotNull() ? new ElementModel(doc.GetElement(id), transform) : null;
-    }
-    private Document GetDocument(string documentName) {
-        return _revitRepository
-            .DocInfos
-            .Select(item => item.Doc)
-            .FirstOrDefault(
-                item => RevitRepository
-                    .GetDocumentName(item)
-                    .Equals(documentName, StringComparison.CurrentCultureIgnoreCase));
-    }
-
-    private ElementId GetElementId(object idValue) {
-#if REVIT_2023_OR_LESS
-        if(idValue is int id) {
-            return new ElementId(id);
-        }
-#else
-        if(idValue is long id) {
-            return new ElementId(id);
-        }
-#endif
-        return ElementId.InvalidElementId;
-    }
 }
