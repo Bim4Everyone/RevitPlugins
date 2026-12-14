@@ -38,11 +38,20 @@ internal class ProvidersClashDetector {
         _secondElements = _secondProvider.GetElements();
     }
 
-    [Obsolete("Use GetClashes(IProgressDialogFactory) instead.")]
     public List<ClashModel> GetClashes() {
-        return _mainElements.Count == 0
-            ? []
-            : GetClashes(GetPlatformService<IProgressDialogFactory>());
+        if(_mainElements.Count == 0) {
+            return [];
+        }
+
+        using var pb = GetPlatformService<IProgressDialogService>();
+        pb.StepValue = _progressBarStep;
+        var progress = pb.CreateProgress();
+        pb.MaxValue = _secondElements.Count;
+        var ct = pb.CreateCancellationToken();
+
+        pb.Show();
+
+        return GetClashes(progress, ct).Distinct().ToList();
     }
 
     public List<ClashModel> GetClashes(IProgressDialogFactory progressDialogFactory) {
