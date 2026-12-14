@@ -111,6 +111,11 @@ internal class VirtualDimension {
     /// </summary>
     public int? WallThicknessSegment { get; set; }
 
+    /// <summary>
+    /// Одиночный размер стены, пролёт которого полностью покрывает эта цепочка проёмов.
+    /// </summary>
+    public VirtualDimension OpeningWallTotal { get; set; }
+
     public Point2D? ActualWallThicknessTextPosition { get; set; }
 
     public Point2D? ActualWallThicknessLeaderEnd { get; set; }

@@ -6,6 +6,7 @@ using System.Text;
 using dosymep.SimpleServices;
 
 using pyRevitLabs.Json;
+using pyRevitLabs.Json.Linq;
 
 namespace RevitDocumenter.Models.RoomDimensions.Settings;
 
@@ -31,6 +32,9 @@ internal class RoomDimensioningSettingsReader {
         RoomDimensioningSettings settings;
         try {
             string json = File.ReadAllText(path);
+            if(!string.IsNullOrWhiteSpace(json)) {
+                CheckShortChainThreshold(JToken.Parse(json));
+            }
             settings = JsonConvert.DeserializeObject<RoomDimensioningSettings>(json);
         } catch(JsonException ex) {
             throw new InvalidOperationException(
@@ -96,6 +100,19 @@ internal class RoomDimensioningSettingsReader {
         if(duplicate != null) {
             throw new InvalidOperationException(
                 $"{Localize("RoomDimensioningSettings.DuplicatePurposeValue")} {duplicate.Key}");
+        }
+    }
+
+    private void CheckShortChainThreshold(JToken root) {
+        if(root is not JObject config
+           || config.GetValue(nameof(RoomDimensioningSettings.Layout), StringComparison.OrdinalIgnoreCase)
+               is not JObject layout) {
+            return;
+        }
+        var value = layout.GetValue(nameof(LayoutSettings.ShortChainMaxSegments), StringComparison.OrdinalIgnoreCase);
+        if(value is not null && (value.Type != JTokenType.Integer || !int.TryParse(value.ToString(), out int count)
+                                || !LayoutSettings.IsValidShortChainMaxSegments(count))) {
+            throw new InvalidOperationException(Localize("RoomDimensioningSettings.ShortChainMaxSegmentsInvalid"));
         }
     }
 

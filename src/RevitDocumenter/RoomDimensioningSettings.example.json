@@ -9,6 +9,8 @@
     "DimensionWindows": false,
     "DimensionDoors": false,
     "DimensionWallThickness": false,
+    "SkipOverallForShortChains": false,
+    "ShortChainMaxSegments": 3,
     "FirstTierOffsetPrintMm": 8,
     "TierStepPrintMm": 7,
     "MaxWitnessLinePrintMm": 15

@@ -128,6 +128,10 @@ internal static class OpeningDimensionPlanner {
                 return false;
             }
             PreferCenteredOpeningText(shape, chain, layout, options, log);
+            if(total.Anchors.Count == 2 && Math.Abs(chain.Min - total.Min) <= _wallEndTolerance
+                                        && Math.Abs(chain.Max - total.Max) <= _wallEndTolerance) {
+                chain.OpeningWallTotal = total;
+            }
             AddDimensions(room, chain, total, replaced, log);
             accepted = true;
             return true;

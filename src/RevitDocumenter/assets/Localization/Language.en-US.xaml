@@ -80,6 +80,10 @@
     <system:String x:Key="RoomDimensioningWindow.DimensionWindows">Dimension windows</system:String>
     <system:String x:Key="RoomDimensioningWindow.DimensionDoors">Dimension doors</system:String>
     <system:String x:Key="RoomDimensioningWindow.DimensionWallThickness">Dimension wall thicknesses between rooms</system:String>
+    <system:String x:Key="RoomDimensioningWindow.SkipOverallForShortChains">Skip overall dimensions for short chains</system:String>
+    <system:String x:Key="RoomDimensioningWindow.ShortChainMaxSegments">Maximum segments (1–5)</system:String>
+    <system:String x:Key="RoomDimensioningWindow.ShortChainMaxSegmentsInvalid">Enter a whole number of segments from 1 to 5.</system:String>
+    <system:String x:Key="RoomDimensioningSettings.ShortChainMaxSegmentsInvalid">Layout.ShortChainMaxSegments in the settings file must be a whole number from 1 to 5.</system:String>
     <system:String x:Key="RoomDimensioningWindow.BeaconPartitionText">Text in wall purpose</system:String>
     <system:String x:Key="RoomDimensioningWindow.BeaconPartitionTextHint">Matches part of ФОП_ТИП_Назначение. An empty field uses «Маячковая перегородка».</system:String>
     <system:String x:Key="RoomDimensioningResult.Areas">Dimensioning areas:</system:String>

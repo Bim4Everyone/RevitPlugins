@@ -14,7 +14,7 @@
     Title="{me:LocalizationSource RoomDimensioningWindow.Title}"
     KeyDown="Window_KeyDown"
 
-    Height="615"
+    Height="665"
     Width="760"
 
     MinHeight="420"
@@ -156,6 +156,24 @@
                         Margin="0 3"
                         Content="{me:LocalizationSource RoomDimensioningWindow.DimensionWallThickness}"
                         IsChecked="{Binding DimensionWallThickness, Mode=TwoWay}" />
+                    <CheckBox
+                        Margin="0 3"
+                        Content="{me:LocalizationSource RoomDimensioningWindow.SkipOverallForShortChains}"
+                        IsChecked="{Binding SkipOverallForShortChains, Mode=TwoWay}" />
+                    <StackPanel
+                        Margin="22 3 0 3"
+                        Orientation="Horizontal"
+                        IsEnabled="{Binding SkipOverallForShortChains}">
+                        <Label
+                            Margin="0 0 8 0"
+                            VerticalAlignment="Center"
+                            Target="{Binding ElementName=ShortChainMaxSegmentsTextBox}"
+                            Content="{me:LocalizationSource RoomDimensioningWindow.ShortChainMaxSegments}" />
+                        <ui:TextBox
+                            x:Name="ShortChainMaxSegmentsTextBox"
+                            Width="65"
+                            Text="{Binding ShortChainMaxSegmentsText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
                     <CheckBox
                         Margin="0 3"
                         Content="{me:LocalizationSource RoomDimensioningWindow.DebugMode}"

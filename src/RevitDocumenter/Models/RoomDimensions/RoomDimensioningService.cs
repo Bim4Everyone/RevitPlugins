@@ -59,6 +59,8 @@ internal class RoomDimensioningService {
             DimensionWindows = settings.Layout.DimensionWindows,
             DimensionDoors = settings.Layout.DimensionDoors,
             DimensionWallThickness = settings.Layout.DimensionWallThickness,
+            SkipOverallForShortChains = settings.Layout.SkipOverallForShortChains,
+            ShortChainMaxSegments = settings.Layout.ShortChainMaxSegments,
             IgnoreRoomSeparationLines = settings.Areas.IgnoreRoomSeparationLines,
             IgnoreBeaconPartitions = settings.Areas.IgnoreBeaconPartitions,
             BeaconPartitionText = AreaSettings.NormalizeBeaconPartitionText(settings.Areas.BeaconPartitionText)
@@ -169,8 +171,13 @@ internal class RoomDimensioningService {
                 NeighborDimensionAligner.RefineRowsNearWallThicknesses(plans.Select(p => p.Result));
             }
             foreach(var (roomResult, dimensionType) in plans) {
+                if(settings.Layout.SkipOverallForShortChains) {
+                    OverallDimensionFilter.Apply(roomResult, settings.Layout.ShortChainMaxSegments,
+                        dimension => _dimensionBuilder.Create(dimension, dimensionType));
+                }
                 TextConflictCounter.Count(roomResult.Dimensions, roomResult.PlanningOptions, roomResult.PlanningLog);
-                foreach(var dimension in roomResult.Dimensions.Where(d => !d.WallThicknessSegment.HasValue)) {
+                foreach(var dimension in roomResult.Dimensions.Where(d => !d.WallThicknessSegment.HasValue
+                    && d.Status is null)) {
                     _dimensionBuilder.Create(dimension, dimensionType);
                 }
             }

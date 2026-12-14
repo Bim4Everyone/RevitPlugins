@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Windows.Input;
@@ -39,6 +40,8 @@ internal class RoomDimensioningViewModel : BaseViewModel {
     private bool _dimensionWindows;
     private bool _dimensionDoors;
     private bool _dimensionWallThickness;
+    private bool _skipOverallForShortChains;
+    private string _shortChainMaxSegmentsText;
     private bool _ignoreRoomSeparationLines;
     private bool _ignoreBeaconPartitions;
     private string _beaconPartitionText;
@@ -145,6 +148,22 @@ internal class RoomDimensioningViewModel : BaseViewModel {
         set => RaiseAndSetIfChanged(ref _dimensionWallThickness, value);
     }
 
+    public bool SkipOverallForShortChains {
+        get => _skipOverallForShortChains;
+        set {
+            RaiseAndSetIfChanged(ref _skipOverallForShortChains, value);
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    public string ShortChainMaxSegmentsText {
+        get => _shortChainMaxSegmentsText;
+        set {
+            RaiseAndSetIfChanged(ref _shortChainMaxSegmentsText, value);
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
     /// <summary>
     /// Исключать маячковые перегородки по назначению экземпляра стены.
     /// </summary>
@@ -216,6 +235,8 @@ internal class RoomDimensioningViewModel : BaseViewModel {
             DimensionWindows = _settings.Layout.DimensionWindows;
             DimensionDoors = _settings.Layout.DimensionDoors;
             DimensionWallThickness = _settings.Layout.DimensionWallThickness;
+            SkipOverallForShortChains = _settings.Layout.SkipOverallForShortChains;
+            ShortChainMaxSegmentsText = _settings.Layout.ShortChainMaxSegments.ToString(CultureInfo.InvariantCulture);
             IgnoreRoomSeparationLines = _settings.Areas.IgnoreRoomSeparationLines;
             IgnoreBeaconPartitions = _settings.Areas.IgnoreBeaconPartitions;
             BeaconPartitionText = _settings.Areas.BeaconPartitionText;
@@ -274,10 +295,14 @@ internal class RoomDimensioningViewModel : BaseViewModel {
     /// <returns>Текст ошибки записи или null.</returns>
     private string SaveRunOptions() {
         string beaconText = AreaSettings.NormalizeBeaconPartitionText(BeaconPartitionText);
+        int shortChainMaxSegments = TryGetShortChainMaxSegments(out int count)
+            ? count : _settings.Layout.ShortChainMaxSegments;
         if(_settings.Debug.Enabled == DebugMode
            && _settings.Layout.DimensionWindows == DimensionWindows
            && _settings.Layout.DimensionDoors == DimensionDoors
            && _settings.Layout.DimensionWallThickness == DimensionWallThickness
+           && _settings.Layout.SkipOverallForShortChains == SkipOverallForShortChains
+           && _settings.Layout.ShortChainMaxSegments == shortChainMaxSegments
            && _settings.Areas.IgnoreRoomSeparationLines == IgnoreRoomSeparationLines
            && _settings.Areas.IgnoreBeaconPartitions == IgnoreBeaconPartitions
            && string.Equals(_settings.Areas.BeaconPartitionText, beaconText, StringComparison.Ordinal)) {
@@ -287,6 +312,8 @@ internal class RoomDimensioningViewModel : BaseViewModel {
         _settings.Layout.DimensionWindows = DimensionWindows;
         _settings.Layout.DimensionDoors = DimensionDoors;
         _settings.Layout.DimensionWallThickness = DimensionWallThickness;
+        _settings.Layout.SkipOverallForShortChains = SkipOverallForShortChains;
+        _settings.Layout.ShortChainMaxSegments = shortChainMaxSegments;
         _settings.Areas.IgnoreRoomSeparationLines = IgnoreRoomSeparationLines;
         _settings.Areas.IgnoreBeaconPartitions = IgnoreBeaconPartitions;
         _settings.Areas.BeaconPartitionText = beaconText;
@@ -351,6 +378,10 @@ internal class RoomDimensioningViewModel : BaseViewModel {
             ErrorText = Localize("RoomDimensioningWindow.SettingsFileNotSelected");
             return false;
         }
+        if(SkipOverallForShortChains && !TryGetShortChainMaxSegments(out _)) {
+            ErrorText = Localize("RoomDimensioningWindow.ShortChainMaxSegmentsInvalid");
+            return false;
+        }
         // Проверяем типоразмеры только у типов, помещения которых есть на виде
         var missingDimensionType = RoomTypeSummaries
             .FirstOrDefault(s => s.RoomCount > 0 && !s.DimensionTypeFound);
@@ -365,6 +396,11 @@ internal class RoomDimensioningViewModel : BaseViewModel {
         }
         ErrorText = string.Empty;
         return true;
+    }
+
+    private bool TryGetShortChainMaxSegments(out int count) {
+        return int.TryParse(ShortChainMaxSegmentsText, NumberStyles.None, CultureInfo.InvariantCulture, out count)
+               && LayoutSettings.IsValidShortChainMaxSegments(count);
     }
 
     private void SaveConfig() {

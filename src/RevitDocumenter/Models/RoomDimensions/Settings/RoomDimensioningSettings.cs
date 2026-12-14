@@ -36,6 +36,9 @@ internal class RoomDimensioningSettings {
 /// Параметры раскладки размеров. Значения в мм на печати, при построении умножаются на масштаб вида.
 /// </summary>
 internal class LayoutSettings {
+    internal const int MinShortChainSegments = 1;
+    internal const int MaxShortChainSegments = 5;
+
     /// <summary>
     /// Добавлять размеры оконных проёмов и простенков.
     /// </summary>
@@ -50,6 +53,20 @@ internal class LayoutSettings {
     /// Добавлять размеры между противоположными гранями общих стен.
     /// </summary>
     public bool DimensionWallThickness { get; set; }
+
+    /// <summary>
+    /// Пропускать общий размер, если его пролёт уже покрыт короткой цепочкой.
+    /// </summary>
+    public bool SkipOverallForShortChains { get; set; }
+
+    /// <summary>
+    /// Наибольшее число сегментов цепочки, при котором можно пропустить общий размер.
+    /// </summary>
+    public int ShortChainMaxSegments { get; set; } = 3;
+
+    internal static bool IsValidShortChainMaxSegments(int value) {
+        return value is >= MinShortChainSegments and <= MaxShortChainSegments;
+    }
 
     /// <summary>
     /// Отступ первого яруса размеров от контура помещения.

@@ -83,6 +83,7 @@ internal class DebugDumpWriter {
             },
             OpeningSettings = new { result.DimensionWindows, result.DimensionDoors },
             WallThicknessSettings = new { result.DimensionWallThickness },
+            OverallDimensionSettings = new { result.SkipOverallForShortChains, result.ShortChainMaxSegments },
             result.AreaDiagnostics,
             Rooms = result.Rooms.Select(DumpRoom).ToList(),
             Areas = result.Areas.Select(DumpRoom).ToList()
