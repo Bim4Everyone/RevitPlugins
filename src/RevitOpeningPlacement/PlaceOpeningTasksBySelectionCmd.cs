@@ -85,6 +85,9 @@ internal class PlaceOpeningTasksBySelectionCmd : PlaceOpeningTasksCmd {
         var revitRepository = kernel.Get<RevitRepository>();
         var selectedMepElements = revitRepository
             .PickMepElements(OpeningConfig.GetOpeningConfig(revitRepository.Doc).Categories);
+        if(selectedMepElements.Length == 0) {
+            return;
+        }
 
         PlaceOpeningTasks(kernel, selectedMepElements);
     }
