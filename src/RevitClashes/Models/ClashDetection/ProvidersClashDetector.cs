@@ -45,6 +45,7 @@ internal class ProvidersClashDetector {
 
         using var pb = GetPlatformService<IProgressDialogService>();
         pb.StepValue = _progressBarStep;
+        pb.DisplayTitleFormat = "Идёт расчёт... [{0}\\{1}]";
         var progress = pb.CreateProgress();
         pb.MaxValue = _secondElements.Count;
         var ct = pb.CreateCancellationToken();
