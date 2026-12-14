@@ -41,7 +41,7 @@ internal class ClashDetector {
             foreach(var provider in _otherProviders) {
                 var providerClashDetector = new ProvidersClashDetector(_revitRepository, mainProvider, provider);
                 clashes.AddRange(progressDialogFactory is null
-                    ? providerClashDetector.GetClashes(ServicesProvider.GetPlatformService<IProgressDialogFactory>())
+                    ? providerClashDetector.GetClashes()
                     : providerClashDetector.GetClashes(progressDialogFactory));
             }
         }
