@@ -43,6 +43,11 @@ internal class PluginConfig : ProjectConfig {
     /// </summary>
     public bool MultipleExcelFiles { get; set; } = false;
 
+    /// <summary>
+    /// Сверять коэффициент армирования с таблицей из ЗнП.
+    /// </summary>
+    public bool CheckReinforcementNorm { get; set; } = true;
+
     public static PluginConfig GetPluginConfig(IConfigSerializer configSerializer) {
         return new ProjectConfigBuilder()
             .SetSerializer(configSerializer)

@@ -79,9 +79,9 @@ internal static class ExcelComparison {
                 .ToList();
         }
 
-        List<string> vorFiles = FindFiles(@"_ВОР КР\.xlsm$");
-        List<string> insulationFiles = FindFiles(@"_ВОР КР Изоляция\.xlsx$");
-        List<string> directCalculationFiles = FindFiles(@"_ВОР КР_Изоляция_\(\(\+Прямой расчет\)\)\.xlsx$");
+        List<string> vorFiles = FindFiles(@"_ВОР КР\.(xlsm|xlsx)$");
+        List<string> insulationFiles = FindFiles(@"_ВОР КР Изоляция\.(xlsm|xlsx)$");
+        List<string> directCalculationFiles = FindFiles(@"_ВОР КР_Изоляция_\(\+Прямой расчет\)\.(xlsm|xlsx)$");
         ReportMissingFiles(vorFiles, insulationFiles, directCalculationFiles, comparisonWriter);
         ReportUnknownFiles(fileNames, modelsFolder, vorFiles, insulationFiles, directCalculationFiles, comparisonWriter);
 
@@ -192,18 +192,23 @@ internal static class ExcelComparison {
                 }
             }
 
-            // Ожидаемые файлы Excel для этой модели
+            // Ожидаемые файлы Excel для этой модели (без привязки к расширению)
             var expectedFiles = new[] {
-                (FileName: modelName + "_ВОР КР.xlsm", ScheduleName: VorSchedule, Writer: comparisonWriter),
-                (FileName: modelName + "_ВОР КР Изоляция.xlsm", ScheduleName: InsulationSchedule, Writer: comparisonWriter),
-                (FileName: modelName + "_ВОР КР_Изоляция_(+Прямой расчет).xlsx", ScheduleName: DirectCalculationSchedule, Writer: comparisonWriter),
+                (BaseName: modelName + "_ВОР КР", ScheduleName: VorSchedule, Writer: comparisonWriter),
+                (BaseName: modelName + "_ВОР КР Изоляция", ScheduleName: InsulationSchedule, Writer: comparisonWriter),
+                (BaseName: modelName + "_ВОР КР_Изоляция_(+Прямой расчет)", ScheduleName: DirectCalculationSchedule, Writer: comparisonWriter),
             };
 
-            foreach(var (fileName, scheduleName, writer) in expectedFiles) {
-                string excelPath = Path.Combine(modelsFolder, fileName);
-                if(!File.Exists(excelPath)) {
+            foreach(var (baseName, scheduleName, writer) in expectedFiles) {
+                // Ищем файл с любым допустимым расширением (.xlsm или .xlsx)
+                string? excelPath = null;
+                foreach(var ext in new[] { ".xlsm", ".xlsx" }) {
+                    var candidate = Path.Combine(modelsFolder, baseName + ext);
+                    if(File.Exists(candidate)) { excelPath = candidate; break; }
+                }
+                if(excelPath == null) {
                     writer.Add(
-                        "Для модели «" + modelName + "» не найден файл «" + fileName + "» (ожидалось по маске «"
+                        "Для модели «" + modelName + "» не найден файл «" + baseName + ".xls?» (ожидалось по маске «"
                         + modelName + "_…»). Проверка для этого файла пропущена.",
                         FindingKinds.Clarify);
                     continue;
@@ -212,51 +217,47 @@ internal static class ExcelComparison {
                 ScheduleTableData? schedule = schedules.TryGetValue(scheduleName, out var s) && !s.IsMissing
                     ? s
                     : null;
-                if(schedule == null) {
-                    writer.Add(
-                        "Для модели «" + modelName + "» спецификация «" + scheduleName + "» не прочитана из файла Revit.",
-                        FindingKinds.Clarify);
-                    continue;
-                }
 
                 string displayName = Path.GetFileName(excelPath);
                 TryProcessFile(displayName, writer, () => {
                     using var workbook = new XlsxReader(excelPath);
-                    List<SheetRow> rows = workbook.ReadSheet(workbook.GetSheetPaths().Values.First());
 
+                    // Для файла ВОР: проверка целостности и сводной таблицы (не требует schedules)
                     if(scheduleName == VorSchedule) {
-                        ScheduleTableData? insulation = schedules.TryGetValue(InsulationSchedule, out var ins) && !ins.IsMissing
-                            ? ins
-                            : null;
-                        new VorScheduleComparer().Compare(schedule, rows, displayName, writer, insulation);
-                    } else if(scheduleName == InsulationSchedule) {
-                        new VorScheduleComparer().Compare(schedule, rows, displayName, writer);
-                    } else if(scheduleName == DirectCalculationSchedule) {
-                        DirectCalculationComparer.Compare(schedule, rows, displayName, writer);
-                    }
-                });
-
-                // Собираем записи ВОР для проверки целостности объёмов
-                if(scheduleName == VorSchedule) {
-                    try {
-                        using var workbook2 = new XlsxReader(excelPath);
-                        OrderedMap<string, string> sheets = workbook2.GetSheetPaths();
+                        OrderedMap<string, string> sheets = workbook.GetSheetPaths();
                         string sourceSheet = sheets.Keys.FirstOrDefault(name => string.Equals(name.Trim(), "исходная вор", StringComparison.OrdinalIgnoreCase));
                         if(sourceSheet != null) {
-                            List<SheetRow> rows = workbook2.ReadSheet(sheets[sourceSheet]);
+                            List<SheetRow> rows = workbook.ReadSheet(sheets[sourceSheet]);
                             List<VorRecord> records = VorRecord.ReadAll(rows);
+                            double total = 0;
+                            foreach(VorRecord record in records) {
+                                total += ExcelText.ParseNumber(record.Get("Количество")) ?? 0;
+                            }
+                            PivotTableChecker.Check(workbook, sheets, sourceSheet, records.Count, total, displayName, comparisonWriter);
+
                             var fileRecordsByBlock = VolumeIntegrityChecker.Check(records, new List<ModelSummary>(), project, displayName, integrityWriter);
                             foreach(var block in fileRecordsByBlock) {
                                 vorRecordsByBlock.GetOrAdd(block.Key, () => new List<VorRecord>()).AddRange(block.Value);
                             }
                         }
-                    } catch(Exception ex) {
-                        integrityWriter.Add(
-                            displayName + ": не удалось прочитать записи ВОР для проверки целостности ("
-                            + ex.GetBaseException().Message + ").",
-                            FindingKinds.Clarify);
                     }
-                }
+
+                    // Сверка со спецификацией модели — только если есть schedules
+                    if(schedule != null) {
+                        List<SheetRow> rows = workbook.ReadSheet(workbook.GetSheetPaths().Values.First());
+
+                        if(scheduleName == VorSchedule) {
+                            ScheduleTableData? insulation = schedules.TryGetValue(InsulationSchedule, out var ins) && !ins.IsMissing
+                                ? ins
+                                : null;
+                            new VorScheduleComparer().Compare(schedule, rows, displayName, writer, insulation);
+                        } else if(scheduleName == InsulationSchedule) {
+                            new VorScheduleComparer().Compare(schedule, rows, displayName, writer);
+                        } else if(scheduleName == DirectCalculationSchedule) {
+                            DirectCalculationComparer.Compare(schedule, rows, displayName, writer);
+                        }
+                    }
+                });
             }
         }
 
@@ -285,14 +286,14 @@ internal static class ExcelComparison {
         FindingWriter writer) {
 
         var expectedFiles = new[] {
-            (Files: vorFiles, Mask: "*_ВОР КР.xlsm"),
-            (Files: insulationFiles, Mask: "*_ВОР КР Изоляция.xlsx"),
-            (Files: directCalculationFiles, Mask: "*_ВОР КР_Изоляция_(+Прямой расчет).xlsx")
+            (Files: vorFiles, Mask: "*_ВОР КР.*.xls?"),
+            (Files: insulationFiles, Mask: "*_ВОР КР Изоляция.*.xls?"),
+            (Files: directCalculationFiles, Mask: "*_ВОР КР_Изоляция_(+Прямой расчет).*.xls?")
         };
         foreach(var expected in expectedFiles.Where(expected => expected.Files.Count == 0)) {
             writer.Add(
-                "В папке нет файла " + expected.Mask + " (стандарт имён: «Имя проекта_ВОР КР.xlsm», «…ВОР КР Изоляция.xlsx», "
-                + "«…КЖ_Изоляция_(+Прямой расчет).xlsx»).");
+                "В папке нет файла " + expected.Mask + " (стандарт имён: «Имя проекта_ВОР КР.xlsm/.xlsx», «…ВОР КР Изоляция.xlsx/.xlsm», "
+                + "«…КЖ_Изоляция_(+Прямой расчет).xlsx/.xlsm»).");
         }
     }
 

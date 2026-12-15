@@ -21,12 +21,14 @@ internal static class ModelChecker {
     /// <param name="classifier">Классификатор видов работ.</param>
     /// <param name="project">Данные проекта.</param>
     /// <param name="checkWorksets">Проверять распределение элементов ВОР по рабочим наборам.</param>
+    /// <param name="checkReinforcementNorm">Сверять коэффициент армирования с таблицей из ЗнП.</param>
     public static List<Finding> Check(
         IEnumerable<string> modelFiles,
         IEnumerable<string> clashFiles,
         WorkClassifier classifier,
         ProjectCard project,
-        bool checkWorksets) {
+        bool checkWorksets,
+        bool checkReinforcementNorm) {
 
         var findings = new FindingCollection();
         var clashesByModel = new Dictionary<string, ClashesData>();
@@ -39,6 +41,7 @@ internal static class ModelChecker {
             ModelData model = LoadModel(modelFile);
             clashesByModel.TryGetValue(model.File.Title ?? "", out ClashesData clashes);
             var context = new ModelCheckContext(model, clashes, classifier, project, checkWorksets);
+            context.CheckReinforcementNorm = checkReinforcementNorm;
             CheckModel(context, findings);
         }
 

@@ -33,5 +33,10 @@ internal class CheckSettings {
     /// </summary>
     public bool MultipleExcelFiles { get; set; } = false;
 
+    /// <summary>
+    /// Сверять коэффициент армирования с таблицей из ЗнП. Если выключено — параметр проверяется только на заполненность.
+    /// </summary>
+    public bool CheckReinforcementNorm { get; set; } = true;
+
     public ProjectCard Project { get; set; } = new();
 }

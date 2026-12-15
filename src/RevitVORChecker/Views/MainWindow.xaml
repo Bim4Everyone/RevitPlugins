@@ -111,6 +111,11 @@
                 Content="{me:LocalizationSource MainWindow.MultipleExcelFiles}"
                 IsChecked="{Binding MultipleExcelFiles}" />
 
+            <CheckBox
+                Margin="0,0,0,12"
+                Content="{me:LocalizationSource MainWindow.CheckReinforcementNorm}"
+                IsChecked="{Binding CheckReinforcementNorm}" />
+
             <TextBlock
                 Margin="0,0,0,12"
                 Opacity="0.75"

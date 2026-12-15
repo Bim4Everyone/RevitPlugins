@@ -58,6 +58,11 @@ internal static class ReinforcementRules {
                 continue;
             }
 
+            // Если галочка выключена — проверяем только на заполненность, без сравнения с таблицей ЗнП.
+            if(!context.CheckReinforcementNorm) {
+                continue;
+            }
+
             if(rules.Count == 0) {
                 continue;
             }

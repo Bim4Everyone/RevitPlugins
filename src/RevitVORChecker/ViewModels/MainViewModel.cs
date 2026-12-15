@@ -29,6 +29,7 @@ internal class MainViewModel : BaseViewModel {
     private bool _takeScreenshots;
     private bool _checkWorksets;
     private bool _multipleExcelFiles;
+    private bool _checkReinforcementNorm = true;
     private string _projectSummary = string.Empty;
     private string? _errorText;
     private ProjectCard? _projectCard;
@@ -120,6 +121,11 @@ internal class MainViewModel : BaseViewModel {
         set => RaiseAndSetIfChanged(ref _multipleExcelFiles, value);
     }
 
+    public bool CheckReinforcementNorm {
+        get => _checkReinforcementNorm;
+        set => RaiseAndSetIfChanged(ref _checkReinforcementNorm, value);
+    }
+
     /// <summary>
     /// Краткое описание данных проекта.
     /// </summary>
@@ -139,6 +145,7 @@ internal class MainViewModel : BaseViewModel {
         TakeScreenshots = _pluginConfig.TakeScreenshots;
         CheckWorksets = _pluginConfig.CheckWorksets;
         MultipleExcelFiles = _pluginConfig.MultipleExcelFiles;
+        CheckReinforcementNorm = _pluginConfig.CheckReinforcementNorm;
         ModelsFolder = _pluginConfig.ModelsFolder;
     }
 
@@ -149,6 +156,7 @@ internal class MainViewModel : BaseViewModel {
         _pluginConfig.TakeScreenshots = TakeScreenshots;
         _pluginConfig.CheckWorksets = CheckWorksets;
         _pluginConfig.MultipleExcelFiles = MultipleExcelFiles;
+        _pluginConfig.CheckReinforcementNorm = CheckReinforcementNorm;
         _pluginConfig.SaveProjectConfig();
     }
 
@@ -242,6 +250,8 @@ internal class MainViewModel : BaseViewModel {
             ClashToleranceMm = tolerance,
             TakeScreenshots = TakeScreenshots,
             CheckWorksets = CheckWorksets,
+            MultipleExcelFiles = MultipleExcelFiles,
+            CheckReinforcementNorm = CheckReinforcementNorm,
             Project = _projectCard
         };
         CloseRequested?.Invoke(this, EventArgs.Empty);

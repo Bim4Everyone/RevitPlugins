@@ -128,7 +128,7 @@ internal class CheckProcess {
             string schedulesFile = ReadSchedules(models, workFolder, log);
             NextStep();
 
-            List<Finding> findings = CheckModels(models, settings, workFolder, classifierPath, schedulesFile, folder, log, settings.MultipleExcelFiles);
+            List<Finding> findings = CheckModels(models, settings, workFolder, classifierPath, schedulesFile, folder, log, settings.MultipleExcelFiles, settings.CheckReinforcementNorm);
             NextStep();
 
             if(settings.TakeScreenshots) {
@@ -238,7 +238,7 @@ internal class CheckProcess {
     }
 
     /// <summary>
-    /// Спецификации ВОР сводной модели (первая модель «_PRK») вместе с остальными моделями папки.
+    /// Спецификации ВОР сводной модели. Ищет модель с «_PRK»; если таких нет — берёт первую модель.
     /// </summary>
     private string ReadSchedules(OrderedMap<string, string> models, string workFolder, CheckLog log) {
         string schedulesFile = Path.Combine(workFolder, "schedules.json");
@@ -247,8 +247,12 @@ internal class CheckProcess {
             .OrderBy(name => name, StringComparer.Ordinal)
             .FirstOrDefault();
         if(mainModel == null) {
-            log.Write("Нет модели _PRK — сверка Excel с моделью не выполняется");
-            return schedulesFile;
+            mainModel = models.Keys.FirstOrDefault();
+            if(mainModel == null) {
+                log.Write("Нет моделей — сверка Excel с моделью не выполняется");
+                return schedulesFile;
+            }
+            log.Write("Нет модели _PRK — берётся в качестве сводной: " + mainModel);
         }
 
         log.Write("Сводная модель: " + mainModel + " — чтение спецификаций ВОР со связями");
@@ -281,7 +285,8 @@ internal class CheckProcess {
         string schedulesFile,
         string folder,
         CheckLog log,
-        bool multipleExcelFiles) {
+        bool multipleExcelFiles,
+        bool checkReinforcementNorm) {
 
         var modelFiles = GetWorkFiles(models, workFolder, "model_");
         var clashFiles = GetWorkFiles(models, workFolder, "clashes_");
@@ -300,7 +305,8 @@ internal class CheckProcess {
             clashFiles,
             new WorkClassifier(classifierPath),
             settings.Project,
-            settings.CheckWorksets);
+            settings.CheckWorksets,
+            checkReinforcementNorm);
         var countsBySection = ReportSections.Titles.Keys
             .Select(section => section + "=" + findings.Count(finding => finding.Section == section))
             .Where(count => !count.EndsWith("=0"));

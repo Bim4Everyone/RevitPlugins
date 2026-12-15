@@ -113,14 +113,106 @@ internal static class TypeParameterRules {
                 continue;
             }
 
-            double? expectedSize = GetExpectedSizeMm(element, typeName);
+            double? expectedSize;
             bool isExempt = typeName.Contains("Приям") || typeName.Contains("Перепад") || typeName.Contains("ФПлита");
+
+            // Для капителей: ожидаемая толщина = толщина капители − толщина плиты перекрытия,
+            // с которой она соединена (капитель моделируется до верха плиты).
+            if(typeName.Contains("Капитель")) {
+                double? capitalThickness = GetElementThicknessMm(element);
+                // Если параметр не найден — пробуем вытащить из имени типа «…-500 (…)».
+                if(!capitalThickness.HasValue) {
+                    Match sizeInName = Regex.Match(typeName, @"-(\d+)(?:[хx×]\d+)?\s*\(");
+                    capitalThickness = sizeInName.Success ? (double) long.Parse(sizeInName.Groups[1].Value) : null;
+                }
+                double? slabThickness = FindConnectedSlabThicknessMm(context, element);
+                if(capitalThickness.HasValue && slabThickness.HasValue) {
+                    expectedSize = capitalThickness.Value - slabThickness.Value;
+                } else if(capitalThickness.HasValue) {
+                    expectedSize = capitalThickness.Value;
+                } else {
+                    expectedSize = GetExpectedSizeMm(element, typeName);
+                }
+            } else {
+                expectedSize = GetExpectedSizeMm(element, typeName);
+            }
+
             if(expectedSize.HasValue && !isExempt && Math.Abs(sizeValue - expectedSize.Value) > 0.01) {
                 problems.Add("ФОП_РАЗМ_Толщина_ДЕ не равен толщине конструкции.", "«" + value + "» вместо " + expectedSize.Value.ToString("0", PythonFormat.Invariant) + " мм", element);
             }
         }
 
         problems.AddFindings(findings, ReportSections.Size, context.FileName);
+    }
+
+    /// <summary>
+    /// Толщина элемента, мм: из параметра «Толщина» или «Площадка_Толщина».
+    /// </summary>
+    private static double? GetElementThicknessMm(ElementData element) {
+        string? thickness = element.GetParameter("Толщина");
+        if(string.IsNullOrEmpty(thickness)) {
+            thickness = element.GetParameter("Площадка_Толщина");
+        }
+        if(string.IsNullOrEmpty(thickness)) {
+            return null;
+        }
+        string number = Regex.Replace(thickness, @"[^\d.,]", "").Replace(",", ".");
+        if(!double.TryParse(number, NumberStyles.Float, PythonFormat.Invariant, out double parsed)) {
+            return null;
+        }
+        return Math.Round(parsed, MidpointRounding.ToEven);
+    }
+
+    /// <summary>
+    /// Толщина плиты перекрытия, соединённой с капиталом, мм.
+    /// Ищет по перекрытию/плите, чей бокс пересекается с боксом капителя по XY
+    /// и чья верхняя отметка совпадает с верхней отметкой капителя.
+    /// </summary>
+    private static double? FindConnectedSlabThicknessMm(ModelCheckContext context, ElementData capital) {
+        if(capital.BoundingBox == null || capital.BoundingBox.Count < 6) {
+            return null;
+        }
+        double capMinX = capital.BoundingBox[0] ?? 0;
+        double capMinY = capital.BoundingBox[1] ?? 0;
+        double capMaxX = capital.BoundingBox[3] ?? 0;
+        double capMaxY = capital.BoundingBox[4] ?? 0;
+        double capTopZ = capital.BoundingBox[5] ?? 0;
+
+        const double toleranceMm = 5.0;
+
+        foreach(ElementData slab in context.Elements) {
+            string slabTypeName = slab.TypeName;
+            if(!slabTypeName.Contains("Перекрытие") && !slabTypeName.Contains("Плита")) {
+                continue;
+            }
+            if(slab.BoundingBox == null || slab.BoundingBox.Count < 6) {
+                continue;
+            }
+            double slabMinX = slab.BoundingBox[0] ?? 0;
+            double slabMinY = slab.BoundingBox[1] ?? 0;
+            double slabMaxX = slab.BoundingBox[3] ?? 0;
+            double slabMaxY = slab.BoundingBox[4] ?? 0;
+            double slabTopZ = slab.BoundingBox[5] ?? 0;
+
+            // Пересечение по XY
+            bool xyOverlap = Math.Max(capMinX, slabMinX) < Math.Min(capMaxX, slabMaxX)
+                          && Math.Max(capMinY, slabMinY) < Math.Min(capMaxY, slabMaxY);
+            if(!xyOverlap) {
+                continue;
+            }
+
+            // Верхняя отметка капителя ≈ верхней отметке плиты
+            if(Math.Abs(capTopZ - slabTopZ) > toleranceMm) {
+                continue;
+            }
+
+            double? slabThickness = GetElementThicknessMm(slab);
+            if(slabThickness.HasValue) {
+                return slabThickness.Value;
+            }
+        }
+
+        return null;
     }
 
     private static void CheckHeight(ModelCheckContext context, FindingCollection findings) {

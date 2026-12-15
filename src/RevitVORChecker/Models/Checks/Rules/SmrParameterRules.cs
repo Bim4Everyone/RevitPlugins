@@ -180,94 +180,16 @@ internal static class SmrParameterRules {
     }
 
     private static void CheckFloors(ModelCheckContext context, FindingCollection findings) {
-        var elementIdsByBadFloor = new OrderedMap<string, List<long>>();
-        foreach(ElementData element in context.VorElements) {
-            string floor = element.GetParameterOrEmpty(ModelCheckContext.FloorParameter).Trim();
-            if(floor.Length > 0 && !_floorPattern.IsMatch(floor)) {
-                elementIdsByBadFloor.GetOrAdd(floor, () => new List<long>()).Add(element.Id);
-            }
-        }
-
-        foreach(var badFloor in elementIdsByBadFloor) {
+        var emptyElements = context.VorElements
+            .Where(element => element.GetParameterOrEmpty(ModelCheckContext.FloorParameter).Trim().Length == 0)
+            .ToList();
+        if(emptyElements.Count > 0) {
             findings.Add(
                 ReportSections.SmrFloor,
-                "Значение ФОП_Этаж СМР не соответствует формату «<№> этаж» (номер двумя цифрами, префиксы К/П/Т…; "
-                + "статья «ВОР КР. Заполнение параметра ФОП_Этаж СМР»).",
-                badFloor.Value,
+                "Параметр «ФОП_Этаж СМР» не заполнен у элементов ВОР.",
+                emptyElements.Select(element => element.Id),
                 context.FileName,
-                detail: "«" + badFloor.Key + "»");
-        }
-
-        CheckFloorsWithoutLevel(context, findings);
-        FloorPositionRules.Check(context, findings);
-    }
-
-    /// <summary>
-    /// Значение ФОП_Этаж СМР, которому не соответствует ни один уровень модели.
-    /// </summary>
-    private static void CheckFloorsWithoutLevel(ModelCheckContext context, FindingCollection findings) {
-        List<LevelData> levels = context.Model.Levels;
-        var levelFloors = new HashSet<string>(levels.Select(level => level.Name.Split('_')[0]));
-        var elementIdsByUnknownFloor = new OrderedMap<string, List<long>>();
-        foreach(ElementData element in context.VorElements) {
-            string floor = element.GetParameterOrEmpty(ModelCheckContext.FloorParameter).Trim();
-            bool isSingleFloor = floor.Length > 0
-                                 && _floorPattern.IsMatch(floor)
-                                 && !floor.Contains(",")
-                                 && !floor.Contains("-")
-                                 && !floor.Contains("(");
-            if(isSingleFloor && levelFloors.Count > 0 && !levelFloors.Contains(floor)) {
-                elementIdsByUnknownFloor.GetOrAdd(floor, () => new List<long>()).Add(element.Id);
-            }
-        }
-
-        var levelNameByElementId = new Dictionary<long, string>();
-        foreach(ElementData element in context.VorElements) {
-            levelNameByElementId[element.Id] = element.LevelName ?? "";
-        }
-
-        foreach(var unknownFloor in elementIdsByUnknownFloor) {
-            string floor = unknownFloor.Key;
-            string floorNumber = Regex.Replace(floor, @"\D", "");
-            string floorPrefix = Regex.Match(floor, "^[А-ЯA-Z]*").Value;
-            var similarLevels = new List<string>();
-            if(floorNumber.Length > 0) {
-                foreach(LevelData level in levels) {
-                    string levelHead = level.Name.Split('_')[0];
-                    bool isStandardName = Regex.IsMatch(level.Name, @"^[А-ЯA-Z]{0,2}\d{2} этаж(_|$)");
-                    bool hasSameNumber = Regex.IsMatch(
-                        levelHead,
-                        @"(?<![\d.,])0*" + int.Parse(floorNumber, CultureInfo.InvariantCulture) + @"(?![\d.,])");
-                    if(!isStandardName
-                       && hasSameNumber
-                       && (floorPrefix.Length == 0 || levelHead.Contains(floorPrefix))) {
-                        similarLevels.Add(level.Name);
-                    }
-                }
-            }
-
-            var hostLevels = PythonFormat.MostCommon(unknownFloor.Value.Select(id =>
-                levelNameByElementId.TryGetValue(id, out string levelName) && levelName.Length > 0
-                    ? levelName
-                    : "без уровня"));
-            string detail = "значение «" + floor + "» — уровня с именем «" + floor + "_…» в модели нет";
-            if(similarLevels.Count > 0) {
-                detail += "; похожие уровни с нестандартным именем: "
-                          + string.Join(", ", similarLevels.Take(4).Select(name => "«" + name + "»"));
-            }
-
-            detail += "; элементы стоят на уровнях: "
-                      + string.Join(", ", hostLevels.Take(4).Select(level => "«" + level.Key + "» (" + level.Value + ")"));
-            findings.Add(
-                ReportSections.SmrFloor,
-                "Значению «ФОП_Этаж СМР» (заполняется без отметки, напр. «13 этаж») не соответствует ни один уровень "
-                + "модели. Имя уровня должно начинаться с того же этажа (Стандарт п. 2.9.3: «13 этаж_К3_С4_38.600»). "
-                + "Причина — либо уровень назван не по Стандарту, либо в параметре указан не тот этаж; "
-                + "исправить одно из двух.",
-                unknownFloor.Value,
-                context.FileName,
-                FindingKinds.Clarify,
-                detail);
+                detail: ModelCheckContext.DescribeTypes(emptyElements, 4));
         }
     }
 

@@ -111,6 +111,11 @@ internal static class RegistryDocumentBuilder {
                 ? ReportSections.GetTitle(section)
                 : string.IsNullOrEmpty(extraTitle) ? section : extraTitle;
             body.Append(WordXml.SectionRow(title, widths));
+            if(section == ReportSections.Size) {
+                body.Append(WordXml.Row(
+                    new[] { WordXml.Paragraph(""), WordXml.Paragraph("Толщина капители даётся без учета толщины перекрытия.", bold: true) },
+                    widths));
+            }
             if(sectionFindings.Count == 0) {
                 body.Append(WordXml.Row(new[] { WordXml.Paragraph(""), WordXml.Paragraph("Замечаний нет.") }, widths));
                 continue;

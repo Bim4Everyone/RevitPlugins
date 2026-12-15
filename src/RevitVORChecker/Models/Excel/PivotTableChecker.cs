@@ -29,37 +29,25 @@ internal static class PivotTableChecker {
         CheckPivotCaches(workbook, sourceSheet, sourceRowCount, fileName, writer);
 
         List<SheetRow> rows = workbook.ReadSheet(sheets[pivotSheet]);
-        int? totalColumn = null;
-        foreach(SheetRow row in rows.Take(15)) {
-            foreach(var cell in row.Cells) {
-                if(ExcelText.Normalize(cell.Value.Text) == "Общий итог") {
-                    totalColumn = cell.Key;
-                }
-            }
-        }
 
         double? grandTotal = null;
         foreach(SheetRow row in rows) {
             var orderedCells = row.Cells.OrderBy(cell => cell.Key).ToList();
-            if(orderedCells.Count == 0 || ExcelText.Normalize(orderedCells[0].Value.Text) != "Общий итог") {
-                continue;
-            }
+            // Строка «Общий итог»: ищем по любой ячейке, а не только по первой.
+            bool hasTotalLabel = orderedCells.Any(cell => ExcelText.Normalize(cell.Value.Text) == "Общий итог");
+            if(!hasTotalLabel) continue;
 
-            if(totalColumn != null && row.Cells.ContainsKey(totalColumn.Value)) {
-                grandTotal = ExcelText.ParseNumber(row.Cells[totalColumn.Value].Text);
-            } else {
-                // у сводной без полей в столбцах нет заголовка «Общий итог» — итог в последней числовой ячейке строки
-                grandTotal = orderedCells
-                    .Select(cell => ExcelText.ParseNumber(cell.Value.Text))
-                    .LastOrDefault(number => number != null);
-            }
+            // Итог — последняя числовая ячейка в строке (столбец может быть любым).
+            grandTotal = orderedCells
+                .Select(cell => ExcelText.ParseNumber(cell.Value.Text))
+                .LastOrDefault(number => number != null);
+            break;
         }
 
         if(grandTotal == null) {
             writer.Add(
-                fileName + ": на листе «" + pivotSheet + "» нет строки «Общий итог» (общие итоги сводной таблицы "
-                + "отключены) — сверка итога сводной с листом «Исходная ВОР» не выполнена. Включить общие итоги "
-                + "или сверить итог вручную.",
+                fileName + ": на листе «" + pivotSheet + "» не найдена строка с пометкой «Общий итог» — "
+                + "сверка итога сводной с листом «Исходная ВОР» не выполнена. Сверить итог вручную.",
                 FindingKinds.Clarify);
             return;
         }

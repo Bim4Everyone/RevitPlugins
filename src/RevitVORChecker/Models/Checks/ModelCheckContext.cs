@@ -114,6 +114,11 @@ internal class ModelCheckContext {
     public bool CheckWorksets { get; }
 
     /// <summary>
+    /// Сверять коэффициент армирования с таблицей из ЗнП.
+    /// </summary>
+    public bool CheckReinforcementNorm { get; set; } = true;
+
+    /// <summary>
     /// Модель котлована: материалы ВОР определяются по имени, часть проверок не выполняется.
     /// </summary>
     public bool IsPitModel { get; }
