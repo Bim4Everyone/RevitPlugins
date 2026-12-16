@@ -1,123 +1,166 @@
+using System.Globalization;
+using System.IO;
+using System.Windows;
 using System.Windows.Input;
 
 using dosymep.SimpleServices;
 using dosymep.WPF.Commands;
 using dosymep.WPF.ViewModels;
 
+using Microsoft.Win32;
+
 using RevitAirCalc.Models;
 
 namespace RevitAirCalc.ViewModels;
 
-/// <summary>
-/// Основная ViewModel главного окна плагина.
-/// </summary>
-internal class MainViewModel : BaseViewModel {
-    private readonly PluginConfig _pluginConfig;
-    private readonly RevitRepository _revitRepository;
-    private readonly ILocalizationService _localizationService;
+internal sealed class MainViewModel : BaseViewModel {
+    private readonly ILocalizationService _localization;
+    private readonly RevitNavigationService _navigation;
+    private readonly ExcelExporter _exporter;
+    private readonly IMessageBoxService _messageBox;
+    private CultureInfo _culture = CultureInfo.CurrentCulture;
+    private CalculationReport? _report;
+    private ReportRowViewModel? _selectedRow;
+    private long? _selectedElementId;
 
-    private string? _errorText;
-    private string _saveProperty = string.Empty;
-    
     /// <summary>
-    /// Создает экземпляр основной ViewModel главного окна.
+    /// Создаёт модель представления и настраивает команды отчёта.
     /// </summary>
-    /// <param name="pluginConfig">Настройки плагина.</param>
-    /// <param name="revitRepository">Класс доступа к интерфейсу Revit.</param>
-    /// <param name="localizationService">Интерфейс доступа к сервису локализации.</param>
-    public MainViewModel(
-        PluginConfig pluginConfig,
-        RevitRepository revitRepository,
-        ILocalizationService localizationService) {
-        
-        _pluginConfig = pluginConfig;
-        _revitRepository = revitRepository;
-        _localizationService = localizationService;
-
-        LoadViewCommand = RelayCommand.Create(LoadView);
-        AcceptViewCommand = RelayCommand.Create(AcceptView, CanAcceptView);
+    /// <param name="localization">Ресурсы перевода.</param>
+    /// <param name="navigation">Переход к элементам активной модели.</param>
+    /// <param name="exporter">Запись расчёта в XLSX.</param>
+    /// <param name="messageBox">Диалоги платформы для сообщений об ошибках экспорта.</param>
+    public MainViewModel(ILocalizationService localization, RevitNavigationService navigation, ExcelExporter exporter,
+        IMessageBoxService messageBox) {
+        _localization = localization;
+        _navigation = navigation;
+        _exporter = exporter;
+        _messageBox = messageBox;
+        ShowElementCommand = RelayCommand.Create<object>(
+            value => { if(value is long id) { _navigation.Show(id); } }, value => value is long);
+        ShowSelectedCommand = RelayCommand.Create(ShowSelected, () => SelectedElementId.HasValue);
+        ExportCommand = RelayCommand.Create(Export, () => _report?.Rows.Count > 0);
     }
 
-    /// <summary>
-    /// Команда загрузки главного окна.
-    /// </summary>
-    public ICommand LoadViewCommand { get; }
-    
-    /// <summary>
-    /// Команда применения настроек главного окна. (запуск плагина)
-    /// </summary>
-    /// <remarks>В случаях, когда используется немодальное окно, требуется данную команду удалять.</remarks>
-    public ICommand AcceptViewCommand { get; }
+    public ICommand ShowElementCommand { get; }
+    public ICommand ShowSelectedCommand { get; }
+    public ICommand ExportCommand { get; }
+    public IReadOnlyList<ReportRowViewModel> Rows { get; private set; } = [];
+    public string SystemName => _report?.SystemName ?? "";
+    public string DensityText => _report is null ? "" : Format("Density", _report.Density);
+    public string TotalText => _report is null ? "" : Format("Pressure", _report.Total);
+    public string ReservedText => _report is null ? "" : Format("Pressure", 1.15 * _report.Total);
+    public string Warning => _report?.FailedCount > 0 ? Format("Partial", _report.FailedCount) : "";
 
-    /// <summary>
-    /// Текст ошибки, который отображается при неверном вводе пользователя.
-    /// </summary>
-    public string? ErrorText {
-        get => _errorText;
-        set => RaiseAndSetIfChanged(ref _errorText, value);
-    }
-
-    /// <summary>
-    /// Свойство для примера. (требуется удалить)
-    /// </summary>
-    public string SaveProperty {
-        get => _saveProperty;
-        set => RaiseAndSetIfChanged(ref _saveProperty, value);
-    }
-
-    /// <summary>
-    /// Метод загрузки главного окна.
-    /// </summary>
-    /// <remarks>В данном методе должна происходить загрузка настроек окна, а так же инициализация полей окна.</remarks>
-    private void LoadView() {
-        LoadConfig();
-    }
-
-    /// <summary>
-    /// Метод применения настроек главного окна. (выполнение плагина)
-    /// </summary>
-    /// <remarks>
-    /// В данном методе должны браться настройки пользователя и сохраняться в конфиг, а так же быть основной код плагина.
-    /// </remarks>
-    private void AcceptView() {
-        SaveConfig();
-    }
-
-    /// <summary>
-    /// Метод проверки возможности выполнения команды применения настроек.
-    /// </summary>
-    /// <returns>В случае когда true - команда может выполниться, в случае false - нет.</returns>
-    /// <remarks>
-    /// В данном методе происходит валидация ввода пользователя и уведомление его о неверных значениях.
-    /// В методе проверяемые свойства окна должны быть отсортированы в таком же порядке как в окне (сверху-вниз)
-    /// </remarks>
-    private bool CanAcceptView() {
-        if(string.IsNullOrEmpty(SaveProperty)) {
-            ErrorText = _localizationService.GetLocalizedString("MainWindow.HelloCheck");
-            return false;
+    public ReportRowViewModel? SelectedRow {
+        get => _selectedRow;
+        set {
+            if(ReferenceEquals(_selectedRow, value)) {
+                return;
+            }
+            RaiseAndSetIfChanged(ref _selectedRow, value);
+            SelectedElementId = value?.ElementIds.Count > 0 ? value.ElementIds[0] : null;
+            RaisePropertyChanged(nameof(HasSelectedElement));
         }
+    }
 
-        ErrorText = null;
-        return true;
+    public bool HasSelectedElement => SelectedRow?.ElementIds.Count > 0;
+
+    public long? SelectedElementId {
+        get => _selectedElementId;
+        set {
+            RaiseAndSetIfChanged(ref _selectedElementId, value);
+            RaisePropertyChanged(nameof(SelectedDetails));
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    public string SelectedDetails => SelectedElementId is long id
+        && SelectedRow?.Details.TryGetValue(id, out var details) == true
+        ? string.Join(Environment.NewLine, new[] { Text(details.SourceKey), details.Formula, details.Substitution }
+            .Where(value => !string.IsNullOrEmpty(value)))
+        : "";
+
+    /// <summary>
+    /// Загружает результат расчёта и строит строки окна.
+    /// </summary>
+    /// <param name="report">Результат с расчётными величинами и идентификаторами.</param>
+    /// <param name="culture">Культура для отображения чисел и подписей.</param>
+    public void SetReport(CalculationReport report, CultureInfo culture) {
+        _report = report;
+        RefreshLanguage(culture);
     }
 
     /// <summary>
-    /// Загрузка настроек плагина.
+    /// Обновляет подписи, формат чисел и заголовки участков. Восстанавливает выбранную строку и элемент, если они доступны.
     /// </summary>
-    private void LoadConfig() {
-        RevitSettings setting = _pluginConfig.GetSettings(_revitRepository.Document);
-
-        SaveProperty = setting?.SaveProperty ?? _localizationService.GetLocalizedString("MainWindow.Hello");
+    /// <param name="culture">Новая культура интерфейса.</param>
+    public void RefreshLanguage(CultureInfo culture) {
+        _culture = culture;
+        if(_report is null) {
+            return;
+        }
+        int selectedIndex = Rows.ToList().IndexOf(SelectedRow!);
+        long? selectedId = SelectedElementId;
+        Rows = _report.Rows.GroupBy(row => row.Section)
+            .SelectMany(section => new[] { new ReportRowViewModel(Format("SectionHeading", section.Key)) }
+                .Concat(section.Select(row => new ReportRowViewModel(row, Text, _culture))))
+            .ToArray();
+        RaisePropertyChanged(nameof(Rows));
+        SelectedRow = selectedIndex >= 0 && selectedIndex < Rows.Count ? Rows[selectedIndex] : null;
+        if(selectedId.HasValue && SelectedRow?.ElementIds.Contains(selectedId.Value) == true) {
+            SelectedElementId = selectedId;
+        }
+        RaisePropertyChanged(nameof(SystemName));
+        RaisePropertyChanged(nameof(DensityText));
+        RaisePropertyChanged(nameof(TotalText));
+        RaisePropertyChanged(nameof(ReservedText));
+        RaisePropertyChanged(nameof(Warning));
+        CommandManager.InvalidateRequerySuggested();
     }
 
     /// <summary>
-    /// Сохранение настроек плагина.
+    /// Получает локализованную строку отчёта.
     /// </summary>
-    private void SaveConfig() {
-        RevitSettings setting = _pluginConfig.GetSettings(_revitRepository.Document)
-                                ?? _pluginConfig.AddSettings(_revitRepository.Document);
+    /// <param name="key">Имя ресурса без префикса Report.</param>
+    /// <returns>Строка из активного словаря.</returns>
+    private string Text(string key) => _localization.GetLocalizedString("Report." + key);
+    /// <summary>
+    /// Подставляет значение в локализованный шаблон с учётом формата чисел.
+    /// </summary>
+    /// <param name="key">Имя шаблона отчёта.</param>
+    /// <param name="value">Значение для подстановки.</param>
+    /// <returns>Отформатированная подпись.</returns>
+    private string Format(string key, object value) => string.Format(_culture, Text(key), value);
 
-        setting.SaveProperty = SaveProperty;
-        _pluginConfig.SaveProjectConfig();
+    /// <summary>
+    /// Планирует показ выбранного исходного элемента в Revit.
+    /// </summary>
+    private void ShowSelected() {
+        if(SelectedElementId is long id) {
+            _navigation.Show(id);
+        }
+    }
+
+    /// <summary>
+    /// Запрашивает путь к XLSX, сохраняет отчёт и сообщает об ошибке записи средствами платформы.
+    /// </summary>
+    private void Export() {
+        if(_report is null) {
+            return;
+        }
+        var dialog = new SaveFileDialog {
+            Filter = "Excel (*.xlsx)|*.xlsx",
+            DefaultExt = ".xlsx",
+            FileName = string.Concat(_report.SystemName.Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch))
+        };
+        if(dialog.ShowDialog() == true) {
+            try {
+                _exporter.Save(dialog.FileName, _report, Text, _culture);
+            } catch(Exception exception) {
+                _messageBox.Show(Text("ExportError") + Environment.NewLine + exception.Message, Text("Title"),
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
     }
 }

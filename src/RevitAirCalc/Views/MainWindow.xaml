@@ -2,76 +2,155 @@
     x:Class="RevitAirCalc.Views.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:base="clr-namespace:dosymep.WPF.Views"
-    xmlns:local="clr-namespace:RevitAirCalc.Views"
-    xmlns:vms="clr-namespace:RevitAirCalc.ViewModels"
-    xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
     xmlns:core="clr-namespace:dosymep.WpfUI.Core"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
-   
-    mc:Ignorable="d"
-    Title="{me:LocalizationSource MainWindow.Title}"
-    
-    Height="500"
-    Width="700"
-    
-    MinHeight="500"
-    MinWidth="700"
-   
-    d:DataContext="{d:DesignInstance vms:MainViewModel, IsDesignTimeCreatable=False}">
-
-    <i:Interaction.Triggers>
-        <i:EventTrigger EventName="Loaded">
-            <i:InvokeCommandAction Command="{Binding LoadViewCommand}" />
-        </i:EventTrigger>
-    </i:Interaction.Triggers>
-
-    <Grid>
+    Title="{me:LocalizationSource Report.Title}"
+    Width="1150" Height="740" MinWidth="900" MinHeight="540"
+    WindowStartupLocation="CenterOwner"
+    Background="{DynamicResource ApplicationBackgroundBrush}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    UseLayoutRounding="True">
+    <Grid Margin="16,0,16,12">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        
-        <ui:TitleBar
-            Grid.Row="0"
-            Title="{me:LocalizationSource MainWindow.Title}" />
-
-        <ui:TextBox
-            Grid.Row="1"
-            Width="200"
-            VerticalAlignment="Center"
-            HorizontalAlignment="Center"
-            Text="{Binding SaveProperty, UpdateSourceTrigger=PropertyChanged}" />
-
-        <StackPanel
-            Grid.Row="2"
-            Orientation="Horizontal"
-            HorizontalAlignment="Right">
-
-            <ui:TextBlock
-                Margin="8"
-                Foreground="Orange"
-                VerticalAlignment="Center"
-                Text="{Binding ErrorText}" />
-
-            <ui:Button
-                Margin="8"
-                Width="80"
-                Appearance="Info"
-                Content="{me:LocalizationSource MainWindow.ButtonOk}"
-                Click="ButtonOk_Click"
-                Command="{Binding AcceptViewCommand}" />
-
-            <ui:Button
-                Margin="8"
-                Width="80"
-                Content="{me:LocalizationSource MainWindow.ButtonCancel}"
-                IsCancel="True"
-                Click="ButtonCancel_Click" />
+        <ui:TitleBar Grid.Row="0" Title="{me:LocalizationSource Report.Title}" />
+        <StackPanel Grid.Row="1" Margin="0,8,0,10">
+            <TextBlock Text="{Binding SystemName}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding DensityText}" Margin="0,4,0,0" />
+            <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" FontWeight="SemiBold" />
         </StackPanel>
+        <DockPanel Grid.Row="2" Margin="0,0,0,10">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <ui:Button Content="{me:LocalizationSource Report.Export}" Command="{Binding ExportCommand}"
+                           Margin="0,0,8,0" />
+                <ui:Button Content="{me:LocalizationSource Report.Close}" Click="Close_Click" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <StackPanel Margin="0,0,24,0">
+                    <TextBlock Text="{me:LocalizationSource Report.Total}" />
+                    <TextBlock Text="{Binding TotalText}" FontSize="18" FontWeight="SemiBold" />
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="{me:LocalizationSource Report.Reserve}" />
+                    <TextBlock Text="{Binding ReservedText}" FontSize="18" FontWeight="SemiBold" />
+                </StackPanel>
+            </StackPanel>
+        </DockPanel>
+        <ui:DataGrid Grid.Row="3" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
+                     AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                     CanUserSortColumns="False" CanUserReorderColumns="False" SelectionMode="Single"
+                     HeadersVisibility="Column" ColumnHeaderHeight="42" FrozenColumnCount="2">
+            <ui:DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsSection}" Value="True">
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ui:DataGrid.RowStyle>
+            <ui:DataGrid.Columns>
+                <DataGridTextColumn Width="94" Binding="{Binding Section}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{me:LocalizationSource Report.Section}" TextWrapping="Wrap" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="2.2*" Binding="{Binding Name}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{me:LocalizationSource Report.Element}" TextWrapping="Wrap" />
+                    </DataGridTextColumn.Header>
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="TextWrapping" Value="Wrap" />
+                            <Setter Property="VerticalAlignment" Value="Center" />
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="78" Binding="{Binding Length}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{me:LocalizationSource Report.Length}" TextWrapping="Wrap" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="86" Binding="{Binding Area}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{me:LocalizationSource Report.Area}" TextWrapping="Wrap" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="90" Binding="{Binding Flow}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{me:LocalizationSource Report.Flow}" TextWrapping="Wrap" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="95" Binding="{Binding Velocity}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{me:LocalizationSource Report.Velocity}" TextWrapping="Wrap" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="90" Binding="{Binding Coefficient}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{me:LocalizationSource Report.Coefficient}" TextWrapping="Wrap" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="110" Binding="{Binding Loss}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{me:LocalizationSource Report.Loss}" TextWrapping="Wrap" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTextColumn Width="128" Binding="{Binding Cumulative}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{me:LocalizationSource Report.Cumulative}" TextWrapping="Wrap" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTemplateColumn Width="130" ClipboardContentBinding="{Binding IdText}">
+                    <DataGridTemplateColumn.Header>
+                        <TextBlock Text="{me:LocalizationSource Report.Id}" TextWrapping="Wrap" />
+                    </DataGridTemplateColumn.Header>
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ItemsControl ItemsSource="{Binding ElementIds}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Margin="0,0,6,0">
+                                            <Hyperlink Command="{Binding DataContext.ShowElementCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                       CommandParameter="{Binding}">
+                                                <Run Text="{Binding Mode=OneWay}" />
+                                            </Hyperlink>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </ui:DataGrid.Columns>
+        </ui:DataGrid>
+        <Expander Grid.Row="4" Margin="0,8,0,0" IsEnabled="{Binding HasSelectedElement}"
+                  Header="{me:LocalizationSource Report.Details}" HorizontalContentAlignment="Stretch">
+            <StackPanel Margin="8">
+                <DockPanel Margin="0,0,0,6">
+                    <ui:Button DockPanel.Dock="Right" Content="{me:LocalizationSource Report.Show}"
+                               Command="{Binding ShowSelectedCommand}" />
+                    <ComboBox DockPanel.Dock="Right" MinWidth="105" Margin="0,0,8,0"
+                              ItemsSource="{Binding SelectedRow.ElementIds}" SelectedItem="{Binding SelectedElementId}"
+                              AutomationProperties.Name="{me:LocalizationSource Report.Id}" />
+                    <TextBlock Text="{Binding SelectedRow.Name}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </DockPanel>
+                <TextBox Text="{Binding SelectedDetails, Mode=OneWay}" IsReadOnly="True" MaxHeight="210"
+                         VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" />
+            </StackPanel>
+        </Expander>
     </Grid>
 </core:WpfUIPlatformWindow>

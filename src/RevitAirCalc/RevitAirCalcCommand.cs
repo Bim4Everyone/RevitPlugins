@@ -2,11 +2,12 @@ using System.Globalization;
 using System.Reflection;
 
 using Autodesk.Revit.Attributes;
+using Autodesk.Revit.DB.Mechanical;
 using Autodesk.Revit.UI;
 
 using dosymep.Bim4Everyone;
-using dosymep.Bim4Everyone.ProjectConfigs;
 using dosymep.Bim4Everyone.SimpleServices;
+using dosymep.SimpleServices;
 using dosymep.WpfCore.Ninject;
 using dosymep.WpfUI.Core.Ninject;
 
@@ -18,59 +19,65 @@ using RevitAirCalc.Views;
 
 namespace RevitAirCalc;
 
-/// <summary>
-/// Класс команды Revit плагина.
-/// </summary>
-/// <remarks>
-/// В данном классе должна быть инициализация контейнера плагина и указание названия команды.
-/// </remarks>
 [Transaction(TransactionMode.Manual)]
 public class RevitAirCalcCommand : BasePluginCommand {
     /// <summary>
-    /// Инициализирует команду плагина.
+    /// Инициализирует команду и задаёт имя плагина для сервисов платформы.
     /// </summary>
     public RevitAirCalcCommand() {
-        PluginName = "RevitAirCalc";
+        PluginName = nameof(RevitAirCalc);
     }
 
     /// <summary>
-    /// Метод выполнения основного кода плагина.
+    /// Проверяет выделение, рассчитывает систему и открывает немодальный отчёт. Ресурсы сеанса освобождаются при закрытии окна.
     /// </summary>
-    /// <param name="uiApplication">Интерфейс взаимодействия с Revit.</param>
-    /// <remarks>
-    /// В случаях, когда не используется конфигурация
-    /// или локализация требуется удалять их использование полностью во всем проекте.
-    /// </remarks>
+    /// <param name="uiApplication">Контекст Revit с активным документом и выделением.</param>
     protected override void Execute(UIApplication uiApplication) {
-        // Создание контейнера зависимостей плагина с сервисами из платформы
-        using IKernel kernel = uiApplication.CreatePlatformServices();
+        IKernel kernel = uiApplication.CreatePlatformServices();
+        bool shown = false;
+        try {
+            kernel.Bind<RevitRepository>().ToSelf().InSingletonScope();
+            kernel.Bind<RevitNavigationService>()
+                .ToMethod(context => new RevitNavigationService(context.Kernel.Get<RevitRepository>()))
+                .InSingletonScope();
+            kernel.UseWpfUIThemeUpdater();
+            kernel.UseWpfUIMessageBox<MainViewModel>();
+            kernel.UseWpfLocalization(
+                $"/{Assembly.GetExecutingAssembly().GetName().Name};component/assets/localization/language.xaml",
+                CultureInfo.GetCultureInfo("ru-RU"));
+            kernel.BindMainWindow<MainViewModel, MainWindow>();
+            var localization = kernel.Get<ILocalizationService>();
+            string title = localization.GetLocalizedString("Report.Title");
+            UIDocument? document = uiApplication.ActiveUIDocument;
+            var selected = document?.Selection.GetElementIds();
+            if(document is null || document.Document.IsFamilyDocument || selected?.Count != 1
+                || document.Document.GetElement(selected.First()) is not MechanicalSystem system) {
+                TaskDialog.Show(title, localization.GetLocalizedString("Report.SelectSystem"));
+                return;
+            }
 
-        // Настройка доступа к Revit
-        kernel.Bind<RevitRepository>()
-            .ToSelf()
-            .InSingletonScope();
+            CalculationReport report;
+            try {
+                report = kernel.Get<AerodynamicsCalculator>().Calculate(system.Id, title);
+            } catch(ReportException exception) {
+                TaskDialog.Show(title, localization.GetLocalizedString("Report." + exception.ResourceKey));
+                return;
+            }
 
-        // Настройка конфигурации плагина
-        kernel.Bind<PluginConfig>()
-            .ToMethod(c => PluginConfig.GetPluginConfig(c.Kernel.Get<IConfigSerializer>()));
-
-        // Используем сервис обновления тем для WinUI
-        kernel.UseWpfUIThemeUpdater();
-
-        // Настройка запуска окна
-        kernel.BindMainWindow<MainViewModel, MainWindow>();
-
-        // Настройка локализации,
-        // получение имени сборки откуда брать текст
-        string assemblyName = Assembly.GetExecutingAssembly().GetName().Name;
-
-        // Настройка локализации,
-        // установка дефолтной локализации "ru-RU"
-        kernel.UseWpfLocalization(
-            $"/{assemblyName};component/assets/localization/language.xaml",
-            CultureInfo.GetCultureInfo("ru-RU"));
-
-        // Вызывает стандартное уведомление
-        Notification(kernel.Get<MainWindow>());
+            var window = kernel.Get<MainWindow>();
+            var viewModel = (MainViewModel) window.DataContext;
+            viewModel.SetReport(report, window.HostLanguage);
+            window.LanguageChanged += viewModel.RefreshLanguage;
+            window.Show();
+            window.Closed += (_, _) => {
+                window.LanguageChanged -= viewModel.RefreshLanguage;
+                kernel.Dispose();
+            };
+            shown = true;
+        } finally {
+            if(!shown) {
+                kernel.Dispose();
+            }
+        }
     }
 }

@@ -4,46 +4,35 @@ using dosymep.SimpleServices;
 
 namespace RevitAirCalc.Views;
 
-/// <summary>
-/// Класс главного окна плагина.
-/// </summary>
 public partial class MainWindow {
     /// <summary>
-    /// Иницализирует главное окно плагина.
+    /// Создаёт окно отчёта на базе платформы с локализацией и поддержкой темы Revit.
     /// </summary>
+    /// <param name="loggerService">Сервис журнала платформы.</param>
+    /// <param name="serializationService">Сериализация положения и размеров окна.</param>
+    /// <param name="languageService">Язык интерфейса Revit.</param>
+    /// <param name="localizationService">Словари локализованных подписей.</param>
+    /// <param name="uiThemeService">Текущая тема интерфейса.</param>
+    /// <param name="themeUpdaterService">Применение темы к WPF-окну.</param>
     public MainWindow(
         ILoggerService loggerService,
         ISerializationService serializationService,
-        ILanguageService languageService, ILocalizationService localizationService,
-        IUIThemeService uiThemeService, IUIThemeUpdaterService themeUpdaterService)
-        : base(loggerService,
-            serializationService,
-            languageService, localizationService,
-            uiThemeService, themeUpdaterService) {
+        ILanguageService languageService,
+        ILocalizationService localizationService,
+        IUIThemeService uiThemeService,
+        IUIThemeUpdaterService themeUpdaterService)
+        : base(loggerService, serializationService, languageService, localizationService, uiThemeService,
+            themeUpdaterService) {
         InitializeComponent();
     }
 
-    /// <summary>
-    /// Наименование плагина.
-    /// </summary>
-    /// <remarks>
-    /// Используется для сохранения положения окна.
-    /// </remarks>
     public override string PluginName => nameof(RevitAirCalc);
-    
-    /// <summary>
-    /// Наименование файла конфигурации.
-    /// </summary>
-    /// <remarks>
-    /// Используется для сохранения положения окна.
-    /// </remarks>
     public override string ProjectConfigName => nameof(MainWindow);
-    
-    private void ButtonOk_Click(object sender, RoutedEventArgs e) {
-        DialogResult = true;
-    }
 
-    private void ButtonCancel_Click(object sender, RoutedEventArgs e) {
-        DialogResult = false;
-    }
+    /// <summary>
+    /// Закрывает окно по кнопке отчёта.
+    /// </summary>
+    /// <param name="sender">Кнопка закрытия.</param>
+    /// <param name="e">Аргументы маршрутизируемого события.</param>
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }
