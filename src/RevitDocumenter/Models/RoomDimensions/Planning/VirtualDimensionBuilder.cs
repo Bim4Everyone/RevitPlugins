@@ -24,20 +24,45 @@ internal class VirtualDimensionBuilder {
 
     internal bool TryCreateWallThickness(Document document, VirtualDimension dimension, DimensionType dimensionType) {
         if(dimension.WallThicknessSegment is not int segment
-           || !dimension.TextOffsets.TryGetValue(segment, out var offset) || !offset.Leader) {
+           || !dimension.TextOffsets.TryGetValue(segment, out var offset)
+           || !offset.Leader && (dimension.Anchors.Count != 2 || offset.Across != 0
+                                 || offset.Mode != TextConflictCounter.ShiftOutside)) {
             return false;
         }
-        using var transaction = new SubTransaction(document);
-        transaction.Start();
         dimension.TextIssues.Clear();
+        dimension.ActualWallThicknessTextPosition = null;
+        dimension.ActualWallThicknessLeaderEnd = null;
         dimension.Error = null;
         dimension.DimensionId = null;
-        Create(dimension, dimensionType);
-        if(dimension.Status == "Ok" && dimension.TextIssues.Count == 0) {
-            return transaction.Commit() == TransactionStatus.Committed;
-        }
-        transaction.RollBack();
-        return false;
+        return TryApplyLayout(document, () => {
+            Create(dimension, dimensionType);
+            return dimension.Status == "Ok" && dimension.TextIssues.Count == 0;
+        });
+    }
+
+    internal bool TryCreateVertical(
+        Document document, VirtualDimension dimension, DimensionType dimensionType, double originalLength) {
+        // Пробный размер живёт на копии плана. При откате исходный создастся штатно по рёбрам.
+        return TryApplyLayout(document, () => {
+            Create(dimension, dimensionType);
+            if(dimension.Status != "Ok" || dimension.TextIssues.Count != 0
+               || document.GetElement(dimension.DimensionId) is not Dimension created) {
+                return false;
+            }
+
+            document.Regenerate();
+            using var curve = created.Curve;
+            if(curve is not Line line || created.Value is not double value
+               || created.Origin is not XYZ origin || created.TextPosition is not XYZ text) {
+                return false;
+            }
+            var view = document.ActiveView;
+            double actualMm = UnitUtilsHelper.ConvertFromInternalValue(value);
+            double originalMm = UnitUtilsHelper.ConvertFromInternalValue(originalLength);
+            return Math.Abs(actualMm - originalMm) <= 0.1 && Math.Round(actualMm) == Math.Round(originalMm)
+                   && line.Direction.CrossProduct(view.UpDirection).GetLength() <= 1e-6
+                   && (text - origin).DotProduct(view.RightDirection) < 0;
+        });
     }
 
     internal bool TryCreateShiftedContour(
@@ -82,6 +107,39 @@ internal class VirtualDimensionBuilder {
         return TryApplyLayout(document, () => TryMoveCreatedText(document, chain, segment, shift));
     }
 
+    internal static bool TryShiftThicknessLeader(
+        Document document, VirtualDimension dimension, int index, double across) {
+        if(dimension.DimensionId is null || document.GetElement(dimension.DimensionId) is not Dimension created
+           || index >= created.NumberOfSegments || !created.HasLeader) {
+            return false;
+        }
+        Point2D actualText = default;
+        Point2D actualEnd = default;
+        bool moved = TryApplyLayout(document, () => {
+            var segment = created.Segments.get_Item(index);
+            if(segment.TextPosition is not XYZ original) {
+                return false;
+            }
+            var delta = dimension.Perpendicular * across;
+            var target = original + new XYZ(delta.X, delta.Y, 0);
+            segment.TextPosition = target;
+            document.Regenerate();
+            var position = segment.TextPosition;
+            if(!created.HasLeader || segment.LeaderEndPosition is not XYZ end || position is null
+               || UnitUtilsHelper.ConvertFromInternalValue(position.DistanceTo(target)) > _valueToleranceMm) {
+                return false;
+            }
+            actualText = new Point2D(position.X, position.Y);
+            actualEnd = new Point2D(end.X, end.Y);
+            return true;
+        });
+        if(moved) {
+            dimension.ActualWallThicknessTextPosition = actualText;
+            dimension.ActualWallThicknessLeaderEnd = actualEnd;
+        }
+        return moved;
+    }
+
     public void Create(VirtualDimension dimension, DimensionType dimensionType) {
         dimension.ThrowIfNull();
         dimensionType.ThrowIfNull();
@@ -110,23 +168,29 @@ internal class VirtualDimensionBuilder {
                                                                                 && Math.Abs(a.Value - e) <= _valueToleranceMm)
                                .All(ok => ok);
             dimension.Status = matches ? "Ok" : "ValueMismatch";
-            if(dimension.WallThicknessSegment.HasValue) {
-                created.HasLeader = true;
-            }
-            if(dimension.TextOffsets.Count > 0) {
-                ApplyTextOffsets(created, dimension);
-            }
             if(dimension.WallThicknessSegment is int thicknessSegment) {
+                bool leader = dimension.TextOffsets[thicknessSegment].Leader;
+                created.HasLeader = leader;
+                var target = ApplyTextOffsets(created, dimension);
                 created.Document.Regenerate();
                 var segment = created.NumberOfSegments <= 1 ? null : created.Segments.get_Item(thicknessSegment);
+                var position = segment is null ? created.TextPosition : segment.TextPosition;
+                dimension.ActualWallThicknessTextPosition = new Point2D(position.X, position.Y);
+                if(!leader) {
+                    if(created.HasLeader || target is null
+                       || UnitUtilsHelper.ConvertFromInternalValue(position.DistanceTo(target)) > _valueToleranceMm) {
+                        dimension.TextIssues.Add("Revit изменил прямой вынос текста толщины стены");
+                    }
+                    return;
+                }
                 var leaderEnd = segment is null ? created.LeaderEndPosition : segment.LeaderEndPosition;
                 if(!created.HasLeader || leaderEnd is null) {
                     dimension.TextIssues.Add("Revit не включил выноску толщины стены");
                 } else {
-                    var position = segment is null ? created.TextPosition : segment.TextPosition;
-                    dimension.ActualWallThicknessTextPosition = new Point2D(position.X, position.Y);
                     dimension.ActualWallThicknessLeaderEnd = new Point2D(leaderEnd.X, leaderEnd.Y);
                 }
+            } else if(dimension.TextOffsets.Count > 0) {
+                ApplyTextOffsets(created, dimension);
             }
         } catch(Exception ex) {
             dimension.Status = "Exception";
@@ -135,9 +199,10 @@ internal class VirtualDimensionBuilder {
     }
 
     /// <summary>
-    /// Сдвигает тексты сегментов на TextOffsets от положения Revit по умолчанию (D68).
+    /// Сдвигает тексты сегментов и возвращает заданную позицию текста толщины для сверки с Revit.
     /// </summary>
-    private static void ApplyTextOffsets(Dimension created, VirtualDimension dimension) {
+    private static XYZ ApplyTextOffsets(Dimension created, VirtualDimension dimension) {
+        XYZ thicknessTarget = null;
         // Положение текста по умолчанию Revit считает при регенерации
         created.Document.Regenerate();
         foreach(var pair in dimension.TextOffsets) {
@@ -164,9 +229,11 @@ internal class VirtualDimensionBuilder {
                 double middle = (dimension.Anchors[pair.Key].Coordinate + dimension.Anchors[pair.Key + 1].Coordinate) / 2;
                 double along = new Point2D(original.X, original.Y).Dot(dimension.Direction);
                 var correction = dimension.Direction * (middle - along);
-                return original + delta + new XYZ(correction.X, correction.Y, 0);
+                thicknessTarget = original + delta + new XYZ(correction.X, correction.Y, 0);
+                return thicknessTarget;
             }
         }
+        return thicknessTarget;
     }
 
     private static bool TryApplyLayout(Document document, Func<bool> apply) {

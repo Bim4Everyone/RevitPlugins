@@ -160,10 +160,77 @@ internal class DebugDumpWriter {
                     .Select(v => v.HasValue ? Math.Round(v.Value, 1) : (double?) null)
                     .ToList(),
                 DimensionId = d.DimensionId is null ? (long?) null : IdValue(d.DimensionId),
+                ActualLayout = DumpActualLayout(d.DimensionId),
                 d.Status,
                 d.Error
             }).ToList()
         };
+    }
+
+    // Журнал пишется после фиксации транзакции и регенерации. Берём геометрию из модели,
+    // сохраняя исходный знак направления Revit и порядок его сегментов.
+    private object DumpActualLayout(ElementId id) {
+        if(id is null) {
+            return null;
+        }
+        try {
+            if(_revitRepository.Document.GetElement(id) is not Dimension dimension) {
+                return new { Error = "Размер отсутствует в документе" };
+            }
+            using var curve = dimension.Curve;
+            if(curve is not Line line) {
+                return new { Error = "Размерная линия не является прямой" };
+            }
+            var view = _revitRepository.ActiveView;
+            var right = view.RightDirection;
+            var up = view.UpDirection;
+            var direction = line.Direction;
+            var segments = new List<object>();
+            if(dimension.NumberOfSegments <= 1) {
+                segments.Add(DumpText(0, null));
+            } else {
+                var parts = dimension.Segments;
+                for(int i = 0; i < parts.Size; i++) {
+                    segments.Add(DumpText(i, parts.get_Item(i)));
+                }
+            }
+            return new {
+                Direction = new[] { direction.X, direction.Y, direction.Z },
+                DirectionDeg = Math.Atan2(direction.Y, direction.X) * 180 / Math.PI,
+                ViewDirectionDeg = Math.Atan2(direction.DotProduct(up), direction.DotProduct(right)) * 180 / Math.PI,
+                Segments = segments
+            };
+
+            object DumpText(int index, DimensionSegment segment) {
+                try {
+                    var origin = segment is null ? dimension.Origin : segment.Origin;
+                    var text = segment is null ? dimension.TextPosition : segment.TextPosition;
+                    if(origin is null || text is null) {
+                        return new { Index = index, Error = "Центр сегмента или позиция текста недоступны" };
+                    }
+                    var delta = text - origin;
+                    return new {
+                        Index = index,
+                        OriginMm = Coordinates(origin),
+                        TextPositionMm = Coordinates(text),
+                        RightMm = UnitUtilsHelper.ConvertFromInternalValue(delta.DotProduct(right)),
+                        UpMm = UnitUtilsHelper.ConvertFromInternalValue(delta.DotProduct(up))
+                    };
+                } catch(Exception ex) {
+                    return new { Index = index, Error = $"{ex.GetType().Name}: {ex.Message}" };
+                }
+            }
+        } catch(Exception ex) {
+            return new { Error = $"{ex.GetType().Name}: {ex.Message}" };
+        }
+
+        static double[] Coordinates(XYZ point) {
+            return [
+                UnitUtilsHelper.ConvertFromInternalValue(point.X),
+                UnitUtilsHelper.ConvertFromInternalValue(point.Y),
+                UnitUtilsHelper.ConvertFromInternalValue(point.Z)
+            ];
+        }
     }
 
     private object DumpElement(ContourElement element) {

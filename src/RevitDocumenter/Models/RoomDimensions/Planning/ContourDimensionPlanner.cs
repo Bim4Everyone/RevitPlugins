@@ -1110,7 +1110,7 @@ internal class ContourDimensionPlanner {
     /// <summary>
     /// Привязка к элементу контура с его протяженностью поперек размера (для расчета вспомогательных линий).
     /// </summary>
-    private static DimensionAnchor CreateAnchor(
+    internal static DimensionAnchor CreateAnchor(
         ContourElement element,
         double coordinate,
         int loopIndex,

@@ -22,6 +22,9 @@ internal static class OverallDimensionFilter {
             foreach(var chain in chains.Where(d => CanReplace(d, total, options))) {
                 // Сначала проверяем фактически построенную цепочку. При отказе общий размер остаётся в плане.
                 if(chain.Status is null) {
+                    if(chain.OpeningWallTotal == total) {
+                        TextConflictCounter.ShortenOpeningLeaders(room, chain, total);
+                    }
                     create(chain);
                 }
                 if(chain.Status == "Ok") {

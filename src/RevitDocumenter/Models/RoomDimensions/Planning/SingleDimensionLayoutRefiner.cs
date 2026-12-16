@@ -1,15 +1,39 @@
 using System;
 using System.Linq;
 
+using Autodesk.Revit.DB;
+
+using RevitDocumenter.Models.RoomDimensions.Contours;
+using RevitDocumenter.Models.RoomDimensions.Geometry;
+
 namespace RevitDocumenter.Models.RoomDimensions.Planning;
 
 /// <summary>
-/// Отводит одиночную размерную линию от двери, если сдвиг подписи вдоль сегмента не помог.
+/// Уточняет положение одиночных размеров после отбора дублей и размещения проёмов.
 /// </summary>
 internal static class SingleDimensionLayoutRefiner {
     // Проверяем перенос внутрь до трёх высот текста с шагом в одну восьмую его высоты.
     private const int _steps = 24;
     private const double _stepRatio = 0.125;
+
+    public static void RefineVertical(RoomRunResult room, Func<VirtualDimension, double, bool> tryCreate) {
+        var options = room.PlanningOptions;
+        for(int i = 0; i < room.Dimensions.Count; i++) {
+            var original = room.Dimensions[i];
+            var vertical = GetVerticalDimension(room, original);
+            if(vertical is null || TextConflictCounter.FindConflict(vertical, vertical.LinePosition,
+                    room.Dimensions.Where(d => d != original), options) != null) {
+                continue;
+            }
+            string name = string.Join(", ", original.Sources);
+            if(tryCreate(vertical, original.Max - original.Min)) {
+                room.Dimensions[i] = vertical;
+                room.PlanningLog.Add($"Размер [{name}] построен вертикально по граням исходных элементов");
+            } else {
+                room.PlanningLog.Add($"Размер [{name}]: проба по граням отклонена, сохранены привязки к рёбрам");
+            }
+        }
+    }
 
     public static void Refine(
         RoomRunResult room,
@@ -27,6 +51,54 @@ internal static class SingleDimensionLayoutRefiner {
                 && TextConflictCounter.HasDoorConflict(d, options)).ToList();
         foreach(var dimension in candidates.Where(d => TextConflictCounter.HasDoorConflict(d, options))) {
             TryRefine(room, dimension, shape, step, tryCreate);
+        }
+    }
+
+    // По двум рёбрам Revit восстанавливает уклон между ними даже при заданной вертикали.
+    // После отбора дублей пробуем горизонтальные следы граней тех же элементов на копии размера.
+    private static VirtualDimension GetVerticalDimension(RoomRunResult room, VirtualDimension dimension) {
+        if(dimension.Kind != "Contour" || dimension.InvolvesInner || dimension.Anchors.Count != 2
+           || dimension.Status != null || dimension.TextOffsets.Count != 0
+           || dimension.Direction.Y >= 0 || Math.Abs(dimension.Direction.X) > 0.005) {
+            return null;
+        }
+        var a = dimension.Anchors[0];
+        var b = dimension.Anchors[1];
+        var points = room.Contour.Outer.Points;
+        if(points.FirstOrDefault(p => p.Index == a.ElementIndex) is not { } upper
+           || points.FirstOrDefault(p => p.Index == b.ElementIndex) is not { } lower
+           || Math.Abs(upper.Location.X - lower.Location.X) > UnitUtilsHelper.ConvertToInternalValue(0.5)) {
+            return null;
+        }
+        var lowerFace = GetFace(lower);
+        var upperFace = GetFace(upper);
+        if(lowerFace is null || upperFace is null) {
+            return null;
+        }
+        var vertical = new Point2D(0, 1);
+        var perpendicular = vertical.PerpendicularLeft();
+        var middle = dimension.Direction * ((dimension.Min + dimension.Max) / 2)
+                     + dimension.Perpendicular * dimension.LinePosition;
+        return new VirtualDimension {
+            Id = dimension.Id,
+            SourceLoopIndex = dimension.SourceLoopIndex,
+            Sources = dimension.Sources,
+            Z = dimension.Z,
+            Side = dimension.Side,
+            Direction = vertical,
+            LinePosition = -middle.X,
+            ContourPosition = -(upper.Location.X + lower.Location.X) / 2,
+            Anchors = [
+                ContourDimensionPlanner.CreateAnchor(lowerFace, lower.Location.Y, b.LoopIndex, perpendicular),
+                ContourDimensionPlanner.CreateAnchor(upperFace, upper.Location.Y, a.LoopIndex, perpendicular)
+            ]
+        };
+
+        static ContourLine GetFace(ContourPoint point) {
+            return new[] { point.Previous, point.Next }.FirstOrDefault(line =>
+                line?.Reference?.ElementReferenceType == ElementReferenceType.REFERENCE_TYPE_SURFACE
+                && line.Reference.ElementId == point.Reference.ElementId
+                && !line.IsArc && Math.Abs(line.Segment.Direction.Y) <= 1e-6);
         }
     }
 

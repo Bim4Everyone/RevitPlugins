@@ -214,11 +214,16 @@ internal static class WallThicknessPlanner {
         foreach(double position in positions.Distinct().Where(wall.Contains)) {
             AddCandidates(position, null, null);
         }
-        var ranked = candidates.OrderBy(c => c.CrossesLines)
-            .ThenBy(c => (c.Left is null ? 1 : 0) + (c.Right is null ? 1 : 0)).ThenBy(c => c.Cost);
+        // Прямое продолжение заменяет отдельную выноску, сохраняя приоритет уже подобранного ряда.
+        bool separateWithoutCrossing = candidates.Any(c =>
+            c.Left is null && c.Right is null && c.Offset.Leader && !c.CrossesLines);
+        var ranked = candidates.OrderBy(c => c.CrossesLines || !c.Offset.Leader && !separateWithoutCrossing)
+            .ThenBy(c => (c.Left is null ? 1 : 0) + (c.Right is null ? 1 : 0))
+            .ThenBy(c => c.Offset.Leader).ThenBy(c => c.Cost);
         bool hasStandalone = candidates.Any(c => c.Left is null && c.Right is null);
         int attempts = 0;
         int preferredAttempts = 0;
+        bool hasLeader = candidates.Any(c => c.Left is null && c.Right is null && c.Offset.Leader);
         foreach(var candidate in ranked) {
             var (room, dimension, a, b, offset, _, _) = candidate;
             if(attempts >= _nativeAttempts) {
@@ -227,6 +232,9 @@ internal static class WallThicknessPlanner {
             // Оставляем попытки для отдельной толщины с выноской при ограничениях типоразмера Revit.
             bool usesRow = a != null || b != null;
             if(hasStandalone && usesRow && preferredAttempts++ >= _nativeAttempts / 2) {
+                continue;
+            }
+            if(!offset.Leader && hasLeader && attempts >= _nativeAttempts - 1) {
                 continue;
             }
             dimension.TextOffsets[dimension.WallThicknessSegment.Value] = offset;
@@ -262,7 +270,11 @@ internal static class WallThicknessPlanner {
             foreach(var side in new[] { (Room: left, Sign: -1), (Room: right, Sign: 1) }) {
                 var owner = a != null ? left : b != null ? right : side.Room;
                 var placement = TextConflictCounter.FindWallThicknessTextPlacement(dimension, side.Sign,
-                    shapes[side.Room].ContainsShape, owner.PlanningOptions, neighbors, side.Room.PlanningOptions);
+                    shapes[side.Room].ContainsShape, owner.PlanningOptions, neighbors, side.Room.PlanningOptions,
+                    out var straight);
+                if(straight != null) {
+                    candidates.Add((owner, dimension, a, b, straight, false, Math.Abs(straight.Along)));
+                }
                 if(placement is { } p) {
                     candidates.Add((owner, dimension, a, b, p.Offset, p.CrossesLines, p.Cost));
                 }

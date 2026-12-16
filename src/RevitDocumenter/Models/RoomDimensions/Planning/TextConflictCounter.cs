@@ -146,11 +146,11 @@ internal static class TextConflictCounter {
         for(int i = 0; i < labels.Count; i++) {
             var text = labels[i];
             var others = labels.Where(t => t != text).ToList();
-            if(!HasShelfLineConflict(text, dimensions, options)
-               && !others.Any(t => HasPrintConflict(text, t, options))) {
-                continue;
+            var relocated = FindClearanceOffset(text, others, dimensions, shape, options);
+            if(relocated is null && (HasShelfLineConflict(text, dimensions, options)
+                                     || others.Any(t => HasPrintConflict(text, t, options)))) {
+                relocated = FindPrintOffset(text, others, dimensions, shape, options);
             }
-            var relocated = FindPrintOffset(text, others, dimensions, shape, options);
             if(relocated != null) {
                 var dimension = text.Dimension;
                 dimension.TextOffsets[text.Segment] = relocated;
@@ -195,6 +195,82 @@ internal static class TextConflictCounter {
         }
     }
 
+    // Пробуем более низкий уровень той же выноски до создания цепочки. При успехе общий
+    // размер будет исключён, поэтому его линию и подпись в этой пробе не учитываем.
+    internal static void ShortenOpeningLeaders(
+        RoomRunResult room, VirtualDimension chain, VirtualDimension total) {
+        var options = room.PlanningOptions;
+        if(!chain.TextOffsets.Values.Any(o => o.Leader) || options.TextSize <= options.CoordinateTolerance) {
+            return;
+        }
+        var shape = new ContourDimensionPlanner.RoomShape(room.Contour);
+        var dimensions = room.Dimensions.Where(d => d != total).ToList();
+        double step = options.TextSize * _shiftStepRatio;
+        foreach(var text in GetTextBoxes(chain, chain.LinePosition, options).Where(t => t.Leader != null)) {
+            var others = dimensions.SelectMany(d => GetTextBoxes(d, d.LinePosition, options))
+                .Where(t => t.Dimension != chain || t.Segment != text.Segment).ToList();
+            var offsets = GetTextOffsets(text, text.Width > text.Value + options.CoordinateTolerance,
+                text.Segment == 0, text.Segment == chain.Anchors.Count - 2, step, options);
+            foreach(var (offset, _) in offsets) {
+                if(!offset.Leader || Math.Abs(offset.Along - text.Offset.Along) > options.CoordinateTolerance
+                   || Math.Sign(offset.Across) != Math.Sign(text.Offset.Across)
+                   || Math.Abs(offset.Across) >= Math.Abs(text.Offset.Across) - options.CoordinateTolerance) {
+                    continue;
+                }
+                var placed = GetTextBox(chain, text.Segment, chain.LinePosition, offset, 0, options);
+                if(CanRelocateText(text, placed, others, dimensions, shape, options)) {
+                    room.PlanningLog.Add($"Проба без общего размера: {Describe(text)}, "
+                                         + $"выноска поперёк {Mm(offset.Across)} мм");
+                    chain.TextOffsets[text.Segment] = offset;
+                    break;
+                }
+            }
+        }
+    }
+
+    internal static TextOffset MoveLeaderAlong(
+        VirtualDimension chain, int segment, RoomRunResult room, ContourDimensionPlanner.RoomShape shape) {
+        var options = room.PlanningOptions;
+        var offset = chain.TextOffsets[segment];
+        var original = GetTextBox(chain, segment, chain.LinePosition, offset, 0, options);
+        var others = room.Dimensions.SelectMany(d => GetTextBoxes(d, d.LinePosition, options))
+            .Where(t => t.Dimension != chain || t.Segment != segment).ToList();
+        double step = options.TextSize * _shiftStepRatio;
+        for(int i = 1; i <= 4; i++) {
+            double along = offset.Along + Math.Sign(offset.Along) * i * step;
+            var moved = new TextOffset(along, offset.Across, offset.Mode, true);
+            var text = GetTextBox(chain, segment, chain.LinePosition, moved, step, options);
+            if(CanRelocateText(original, text, others, room.Dimensions, shape, options)) {
+                return moved;
+            }
+        }
+        return null;
+    }
+
+    private static bool CanRelocateText(
+        TextBox original, TextBox placed, List<TextBox> others, IReadOnlyList<VirtualDimension> dimensions,
+        ContourDimensionPlanner.RoomShape shape, PlanningOptions options) {
+        return FindCandidateConflict(placed, dimensions, shape.ContainsShape, options) is null
+               && !others.Any(other => HasPrintConflict(placed, other, options))
+               && !HasShelfLineConflict(placed, dimensions, options)
+               && GetEquipmentConflict(placed, options) is null
+               && !CrossesGrid(placed, options.GridLines, options, options.TextSize * _gridPrintGapRatio)
+               && (placed.Leader is null || !LeaderCrossesLines(placed, dimensions, options)
+                   || LeaderCrossesLines(original, dimensions, options));
+    }
+
+    internal static bool ReturnTextToSegment(
+        VirtualDimension chain, RoomRunResult room, ContourDimensionPlanner.RoomShape shape) {
+        bool changed = false;
+        foreach(var text in GetTextBoxes(chain, chain.LinePosition, room.PlanningOptions)) {
+            if(text.Offset?.Mode == ShiftOtherSide && FindChainTextOffset(text, room, shape) is { } offset) {
+                chain.TextOffsets[text.Segment] = offset;
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
     private static TextOffset FindChainTextOffset(
         TextBox text, RoomRunResult room, ContourDimensionPlanner.RoomShape shape) {
         var options = room.PlanningOptions;
@@ -224,6 +300,52 @@ internal static class TextConflictCounter {
         var others = dimensions.SelectMany(d => GetTextBoxes(d, d.LinePosition, options))
             .Where(other => other.Dimension != dimension || other.Segment != segment).ToList();
         return FindPrintOffset(text, others, dimensions, shape, options);
+    }
+
+    // После расстановки проёмов видны и пересекающие полку линии, и свободные концы коротких размеров.
+    private static TextOffset FindClearanceOffset(
+        TextBox text, List<TextBox> others, List<VirtualDimension> dimensions,
+        ContourDimensionPlanner.RoomShape shape, PlanningOptions options) {
+        var dimension = text.Dimension;
+        double step = options.TextSize * _shiftStepRatio;
+        if(text.Leader != null && dimension.Kind == "Openings" && text.Width > text.Value
+           && text.Offset.Across * text.Sign > 0 && LeaderCrossesLines(text, dimensions, options)) {
+            // В тесном углу полка может начинаться у середины сегмента, ещё до выносной линии.
+            for(double along = text.Width / 2; along < Math.Abs(text.Offset.Along); along += step) {
+                var offset = new TextOffset(Math.Sign(text.Offset.Along) * along,
+                    text.Sign * options.TextSize, ShiftLeader, true);
+                var placed = GetTextBox(dimension, text.Segment, dimension.LinePosition, offset, 0, options);
+                if(!LeaderCrossesLines(placed, dimensions, options) && !NearLine(placed)
+                   && CanRelocateText(text, placed, others, dimensions, shape, options)) {
+                    return offset;
+                }
+            }
+        }
+        if(dimension.Kind != "Contour" || text.Leader != null || text.Width > text.Value
+           || dimension.Anchors.Count != 2) {
+            return null;
+        }
+        bool door = HasDoorConflict(dimension, options);
+        if(!door && !NearLine(text)) {
+            return null;
+        }
+        foreach(var (offset, _) in GetTextOffsets(text, false, true, true, step, options)) {
+            if(offset.Mode != ShiftAlong && !(door && offset.Mode == ShiftOutside)) {
+                continue;
+            }
+            var placed = GetTextBox(dimension, text.Segment, dimension.LinePosition, offset, 0, options);
+            if(!NearLine(placed) && ExtensionFitsRoom(text, offset, shape.ContainsShape)
+               && CanRelocateText(text, placed, others, dimensions, shape, options)) {
+                return offset;
+            }
+        }
+        return null;
+
+        bool NearLine(TextBox label) {
+            var ink = GetInkBox(label, options);
+            return dimensions.Any(d => Math.Abs(d.Direction.Dot(dimension.Direction)) < _axisTolerance
+                && Distance(ink, GetDimensionLine(d, d.LinePosition)) < options.TextSize * _wallTextGapRatio);
+        }
     }
 
     private static TextOffset FindPrintOffset(
@@ -291,10 +413,49 @@ internal static class TextConflictCounter {
         return [corner, corner + text.Dimension.Direction * (text.Width * Math.Sign(text.Offset.Along))];
     }
 
+    // После удаления дублей в соседнем помещении у полки толщины может появиться свободное место.
+    internal static void RefineWallThicknessLeaders(
+        IReadOnlyList<RoomRunResult> rooms, Func<VirtualDimension, int, double, bool> tryShift) {
+        var neighbors = rooms.SelectMany(r => r.Dimensions.Select(d => (Dimension: d, r.PlanningOptions)))
+            .ToDictionary(item => item.Dimension, item => item.PlanningOptions);
+        var shapes = rooms.ToDictionary(r => r, r => new ContourDimensionPlanner.RoomShape(r.Contour));
+        foreach(var pair in neighbors) {
+            var dimension = pair.Key;
+            var options = pair.Value;
+            if(dimension.WallThicknessSegment is not int segment || dimension.Anchors.Count == 2
+               || !dimension.TextOffsets.TryGetValue(segment, out var offset) || !offset.Leader) {
+                continue;
+            }
+            var text = GetTextBox(dimension, segment, dimension.LinePosition, offset, 0, options);
+            if(text is null) {
+                continue;
+            }
+            var ink = GetInkBox(text, options);
+            if(!neighbors.Keys.Any(d => d != dimension
+                    && Math.Abs(d.Direction.Cross(dimension.Direction)) <= _axisTolerance
+                    && Distance(ink, GetDimensionLine(d, d.LinePosition)) < options.TextSize * _wallTextGapRatio)) {
+                continue;
+            }
+            var side = rooms.FirstOrDefault(r => shapes[r].ContainsShape(ink));
+            if(side is null) {
+                continue;
+            }
+            var result = FindWallThicknessTextPlacement(dimension, Math.Sign(offset.Along), shapes[side].ContainsShape,
+                options, neighbors, side.PlanningOptions, out _, offset);
+            if(result is { } placed && placed.Offset != offset
+               && tryShift(dimension, segment, placed.Offset.Across - offset.Across)) {
+                dimension.TextOffsets[segment] = placed.Offset;
+                side.PlanningLog.Add($"Просвет {Describe(text)}: полка поперёк {Mm(placed.Offset.Across)} мм");
+            }
+        }
+    }
+
     internal static (TextOffset Offset, bool CrossesLines, double Cost)? FindWallThicknessTextPlacement(
         VirtualDimension dimension, int roomSide,
         Func<IReadOnlyList<Point2D>, bool> fitsRoom, PlanningOptions options,
-        IReadOnlyDictionary<VirtualDimension, PlanningOptions> neighbors, PlanningOptions obstacles) {
+        IReadOnlyDictionary<VirtualDimension, PlanningOptions> neighbors, PlanningOptions obstacles,
+        out TextOffset straight, TextOffset existing = null) {
+        straight = null;
         int segment = dimension.WallThicknessSegment.Value;
         var standard = GetTextBox(dimension, segment, dimension.LinePosition, null, 0, options);
         if(standard is null || options.TextSize <= options.CoordinateTolerance) {
@@ -307,7 +468,8 @@ internal static class TextConflictCounter {
             + options.TextSize * (_outsideGapRatio + (_wallThicknessLeaderSteps - 1) * _shiftStepRatio);
         double radius = Math.Max(maxRun + standard.Width, maxRun * _wallThicknessLeaderSlopes.Max()
             + options.TextAllowance);
-        var dimensions = neighbors.Where(pair => IsNear(pair.Key, pair.Value)).Select(pair => pair.Key)
+        var dimensions = neighbors.Where(pair => pair.Key != dimension && IsNear(pair.Key, pair.Value))
+            .Select(pair => pair.Key)
             .Append(dimension).ToList();
         PlanningOptions GetOptions(VirtualDimension other) => other == dimension ? options : neighbors[other];
         var otherTexts = dimensions.SelectMany(d => GetTextBoxes(d, d.LinePosition, GetOptions(d)))
@@ -328,7 +490,25 @@ internal static class TextConflictCounter {
             || (other.Leader != null && Distance(thicknessLine, GetLeaderShelf(other)) <= options.CoordinateTolerance))) {
             return null;
         }
+        // Продление за торец однозначно только у отдельной толщины. Выноску оставляем для отката.
+        if(existing is null && dimension.Anchors.Count == 2) {
+            double step = options.TextSize * _shiftStepRatio;
+            for(int i = 1; i <= 3; i++) {
+                double along = roomSide * ((standard.Value + standard.Width) / 2 + i * step);
+                var offset = new TextOffset(along, 0, ShiftOutside);
+                var text = GetTextBox(dimension, segment, dimension.LinePosition, offset, 0, options);
+                if(TryPlace(text, out _) && HasInkClearance(text)
+                   && !CrossesGrid(text, obstacles.GridLines, options, options.TextSize * _gridPrintGapRatio)) {
+                    straight = offset;
+                    break;
+                }
+            }
+        }
         (TextOffset Offset, bool CrossesLines, double Cost)? best = null;
+        // После удаления дублей меняем только высоту уже созданной полки.
+        if(existing != null) {
+            return AdjustShelf((existing, false, 0));
+        }
         for(int i = 0; i < _wallThicknessLeaderSteps; i++) {
             double run = standard.Value / 2 + options.TextSize * (_outsideGapRatio + i * _shiftStepRatio);
             double along = roomSide * (run + standard.Width / 2);
@@ -340,7 +520,66 @@ internal static class TextConflictCounter {
                 Evaluate(new TextOffset(along, -run * slope, ShiftLeaderOtherSide, true));
             }
         }
-        return best;
+        if(best is not { } placement) {
+            return null;
+        }
+        if(dimension.Anchors.Count == 2 && !placement.CrossesLines) {
+            var offset = placement.Offset;
+            // На общей границе двух помещений совмещаем полки соседних параллельных размеров.
+            foreach(var other in otherTexts.Where(t => t.Leader != null && t.Dimension.Kind == "Openings"
+                        && t.Dimension.Direction.DistanceTo(dimension.Direction) < _axisTolerance)) {
+                double joint = roomSide < 0 ? other.Dimension.Anchors[other.Segment].Coordinate - dimension.Max
+                    : other.Dimension.Anchors[other.Segment + 1].Coordinate - dimension.Min;
+                double across = other.Dimension.LinePosition + other.Offset.Across - dimension.LinePosition;
+                if(Math.Abs(joint) > options.CoordinateTolerance
+                   || Math.Abs(across - offset.Across) > options.TextSize * _shiftStepRatio
+                   || Math.Abs(GetOptions(other.Dimension).TextGap - options.TextGap)
+                   > options.CoordinateTolerance) {
+                    continue;
+                }
+                var aligned = new TextOffset(offset.Along, across, offset.Mode, true);
+                var text = GetTextBox(dimension, segment, dimension.LinePosition, aligned, 0, options);
+                if(HasInkClearance(text) && TryPlace(text, out bool crosses) && !crosses
+                   && !CrossesGrid(text, obstacles.GridLines, options, options.TextSize * _gridPrintGapRatio)) {
+                    straight = null;
+                    return (aligned, false, placement.Cost);
+                }
+            }
+        }
+        return AdjustShelf(placement);
+
+        // Отводим полку на расстояние до половины высоты текста, сохраняя сторону и выбранный ряд.
+        (TextOffset Offset, bool CrossesLines, double Cost) AdjustShelf(
+            (TextOffset Offset, bool CrossesLines, double Cost) original) {
+            var offset = original.Offset;
+            if(HasInkClearance(GetTextBox(dimension, segment, dimension.LinePosition, offset, 0, options))) {
+                return original;
+            }
+            double step = options.TextSize / 8;
+            for(int i = 1; i <= 4; i++) {
+                double across = offset.Across - standard.Sign * step * i;
+                if(Math.Sign(across) != Math.Sign(offset.Across) || Math.Abs(across) < options.TextSize * 0.4) {
+                    break;
+                }
+                var adjusted = new TextOffset(offset.Along, across, offset.Mode, true);
+                var text = GetTextBox(dimension, segment, dimension.LinePosition, adjusted, 0, options);
+                if(HasInkClearance(text) && TryPlace(text, out bool crosses)
+                   && (!crosses || original.CrossesLines)
+                   && !CrossesGrid(text, obstacles.GridLines, options, options.TextSize * _gridPrintGapRatio)) {
+                    // Сохраняем приоритет уже выбранного ряда при сравнении с другими рядами.
+                    return (adjusted, crosses, original.Cost);
+                }
+            }
+            return original;
+        }
+
+        bool HasInkClearance(TextBox text) {
+            var ink = GetInkBox(text, options);
+            var padding = dimension.Perpendicular * (text.Sign * options.TextSize * _wallTextGapRatio);
+            return fitsRoom(ink.Select(point => point + padding).ToList())
+                   && lines.All(line => Distance(ink, line) >= (text.Leader is null
+                       ? lineGap : options.TextSize * _wallTextGapRatio));
+        }
 
         bool IsNear(VirtualDimension other, PlanningOptions otherOptions) {
             double along = center.Dot(other.Direction);
@@ -356,8 +595,8 @@ internal static class TextConflictCounter {
                        other.Anchors.Max(a => a.ExtentMax)) + radius;
         }
 
-        void Evaluate(TextOffset offset) {
-            var text = GetTextBox(dimension, segment, dimension.LinePosition, offset, 0, options);
+        bool TryPlace(TextBox text, out bool crossesLines) {
+            crossesLines = false;
             if(!fitsRoom(text.Corners) || !fitsRoom(GetInkBox(text, options))
                || FindBeaconWallConflict(text, obstacles) != null || FindOpeningConflict(text, obstacles) != null
                || GetEquipmentConflict(text, obstacles) != null
@@ -365,15 +604,36 @@ internal static class TextConflictCounter {
                    || HasPrintConflict(text, other, options)
                    || (other.Leader != null && Distance(text.Corners, other.Leader) < leaderGap))
                || lines.Any(line => Distance(text.Corners, line) < lineGap)) {
-                return;
+                return false;
+            }
+            if(text.Leader is null) {
+                var start = thicknessLine[roomSide > 0 ? 1 : 0];
+                var end = center + dimension.Direction * (text.Offset.Along + roomSide * text.Width / 2);
+                Point2D[] extension = [start + dimension.Direction * (roomSide * _extensionStartOffset), end];
+                var ink = GetInkBox(text, options);
+                return fitsRoom(extension) && GetEquipmentConflict(text, obstacles, adjustInk: true) is null
+                       && !foreignLines.Any(line => Intersects(extension, line))
+                       && !otherTexts.Any(other =>
+                           Distance(ink, GetInkBox(other, GetOptions(other.Dimension))) < leaderGap
+                           || Intersects(extension, other.Corners)
+                           || other.Leader != null && (Intersects(extension, other.Leader)
+                               || Intersects(extension, GetLeaderShelf(other))));
             }
             var shelf = GetLeaderShelf(text);
             if(HasShelfLineConflict(text, dimensions, options)
                || lines.Any(line => Distance(shelf, line) < lineGap)
                || otherTexts.Any(other => Distance(text.Leader, other.Corners) < leaderGap)) {
+                return false;
+            }
+            crossesLines = foreignLines.Any(line => Distance(text.Leader, line) < lineGap);
+            return true;
+        }
+
+        void Evaluate(TextOffset offset) {
+            var text = GetTextBox(dimension, segment, dimension.LinePosition, offset, 0, options);
+            if(!TryPlace(text, out bool crossesLines)) {
                 return;
             }
-            bool crossesLines = foreignLines.Any(line => Distance(text.Leader, line) < lineGap);
             var diagonal = text.Leader[1] - text.Leader[0];
             double cost = Math.Abs(offset.Along) + _leaderLengthWeight * diagonal.Length
                 + Math.Abs(Math.Abs(diagonal.Dot(dimension.Direction)) - Math.Abs(offset.Across));
@@ -691,8 +951,11 @@ internal static class TextConflictCounter {
         }
         double gap = options.TextSize * _openingLineGapRatio;
         var lines = firstTiers.Select(d => GetDimensionLine(d, d.LinePosition)).ToList();
+        var upperLine = GetDimensionLine(dimension, dimension.LinePosition);
         return GetTextBoxes(dimension, dimension.LinePosition, options).Select(t => GetInkBox(t, options))
-            .Count(ink => lines.Any(line => Distance(ink, line) < gap));
+            .Count(ink => lines.Any(line => Distance(ink, line) < gap))
+            + firstTiers.SelectMany(d => GetTextBoxes(d, d.LinePosition, options))
+                .Count(t => Distance(GetInkBox(t, options), upperLine) < gap);
     }
 
     private static bool CrossesGrid(TextBox text, IReadOnlyList<Segment2D> axes, PlanningOptions options, double gap) {

@@ -165,7 +165,8 @@ internal class RoomDimensioningService {
             foreach(var (roomResult, _) in plans) {
                 TextConflictCounter.RefinePrintSpacing(roomResult);
             }
-            NeighborDimensionAligner.RefineIsolatedChains(plans.Select(p => p.Result));
+            NeighborDimensionAligner.RefineIsolatedChains(plans.Select(p => p.Result),
+                settings.Layout.SkipOverallForShortChains ? settings.Layout.ShortChainMaxSegments : 0);
             if(settings.Layout.DimensionWallThickness) {
                 if(settings.Layout.SkipOverallForShortChains) {
                     // Иначе толщина может включить размер стены, пролёт которого уже покрыт цепочкой проёмов.
@@ -185,12 +186,22 @@ internal class RoomDimensioningService {
                     OverallDimensionFilter.Apply(roomResult, settings.Layout.ShortChainMaxSegments,
                         dimension => _dimensionBuilder.Create(dimension, dimensionType));
                 }
+                SingleDimensionLayoutRefiner.RefineVertical(roomResult, (dimension, originalLength) =>
+                    _dimensionBuilder.TryCreateVertical(_revitRepository.Document, dimension, dimensionType,
+                        originalLength));
                 SingleDimensionLayoutRefiner.Refine(roomResult, (dimension, neighbor) =>
                     _dimensionBuilder.TryCreateShiftedContour(_revitRepository.Document, dimension, dimensionType, neighbor));
                 if(roomResult.Dimensions.Count < countBeforeFilter) {
                     TextConflictCounter.RefineChainText(roomResult, (chain, segment, shift) =>
                         VirtualDimensionBuilder.TryShiftChainText(_revitRepository.Document, chain, segment, shift));
                 }
+            }
+            if(settings.Layout.DimensionWallThickness && settings.Layout.SkipOverallForShortChains) {
+                TextConflictCounter.RefineWallThicknessLeaders(plans.Select(p => p.Result).ToList(),
+                    (dimension, segment, shift) => VirtualDimensionBuilder.TryShiftThicknessLeader(
+                        _revitRepository.Document, dimension, segment, shift));
+            }
+            foreach(var (roomResult, dimensionType) in plans) {
                 TextConflictCounter.Count(roomResult.Dimensions, roomResult.PlanningOptions, roomResult.PlanningLog);
                 foreach(var dimension in roomResult.Dimensions.Where(d => !d.WallThicknessSegment.HasValue
                     && d.Status is null)) {

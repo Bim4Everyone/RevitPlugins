@@ -75,19 +75,24 @@ internal static class NeighborDimensionAligner {
         Align(planned, afterOpenings: true, alignOpenings: true);
     }
 
-    public static void RefineIsolatedChains(IEnumerable<RoomRunResult> rooms) {
+    public static void RefineIsolatedChains(IEnumerable<RoomRunResult> rooms, int skipMaxSegments = 0) {
         var planned = rooms.Where(r => r.PlanningOptions != null).ToList();
         var candidates = planned.SelectMany(r => GetCandidates(r, alignOpenings: false, requireBoundary: false)).ToList();
         var viewOptions = planned.SelectMany(r => r.Dimensions.Select(d => (Dimension: d, r.PlanningOptions)))
             .ToDictionary(x => x.Dimension, x => x.PlanningOptions);
-        foreach(var candidate in candidates.Where(c => c.Dimension.Kind == "Chain")) {
+        foreach(var candidate in candidates.Where(c => c.Dimension.Kind == "Chain" || c.Room.Dimensions.Any(d =>
+                    d.OpeningWallTotal == c.Dimension && d.Anchors.Count - 1 > skipMaxSegments))) {
             var options = candidate.Room.PlanningOptions;
             var issues = GetClearanceIssues(candidate);
-            if((issues.Axis == 0 && issues.Openings == 0) || options.TextSize <= options.CoordinateTolerance
+            if((issues.Openings == 0 && (candidate.Dimension.Kind != "Chain" || issues.Axis == 0))
+               || options.TextSize <= options.CoordinateTolerance
                || candidates.Any(neighbor => IsAlignedNeighbor(candidate, neighbor))) {
                 continue;
             }
             MoveIsolatedChain(candidate, viewOptions, issues);
+            if(candidate.Dimension.Kind == "Contour" && GetClearanceIssues(candidate).Openings > 0) {
+                MoveFirstTier(candidate, planned, viewOptions);
+            }
         }
     }
 
@@ -150,11 +155,57 @@ internal static class NeighborDimensionAligner {
         }
     }
 
+    // Если общий размер зажат поперечными подписями, пробуем освободить просвет со стороны проёмов.
+    private static void MoveFirstTier(Candidate total, List<RoomRunResult> rooms,
+        Dictionary<VirtualDimension, PlanningOptions> viewOptions) {
+        var room = total.Room;
+        var options = room.PlanningOptions;
+        var chain = room.Dimensions.FirstOrDefault(d => d.OpeningWallTotal == total.Dimension);
+        if(chain is null || chain.Status != null) {
+            return;
+        }
+        var tier = new Candidate(room, total.Shape, chain);
+        if(rooms.SelectMany(r => GetCandidates(r, alignOpenings: true)).Any(c => IsAlignedNeighbor(tier, c))) {
+            return;
+        }
+        var initial = new Layout(tier);
+        var problems = GetProblems(tier);
+        var equipment = GetEquipmentConflicts(tier);
+        int grids = GetClearanceIssues(tier).Axis;
+        for(int i = 1; i <= 4; i++) {
+            double shift = -chain.SideSign * i * options.TextSize / 8;
+            double target = initial.Position + shift;
+            if((target - chain.ContourPosition) * chain.SideSign < options.Offset - options.CoordinateTolerance
+               || !IsValidPosition(tier, target)
+               || ContourDimensionPlanner.MovesTextAcrossIgnoredWall(chain, target, options)) {
+                continue;
+            }
+            chain.LinePosition = target;
+            // Полки со стороны стены оставляем на прежнем месте, если диагональ можно укоротить.
+            foreach(var pair in initial.Offsets.Where(p => p.Value.Leader && p.Value.Across * shift > 0)) {
+                var offset = pair.Value;
+                if(Math.Abs(offset.Across) > Math.Abs(shift) + options.TextSize / 2) {
+                    chain.TextOffsets[pair.Key] = new TextOffset(
+                        offset.Along, offset.Across - shift, offset.Mode, true);
+                }
+            }
+            if(GetClearanceIssues(total).Openings == 0 && GetClearanceIssues(tier).Axis <= grids
+               && GetProblems(tier).IsSubsetOf(problems) && !GetEquipmentConflicts(tier).Except(equipment).Any()
+               && !HasViewConflict(tier, viewOptions)) {
+                double mm = UnitUtilsHelper.ConvertFromInternalValue(shift);
+                room.PlanningLog.Add($"Просвет яруса проёмов [{string.Join(", ", chain.Sources)}]: {mm:0.#} мм");
+                return;
+            }
+            initial.Restore();
+        }
+    }
+
     private static void MoveIsolatedChain(
         Candidate candidate, Dictionary<VirtualDimension, PlanningOptions> viewOptions, (int Axis, int Openings) issues) {
         var dimension = candidate.Dimension;
         var options = candidate.Room.PlanningOptions;
-        double original = dimension.LinePosition;
+        var initial = new Layout(candidate);
+        double original = initial.Position;
         double step = options.TextSize / 8;
         // При обходе оси сначала пробуем сторону текста. От яруса проёмов уходим внутрь помещения.
         int preferredSign = issues.Axis > 0
@@ -171,24 +222,72 @@ internal static class NeighborDimensionAligner {
                 }
                 dimension.LinePosition = target;
                 bool accepted = false;
+                Layout neighbor = null;
                 try {
+                    bool returned = issues.Openings > 0
+                        && TextConflictCounter.ReturnTextToSegment(dimension, candidate.Room, candidate.Shape);
                     var remaining = GetClearanceIssues(candidate);
-                    accepted = remaining.Axis <= issues.Axis && remaining.Openings <= issues.Openings
-                        && remaining != issues
-                        && GetProblems(candidate).IsSubsetOf(problems)
-                        && !GetEquipmentConflicts(candidate).Except(equipment).Any()
-                        && !HasViewConflict(candidate, viewOptions);
-                    if(accepted) {
-                        double shift = UnitUtilsHelper.ConvertFromInternalValue(target - original);
-                        candidate.Room.PlanningLog.Add(
-                            $"Просвет цепочки [{string.Join(", ", dimension.Sources)}]: перенос на {shift:0.#} мм");
-                        return;
+                    if(remaining.Axis > issues.Axis || remaining.Openings > issues.Openings || remaining == issues
+                       || GetEquipmentConflicts(candidate).Except(equipment).Any()
+                       || HasViewConflict(candidate, viewOptions)) {
+                        continue;
                     }
+                    var added = GetProblems(candidate).Except(problems).ToList();
+                    if(added.Count > 0) {
+                        if(!returned || added.Count != 1) {
+                            continue;
+                        }
+                        neighbor = MoveAdjacentLeader(candidate, added[0]);
+                        if(neighbor is null || HasViewConflict(neighbor.Candidate, viewOptions)
+                           || !GetProblems(candidate).IsSubsetOf(problems)) {
+                            continue;
+                        }
+                    }
+                    accepted = true;
+                    double shift = UnitUtilsHelper.ConvertFromInternalValue(target - original);
+                    candidate.Room.PlanningLog.Add(
+                        $"Просвет цепочки [{string.Join(", ", dimension.Sources)}]: перенос на {shift:0.#} мм");
+                    LogChanges(initial);
+                    if(neighbor != null) {
+                        LogChanges(neighbor);
+                    }
+                    return;
                 } finally {
                     if(!accepted) {
-                        dimension.LinePosition = original;
+                        neighbor?.Restore();
+                        initial.Restore();
                     }
                 }
+            }
+        }
+    }
+
+    // При возврате текста на линию допускаем сдвиг одной соседней полки.
+    // Снимок нужен для отката обоих размеров, если раскладка не пройдёт проверку всего вида.
+    private static Layout MoveAdjacentLeader(Candidate candidate, (VirtualDimension Dimension, int Segment) issue) {
+        var (other, segment) = issue;
+        if(other.Kind != "Chain" || other == candidate.Dimension
+           || !other.TextOffsets.TryGetValue(segment, out var offset) || !offset.Leader) {
+            return null;
+        }
+        var moved = TextConflictCounter.MoveLeaderAlong(other, segment, candidate.Room, candidate.Shape);
+        if(moved is null) {
+            return null;
+        }
+        var initial = new Layout(new Candidate(candidate.Room, candidate.Shape, other));
+        other.TextOffsets[segment] = moved;
+        return initial;
+    }
+
+    private static void LogChanges(Layout initial) {
+        var dimension = initial.Candidate.Dimension;
+        foreach(var item in initial.Offsets) {
+            var offset = dimension.TextOffsets[item.Key];
+            if(offset != item.Value) {
+                double along = UnitUtilsHelper.ConvertFromInternalValue(offset.Along);
+                initial.Candidate.Room.PlanningLog.Add(
+                    $"Просвет [{string.Join(", ", dimension.Sources)}], сегмент {item.Key + 1}: "
+                    + $"{offset.Mode}, вдоль {along:0.#} мм");
             }
         }
     }
