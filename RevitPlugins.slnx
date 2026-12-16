@@ -37,6 +37,9 @@
     <BuildType Solution="D2023|*" Project="Debug" />
     <BuildType Solution="D2024|*" Project="Debug" />
   </Project>
+  <Project Path="src/RevitAirCalc/RevitAirCalc.csproj">
+    <Platform Project="x64" />
+  </Project>
   <Project Path="src/RevitApartmentPlans/RevitApartmentPlans.csproj">
     <Platform Project="x64" />
   </Project>
