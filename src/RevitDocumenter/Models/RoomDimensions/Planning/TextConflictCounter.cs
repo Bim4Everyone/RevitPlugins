@@ -161,6 +161,58 @@ internal static class TextConflictCounter {
         }
     }
 
+    /// <summary>
+    /// После исключения общих размеров у конфликтующей подписи могло освободиться место на её сегменте.
+    /// Линии и выноски остаются на месте. Для построенной цепочки сначала подтверждаем сдвиг в Revit.
+    /// </summary>
+    internal static void RefineChainText(RoomRunResult room, Func<VirtualDimension, int, double, bool> tryShift) {
+        var options = room.PlanningOptions;
+        if(options is null || options.TextSize * _shiftStepRatio <= options.CoordinateTolerance) {
+            return;
+        }
+        var shape = new ContourDimensionPlanner.RoomShape(room.Contour);
+        var chains = room.Dimensions.Where(d => d.Kind == "Chain" && !d.InvolvesInner
+            && !d.WallThicknessSegment.HasValue && (d.Status is null or "Ok") && d.TextIssues.Count == 0);
+        foreach(var chain in chains) {
+            foreach(var text in GetTextBoxes(chain, chain.LinePosition, options, -GetTouchTolerance(options))) {
+                if(text.Offset is not (null or { Mode: ShiftAlong, Across: 0, Leader: false })
+                   || !HasLayoutProblem(text, room.Dimensions, shape.ContainsShape, options)) {
+                    continue;
+                }
+                int segment = text.Segment;
+                var offset = FindChainTextOffset(text, room, shape);
+                if(offset is null) {
+                    continue;
+                }
+                double shift = offset.Along - (text.Offset?.Along ?? 0);
+                if(chain.Status == "Ok" && !tryShift(chain, segment, shift)) {
+                    room.PlanningLog.Add($"После пропуска общего размера: Revit отклонил сдвиг {Describe(text)}");
+                    continue;
+                }
+                chain.TextOffsets[segment] = offset;
+                room.PlanningLog.Add($"После пропуска общего размера: {Describe(text)}, сдвиг вдоль на {Mm(shift)} мм");
+            }
+        }
+    }
+
+    private static TextOffset FindChainTextOffset(
+        TextBox text, RoomRunResult room, ContourDimensionPlanner.RoomShape shape) {
+        var options = room.PlanningOptions;
+        var chain = text.Dimension;
+        int segment = text.Segment;
+        var others = room.Dimensions.SelectMany(d => GetTextBoxes(d, d.LinePosition, options))
+            .Where(t => t.Dimension != chain || t.Segment != segment).ToList();
+        return GetAlongOffsets(chain, segment, options)
+            .Where(candidate => CanPlaceAlong(chain, segment, candidate, room, shape))
+            .Select(candidate => GetTextBox(chain, segment, chain.LinePosition, candidate, 0, options))
+            .Where(placed => !others.Any(other => HasPrintConflict(placed, other, options)))
+            .OrderBy(placed => GetTextOffsetPriority(text, options, wider: false, placed.Offset,
+                crosses: false, keepTextSide: false, towardPivot: 0))
+            .ThenBy(placed => Math.Abs(placed.Offset.Along)
+                              + GetNearnessPenalty(placed, room.Dimensions, shape.Segments, options))
+            .FirstOrDefault()?.Offset;
+    }
+
     internal static TextOffset FindAlongPrintOffset(
         VirtualDimension dimension, int segment, IReadOnlyList<VirtualDimension> dimensions,
         ContourDimensionPlanner.RoomShape shape, PlanningOptions options) {
@@ -517,6 +569,54 @@ internal static class TextConflictCounter {
             .Where(t => HasLayoutProblem(t, dimensions, fitsRoom, options))
             .Select(t => (t.Dimension, t.Segment));
         return new HashSet<(VirtualDimension, int)>(problems);
+    }
+
+    internal static bool AreCrossingChains(VirtualDimension a, VirtualDimension b) {
+        return Math.Abs(a.Direction.Dot(b.Direction)) <= _axisTolerance
+               && Intersects(GetDimensionLine(a, a.LinePosition), GetDimensionLine(b, b.LinePosition));
+    }
+
+    internal static bool IsChainPairClear(RoomRunResult trial, ContourDimensionPlanner.RoomShape shape) {
+        var options = trial.PlanningOptions;
+        var texts = trial.Dimensions.SelectMany(d => GetTextBoxes(d, d.LinePosition, options)).ToList();
+        return texts.All(t => !HasLayoutProblem(t, trial.Dimensions, shape.ContainsShape, options)
+                              && GetEquipmentConflict(t, options) is null
+                              && !CrossesGrid(t, options.GridLines, options, options.TextSize * _gridPrintGapRatio)
+                              && !texts.Any(other => other != t && HasPrintConflict(t, other, options)));
+    }
+
+    internal static bool HasDoorConflict(
+        VirtualDimension dimension, PlanningOptions options, bool withMargin = false, int segment = 0) {
+        dimension.TextOffsets.TryGetValue(segment, out var offset);
+        double margin = withMargin ? options.TextSize * _shiftStepRatio : -GetTouchTolerance(options);
+        var text = GetTextBox(dimension, segment, dimension.LinePosition, offset, margin, options);
+        return text != null && FindOpeningConflict(text, options)?.Kind is TextDoor or TextDoorArc;
+    }
+
+    internal static IEnumerable<TextOffset> GetAlongOffsets(
+        VirtualDimension dimension, int segment, PlanningOptions options) {
+        var text = GetTextBox(dimension, segment, dimension.LinePosition, null, 0, options);
+        if(text is null || text.Width > text.Value + options.CoordinateTolerance) {
+            yield break;
+        }
+        yield return new TextOffset(0, 0, ShiftAlong);
+        foreach(var (offset, _) in GetTextOffsets(
+                    text, false, segment == 0, segment == dimension.Anchors.Count - 2,
+                    options.TextSize * _shiftStepRatio, options).TakeWhile(c => c.Offset.Mode == ShiftAlong)) {
+            yield return offset;
+        }
+    }
+
+    internal static bool CanPlaceAlong(
+        VirtualDimension dimension, int segment, TextOffset offset,
+        RoomRunResult room, ContourDimensionPlanner.RoomShape shape) {
+        var options = room.PlanningOptions;
+        var text = GetTextBox(dimension, segment, dimension.LinePosition,
+            offset, options.TextSize * _shiftStepRatio, options);
+        return FindCandidateConflict(text, room.Dimensions, shape.ContainsShape, options) is null
+               && !HasShelfLineConflict(text, room.Dimensions, options)
+               && GetEquipmentConflict(text, options) is null
+               && !CrossesGrid(text, options.GridLines, options, options.TextSize * _gridPrintGapRatio);
     }
 
     internal static IEnumerable<(VirtualDimension Line, int Segment)> GetLinesCrossingDefaultText(

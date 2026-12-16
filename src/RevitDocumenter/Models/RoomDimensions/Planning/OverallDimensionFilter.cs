@@ -8,19 +8,18 @@ namespace RevitDocumenter.Models.RoomDimensions.Planning;
 /// Исключает общий размер после успешного создания цепочки на тот же пролёт.
 /// </summary>
 internal static class OverallDimensionFilter {
-    public static void Apply(RoomRunResult room, int maxSegments, Action<VirtualDimension> create) {
-        double tolerance = room.PlanningOptions.CoordinateTolerance;
-        var chains = room.Dimensions.Where(d => (d.Kind is "Chain" or "Openings")
+    public static void Apply(
+        RoomRunResult room, int maxSegments, Action<VirtualDimension> create, bool openingTotalsOnly = false) {
+        var options = room.PlanningOptions;
+        var chains = room.Dimensions.Where(d => (d.Kind == "Openings" || (!openingTotalsOnly && d.Kind == "Chain"))
             && d.Anchors.Count > 2 && d.Anchors.Count - 1 <= maxSegments).ToList();
         var openingTotals = new HashSet<VirtualDimension>(chains.Select(d => d.OpeningWallTotal));
         var totals = room.Dimensions.Where(d => d.Anchors.Count == 2 && !d.WallThicknessSegment.HasValue
-            && (d.Kind == "Overall" || openingTotals.Contains(d))).ToList();
+            && (openingTotals.Contains(d)
+                || (!openingTotalsOnly && (d.Kind == "Overall" || (d.Kind == "Contour" && !d.InvolvesInner)))))
+            .ToList();
         foreach(var total in totals) {
-            foreach(var chain in chains) {
-                if(chain.OpeningWallTotal != total && (total.Kind != "Overall" || !CoversSpan(chain, total, tolerance))) {
-                    continue;
-                }
-
+            foreach(var chain in chains.Where(d => CanReplace(d, total, options))) {
                 // Сначала проверяем фактически построенную цепочку. При отказе общий размер остаётся в плане.
                 if(chain.Status is null) {
                     create(chain);
@@ -34,6 +33,18 @@ internal static class OverallDimensionFilter {
                 }
             }
         }
+    }
+
+    internal static bool CanReplace(VirtualDimension chain, VirtualDimension total, PlanningOptions options) {
+        if(chain.OpeningWallTotal == total) {
+            return true;
+        }
+        if(!CoversSpan(chain, total, options.CoordinateTolerance)) {
+            return false;
+        }
+        return total.Kind == "Overall"
+               || (total.Kind == "Contour" && !total.InvolvesInner && chain.Kind == "Chain" && !chain.InvolvesInner
+                   && ContourDimensionPlanner.IsNearForDuplicate(chain, total, options));
     }
 
     private static bool CoversSpan(VirtualDimension chain, VirtualDimension total, double tolerance) {

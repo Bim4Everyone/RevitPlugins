@@ -847,7 +847,7 @@ internal class ContourDimensionPlanner {
     /// <summary>
     /// Размерные линии достаточно близко, чтобы считать размер дублем.
     /// </summary>
-    private static bool IsNearForDuplicate(VirtualDimension a, VirtualDimension b, PlanningOptions options) {
+    internal static bool IsNearForDuplicate(VirtualDimension a, VirtualDimension b, PlanningOptions options) {
         return options.DuplicateMaxDistance <= 0
                || Math.Abs(a.LinePosition - b.LinePosition) <= options.DuplicateMaxDistance + options.CoordinateTolerance;
     }

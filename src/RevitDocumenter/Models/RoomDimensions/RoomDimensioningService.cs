@@ -167,13 +167,29 @@ internal class RoomDimensioningService {
             }
             NeighborDimensionAligner.RefineIsolatedChains(plans.Select(p => p.Result));
             if(settings.Layout.DimensionWallThickness) {
+                if(settings.Layout.SkipOverallForShortChains) {
+                    // Иначе толщина может включить размер стены, пролёт которого уже покрыт цепочкой проёмов.
+                    foreach(var (roomResult, dimensionType) in plans) {
+                        OverallDimensionFilter.Apply(roomResult, settings.Layout.ShortChainMaxSegments,
+                            dimension => _dimensionBuilder.Create(dimension, dimensionType), openingTotalsOnly: true);
+                    }
+                }
                 AddWallThicknesses(plans);
                 NeighborDimensionAligner.RefineRowsNearWallThicknesses(plans.Select(p => p.Result));
             }
             foreach(var (roomResult, dimensionType) in plans) {
+                int countBeforeFilter = roomResult.Dimensions.Count;
                 if(settings.Layout.SkipOverallForShortChains) {
+                    ChainPairLayoutRefiner.Refine(roomResult, settings.Layout.ShortChainMaxSegments, (first, second) =>
+                        _dimensionBuilder.TryCreateChainPair(_revitRepository.Document, first, second, dimensionType));
                     OverallDimensionFilter.Apply(roomResult, settings.Layout.ShortChainMaxSegments,
                         dimension => _dimensionBuilder.Create(dimension, dimensionType));
+                }
+                SingleDimensionLayoutRefiner.Refine(roomResult, (dimension, neighbor) =>
+                    _dimensionBuilder.TryCreateShiftedContour(_revitRepository.Document, dimension, dimensionType, neighbor));
+                if(roomResult.Dimensions.Count < countBeforeFilter) {
+                    TextConflictCounter.RefineChainText(roomResult, (chain, segment, shift) =>
+                        VirtualDimensionBuilder.TryShiftChainText(_revitRepository.Document, chain, segment, shift));
                 }
                 TextConflictCounter.Count(roomResult.Dimensions, roomResult.PlanningOptions, roomResult.PlanningLog);
                 foreach(var dimension in roomResult.Dimensions.Where(d => !d.WallThicknessSegment.HasValue

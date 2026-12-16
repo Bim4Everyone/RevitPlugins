@@ -40,6 +40,48 @@ internal class VirtualDimensionBuilder {
         return false;
     }
 
+    internal bool TryCreateShiftedContour(
+        Document document, VirtualDimension dimension, DimensionType dimensionType,
+        (VirtualDimension Dimension, int Segment, TextOffset Previous)? neighbor) {
+        int issueCount = dimension.TextIssues.Count;
+        if(TryApplyLayout(document, CreateAndMoveNeighbor)) {
+            return true;
+        }
+        dimension.Status = null;
+        dimension.Error = null;
+        dimension.DimensionId = null;
+        dimension.ActualSegmentsMm.Clear();
+        dimension.TextIssues.RemoveRange(issueCount, dimension.TextIssues.Count - issueCount);
+        return false;
+
+        bool CreateAndMoveNeighbor() {
+            Create(dimension, dimensionType);
+            if(dimension.Status != "Ok" || dimension.TextIssues.Count != issueCount) {
+                return false;
+            }
+            if(neighbor is not { } change || change.Dimension.Status is null) {
+                return true;
+            }
+            double shift = change.Dimension.TextOffsets[change.Segment].Along - (change.Previous?.Along ?? 0);
+            return TryMoveCreatedText(document, change.Dimension, change.Segment, shift);
+        }
+    }
+
+    internal bool TryCreateChainPair(
+        Document document, VirtualDimension first, VirtualDimension second, DimensionType dimensionType) {
+        // При отказе любой цепочки откатываем обе. В исходном плане ещё нет результатов пробного создания.
+        return TryApplyLayout(document, () => TryCreate(first) && TryCreate(second));
+
+        bool TryCreate(VirtualDimension chain) {
+            Create(chain, dimensionType);
+            return chain.Status == "Ok" && chain.TextIssues.Count == 0;
+        }
+    }
+
+    internal static bool TryShiftChainText(Document document, VirtualDimension chain, int segment, double shift) {
+        return TryApplyLayout(document, () => TryMoveCreatedText(document, chain, segment, shift));
+    }
+
     public void Create(VirtualDimension dimension, DimensionType dimensionType) {
         dimension.ThrowIfNull();
         dimensionType.ThrowIfNull();
@@ -125,6 +167,50 @@ internal class VirtualDimensionBuilder {
                 return original + delta + new XYZ(correction.X, correction.Y, 0);
             }
         }
+    }
+
+    private static bool TryApplyLayout(Document document, Func<bool> apply) {
+        using var transaction = new SubTransaction(document);
+        transaction.Start();
+        try {
+            if(apply() && transaction.Commit() == TransactionStatus.Committed) {
+                return true;
+            }
+        } catch(Exception ex) when(ex is Autodesk.Revit.Exceptions.ArgumentException
+                                       or Autodesk.Revit.Exceptions.InvalidOperationException) {
+            // Если Revit отклонил сдвиг, сохраняем исходное размещение.
+        }
+        if(transaction.GetStatus() == TransactionStatus.Started) {
+            transaction.RollBack();
+        }
+        return false;
+    }
+
+    private static bool TryMoveCreatedText(Document document, VirtualDimension dimension, int index, double along) {
+        if(dimension.DimensionId is null || document.GetElement(dimension.DimensionId) is not Dimension created) {
+            return false;
+        }
+
+        // У уже созданного размера исходный сдвиг применён. Добавляем только разницу вдоль сегмента.
+        var shift = dimension.Direction * along;
+        var delta = new XYZ(shift.X, shift.Y, 0);
+        if(created.NumberOfSegments <= 1) {
+            var position = created.TextPosition;
+            if(position is null) {
+                return false;
+            }
+            created.TextPosition = position + delta;
+        } else if(index < created.Segments.Size) {
+            var segment = created.Segments.get_Item(index);
+            var position = segment.TextPosition;
+            if(position is null) {
+                return false;
+            }
+            segment.TextPosition = position + delta;
+        } else {
+            return false;
+        }
+        return true;
     }
 
     internal static Line CreateLine(VirtualDimension dimension) {
