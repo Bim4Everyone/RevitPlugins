@@ -52,6 +52,11 @@ internal static class SingleDimensionLayoutRefiner {
         foreach(var dimension in candidates.Where(d => TextConflictCounter.HasDoorConflict(d, options))) {
             TryRefine(room, dimension, shape, step, tryCreate);
         }
+        // После переноса соседних линий может освободиться место для полки у короткого размера.
+        foreach(var dimension in candidates.Where(d => d.Status is null && d.TextOffsets.Count == 0
+                    && TextConflictCounter.HasDoorConflict(d, options))) {
+            TextConflictCounter.TryPlaceDoorLeader(dimension, room, shape);
+        }
     }
 
     // По двум рёбрам Revit восстанавливает уклон между ними даже при заданной вертикали.

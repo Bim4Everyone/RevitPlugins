@@ -73,7 +73,8 @@ internal static class TextConflictCounter {
     private const int _extendedShiftSteps = 24;
     private const int _firstValueWithoutLeaderMm = 1000;
     private const int _wallThicknessLeaderSteps = 8;
-    private const int _extraLeaderSteps = 3;
+    // При высоте текста 2,5 мм на листе диагональ выноски толщины не длиннее 8,125 мм.
+    private const double _maxThicknessDiagonalRatio = 3.25;
     // У пересечения с чужой линией оставляем до центра засечки хотя бы половину высоты текста.
     private const double _tickClearanceRatio = 0.5;
     private const double _wallThicknessLineGapRatio = 0.2;
@@ -477,6 +478,48 @@ internal static class TextConflictCounter {
                    || original.Leader != null && LeaderCrossesLines(original, dimensions, options));
     }
 
+    internal static void TryPlaceDoorLeader(
+        VirtualDimension dimension, RoomRunResult room, ContourDimensionPlanner.RoomShape shape) {
+        var options = room.PlanningOptions;
+        var text = GetTextBox(dimension, 0, dimension.LinePosition, null, 0, options);
+        if(text is null || Math.Round(UnitUtilsHelper.ConvertFromInternalValue(text.Value)) >= _firstValueWithoutLeaderMm) {
+            return;
+        }
+        var others = room.Dimensions.Where(d => d != dimension)
+            .SelectMany(d => GetTextBoxes(d, d.LinePosition, options)).ToList();
+        double step = options.TextSize * _shiftStepRatio;
+        double start = (text.Value + text.Width) / 2 + options.TextSize * _outsideGapRatio;
+        // Выноска остаётся со стороны текста, чтобы не пересекать полотно у исходной отметки.
+        for(int i = 0; i <= _farSteps + 2; i++) {
+            foreach(int sign in new[] { -1, 1 }) {
+                double along = sign * (start + i * step);
+                for(int k = 2; k <= 6; k++) {
+                    var offset = new TextOffset(along, text.Sign * k * step, ShiftLeader, true);
+                    var placed = GetTextBox(dimension, 0, dimension.LinePosition, offset, step, options);
+                    if(FindCandidateConflict(placed, room.Dimensions, shape.ContainsShape, options) != null
+                       || !shape.ContainsShape(GetInkBox(placed, options)) || GetEquipmentConflict(placed, options) != null
+                       || HasShelfLineConflict(placed, room.Dimensions, options)
+                       || CrossesGrid(placed, options.GridLines, options, options.TextSize * _gridPrintGapRatio)) {
+                        continue;
+                    }
+                    var shelf = GetPrintedShelf(placed);
+                    Point2D[] line = [placed.Leader[0], shelf[0]];
+                    if(!shape.ContainsShape(line) || !shape.ContainsShape(shelf)
+                       || options.DoorLeaves.Any(leaf => Intersects(line, leaf.Corners))
+                       || options.DoorOpeningArcs.Any(arc =>
+                           DistanceToDoorArc(line, arc, options.CoordinateTolerance) <= options.CoordinateTolerance)
+                       || others.Any(t => Intersects(line, GetInkBox(t, options)) || HasPrintConflict(placed, t, options))) {
+                        continue;
+                    }
+                    dimension.TextOffsets[0] = offset;
+                    room.PlanningLog.Add($"У двери {Describe(text)}: выноска вдоль {Mm(along)} мм, "
+                                         + $"поперёк {Mm(offset.Across)} мм");
+                    return;
+                }
+            }
+        }
+    }
+
     internal static bool ReturnTextToSegment(
         VirtualDimension chain, RoomRunResult room, ContourDimensionPlanner.RoomShape shape) {
         bool changed = false;
@@ -699,9 +742,9 @@ internal static class TextConflictCounter {
         // Берём только те размеры, графика которых может достать до области поиска подписи.
         var center = ToWorld(dimension, (dimension.Anchors[segment].Coordinate
                                          + dimension.Anchors[segment + 1].Coordinate) / 2, dimension.LinePosition);
-        int steps = _wallThicknessLeaderSteps + (extendSearch ? _extraLeaderSteps : 0);
+        double maxDiagonal = options.TextSize * _maxThicknessDiagonalRatio;
         double maxRun = standard.Value / 2
-            + options.TextSize * (_outsideGapRatio + (steps - 1) * _shiftStepRatio);
+            + options.TextSize * (_outsideGapRatio + (_wallThicknessLeaderSteps - 1) * _shiftStepRatio);
         double radius = Math.Max(maxRun + standard.Width, maxRun * _wallThicknessLeaderSlopes.Max()
             + options.TextAllowance);
         var dimensions = neighbors.Where(pair => pair.Key != dimension && IsNear(pair.Key, pair.Value))
@@ -726,6 +769,7 @@ internal static class TextConflictCounter {
             || (other.Leader != null && Distance(thicknessLine, GetLeaderShelf(other)) <= options.CoordinateTolerance))) {
             return null;
         }
+        bool tooLong = false;
         // У крайней толщины продлеваем только свободный конец цепочки. Ломаную сохраняем для отката.
         if(!extendSearch && existing is null && dimension.CanExtendThickness(segment, roomSide)) {
             double step = options.TextSize * _shiftStepRatio;
@@ -745,8 +789,9 @@ internal static class TextConflictCounter {
         if(existing != null) {
             return AdjustShelf(new ThicknessPlacement(existing, false, 0));
         }
-        for(int i = extendSearch ? _wallThicknessLeaderSteps : 0; i < steps; i++) {
-            double run = standard.Value / 2 + options.TextSize * (_outsideGapRatio + i * _shiftStepRatio);
+        double increment = options.TextSize * _shiftStepRatio;
+        for(int i = 0; !extendSearch && i < _wallThicknessLeaderSteps; i++) {
+            double run = standard.Value / 2 + options.TextSize * _outsideGapRatio + i * increment;
             double along = roomSide * (run + standard.Width / 2);
             if(best is { CrossesLines: false, CrossesArc: false } clear && clear.Cost < Math.Abs(along)) {
                 break;
@@ -754,6 +799,17 @@ internal static class TextConflictCounter {
             foreach(double slope in _wallThicknessLeaderSlopes) {
                 Evaluate(new TextOffset(along, run * slope, ShiftLeader, true));
                 Evaluate(new TextOffset(along, -run * slope, ShiftLeaderOtherSide, true));
+            }
+        }
+        // У двери или при превышении длины подбираем высоту полки независимо от вылета.
+        if(extendSearch || best is null && tooLong) {
+            for(double run = standard.Value / 2 + options.TextSize * _outsideGapRatio;
+                run < maxDiagonal; run += increment) {
+                double along = roomSide * (run + standard.Width / 2);
+                for(double lift = increment * 2; run * run + lift * lift <= maxDiagonal * maxDiagonal; lift += increment) {
+                    Evaluate(new TextOffset(along, lift, ShiftLeader, true), true);
+                    Evaluate(new TextOffset(along, -lift, ShiftLeaderOtherSide, true), true);
+                }
             }
         }
         if(best is not { } placement) {
@@ -890,20 +946,15 @@ internal static class TextConflictCounter {
                 return false;
             }
             if(text.Leader is null) {
-                var start = thicknessLine[roomSide > 0 ? 1 : 0];
-                var end = center + dimension.Direction * (text.Offset.Along + roomSide * text.Width / 2);
-                Point2D[] extension = [start + dimension.Direction * (roomSide * _extensionStartOffset), end];
+                var extension = GetExtension(text);
                 var ink = GetInkBox(text, options);
                 return fitsRoom(extension) && GetEquipmentConflict(text, obstacles, adjustInk: true) is null
                        && !obstacles.DoorLeaves.Any(leaf => Intersects(extension, leaf.Corners))
                        && !obstacles.DoorOpeningArcs.Any(arc => DistanceToDoorArc(
                            extension, arc, options.CoordinateTolerance) <= options.CoordinateTolerance)
-                       && !foreignLines.Any(line => Intersects(extension, line))
-                       && !otherTexts.Any(other =>
-                           Distance(ink, GetInkBox(other, GetOptions(other.Dimension))) < leaderGap
-                           || Intersects(extension, other.Corners)
-                           || other.Leader != null && (Intersects(extension, other.Leader)
-                               || Intersects(extension, GetLeaderShelf(other))));
+                       && !ExtensionBlocked(extension, foreignLines, otherTexts, options)
+                       && otherTexts.All(other =>
+                           Distance(ink, GetInkBox(other, GetOptions(other.Dimension))) >= leaderGap);
             }
             var shelf = GetLeaderShelf(text);
             if(HasShelfLineConflict(text, dimensions, options)
@@ -911,18 +962,22 @@ internal static class TextConflictCounter {
                || otherTexts.Any(other => Distance(text.Leader, other.Corners) < leaderGap)) {
                 return false;
             }
+            if((text.Leader[1] - text.Leader[0]).Length > maxDiagonal) {
+                tooLong = true;
+                return false;
+            }
             crossesLines = foreignLines.Any(line => Distance(text.Leader, line) < lineGap);
             return true;
         }
 
-        void Evaluate(TextOffset offset) {
+        void Evaluate(TextOffset offset, bool alternative = false) {
             var text = GetTextBox(dimension, segment, dimension.LinePosition, offset, 0, options);
             if(!TryPlace(text, out bool crossesLines)) {
                 return;
             }
             bool crossesArc = CrossesDoorArc(text);
-            if(extendSearch && (crossesArc || !HasInkClearance(text)
-                                || obstacles.DoorLeaves.Any(leaf => Intersects(text.Leader, leaf.Corners)))) {
+            if(alternative && (crossesArc || !HasInkClearance(text)
+                               || obstacles.DoorLeaves.Any(leaf => Intersects(text.Leader, leaf.Corners)))) {
                 return;
             }
             var diagonal = text.Leader[1] - text.Leader[0];
@@ -1471,6 +1526,31 @@ internal static class TextConflictCounter {
         ]);
     }
 
+    // Прямое продолжение идёт от крайней засечки до дальнего края подписи.
+    private static Point2D[] GetExtension(TextBox text) {
+        var dimension = text.Dimension;
+        int sign = Math.Sign(text.Offset.Along);
+        double start = dimension.Anchors[sign > 0 ? text.Segment + 1 : text.Segment].Coordinate;
+        double end = start + text.Offset.Along + sign * (text.Width - text.Value) / 2;
+        return [
+            ToWorld(dimension, start + sign * _extensionStartOffset, dimension.LinePosition),
+            ToWorld(dimension, end, dimension.LinePosition)
+        ];
+    }
+
+    private static bool ExtensionBlocked(
+        IReadOnlyList<Point2D> extension, IEnumerable<IReadOnlyList<Point2D>> lines,
+        IEnumerable<TextBox> labels, PlanningOptions options) {
+        // Параллельные линии могут совпасть или расходиться на доли миллиметра.
+        // В обоих случаях вынос читается как часть чужой цепочки.
+        double tolerance = GetTouchTolerance(options);
+        return lines.Any(line => Distance(extension, line) <= tolerance)
+               || labels.Any(t => Intersects(extension, t.Corners)
+                   || t.Offset?.Mode == ShiftOutside && Distance(extension, GetExtension(t)) <= tolerance
+                   || t.Leader != null && (Distance(extension, t.Leader) <= tolerance
+                       || Distance(extension, GetPrintedShelf(t)) <= tolerance));
+    }
+
     private static bool SameOffset(TextOffset a, TextOffset b) {
         return a != null && b != null
                && Math.Abs(a.Along - b.Along) < _axisTolerance
@@ -1593,6 +1673,16 @@ internal static class TextConflictCounter {
             return "вне помещения";
         }
         string conflict = FindTextConflict(text, dimensions, true, options);
+        if(conflict is null && text.Offset?.Mode == ShiftOutside) {
+            var extension = GetExtension(text);
+            var others = dimensions.Where(d => d != text.Dimension);
+            var lines = others.Select(d => GetDimensionLine(d, d.LinePosition))
+                .Concat(others.SelectMany(d => GetWitnessLines(d, d.LinePosition, options).Select(w => w.Line)));
+            var labels = others.SelectMany(d => GetTextBoxes(d, d.LinePosition, options));
+            if(!fitsRoom(extension) || ExtensionBlocked(extension, lines, labels, options)) {
+                return "прямой вынос задевает другую цепочку или выходит за контур";
+            }
+        }
         if(conflict != null || text.Leader is null) {
             return conflict;
         }
