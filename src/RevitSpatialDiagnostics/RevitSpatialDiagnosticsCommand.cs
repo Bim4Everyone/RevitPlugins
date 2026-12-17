@@ -1,11 +1,11 @@
+using System;
 using System.Globalization;
-using System.Reflection;
+using System.Windows;
 
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.UI;
 
 using dosymep.Bim4Everyone;
-using dosymep.Bim4Everyone.ProjectConfigs;
 using dosymep.Bim4Everyone.SimpleServices;
 using dosymep.WpfCore.Ninject;
 using dosymep.WpfUI.Core.Ninject;
@@ -13,64 +13,105 @@ using dosymep.WpfUI.Core.Ninject;
 using Ninject;
 
 using RevitSpatialDiagnostics.Models;
+using RevitSpatialDiagnostics.Services;
+using RevitSpatialDiagnostics.Services.Graphics;
 using RevitSpatialDiagnostics.ViewModels;
 using RevitSpatialDiagnostics.Views;
 
 namespace RevitSpatialDiagnostics;
 
-/// <summary>
-/// Класс команды Revit плагина.
-/// </summary>
-/// <remarks>
-/// В данном классе должна быть инициализация контейнера плагина и указание названия команды.
-/// </remarks>
+/// <summary>Открывает одно немодальное окно диагностики.</summary>
 [Transaction(TransactionMode.Manual)]
 public class RevitSpatialDiagnosticsCommand : BasePluginCommand {
-    /// <summary>
-    /// Инициализирует команду плагина.
-    /// </summary>
+    private static MainWindow? _window;
+    private static IKernel? _kernel;
+    private static PlanSession? _session;
+
+    /// <summary>Задаёт название команды для журнала платформы.</summary>
     public RevitSpatialDiagnosticsCommand() {
         PluginName = "Диагностика помещений";
     }
 
-    /// <summary>
-    /// Метод выполнения основного кода плагина.
-    /// </summary>
-    /// <param name="uiApplication">Интерфейс взаимодействия с Revit.</param>
-    /// <remarks>
-    /// В случаях, когда не используется конфигурация
-    /// или локализация требуется удалять их использование полностью во всем проекте.
-    /// </remarks>
+    /// <inheritdoc />
     protected override void Execute(UIApplication uiApplication) {
-        // Создание контейнера зависимостей плагина с сервисами из платформы
-        using IKernel kernel = uiApplication.CreatePlatformServices();
+        if(_window != null) {
+            if(_window.WindowState == WindowState.Minimized) {
+                _window.WindowState = WindowState.Normal;
+            }
 
-        // Настройка доступа к Revit
-        kernel.Bind<RevitRepository>()
+            _window.Activate();
+            return;
+        }
+
+        _kernel = uiApplication.CreatePlatformServices();
+        try {
+            ConfigureServices(_kernel);
+            _window = _kernel.Get<MainWindow>();
+            _window.Closed += OnWindowClosed;
+            _window.Show();
+            _session = _kernel.Get<PlanSession>();
+            _session.Start(uiApplication, _window);
+        } catch {
+            ReleaseWindow();
+            throw;
+        }
+    }
+
+    // Подключает источник данных и штатные службы оформления на весь срок жизни окна.
+    private static void ConfigureServices(IKernel kernel) {
+        kernel
+            .Bind<RevitRepository>()
             .ToSelf()
             .InSingletonScope();
-
-        // Настройка конфигурации плагина
-        kernel.Bind<PluginConfig>()
-            .ToMethod(c => PluginConfig.GetPluginConfig(c.Kernel.Get<IConfigSerializer>()));
-
-        // Используем сервис обновления тем для WinUI
+        kernel
+            .Bind<IDiagnosticsSource>()
+            .To<RoomDiagnosticsSource>()
+            .InSingletonScope();
+        kernel
+            .Bind<PlanNavigation>()
+            .ToSelf();
+        kernel
+            .Bind<PlanGraphicsServer>()
+            .ToSelf();
+        kernel
+            .Bind<PlanHalftone>()
+            .ToSelf();
+        kernel
+            .Bind<PlanDisplay>()
+            .ToSelf();
+        kernel
+            .Bind<PlanSession>()
+            .ToSelf();
+        kernel
+            .Bind<DiagnosticsSnapshot>()
+            .ToMethod(context => context.Kernel
+                .Get<IDiagnosticsSource>()
+                .Read())
+            .InSingletonScope();
         kernel.UseWpfUIThemeUpdater();
-
-        // Настройка запуска окна
         kernel.BindMainWindow<MainViewModel, MainWindow>();
-
-        // Настройка локализации,
-        // получение имени сборки откуда брать текст
-        string assemblyName = Assembly.GetExecutingAssembly().GetName().Name;
-
-        // Настройка локализации,
-        // установка дефолтной локализации "ru-RU"
+        string assemblyName = typeof(MainWindow).Assembly.GetName().Name;
         kernel.UseWpfLocalization(
             $"/{assemblyName};component/assets/localization/language.xaml",
             CultureInfo.GetCultureInfo("ru-RU"));
+    }
 
-        // Вызывает стандартное уведомление
-        Notification(kernel.Get<MainWindow>());
+    // Завершает сеанс после закрытия через заголовок или нижнюю кнопку.
+    private static void OnWindowClosed(object? sender, EventArgs e) {
+        ReleaseWindow();
+    }
+
+    // Снимает подписку и освобождает контейнер также при ошибке открытия.
+    private static void ReleaseWindow() {
+        if(_window != null) {
+            _window.Closed -= OnWindowClosed;
+            _window = null;
+        }
+
+        _session?.Stop();
+        _session = null;
+        var kernel = _kernel;
+        _kernel = null;
+        kernel?.Dispose();
     }
 }

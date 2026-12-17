@@ -1,13 +1,93 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:system="clr-namespace:System;assembly=mscorlib">
-
-    <!-- Пример перевода на американский английский язык (google translate) -->
-
-    <system:String x:Key="MainWindow.Title">Sample command</system:String>
-    <system:String x:Key="MainWindow.Hello">Hello Revit!</system:String>
-    <system:String x:Key="MainWindow.HelloCheck">Enter a value for the property to save.</system:String>
-
-    <system:String x:Key="MainWindow.ButtonOk">OK</system:String>
-    <system:String x:Key="MainWindow.ButtonCancel">Cancel</system:String>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:system="clr-namespace:System;assembly=mscorlib">
+    <system:String
+        x:Key="MainWindow.Title">Room diagnostics</system:String>
+    <system:String
+        x:Key="MainWindow.Rooms">Rooms</system:String>
+    <system:String
+        x:Key="MainWindow.Areas">Areas</system:String>
+    <system:String
+        x:Key="MainWindow.Selection">Selected in model</system:String>
+    <system:String
+        x:Key="MainWindow.Others">Other rooms</system:String>
+    <system:String
+        x:Key="MainWindow.Count">Count: </system:String>
+    <system:String
+        x:Key="MainWindow.Search">Search by number, name, level, phase or ID</system:String>
+    <system:String
+        x:Key="MainWindow.Number">Number</system:String>
+    <system:String
+        x:Key="MainWindow.Name">Name</system:String>
+    <system:String
+        x:Key="MainWindow.Level">Level</system:String>
+    <system:String
+        x:Key="MainWindow.Phase">Phase</system:String>
+    <system:String
+        x:Key="MainWindow.Problems">Issues</system:String>
+    <system:String
+        x:Key="MainWindow.Group">Boundary issues</system:String>
+    <system:String
+        x:Key="MainWindow.IssueType">Issue type</system:String>
+    <system:String
+        x:Key="MainWindow.Value">Value</system:String>
+    <system:String
+        x:Key="MainWindow.Action">Recommended action</system:String>
+    <system:String
+        x:Key="MainWindow.Close">Close</system:String>
+    <system:String
+        x:Key="MainWindow.Select">Select an item from the list</system:String>
+    <system:String
+        x:Key="MainWindow.None">No boundary issues found</system:String>
+    <system:String
+        x:Key="MainWindow.Unavailable">No boundary to check</system:String>
+    <system:String
+        x:Key="MainWindow.NoMatches">No matches</system:String>
+    <system:String
+        x:Key="MainWindow.Reset">Reset</system:String>
+    <system:String
+        x:Key="MainWindow.Section">Section</system:String>
+    <system:String
+        x:Key="MainWindow.Filter">Filter by section</system:String>
+    <system:String
+        x:Key="MainWindow.Overview">Show full boundary</system:String>
+    <system:String
+        x:Key="MainWindow.Zoom">Zoom to issue</system:String>
+    <system:String
+        x:Key="MainWindow.Copy">Select the ID and press Ctrl+C</system:String>
+    <system:String
+        x:Key="Issue.Gap">Boundary gap</system:String>
+    <system:String
+        x:Key="Issue.Crossing">Self-intersection</system:String>
+    <system:String
+        x:Key="Issue.Overlap">Overlapping segments</system:String>
+    <system:String
+        x:Key="Issue.Unit">mm</system:String>
+    <system:String
+        x:Key="Issue.CheckCrossing">Check intersecting boundaries</system:String>
+    <system:String
+        x:Key="Issue.CheckDuplicate">Check duplicate lines</system:String>
+    <system:String
+        x:Key="MainWindow.Dim">Dim plan</system:String>
+    <system:String
+        x:Key="MainWindow.AreasPending">Area checks are not yet available</system:String>
+    <system:String
+        x:Key="MainWindow.PickPlan">Choose a plan</system:String>
+    <system:String
+        x:Key="MainWindow.NoPlan">No matching floor plan for the room level and phase.</system:String>
+    <system:String
+        x:Key="MainWindow.WrongDocument">Return to the original document or reopen diagnostics.</system:String>
+    <system:String
+        x:Key="MainWindow.DimError">Could not change temporary view properties. Check the view mode.</system:String>
+    <system:String
+        x:Key="MainWindow.GraphicsError">Revit could not draw the boundary. Refresh the view.</system:String>
+    <system:String
+        x:Key="MainWindow.NavigationError">Could not show the boundary on the plan.</system:String>
+    <system:String
+        x:Key="MainWindow.ReadError">Could not read the boundary</system:String>
+    <system:String
+        x:Key="MainWindow.Partial">Boundary partially checked</system:String>
+    <system:String
+        x:Key="Issue.CheckJoint">Check and join boundary ends</system:String>
 </ResourceDictionary>

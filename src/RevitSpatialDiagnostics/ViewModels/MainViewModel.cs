@@ -1,123 +1,108 @@
-using System.Windows.Input;
+using System.Collections.Generic;
+using System.Linq;
 
 using dosymep.SimpleServices;
-using dosymep.WPF.Commands;
 using dosymep.WPF.ViewModels;
 
 using RevitSpatialDiagnostics.Models;
 
 namespace RevitSpatialDiagnostics.ViewModels;
 
-/// <summary>
-/// Основная ViewModel главного окна плагина.
-/// </summary>
+/// <summary>Подготавливает вкладки одного немодального сеанса диагностики.</summary>
 internal class MainViewModel : BaseViewModel {
-    private readonly PluginConfig _pluginConfig;
-    private readonly RevitRepository _revitRepository;
-    private readonly ILocalizationService _localizationService;
+    private readonly ILocalizationService _localization;
+    private DiagnosticsTabViewModel _activeTab;
+    private bool _dimPlan;
+    private string _status = string.Empty;
 
-    private string? _errorText;
-    private string _saveProperty = string.Empty;
-    
-    /// <summary>
-    /// Создает экземпляр основной ViewModel главного окна.
-    /// </summary>
-    /// <param name="pluginConfig">Настройки плагина.</param>
-    /// <param name="revitRepository">Класс доступа к интерфейсу Revit.</param>
-    /// <param name="localizationService">Интерфейс доступа к сервису локализации.</param>
-    public MainViewModel(
-        PluginConfig pluginConfig,
-        RevitRepository revitRepository,
-        ILocalizationService localizationService) {
-        
-        _pluginConfig = pluginConfig;
-        _revitRepository = revitRepository;
-        _localizationService = localizationService;
-
-        LoadViewCommand = RelayCommand.Create(LoadView);
-        AcceptViewCommand = RelayCommand.Create(AcceptView, CanAcceptView);
+    /// <summary>Создаёт вкладки со снимками объектов от зарегистрированного источника.</summary>
+    public MainViewModel(DiagnosticsSnapshot source, ILocalizationService localization) {
+        _localization = localization;
+        Tabs = CreateTabs(source, localization);
+        _activeTab = FindActiveTab(Tabs);
     }
 
-    /// <summary>
-    /// Команда загрузки главного окна.
-    /// </summary>
-    public ICommand LoadViewCommand { get; }
-    
-    /// <summary>
-    /// Команда применения настроек главного окна. (запуск плагина)
-    /// </summary>
-    /// <remarks>В случаях, когда используется немодальное окно, требуется данную команду удалять.</remarks>
-    public ICommand AcceptViewCommand { get; }
+    public IReadOnlyList<DiagnosticsTabViewModel> Tabs { get; }
 
-    /// <summary>
-    /// Текст ошибки, который отображается при неверном вводе пользователя.
-    /// </summary>
-    public string? ErrorText {
-        get => _errorText;
-        set => RaiseAndSetIfChanged(ref _errorText, value);
+    public DiagnosticsTabViewModel Rooms => Tabs[0];
+
+    public bool DimPlan {
+        get => _dimPlan;
+        set => RaiseAndSetIfChanged(ref _dimPlan, value);
     }
 
-    /// <summary>
-    /// Свойство для примера. (требуется удалить)
-    /// </summary>
-    public string SaveProperty {
-        get => _saveProperty;
-        set => RaiseAndSetIfChanged(ref _saveProperty, value);
+    public string Status {
+        get => _status;
+        private set => RaiseAndSetIfChanged(ref _status, value);
     }
 
-    /// <summary>
-    /// Метод загрузки главного окна.
-    /// </summary>
-    /// <remarks>В данном методе должна происходить загрузка настроек окна, а так же инициализация полей окна.</remarks>
-    private void LoadView() {
-        LoadConfig();
+    public DiagnosticsTabViewModel ActiveTab {
+        get => _activeTab;
+        set => RaiseAndSetIfChanged(ref _activeTab, value);
     }
 
-    /// <summary>
-    /// Метод применения настроек главного окна. (выполнение плагина)
-    /// </summary>
-    /// <remarks>
-    /// В данном методе должны браться настройки пользователя и сохраняться в конфиг, а так же быть основной код плагина.
-    /// </remarks>
-    private void AcceptView() {
-        SaveConfig();
+    /// <summary>Показывает сообщение сеанса на языке окна или очищает прежний статус.</summary>
+    public void SetStatus(string? key) {
+        Status = key == null ? string.Empty : _localization.GetLocalizedString(key);
     }
 
-    /// <summary>
-    /// Метод проверки возможности выполнения команды применения настроек.
-    /// </summary>
-    /// <returns>В случае когда true - команда может выполниться, в случае false - нет.</returns>
-    /// <remarks>
-    /// В данном методе происходит валидация ввода пользователя и уведомление его о неверных значениях.
-    /// В методе проверяемые свойства окна должны быть отсортированы в таком же порядке как в окне (сверху-вниз)
-    /// </remarks>
-    private bool CanAcceptView() {
-        if(string.IsNullOrEmpty(SaveProperty)) {
-            ErrorText = _localizationService.GetLocalizedString("MainWindow.HelloCheck");
-            return false;
+    /// <summary>Снимает сообщение предыдущей ошибки только после успешного повторного включения.</summary>
+    public void ClearDimError() {
+        if(Status == _localization.GetLocalizedString("MainWindow.DimError")) {
+            Status = string.Empty;
+        }
+    }
+
+    /// <summary>После восстановления графики оставляет более свежие сообщения о состоянии документа.</summary>
+    public void ClearGraphicsError() {
+        if(Status == _localization.GetLocalizedString("MainWindow.GraphicsError")) {
+            Status = string.Empty;
+        }
+    }
+
+    // Группирует зоны по схеме, а помещения — по исходному выделению.
+    private static IReadOnlyList<DiagnosticsTabViewModel> CreateTabs(
+        DiagnosticsSnapshot source,
+        ILocalizationService localization) {
+        var rooms = CreateRoomsTab(source, localization);
+        var areas = new DiagnosticsTabViewModel(localization.GetLocalizedString("MainWindow.Areas"));
+        var schemes = source
+            .Areas
+            .GroupBy(area => area.Scheme);
+        foreach(var scheme in schemes) {
+            var group = areas.AddGroup(scheme.Key, scheme);
+            var selected = scheme.FirstOrDefault(area => area.IsSelectedInModel);
+            if(selected != null && areas.Current == null) {
+                group.IsExpanded = true;
+                group.Selected = selected;
+            }
         }
 
-        ErrorText = null;
-        return true;
+        return [rooms, areas];
     }
 
-    /// <summary>
-    /// Загрузка настроек плагина.
-    /// </summary>
-    private void LoadConfig() {
-        RevitSettings setting = _pluginConfig.GetSettings(_revitRepository.Document);
+    // Открывает первую выделенную строку в порядке начальной сортировки.
+    private static DiagnosticsTabViewModel CreateRoomsTab(
+        DiagnosticsSnapshot source,
+        ILocalizationService localization) {
+        var rooms = source.Rooms;
+        var tab = new DiagnosticsTabViewModel(localization.GetLocalizedString("MainWindow.Rooms"));
+        var selected = rooms
+            .Where(item => item.IsSelectedInModel)
+            .ToList();
+        if(selected.Count > 0) {
+            string title = localization.GetLocalizedString("MainWindow.Selection");
+            var group = tab.AddGroup(title, selected, isModelSelection: true);
+            group.Selected = selected[0];
+        }
 
-        SaveProperty = setting?.SaveProperty ?? _localizationService.GetLocalizedString("MainWindow.Hello");
+        string key = selected.Count == 0 ? "MainWindow.Rooms" : "MainWindow.Others";
+        tab.AddGroup(localization.GetLocalizedString(key), rooms.Where(item => !item.IsSelectedInModel));
+        return tab;
     }
 
-    /// <summary>
-    /// Сохранение настроек плагина.
-    /// </summary>
-    private void SaveConfig() {
-        RevitSettings setting = _pluginConfig.GetSettings(_revitRepository.Document)
-                                ?? _pluginConfig.AddSettings(_revitRepository.Document);
-
-        setting.SaveProperty = SaveProperty;
-        _pluginConfig.SaveProjectConfig();
+    // При отсутствии выделения открывает вкладку помещений без активной строки.
+    private static DiagnosticsTabViewModel FindActiveTab(IReadOnlyList<DiagnosticsTabViewModel> tabs) {
+        return tabs.FirstOrDefault(tab => tab.Current != null) ?? tabs[0];
     }
 }
