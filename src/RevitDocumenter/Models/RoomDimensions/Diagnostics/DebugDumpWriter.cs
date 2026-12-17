@@ -135,7 +135,8 @@ internal class DebugDumpWriter {
                 WallThicknessText = d.WallThicknessSegment is int thickness
                                     && d.TextOffsets.TryGetValue(thickness, out var offset) ? new {
                     offset.Mode,
-                    offset.Leader,
+                    Leader = d.ActualWallThicknessHasLeader,
+                    BentLeader = offset.Leader,
                     AlongMm = Math.Round(UnitUtilsHelper.ConvertFromInternalValue(offset.Along), 1),
                     AcrossMm = Math.Round(UnitUtilsHelper.ConvertFromInternalValue(offset.Across), 1),
                     TextPositionMm = d.ActualWallThicknessTextPosition is Point2D text ? Mm(text) : null,
@@ -195,6 +196,7 @@ internal class DebugDumpWriter {
                 }
             }
             return new {
+                dimension.HasLeader,
                 Direction = new[] { direction.X, direction.Y, direction.Z },
                 DirectionDeg = Math.Atan2(direction.Y, direction.X) * 180 / Math.PI,
                 ViewDirectionDeg = Math.Atan2(direction.DotProduct(up), direction.DotProduct(right)) * 180 / Math.PI,

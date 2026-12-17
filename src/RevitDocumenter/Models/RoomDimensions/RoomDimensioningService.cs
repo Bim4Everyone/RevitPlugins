@@ -179,6 +179,7 @@ internal class RoomDimensioningService {
                 NeighborDimensionAligner.RefineRowsNearWallThicknesses(plans.Select(p => p.Result));
             }
             foreach(var (roomResult, dimensionType) in plans) {
+                TextConflictCounter.RefineChainEnds(roomResult);
                 int countBeforeFilter = roomResult.Dimensions.Count;
                 if(settings.Layout.SkipOverallForShortChains) {
                     ChainPairLayoutRefiner.Refine(roomResult, settings.Layout.ShortChainMaxSegments, (first, second) =>

@@ -25,11 +25,12 @@ internal class VirtualDimensionBuilder {
     internal bool TryCreateWallThickness(Document document, VirtualDimension dimension, DimensionType dimensionType) {
         if(dimension.WallThicknessSegment is not int segment
            || !dimension.TextOffsets.TryGetValue(segment, out var offset)
-           || !offset.Leader && (dimension.Anchors.Count != 2 || offset.Across != 0
-                                 || offset.Mode != TextConflictCounter.ShiftOutside)) {
+           || !offset.Leader && (offset.Mode != TextConflictCounter.ShiftOutside || offset.Across != 0
+                                 || !dimension.CanExtendThickness(segment, Math.Sign(offset.Along)))) {
             return false;
         }
         dimension.TextIssues.Clear();
+        dimension.ActualWallThicknessHasLeader = null;
         dimension.ActualWallThicknessTextPosition = null;
         dimension.ActualWallThicknessLeaderEnd = null;
         dimension.Error = null;
@@ -169,15 +170,16 @@ internal class VirtualDimensionBuilder {
                                .All(ok => ok);
             dimension.Status = matches ? "Ok" : "ValueMismatch";
             if(dimension.WallThicknessSegment is int thicknessSegment) {
-                bool leader = dimension.TextOffsets[thicknessSegment].Leader;
-                created.HasLeader = leader;
+                // Прямому продолжению тоже нужна выноска Revit, иначе за засечкой останутся только цифры.
+                created.HasLeader = true;
                 var target = ApplyTextOffsets(created, dimension);
                 created.Document.Regenerate();
                 var segment = created.NumberOfSegments <= 1 ? null : created.Segments.get_Item(thicknessSegment);
                 var position = segment is null ? created.TextPosition : segment.TextPosition;
                 dimension.ActualWallThicknessTextPosition = new Point2D(position.X, position.Y);
-                if(!leader) {
-                    if(created.HasLeader || target is null
+                dimension.ActualWallThicknessHasLeader = created.HasLeader;
+                if(!dimension.TextOffsets[thicknessSegment].Leader) {
+                    if(!created.HasLeader || target is null
                        || UnitUtilsHelper.ConvertFromInternalValue(position.DistanceTo(target)) > _valueToleranceMm) {
                         dimension.TextIssues.Add("Revit изменил прямой вынос текста толщины стены");
                     }
@@ -190,7 +192,17 @@ internal class VirtualDimensionBuilder {
                     dimension.ActualWallThicknessLeaderEnd = new Point2D(leaderEnd.X, leaderEnd.Y);
                 }
             } else if(dimension.TextOffsets.Count > 0) {
+                bool extend = dimension.TextOffsets.Values.Any(o => o.Mode == TextConflictCounter.ShiftOutside);
+                if(extend && !created.HasLeader) {
+                    created.HasLeader = true;
+                }
                 ApplyTextOffsets(created, dimension);
+                if(extend) {
+                    created.Document.Regenerate();
+                    if(!created.HasLeader) {
+                        dimension.TextIssues.Add("Revit отключил прямую выноску за сегментом");
+                    }
+                }
             }
         } catch(Exception ex) {
             dimension.Status = "Exception";

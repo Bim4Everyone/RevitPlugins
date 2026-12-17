@@ -116,6 +116,8 @@ internal class VirtualDimension {
     /// </summary>
     public VirtualDimension OpeningWallTotal { get; set; }
 
+    public bool? ActualWallThicknessHasLeader { get; set; }
+
     public Point2D? ActualWallThicknessTextPosition { get; set; }
 
     public Point2D? ActualWallThicknessLeaderEnd { get; set; }
@@ -164,6 +166,11 @@ internal class VirtualDimension {
     /// Сдвиги текстов по индексу сегмента (D68): задает TextConflictCounter.Place, применяет VirtualDimensionBuilder.
     /// </summary>
     public Dictionary<int, TextOffset> TextOffsets { get; } = new();
+
+    public bool CanExtendThickness(int segment, int side) {
+        return WallThicknessSegment == segment
+               && (side < 0 && segment == 0 || side > 0 && segment == Anchors.Count - 2);
+    }
 }
 
 /// <summary>
@@ -181,7 +188,7 @@ internal class TextOffset {
     public double Across { get; }
 
     /// <summary>
-    /// Текст поднят над линией и вынесен за сегмент: Revit рисует к нему выноску (D70).
+    /// Ломаная выноска в расчёте. Для прямого выноса толщины флаг HasLeader в Revit также включён.
     /// </summary>
     public bool Leader { get; }
 

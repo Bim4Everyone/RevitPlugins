@@ -189,9 +189,10 @@ internal static class WallThicknessPlanner {
         var left = wall.Left.Room;
         var right = wall.Right.Room;
         var candidates = new List<(RoomRunResult Room, VirtualDimension Dimension, VirtualDimension Left,
-            VirtualDimension Right, TextOffset Offset, bool CrossesLines, double Cost)>();
+            VirtualDimension Right, TextConflictCounter.ThicknessPlacement Placement)>();
         var neighbors = rooms.SelectMany(room => room.Dimensions.Select(d => (Dimension: d, room.PlanningOptions)))
             .ToDictionary(item => item.Dimension, item => item.PlanningOptions);
+        var extensions = new Dictionary<VirtualDimension, TextOffset>();
         var leftRows = GetRows(wall.Left, wall.Direction, wall.LeftCoordinate, wall.Tolerance, isLeft: true).ToList();
         var rightRows = GetRows(wall.Right, wall.Direction, wall.RightCoordinate, wall.Tolerance, isLeft: false)
             .ToList();
@@ -211,21 +212,35 @@ internal static class WallThicknessPlanner {
         }
         var rows = leftRows.Concat(rightRows).Select(d => d.LinePosition);
         var positions = rows.Concat(_wallStations.Select(fraction => wall.From + fraction * (wall.To - wall.From)));
-        foreach(double position in positions.Distinct().Where(wall.Contains)) {
+        var stations = positions.Distinct().Where(wall.Contains).ToList();
+        foreach(double position in stations) {
             AddCandidates(position, null, null);
+        }
+        // Если все выноски задевают дугу, ищем чуть дальше по обе стороны стены.
+        // Сохраняем исходные варианты на случай, если Revit отклонит новые.
+        bool extend = candidates.Count > 0
+                      && candidates.All(c => c.Left is null && c.Right is null && c.Placement.CrossesArc);
+        if(extend) {
+            foreach(double position in stations) {
+                AddCandidates(position, null, null, extendSearch: true);
+            }
         }
         // Прямое продолжение заменяет отдельную выноску, сохраняя приоритет уже подобранного ряда.
         bool separateWithoutCrossing = candidates.Any(c =>
-            c.Left is null && c.Right is null && c.Offset.Leader && !c.CrossesLines);
-        var ranked = candidates.OrderBy(c => c.CrossesLines || !c.Offset.Leader && !separateWithoutCrossing)
+            c.Left is null && c.Right is null && c.Placement.Offset.Leader && !c.Placement.CrossesLines);
+        var ranked = candidates.OrderBy(c => extend && c.Placement.CrossesArc)
+            .ThenBy(c => c.Placement.CrossesLines || !c.Placement.Offset.Leader && !separateWithoutCrossing)
             .ThenBy(c => (c.Left is null ? 1 : 0) + (c.Right is null ? 1 : 0))
-            .ThenBy(c => c.Offset.Leader).ThenBy(c => c.Cost);
+            .ThenBy(c => c.Placement.CrossesArc)
+            .ThenByDescending(c => c.Placement.Aligned)
+            .ThenBy(c => c.Placement.Offset.Leader).ThenBy(c => c.Placement.Cost);
         bool hasStandalone = candidates.Any(c => c.Left is null && c.Right is null);
         int attempts = 0;
         int preferredAttempts = 0;
-        bool hasLeader = candidates.Any(c => c.Left is null && c.Right is null && c.Offset.Leader);
+        bool hasLeader = candidates.Any(c => c.Left is null && c.Right is null && c.Placement.Offset.Leader);
         foreach(var candidate in ranked) {
-            var (room, dimension, a, b, offset, _, _) = candidate;
+            var (room, dimension, a, b, placement) = candidate;
+            var offset = placement.Offset;
             if(attempts >= _nativeAttempts) {
                 break;
             }
@@ -234,18 +249,33 @@ internal static class WallThicknessPlanner {
             if(hasStandalone && usesRow && preferredAttempts++ >= _nativeAttempts / 2) {
                 continue;
             }
-            if(!offset.Leader && hasLeader && attempts >= _nativeAttempts - 1) {
+            if(attempts == _nativeAttempts - 1
+               && ((!offset.Leader && hasLeader) || (extend && !placement.CrossesArc))) {
                 continue;
             }
-            dimension.TextOffsets[dimension.WallThicknessSegment.Value] = offset;
             dimension.Id = room.Dimensions.Select(d => d.Id).DefaultIfEmpty(-1).Max() + 1;
-            if(!tryCreate(room, dimension)) {
+            // Прямой вынос не должен менять состав цепочки. Пробуем его после выбора ряда,
+            // сохраняя следующую попытку для ломаной выноски того же размера.
+            if(attempts < _nativeAttempts - 1 && extensions.TryGetValue(dimension, out var direct)
+               && TryOffset(direct)) {
+                offset = direct;
+            } else if(!TryOffset(offset)) {
+                continue;
+            }
+
+            bool TryOffset(TextOffset candidateOffset) {
+                extensions.Remove(dimension);
+                dimension.TextOffsets[dimension.WallThicknessSegment.Value] = candidateOffset;
+                if(tryCreate(room, dimension)) {
+                    return true;
+                }
                 if(attempts++ == 0) {
                     string error = dimension.Error ?? dimension.TextIssues.FirstOrDefault() ?? dimension.Status;
                     room.PlanningLog.Add($"Толщина стены {wall.Id}: Revit отклонил пробный размер ({error})");
                 }
-                continue;
+                return false;
             }
+
             if(a != null) {
                 left.Dimensions.Remove(a);
             }
@@ -254,12 +284,14 @@ internal static class WallThicknessPlanner {
             }
             room.Dimensions.Add(dimension);
             string kind = usesRow ? "общая цепочка" : "отдельный размер";
-            room.PlanningLog.Add($"Толщина стены {wall.Id}: {kind}, {offset.Mode}");
+            string note = placement.Aligned ? ", текст выровнен с проёмом"
+                : offset.Leader && placement.CrossesArc ? ", выноска пересекает дугу двери" : "";
+            room.PlanningLog.Add($"Толщина стены {wall.Id}: {kind}, {offset.Mode}{note}");
             return true;
         }
         return false;
 
-        void AddCandidates(double position, VirtualDimension a, VirtualDimension b) {
+        void AddCandidates(double position, VirtualDimension a, VirtualDimension b, bool extendSearch = false) {
             var dimension = CreatePlan(wall, position, a, b);
             if(a != null) {
                 neighbors.Remove(a);
@@ -271,12 +303,15 @@ internal static class WallThicknessPlanner {
                 var owner = a != null ? left : b != null ? right : side.Room;
                 var placement = TextConflictCounter.FindWallThicknessTextPlacement(dimension, side.Sign,
                     shapes[side.Room].ContainsShape, owner.PlanningOptions, neighbors, side.Room.PlanningOptions,
-                    out var straight);
-                if(straight != null) {
-                    candidates.Add((owner, dimension, a, b, straight, false, Math.Abs(straight.Along)));
+                    out var straight, extendSearch: extendSearch);
+                if(straight != null && (a != null || b != null)) {
+                    extensions[dimension] = straight;
+                } else if(straight != null) {
+                    var direct = new TextConflictCounter.ThicknessPlacement(straight, false, Math.Abs(straight.Along));
+                    candidates.Add((owner, dimension, a, b, direct));
                 }
-                if(placement is { } p) {
-                    candidates.Add((owner, dimension, a, b, p.Offset, p.CrossesLines, p.Cost));
+                if(placement != null) {
+                    candidates.Add((owner, dimension, a, b, placement));
                 }
             }
             if(a != null) {
