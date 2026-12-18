@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 
-using Autodesk.Revit.DB;
-
 using RevitClashDetective.Models.Clashes;
 using RevitClashDetective.ViewModels.Navigator;
 
@@ -16,24 +14,17 @@ internal class ClashIdDocComparer : IEqualityComparer<ClashViewModel>, IComparer
         if(ReferenceEquals(x, y)) {
             return true;
         }
-        return x.FirstDocumentName == y.FirstDocumentName
-            && x.SecondDocumentName == y.SecondDocumentName
-            && x.FirstId == y.FirstId
-            && x.SecondId == y.SecondId
-            && (x.Clash?.MainElement?.TransformModel?.Equals(y.Clash?.MainElement?.TransformModel) ?? false)
-            && (x.Clash?.OtherElement?.TransformModel?.Equals(y.Clash?.OtherElement?.TransformModel) ?? false);
+        return ((x.Clash?.MainElement?.Equals(y.Clash?.MainElement) ?? false)
+                && (x.Clash?.OtherElement?.Equals(y.Clash?.OtherElement) ?? false))
+               || ((x.Clash?.MainElement?.Equals(y.Clash?.OtherElement) ?? false)
+                   && (x.Clash?.OtherElement?.Equals(y.Clash?.MainElement) ?? false));
     }
 
     public int GetHashCode(ClashViewModel obj) {
         int hash = 632234130;
-        hash = hash * -1378137596 + EqualityComparer<ElementId>.Default.GetHashCode(obj?.FirstId);
-        hash = hash * -1378137596 + EqualityComparer<ElementId>.Default.GetHashCode(obj?.SecondId);
-        hash = hash * -1378137596 + EqualityComparer<string>.Default.GetHashCode(obj?.FirstDocumentName);
-        hash = hash * -1378137596 + EqualityComparer<string>.Default.GetHashCode(obj?.SecondDocumentName);
         hash = hash * -1378137596
-               + EqualityComparer<TransformModel>.Default.GetHashCode(obj?.Clash.MainElement.TransformModel);
-        hash = hash * -1378137596
-               + EqualityComparer<TransformModel>.Default.GetHashCode(obj?.Clash.OtherElement.TransformModel);
+               + (obj?.Clash?.MainElement?.GetHashCode() ?? 0)
+               + (obj?.Clash?.OtherElement?.GetHashCode() ?? 0);
         return hash;
     }
 
@@ -50,39 +41,44 @@ internal class ClashIdDocComparer : IEqualityComparer<ClashViewModel>, IComparer
             return 1;
         }
 
-        int result = string.Compare(
-            x.FirstDocumentName,
-            y.FirstDocumentName,
-            StringComparison.CurrentCultureIgnoreCase);
+        var (xFirst, xSecond) = OrderElements(x);
+        var (yFirst, ySecond) = OrderElements(y);
+        int result = CompareElements(xFirst, yFirst);
+        return result != 0
+            ? result
+            : CompareElements(xSecond, ySecond);
+    }
+
+    private (ElementModel First, ElementModel Second) OrderElements(ClashViewModel clash) {
+        var first = clash.Clash?.MainElement;
+        var second = clash.Clash?.OtherElement;
+        return CompareElements(first, second) <= 0
+            ? (first, second)
+            : (second, first);
+    }
+
+    private int CompareElements(ElementModel x, ElementModel y) {
+        if(ReferenceEquals(x, y)) {
+            return 0;
+        }
+
+        if(x is null) {
+            return -1;
+        }
+
+        if(y is null) {
+            return 1;
+        }
+
+        int result = string.Compare(x.DocumentName, y.DocumentName, StringComparison.CurrentCultureIgnoreCase);
         if(result != 0) {
             return result;
         }
 
-        result = string.Compare(x.SecondDocumentName, y.SecondDocumentName, StringComparison.CurrentCultureIgnoreCase);
-        if(result != 0) {
-            return result;
-        }
-
-        result = x.FirstId.Compare(y.FirstId);
-        if(result != 0) {
-            return result;
-        }
-
-        result = x.SecondId.Compare(y.SecondId);
-        if(result != 0) {
-            return result;
-        }
-
-        result = CompareTransformModel(
-            x.Clash?.MainElement?.TransformModel,
-            y.Clash?.MainElement?.TransformModel);
-        if(result != 0) {
-            return result;
-        }
-
-        return CompareTransformModel(
-            x.Clash?.OtherElement?.TransformModel,
-            y.Clash?.OtherElement?.TransformModel);
+        result = x.Id.Compare(y.Id);
+        return result != 0
+            ? result
+            : CompareTransformModel(x.TransformModel, y.TransformModel);
     }
 
     private int CompareTransformModel(TransformModel x, TransformModel y) {
