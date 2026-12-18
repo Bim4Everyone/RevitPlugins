@@ -6,17 +6,21 @@
     
     <system:String x:Key="MainWindow.Phases">Phases</system:String>
     <system:String x:Key="MainWindow.RoomNames">Room names</system:String>
-    <system:String x:Key="MainWindow.RoomDepartments">Room Departments:</system:String>
-    <system:String x:Key="MainWindow.RoomLevels">Room Levels:</system:String>
+    <system:String x:Key="MainWindow.RoomDepartments">Room departments</system:String>
+    <system:String x:Key="MainWindow.RoomLevels">Levels</system:String>
+    <system:String x:Key="MainWindow.FinishingTypes">Finishing elements</system:String>
 
     <system:String x:Key="MainWindow.CheckAll">Select all</system:String>
-    <system:String x:Key="MainWindow.UnCheckAll">Unselect all</system:String>
+    <system:String x:Key="MainWindow.UnCheckAll">Clear selection</system:String>
+    <system:String x:Key="MainWindow.SearchByName">Search by name</system:String>
     <system:String x:Key="MainWindow.InvertAll">Invert</system:String>
 
-    <system:String x:Key="MainWindow.ErrorNoSelectiom">Rooms are not selected</system:String>
+    <system:String x:Key="MainWindow.ErrorNoSelection">Rooms are not selected</system:String>
     <system:String x:Key="MainWindow.ErrorNoRooms">No rooms at selected phase</system:String>
+    <system:String x:Key="MainWindow.ErrorNoFinishing">No finishing elements in the selected phase</system:String>
+    <system:String x:Key="MainWindow.ErrorNoFinishingSelected">Select at least one finishing type</system:String>
 
-    <system:String x:Key="MainWindow.ButtonOk">OK</system:String>
+    <system:String x:Key="MainWindow.ButtonOk">Calculate</system:String>
     <system:String x:Key="MainWindow.ButtonCancel">Cancel</system:String>
 
     <system:String x:Key="MainWindow.TransactionName">Calculate finishing</system:String>
