@@ -112,7 +112,7 @@ internal class MainViewModel : BaseViewModel {
 
         var levels = _revitRepository
             .GetRoomLevels(SelectedPhase)
-            .Select(x => new RoomLevelVM(x, x.Name, BuiltInParameter.ROOM_UPPER_LEVEL, _localizationService))
+            .Select(level => new RoomLevelVM(level, _localizationService))
             .OrderBy(item => item.Name);
         RoomLevels.SetItems(levels, item => restore && _settings.RoomLevels.Contains(item.Name));
 
@@ -125,7 +125,7 @@ internal class MainViewModel : BaseViewModel {
         FinishingTypes.SetItems(types, item => !restore || !excludedIds.Contains(item.UniqueId));
     }
 
-    // Ограничивает расчёт выбранными помещениями и типоразмерами независимо от строк поиска.
+    // Определяет принадлежность по всей стадии, а запись ограничивает выбранными помещениями и типоразмерами.
     private void CalculateFinishing() {
         IList<ElementFilter> orFilters = [];
         AddRoomFilter(orFilters, RoomNames.SelectedItems);
@@ -140,7 +140,8 @@ internal class MainViewModel : BaseViewModel {
             return;
         }
 
-        var calculator = new FinishingCalculator(selectedRooms, _finishingInProject);
+        var phaseRooms = _revitRepository.GetPhaseRooms(SelectedPhase);
+        var calculator = new FinishingCalculator(phaseRooms, selectedRooms, _finishingInProject);
 
         var finishingErrors = _projectValidationService.CheckFinishingErrors(calculator, SelectedPhase);
         if(_errorWindowService.ShowNoticeWindow(finishingErrors)) {

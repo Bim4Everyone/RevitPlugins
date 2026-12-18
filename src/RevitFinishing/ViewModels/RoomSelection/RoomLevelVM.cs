@@ -3,21 +3,20 @@ using Autodesk.Revit.DB;
 using dosymep.SimpleServices;
 
 namespace RevitFinishing.ViewModels;
-internal class RoomLevelVM : SelectionElementVM {
-    private readonly Element _level;
 
-    public RoomLevelVM(Element level, string name, BuiltInParameter bltnParam, ILocalizationService localizationService)
-        : base(name, bltnParam, localizationService) {
-            _level = level;
+internal class RoomLevelVM : SelectionElementVM {
+    private const BuiltInParameter _levelParameter = BuiltInParameter.ROOM_LEVEL_ID;
+
+    public RoomLevelVM(Element level, ILocalizationService localizationService)
+        : base(level.Name, _levelParameter, localizationService) {
+        Level = level;
     }
 
-    public Element Level => _level;
+    public Element Level { get; }
 
+    /// <summary>Сравнивает базовый уровень помещения с уровнем, выбранным в списке.</summary>
     public override ElementParameterFilter GetParameterFilter() {
-        var paramId = new ElementId(BuiltInParameter.ROOM_UPPER_LEVEL);
-        var valueProvider = new ParameterValueProvider(paramId);
-        var ruleEvaluator = new FilterNumericEquals();
-        var filterRule = new FilterElementIdRule(valueProvider, ruleEvaluator, Level.Id);
-        return new ElementParameterFilter(filterRule);
+        var rule = ParameterFilterRuleFactory.CreateEqualsRule(new ElementId(_levelParameter), Level.Id);
+        return new ElementParameterFilter(rule);
     }
 }

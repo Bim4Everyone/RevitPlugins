@@ -5,60 +5,86 @@ using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Architecture;
 
 namespace RevitFinishing.Models.Finishing;
-/// <summary>
-/// Класс для расчетов отделки помещений в проекте Revit.
-/// </summary>
-internal class FinishingCalculator {
-    private readonly IList<FinishingElement> _finishingElements;
-    private readonly IList<RoomElement> _finishingRooms;
-    private readonly Dictionary<string, FinishingType> _roomsByFinishingType;
 
-    public FinishingCalculator(IEnumerable<Element> rooms, FinishingInProject finishings) {
-        _finishingRooms = rooms 
-            .OfType<Room>()
-            .Select(x => new RoomElement(x, finishings))
-            .ToList();
-        _finishingElements = GetUpdatedFinishingByRooms();
-        _roomsByFinishingType = GroupRoomsByFinishingType();
+/// <summary>Определяет принадлежность по всей стадии и готовит отделку выбранных помещений для записи.</summary>
+internal class FinishingCalculator {
+    public FinishingCalculator(
+        IEnumerable<Room> phaseRooms,
+        IEnumerable<Room> selectedRooms,
+        FinishingInProject finishings) {
+        var rooms = GetRoomsWithGeometry(phaseRooms, selectedRooms);
+        FinishingElements = AssignFinishing(rooms, finishings.AllFinishing);
+        RoomsByFinishingType = GroupRoomsByFinishingType(rooms);
     }
 
-    public IList<FinishingElement> FinishingElements => _finishingElements;
-    public Dictionary<string, FinishingType> RoomsByFinishingType => _roomsByFinishingType;
+    public IList<FinishingElement> FinishingElements { get; }
+    public Dictionary<string, FinishingType> RoomsByFinishingType { get; }
 
-    /// <summary>
-    /// Метод сопоставляет каждый элемент отделки с каждым помещением, 
-    /// к которому этот элемент относится.
-    /// </summary>
-    /// <returns></returns>
-    private IList<FinishingElement> GetUpdatedFinishingByRooms() {
-        Dictionary<ElementId, FinishingElement> allFinishings = [];
+    // Сопоставляет две выборки по идентификатору, сохраняя геометрию соседних помещений.
+    private static List<RoomElement> GetRoomsWithGeometry(
+        IEnumerable<Room> phaseRooms,
+        IEnumerable<Room> selectedRooms) {
+        var selectedIds = selectedRooms
+            .Select(room => room.Id)
+            .ToHashSet();
+        if(selectedIds.Count == 0) {
+            return [];
+        }
 
-        foreach(RoomElement room in _finishingRooms) {
-            foreach(FinishingElement finishingRevitElement in room.AllFinishing) {
-                allFinishings = UpdateDictionary(allFinishings, room, finishingRevitElement);
+        var rooms = new List<RoomElement>();
+        foreach(var room in phaseRooms) {
+            var candidate = new RoomElement(room, selectedIds.Contains(room.Id));
+            if(candidate.Solid != null) {
+                rooms.Add(candidate);
             }
         }
-        return allFinishings.Values.ToList();
+
+        return rooms;
     }
 
-    private Dictionary<string, FinishingType> GroupRoomsByFinishingType() {
-        return _finishingRooms
-            .GroupBy(x => x.RoomFinishingType)
-            .ToDictionary(x => x.Key, x => new FinishingType(x));
-    }
-
-    private Dictionary<ElementId, FinishingElement> UpdateDictionary(Dictionary<ElementId, FinishingElement> finishings,
-                                                                     RoomElement room,
-                                                                     FinishingElement finishingRevitElement) {
-        ElementId finishingId = finishingRevitElement.RevitElement.Id;
-
-        if(finishings.TryGetValue(finishingId, out FinishingElement finishing)) {
-            finishing.Rooms.Add(room);
-        } else {
-            finishingRevitElement.Rooms = [room];
-            finishings.Add(finishingId, finishingRevitElement);
+    // Любое пересечение на стадии исключает поиск по точке, даже если помещение не выбрано.
+    private static IList<FinishingElement> AssignFinishing(
+        IReadOnlyCollection<RoomElement> rooms,
+        IEnumerable<FinishingElement> elements) {
+        if(!rooms.Any(room => room.IsSelected)) {
+            return [];
         }
 
-        return finishings;
+        var byId = elements
+            .GroupBy(element => element.RevitElement.Id)
+            .ToDictionary(group => group.Key, group => group.First());
+        foreach(var element in byId.Values) {
+            element.Rooms = [];
+        }
+
+        var ids = byId.Keys.ToList();
+        var withoutIntersections = ids.ToHashSet();
+        foreach(var room in rooms) {
+            foreach(var id in room.GetIntersectingIds(ids)) {
+                withoutIntersections.Remove(id);
+                room.AddFinishingIfSelected(byId[id]);
+            }
+        }
+
+        if(withoutIntersections.Count > 0) {
+            var search = new RoomPointSearch(rooms);
+            foreach(var id in withoutIntersections) {
+                var element = byId[id];
+                var nearest = search.FindRoom(element.RevitElement);
+                nearest?.AddFinishingIfSelected(element);
+            }
+        }
+
+        return byId.Values
+            .Where(element => element.Rooms.Count > 0)
+            .ToList();
+    }
+
+    // Исключает соседние помещения из сводных имён, номеров и расчёта порядка типоразмеров.
+    private static Dictionary<string, FinishingType> GroupRoomsByFinishingType(IEnumerable<RoomElement> rooms) {
+        return rooms
+            .Where(room => room.IsSelected)
+            .GroupBy(room => room.RoomFinishingType)
+            .ToDictionary(group => group.Key, group => new FinishingType(group));
     }
 }

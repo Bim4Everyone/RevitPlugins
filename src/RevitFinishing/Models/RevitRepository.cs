@@ -74,6 +74,14 @@ internal class RevitRepository(UIApplication uiApplication) {
             .ToList();
     }
 
+    /// <summary>Возвращает все помещения стадии для определения принадлежности отделки.</summary>
+    public IReadOnlyCollection<Room> GetPhaseRooms(Phase phase) {
+        using var collector = GetRoomsOnPhase(phase);
+        return collector
+            .OfType<Room>()
+            .ToList();
+    }
+
     /// <summary>Применяет выбранные фильтры только к помещениям указанной стадии.</summary>
     public IList<Room> GetRoomsByFilters(Phase phase, IList<ElementFilter> orFilters) {
         return GetRoomsOnPhase(phase)
