@@ -18,7 +18,7 @@ internal class ReportsNamesIgnoreCaseComparer : IEqualityComparer<ReportViewMode
     }
 
     public int GetHashCode(ReportViewModel obj) {
-        return EqualityComparer<string>.Default.GetHashCode(obj.Name);
+        return StringComparer.CurrentCultureIgnoreCase.GetHashCode(obj.Name);
     }
 
     public int Compare(ReportViewModel x, ReportViewModel y) {
