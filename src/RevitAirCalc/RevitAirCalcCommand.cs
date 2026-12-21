@@ -21,9 +21,6 @@ namespace RevitAirCalc;
 
 [Transaction(TransactionMode.Manual)]
 public class RevitAirCalcCommand : BasePluginCommand {
-    /// <summary>
-    /// Инициализирует команду и задаёт имя плагина для сервисов платформы.
-    /// </summary>
     public RevitAirCalcCommand() {
         PluginName = nameof(RevitAirCalc);
     }

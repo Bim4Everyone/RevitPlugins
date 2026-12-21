@@ -3,30 +3,85 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:core="clr-namespace:dosymep.WpfUI.Core"
+    xmlns:views="clr-namespace:RevitAirCalc.Views"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
     Title="{me:LocalizationSource Report.Title}"
-    Width="1150" Height="740" MinWidth="900" MinHeight="540"
+    Width="1400" Height="740" MinWidth="900" MinHeight="540"
     WindowStartupLocation="CenterOwner"
     Background="{DynamicResource ApplicationBackgroundBrush}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     UseLayoutRounding="True">
+    <core:WpfUIPlatformWindow.Resources>
+        <BooleanToVisibilityConverter x:Key="DetailVisibility" />
+        <Style x:Key="DetailValue" TargetType="TextBox">
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="Padding" Value="3,1" />
+        </Style>
+        <Style x:Key="DetailFormula" TargetType="views:FormulaText">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+            <Setter Property="Margin" Value="3,3,0,3" />
+        </Style>
+        <Style x:Key="ReportTextCell" TargetType="TextBlock">
+            <Setter Property="Margin" Value="8,3" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+        </Style>
+        <Style x:Key="ReportNumberCell" TargetType="TextBlock" BasedOn="{StaticResource ReportTextCell}">
+            <Setter Property="TextAlignment" Value="Right" />
+        </Style>
+        <Style x:Key="ReportHeaderText" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+        </Style>
+        <Style x:Key="ReportHeader" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style x:Key="ReportElementLink" TargetType="Hyperlink">
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </core:WpfUIPlatformWindow.Resources>
     <Grid Margin="16,0,16,12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="400" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <ui:TitleBar Grid.Row="0" Title="{me:LocalizationSource Report.Title}" />
-        <StackPanel Grid.Row="1" Margin="0,8,0,10">
+        <ui:TitleBar Grid.Row="0" Grid.ColumnSpan="2" Title="{me:LocalizationSource Report.Title}" />
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,10">
             <TextBlock Text="{Binding SystemName}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
             <TextBlock Text="{Binding DensityText}" Margin="0,4,0,0" />
             <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" FontWeight="SemiBold" />
         </StackPanel>
-        <DockPanel Grid.Row="2" Margin="0,0,0,10">
+        <DockPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,0,0,10">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <ui:Button Content="{Binding DetailsToggleLabel}" Command="{Binding ToggleDetailsCommand}"
+                           Margin="0,0,8,0" />
                 <ui:Button Content="{me:LocalizationSource Report.Export}" Command="{Binding ExportCommand}"
                            Margin="0,0,8,0" />
                 <ui:Button Content="{me:LocalizationSource Report.Close}" Click="Close_Click" />
@@ -42,11 +97,32 @@
                 </StackPanel>
             </StackPanel>
         </DockPanel>
-        <ui:DataGrid Grid.Row="3" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
-                     AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-                     CanUserSortColumns="False" CanUserReorderColumns="False" SelectionMode="Single"
-                     HeadersVisibility="Column" ColumnHeaderHeight="42" FrozenColumnCount="2">
-            <ui:DataGrid.RowStyle>
+        <DataGrid Grid.Row="3" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
+                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                  CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeRows="False"
+                  SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column" RowHeaderWidth="0"
+                  ColumnHeaderHeight="42" ColumnHeaderStyle="{StaticResource ReportHeader}" FrozenColumnCount="2"
+                  FontSize="13" MinRowHeight="28" AlternationCount="2" EnableRowVirtualization="True"
+                  Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                  RowBackground="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                  AlternatingRowBackground="{DynamicResource SubtleFillColorSecondaryBrush}"
+                  Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                  BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1"
+                  GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+            <DataGrid.CellStyle>
+                <Style TargetType="DataGridCell">
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="BorderThickness" Value="0" />
+                    <Style.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.CellStyle>
+            <DataGrid.RowStyle>
                 <Style TargetType="DataGridRow">
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsSection}" Value="True">
@@ -56,75 +132,85 @@
                         <DataTrigger Binding="{Binding IsFailed}" Value="True">
                             <Setter Property="FontWeight" Value="SemiBold" />
                         </DataTrigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                        </Trigger>
                     </Style.Triggers>
                 </Style>
-            </ui:DataGrid.RowStyle>
-            <ui:DataGrid.Columns>
-                <DataGridTextColumn Width="94" Binding="{Binding Section}">
+            </DataGrid.RowStyle>
+            <DataGrid.Columns>
+                <DataGridTextColumn Width="106" MinWidth="100" Binding="{Binding Section}"
+                                    ElementStyle="{StaticResource ReportTextCell}">
                     <DataGridTextColumn.Header>
-                        <TextBlock Text="{me:LocalizationSource Report.Section}" TextWrapping="Wrap" />
+                        <TextBlock Text="{me:LocalizationSource Report.Section}" Style="{StaticResource ReportHeaderText}" />
                     </DataGridTextColumn.Header>
                 </DataGridTextColumn>
-                <DataGridTextColumn Width="2.2*" Binding="{Binding Name}">
+                <DataGridTextColumn Width="2.2*" MinWidth="168" Binding="{Binding Name}"
+                                    ElementStyle="{StaticResource ReportTextCell}">
                     <DataGridTextColumn.Header>
-                        <TextBlock Text="{me:LocalizationSource Report.Element}" TextWrapping="Wrap" />
-                    </DataGridTextColumn.Header>
-                    <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="TextWrapping" Value="Wrap" />
-                            <Setter Property="VerticalAlignment" Value="Center" />
-                        </Style>
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
-                <DataGridTextColumn Width="78" Binding="{Binding Length}">
-                    <DataGridTextColumn.Header>
-                        <TextBlock Text="{me:LocalizationSource Report.Length}" TextWrapping="Wrap" />
+                        <TextBlock Text="{me:LocalizationSource Report.Element}" Style="{StaticResource ReportHeaderText}" />
                     </DataGridTextColumn.Header>
                 </DataGridTextColumn>
-                <DataGridTextColumn Width="86" Binding="{Binding Area}">
+                <DataGridTextColumn Width="0.8*" MinWidth="75" Binding="{Binding Length}"
+                                    ElementStyle="{StaticResource ReportNumberCell}">
                     <DataGridTextColumn.Header>
-                        <TextBlock Text="{me:LocalizationSource Report.Area}" TextWrapping="Wrap" />
+                        <TextBlock Text="{me:LocalizationSource Report.Length}" Style="{StaticResource ReportHeaderText}" TextAlignment="Right" />
                     </DataGridTextColumn.Header>
                 </DataGridTextColumn>
-                <DataGridTextColumn Width="90" Binding="{Binding Flow}">
+                <DataGridTextColumn Width="0.85*" MinWidth="92" Binding="{Binding Area}"
+                                    ElementStyle="{StaticResource ReportNumberCell}">
                     <DataGridTextColumn.Header>
-                        <TextBlock Text="{me:LocalizationSource Report.Flow}" TextWrapping="Wrap" />
+                        <TextBlock Text="{me:LocalizationSource Report.Area}" Style="{StaticResource ReportHeaderText}" TextAlignment="Right" />
                     </DataGridTextColumn.Header>
                 </DataGridTextColumn>
-                <DataGridTextColumn Width="95" Binding="{Binding Velocity}">
+                <DataGridTextColumn Width="0.95*" MinWidth="92" Binding="{Binding Flow}"
+                                    ElementStyle="{StaticResource ReportNumberCell}">
                     <DataGridTextColumn.Header>
-                        <TextBlock Text="{me:LocalizationSource Report.Velocity}" TextWrapping="Wrap" />
+                        <TextBlock Text="{me:LocalizationSource Report.Flow}" Style="{StaticResource ReportHeaderText}" TextAlignment="Right" />
                     </DataGridTextColumn.Header>
                 </DataGridTextColumn>
-                <DataGridTextColumn Width="90" Binding="{Binding Coefficient}">
+                <DataGridTextColumn Width="0.9*" MinWidth="105" Binding="{Binding Velocity}"
+                                    ElementStyle="{StaticResource ReportNumberCell}">
                     <DataGridTextColumn.Header>
-                        <TextBlock Text="{me:LocalizationSource Report.Coefficient}" TextWrapping="Wrap" />
+                        <TextBlock Text="{me:LocalizationSource Report.Velocity}" Style="{StaticResource ReportHeaderText}" TextAlignment="Right" />
                     </DataGridTextColumn.Header>
                 </DataGridTextColumn>
-                <DataGridTextColumn Width="110" Binding="{Binding Loss}">
+                <DataGridTextColumn Width="0.6*" MinWidth="80" Binding="{Binding Coefficient}"
+                                    ElementStyle="{StaticResource ReportNumberCell}">
                     <DataGridTextColumn.Header>
-                        <TextBlock Text="{me:LocalizationSource Report.Loss}" TextWrapping="Wrap" />
+                        <TextBlock Text="{me:LocalizationSource Report.TableCoefficient}" ToolTip="{me:LocalizationSource Report.Coefficient}"
+                                   Style="{StaticResource ReportHeaderText}" TextAlignment="Right" />
                     </DataGridTextColumn.Header>
                 </DataGridTextColumn>
-                <DataGridTextColumn Width="128" Binding="{Binding Cumulative}">
+                <DataGridTextColumn Width="1.15*" MinWidth="92" Binding="{Binding Loss}"
+                                    ElementStyle="{StaticResource ReportNumberCell}">
                     <DataGridTextColumn.Header>
-                        <TextBlock Text="{me:LocalizationSource Report.Cumulative}" TextWrapping="Wrap" />
+                        <TextBlock Text="{me:LocalizationSource Report.TableLoss}" ToolTip="{me:LocalizationSource Report.Loss}"
+                                   Style="{StaticResource ReportHeaderText}" TextAlignment="Right" />
                     </DataGridTextColumn.Header>
                 </DataGridTextColumn>
-                <DataGridTemplateColumn Width="130" ClipboardContentBinding="{Binding IdText}">
+                <DataGridTextColumn Width="1.35*" MinWidth="96" Binding="{Binding Cumulative}"
+                                    ElementStyle="{StaticResource ReportNumberCell}">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="{me:LocalizationSource Report.TableCumulative}" ToolTip="{me:LocalizationSource Report.Cumulative}"
+                                   Style="{StaticResource ReportHeaderText}" TextAlignment="Right" />
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
+                <DataGridTemplateColumn Width="1.1*" MinWidth="110" ClipboardContentBinding="{Binding IdText}">
                     <DataGridTemplateColumn.Header>
-                        <TextBlock Text="{me:LocalizationSource Report.Id}" TextWrapping="Wrap" />
+                        <TextBlock Text="{me:LocalizationSource Report.Id}" Style="{StaticResource ReportHeaderText}" />
                     </DataGridTemplateColumn.Header>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <ItemsControl ItemsSource="{Binding ElementIds}">
+                            <ItemsControl ItemsSource="{Binding ElementIds}" Margin="8,3" VerticalAlignment="Center">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock Margin="0,0,6,0">
-                                            <Hyperlink Command="{Binding DataContext.ShowElementCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            <Hyperlink Style="{StaticResource ReportElementLink}"
+                                                       Command="{Binding DataContext.ShowElementCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                        CommandParameter="{Binding}">
                                                 <Run Text="{Binding Mode=OneWay}" />
                                             </Hyperlink>
@@ -135,12 +221,14 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-            </ui:DataGrid.Columns>
-        </ui:DataGrid>
-        <Expander Grid.Row="4" Margin="0,8,0,0" IsEnabled="{Binding HasSelectedElement}"
-                  Header="{me:LocalizationSource Report.Details}" HorizontalContentAlignment="Stretch">
-            <StackPanel Margin="8">
-                <DockPanel Margin="0,0,0,6">
+            </DataGrid.Columns>
+        </DataGrid>
+        <Border Grid.Row="3" Grid.Column="1" Width="720" MinWidth="720" Margin="12,0,0,0"
+                IsVisibleChanged="DetailsPane_IsVisibleChanged"
+                Visibility="{Binding IsDetailsOpen, Converter={StaticResource DetailVisibility}}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6"
+                           Visibility="{Binding HasSelectedElement, Converter={StaticResource DetailVisibility}}">
                     <ui:Button DockPanel.Dock="Right" Content="{me:LocalizationSource Report.Show}"
                                Command="{Binding ShowSelectedCommand}" />
                     <ComboBox DockPanel.Dock="Right" MinWidth="105" Margin="0,0,8,0"
@@ -148,9 +236,138 @@
                               AutomationProperties.Name="{me:LocalizationSource Report.Id}" />
                     <TextBlock Text="{Binding SelectedRow.Name}" VerticalAlignment="Center" TextWrapping="Wrap" />
                 </DockPanel>
-                <TextBox Text="{Binding SelectedDetails, Mode=OneWay}" IsReadOnly="True" MaxHeight="210"
-                         VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" />
-            </StackPanel>
-        </Expander>
+                <TextBlock DockPanel.Dock="Top" Margin="8,6" Text="{Binding DetailsSelectionHint}" TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasSelectedElement}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding SelectedDetails}" Margin="0,0,8,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,0,6" Padding="8,6"
+                                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1"
+                                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <ItemsControl ItemsSource="{Binding Steps}" Margin="0,3,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,0,0,4">
+                                                        <TextBlock Text="{Binding Caption}" TextWrapping="Wrap"
+                                                                   Visibility="{Binding HasCaption, Converter={StaticResource DetailVisibility}}" />
+                                                        <views:CalculationStepPanel>
+                                                            <StackPanel Visibility="{Binding HasExpression, Converter={StaticResource DetailVisibility}}">
+                                                                <StackPanel Margin="0,4,0,0"
+                                                                            Visibility="{Binding HasFormula, Converter={StaticResource DetailVisibility}}">
+                                                                    <TextBlock Text="{Binding FormulaLabel}" FontWeight="SemiBold" />
+                                                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                                                                        <views:FormulaText Style="{StaticResource DetailFormula}" Expression="{Binding Formula}" />
+                                                                    </Viewbox>
+                                                                </StackPanel>
+                                                                <StackPanel Margin="0,4,0,0"
+                                                                            Visibility="{Binding HasSubstitution, Converter={StaticResource DetailVisibility}}">
+                                                                    <TextBlock Text="{Binding SubstitutionLabel}" FontWeight="SemiBold"
+                                                                               Visibility="{Binding HasFormula, Converter={StaticResource DetailVisibility}}" />
+                                                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"
+                                                                             Visibility="{Binding HasFormula, Converter={StaticResource DetailVisibility}}">
+                                                                        <views:FormulaText Expression="{Binding Substitution}">
+                                                                            <views:FormulaText.Style>
+                                                                                <Style TargetType="views:FormulaText" BasedOn="{StaticResource DetailFormula}">
+                                                                                    <Setter Property="FontSize" Value="16" />
+                                                                                </Style>
+                                                                            </views:FormulaText.Style>
+                                                                        </views:FormulaText>
+                                                                    </Viewbox>
+                                                                    <TextBox Text="{Binding Substitution, Mode=OneWay}">
+                                                                        <TextBox.Style>
+                                                                            <Style TargetType="TextBox" BasedOn="{StaticResource DetailValue}">
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding HasFormula}" Value="True">
+                                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBox.Style>
+                                                                    </TextBox>
+                                                                </StackPanel>
+                                                            </StackPanel>
+                                                            <StackPanel Margin="0,6,0,0"
+                                                                        Visibility="{Binding HasVariables, Converter={StaticResource DetailVisibility}}">
+                                                                <TextBlock Text="{Binding VariablesLabel}" FontWeight="SemiBold" Margin="0,0,0,3"
+                                                                           Visibility="{Binding HasVariablesLabel, Converter={StaticResource DetailVisibility}}" />
+                                                                <ItemsControl ItemsSource="{Binding Variables}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate>
+                                                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="3,1" />
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </StackPanel>
+                                                        </views:CalculationStepPanel>
+                                                        <StackPanel Margin="0,6,0,0"
+                                                                    Visibility="{Binding HasLookup, Converter={StaticResource DetailVisibility}}">
+                                                            <TextBlock Text="{Binding LookupTableLabel}" FontWeight="SemiBold"
+                                                                       Margin="0,0,0,4" />
+                                                            <ItemsControl ItemsSource="{Binding Cells}">
+                                                                <ItemsControl.ItemsPanel>
+                                                                    <ItemsPanelTemplate>
+                                                                        <UniformGrid Columns="{Binding DataContext.ColumnCount, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                                                    </ItemsPanelTemplate>
+                                                                </ItemsControl.ItemsPanel>
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Border BorderThickness="0,0,1,1" Padding="6,4"
+                                                                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                                                                            <Border.Style>
+                                                                                <Style TargetType="Border">
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                                                                                            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                                                                                        </DataTrigger>
+                                                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                                            <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Border.Style>
+                                                                            <TextBlock Text="{Binding Text}" TextAlignment="Center" TextWrapping="Wrap">
+                                                                                <TextBlock.Style>
+                                                                                    <Style TargetType="TextBlock">
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                                                                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                                                                            </DataTrigger>
+                                                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                                                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
+                                                                                                <Setter Property="FontWeight" Value="Bold" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </TextBlock.Style>
+                                                                            </TextBlock>
+                                                                        </Border>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
     </Grid>
 </core:WpfUIPlatformWindow>

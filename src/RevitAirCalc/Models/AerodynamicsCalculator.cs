@@ -25,7 +25,7 @@ internal sealed class AerodynamicsCalculator(RevitRepository repository) {
 
     /// <summary>
     /// Устанавливает метод потерь, рассчитывает и записывает КМС, затем читает потери по обновлённым секциям.
-    /// При частичном расчёте возвращает отчёт и откатывает изменения модели.
+    /// При ошибке отдельного элемента продолжает обход. В отчёт добавляет строку с причиной пропуска.
     /// </summary>
     /// <param name="systemId">Идентификатор системы воздуховодов в активном документе.</param>
     /// <param name="transactionName">Название операций расчёта в журнале отмены Revit.</param>
@@ -76,9 +76,7 @@ internal sealed class AerodynamicsCalculator(RevitRepository repository) {
                 } else {
                     coefficients.Add(id, value);
                 }
-            } catch(InvalidOperationException) {
-                errors.Add(id, "CalculationError");
-            } catch(Autodesk.Revit.Exceptions.ApplicationException) {
+            } catch(Exception exception) when(IsElementCalculationError(exception)) {
                 errors.Add(id, "CalculationError");
             }
         }
@@ -92,20 +90,27 @@ internal sealed class AerodynamicsCalculator(RevitRepository repository) {
         }
         double density = UnitUtils.ConvertFromInternalUnits(DuctSettings.GetDuctSettings(document).AirDensity,
             UnitTypeId.KilogramsPerCubicMeter);
-        var rows = ReadRows(document, path, density, coefficients, errors, new HashSet<ElementId>(fittings.Excluded));
-        double total = rows.OrderBy(row => (int) (row.Flow ?? 0)).Sum(row => row.Loss ?? 0);
-        // Частичный отчёт содержит диагностические данные, а изменения метода и КМС откатываются.
-        if(errors.Count == 0 && rows.All(row => row.Loss.HasValue)) {
-            if(group.Assimilate() != TransactionStatus.Committed) {
-                throw new ReportException("CalculationError");
-            }
-        } else {
-            if(group.RollBack() != TransactionStatus.RolledBack) {
-                throw new ReportException("CalculationError");
+        var elementOrder = new CriticalPathElementOrder(document, path, system.SystemType == DuctSystemType.SupplyAir);
+        var rows = ReadRows(document, path, elementOrder.GetSections(), density, coefficients, errors,
+            new HashSet<ElementId>(fittings.Excluded));
+        double total = rows.Sum(row => row.Loss ?? 0);
+        var reportRows = GroupRows(rows).ToList();
+        var pathIds = new HashSet<long>(rows.SelectMany(row => row.ElementIds));
+        foreach(var error in errors.OrderBy(item => item.Key.GetIdValue())) {
+            if(!pathIds.Contains(error.Key.GetIdValue())) {
+                reportRows.Add(FailedRow(document.GetElement(error.Key), error.Value));
             }
         }
-        return new CalculationReport(systemName, density, GroupRows(rows), total, errors.Count);
+        if(group.Assimilate() != TransactionStatus.Committed) {
+            throw new ReportException("CalculationError");
+        }
+        return new CalculationReport(systemName, density, reportRows, total);
     }
+
+    /// <summary>Определяет ошибки чтения геометрии и данных, которые можно отметить у отдельного элемента.</summary>
+    private static bool IsElementCalculationError(Exception exception) =>
+        exception is InvalidOperationException or ArgumentException or KeyNotFoundException
+            or IndexOutOfRangeException or Autodesk.Revit.Exceptions.ApplicationException;
 
     /// <summary>
     /// Проверяет доступность элементов до изменения параметров в проекте с совместной работой.
@@ -202,25 +207,29 @@ internal sealed class AerodynamicsCalculator(RevitRepository repository) {
     /// </summary>
     /// <param name="document">Модель Revit.</param>
     /// <param name="path">Упорядоченные секции после записи КМС.</param>
+    /// <param name="orderedSections">Элементы каждой секции в порядке физических подключений.</param>
     /// <param name="density">Плотность воздуха в кг/м³.</param>
     /// <param name="coefficients">Вычисленные КМС и входные параметры ветвей.</param>
     /// <param name="errors">Нерассчитанные элементы и ключи их сообщений.</param>
     /// <param name="excluded">Элементы, исключённые при расчёте объединённого узла.</param>
     /// <returns>Строки по секциям, включая отдельные сегменты одного воздуховода.</returns>
-    private List<ReportRow> ReadRows(Document document, IReadOnlyList<MEPSection> path, double density,
+    private List<ReportRow> ReadRows(Document document, IReadOnlyList<MEPSection> path,
+        IEnumerable<IReadOnlyList<Element>> orderedSections, double density,
         IReadOnlyDictionary<ElementId, Coefficient> coefficients, IReadOnlyDictionary<ElementId, string> errors,
         ISet<ElementId> excluded) {
         var rows = new List<ReportRow>();
         var seen = new HashSet<ElementId>();
-        foreach(var section in path) {
-            var elements = section.GetElementIds().Select(document.GetElement).OrderBy(ReportRank)
-                .ThenBy(element => element.UniqueId, StringComparer.Ordinal);
+        foreach(var (section, elements) in path.Zip(orderedSections, (section, elements) => (section, elements))) {
             foreach(var element in elements) {
                 bool duct = Is(element, BuiltInCategory.OST_DuctCurves);
                 if(!duct && !seen.Add(element.Id)) {
                     continue;
                 }
-                if(!errors.ContainsKey(element.Id) && excluded.Contains(element.Id)
+                if(errors.TryGetValue(element.Id, out string? error)) {
+                    rows.Add(FailedRow(element, error));
+                    continue;
+                }
+                if(excluded.Contains(element.Id)
                     || duct && section.Flow == 0 || element is FamilyInstance family
                     && Is(element, BuiltInCategory.OST_DuctFitting)
                     && family.MEPModel is MechanicalFitting { PartType: PartType.Cap or PartType.Union }) {
@@ -229,12 +238,9 @@ internal sealed class AerodynamicsCalculator(RevitRepository repository) {
 
                 try {
                     coefficients.TryGetValue(element.Id, out var coefficient);
-                    errors.TryGetValue(element.Id, out var error);
-                    rows.Add(ReadRow(document, section, element, density, coefficient, error));
-                } catch(InvalidOperationException) {
-                    rows.Add(FailedRow(section, element));
-                } catch(Autodesk.Revit.Exceptions.ApplicationException) {
-                    rows.Add(FailedRow(section, element));
+                    rows.Add(ReadRow(document, section, element, density, coefficient));
+                } catch(Exception exception) when(IsElementCalculationError(exception)) {
+                    rows.Add(FailedRow(element));
                 }
             }
         }
@@ -250,66 +256,91 @@ internal sealed class AerodynamicsCalculator(RevitRepository repository) {
     /// <param name="element">Элемент исходной строки отчёта.</param>
     /// <param name="density">Плотность воздуха в кг/м³.</param>
     /// <param name="calculated">КМС, расход и площадь ветви, если для элемента выполнен отдельный расчёт.</param>
-    /// <param name="error">Ключ сообщения об ошибке КМС или null.</param>
     /// <returns>Строка с исходными величинами, неокруглёнными потерями и детализацией.</returns>
     private ReportRow ReadRow(Document document, MEPSection section, Element element, double density,
-        Coefficient? calculated, string? error) {
+        Coefficient? calculated) {
         bool terminal = Is(element, BuiltInCategory.OST_DuctTerminal);
         bool duct = Is(element, BuiltInCategory.OST_DuctCurves) || Is(element, BuiltInCategory.OST_FlexDuctCurves);
         Element type = document.GetElement(element.GetTypeId());
         double area = calculated?.Area ?? (terminal || Is(element, BuiltInCategory.OST_DuctFitting) ? Area(element)
             : ReadArea(element, type));
         double flow = calculated?.Flow ?? (terminal ? TerminalFlow(element) : ConvertFlow(section.Flow));
-        if(area <= 0) {
-            return FailedRow(section, element);
+        if(area <= 0 || double.IsNaN(area) || double.IsInfinity(area)) {
+            return FailedRow(element);
         }
         double velocity = AerodynamicFormulas.Velocity(flow, area);
         double? specified = GetSpecifiedCoefficient(element);
         double? coefficient = duct ? null : specified is null or 0 ? calculated?.Value ?? 0 : specified;
         double? fixedLoss = Optional(element.GetParamValueOrDefault<double>(_parameters.VISPressureLoss, double.NaN));
         double? loss = null;
-        ElementCalculation detail;
-        if(error is not null) {
-            detail = new ElementCalculation(error);
-        } else if(duct) {
+        ElementCalculation pressure;
+        if(duct) {
             loss = UnitUtils.ConvertFromInternalUnits(section.GetPressureDrop(element.Id), UnitTypeId.Pascals);
-            detail = new ElementCalculation("ApiLoss");
+            pressure = new ElementCalculation("ApiLoss", substitution: $"Δp = {loss:G8} Pa",
+                variables: [new("Δp", "VariablePressureLoss", loss, "UnitPascal")]);
         } else if(fixedLoss.HasValue && (fixedLoss.Value != 0 || coefficient is null or 0)) {
             loss = fixedLoss.Value;
-            detail = new ElementCalculation("ParameterLoss");
+            pressure = new ElementCalculation("ParameterLoss", substitution: $"Δp = {loss:G8} Pa",
+                variables: [new("Δp", "VariablePressureLoss", loss, "UnitPascal")]);
         } else if(terminal && coefficient is null or 0) {
             loss = 10;
-            detail = new ElementCalculation("TerminalLoss");
+            pressure = new ElementCalculation("TerminalLoss");
+        } else if(!terminal && !element.InAnyCategory([BuiltInCategory.OST_DuctFitting,
+            BuiltInCategory.OST_DuctAccessory, BuiltInCategory.OST_MechanicalEquipment])) {
+            loss = 0;
+            pressure = new ElementCalculation("UnsupportedCategoryLoss",
+                variables: [new("Δp", "VariablePressureLoss", loss, "UnitPascal")]);
         } else {
             loss = AerodynamicFormulas.PressureLoss(coefficient ?? 0, density, velocity);
-            string substitution = FormattableString.Invariant(
-                $"v = {flow:G8} / (3600 × {area:G8}) = {velocity:G8}\nΔp = {coefficient:G8} × {density:G8} × {velocity:G8}² / 2 = {loss:G8}");
-            detail = new ElementCalculation("FormulaLoss", "v = L / (3600 × F)\nΔp = ζ × ρ × v² / 2",
-                calculated?.Inputs is string inputs ? inputs + Environment.NewLine + substitution : substitution);
+            pressure = new ElementCalculation("FormulaLoss", "Δp = ζ × ρ × v² / 2",
+                $"Δp = {coefficient:G8} × {density:G8} × {velocity:G8}² / 2 = {loss:G8} Pa",
+                variables: [
+                    new("ζ", "VariableCoefficient", coefficient),
+                    new("ρ", "VariableDensity", density, "UnitDensity"),
+                    new("v", "VariableVelocity", velocity, "UnitVelocity"),
+                    new("Δp", "VariablePressureLoss", loss, "UnitPascal")
+                ]);
         }
-        string suffix = Is(element, BuiltInCategory.OST_DuctFitting) ? calculated?.Suffix ?? "" : NameAddon(element, type);
+        if(loss is not double pressureLoss || double.IsNaN(pressureLoss) || double.IsInfinity(pressureLoss)) {
+            return FailedRow(element);
+        }
+        string suffix = duct ? "" :
+            Is(element, BuiltInCategory.OST_DuctFitting) ? calculated?.Suffix ?? "" : NameAddon(element, type);
         var row = new ReportRow(calculated?.NameKey ?? NameKey(element), suffix,
-            area: area, flow: flow, velocity: velocity, coefficient: error is null ? coefficient : null) {
+            area: area, flow: flow, velocity: velocity, coefficient: coefficient) {
             Length = ReadLength(section, element.Id),
             Loss = loss
         };
         long elementId = element.Id.GetIdValue();
         row.ElementIds.Add(elementId);
-        row.Details.Add(elementId, detail);
+        var velocityStep = new ElementCalculation("Velocity", "v = L / (3600 × F)",
+            $"v = {flow:G8} / (3600 × {area:G8}) = {velocity:G8} m/s", variables: [
+                new("L", "VariableAirflow", flow, "UnitAirflow"),
+                new("F", "VariableArea", area, "UnitArea"),
+                new("3600", "VariableFlowConversion", unitKey: "UnitTimeConversion"),
+                new("v", "VariableVelocity", velocity, "UnitVelocity")
+            ]);
+        ElementCalculation? specifiedStep = null;
+        if(!duct && specified is double parameter && parameter != 0) {
+            specifiedStep = new ElementCalculation("SpecifiedCoefficient", substitution: $"ζ = {parameter:G8}",
+                variables: [new("ζ", "VariableCoefficient", parameter)]);
+        }
+        row.Details.Add(elementId, new ElementReportDetails(pressure, velocityStep,
+            !duct ? calculated?.Calculation : null, specifiedStep, row.Coefficient));
         return row;
     }
 
     /// <summary>
     /// Создаёт диагностическую строку при ошибке расчёта элемента.
     /// </summary>
-    /// <param name="section">Секция, в которой обнаружена ошибка.</param>
     /// <param name="element">Нерассчитанный элемент.</param>
-    /// <returns>Строка с расходом секции, идентификатором элемента и пустыми потерями.</returns>
-    private static ReportRow FailedRow(MEPSection section, Element element) {
+    /// <param name="error">Ключ сообщения о причине пропуска.</param>
+    /// <returns>Строка с идентификатором и сообщением, без расчётных величин.</returns>
+    private static ReportRow FailedRow(Element element, string error = "CalculationError") {
         long id = element.Id.GetIdValue();
-        var row = new ReportRow(NameKey(element), flow: ConvertFlow(section.Flow));
+        var row = new ReportRow(NameKey(element));
         row.ElementIds.Add(id);
-        row.Details.Add(id, new ElementCalculation("CalculationError"));
+        row.Details.Add(id, new ElementReportDetails(new ElementCalculation(error)));
         return row;
     }
 
@@ -357,15 +388,6 @@ internal sealed class AerodynamicsCalculator(RevitRepository repository) {
     }
 
     /// <summary>
-    /// Определяет порядок категорий в секции отчёта.
-    /// </summary>
-    /// <param name="element">Элемент секции.</param>
-    /// <returns>Приоритет от терминалов и воздуховодов к фитингам и остальным элементам.</returns>
-    private static int ReportRank(Element element) => NameKey(element) switch {
-        "Terminal" => 0, "FlexDuct" => 1, "Duct" => 2, "Fitting" => 3, _ => 4
-    };
-
-    /// <summary>
     /// Определяет ключ локализованного названия по категории Revit.
     /// </summary>
     /// <param name="element">Элемент сети.</param>
@@ -392,51 +414,62 @@ internal sealed class AerodynamicsCalculator(RevitRepository repository) {
             .FirstOrDefault(value => !string.IsNullOrEmpty(value)) ?? "";
     }
 
-    /// <summary>
-    /// Создаёт участки отчёта по расходу и объединяет воздуховоды одного участка по округлённой площади.
-    /// </summary>
-    /// <remarks>
-    /// Участок принимает строки с отклонением целой части расхода не более 5 м³/ч от первой строки.
-    /// Нарастающие потери вычисляются по исходным строкам. У объединённой строки длины и потери
-    /// складываются, нарастающий итог берётся по максимуму, а список идентификаторов сохраняет порядок.
-    /// </remarks>
-    /// <param name="rows">Исходные строки в порядке обхода диктующего пути. При группировке их данные изменяются.</param>
-    /// <returns>Упорядоченные строки отчёта с участками, объединёнными воздуховодами и накопленными потерями.</returns>
+    /// <summary>Группирует соседние строки, сохраняя порядок подключений на диктующем пути.</summary>
+    /// <param name="rows">Исходные строки в порядке пути. При группировке их данные изменяются.</param>
+    /// <returns>Строки по последовательным участкам с накопленными потерями.</returns>
     internal static IReadOnlyList<ReportRow> GroupRows(IEnumerable<ReportRow> rows) {
-        var representatives = new List<int>();
         var result = new List<ReportRow>();
-        var ducts = new Dictionary<(int Section, double Area), ReportRow>();
+        var pending = new List<ReportRow>();
+        int section = 0;
+        int representativeFlow = 0;
         double cumulative = 0;
-        foreach(var row in rows.OrderBy(row => (int) (row.Flow ?? 0))) {
+        foreach(var row in rows) {
+            if(row.Loss is not double loss) {
+                pending.Add(row);
+                continue;
+            }
             int flow = (int) (row.Flow ?? 0);
-            int group = representatives.FindIndex(value => Math.Abs(value - flow) <= 5);
-            if(group < 0) {
-                group = representatives.Count;
-                representatives.Add(flow);
+            if(section == 0 || Math.Abs(representativeFlow - flow) > 5) {
+                section++;
+                representativeFlow = flow;
             }
-            row.Section = group + 1;
-            if(row.Loss.HasValue) {
-                cumulative += row.Loss.Value;
-                row.Cumulative = cumulative;
-            }
-            if(row.NameKey == "Duct" && row.Area is double area && row.Length.HasValue && row.Loss.HasValue) {
-                var key = (row.Section, Math.Round(area, 3, MidpointRounding.AwayFromZero));
-                if(ducts.TryGetValue(key, out var first)) {
-                    first.Length += row.Length;
-                    first.Loss += row.Loss;
-                    first.Cumulative = Math.Max(first.Cumulative!.Value, row.Cumulative!.Value);
-                    first.ElementIds.AddRange(row.ElementIds);
-                    foreach(var detail in row.Details) {
-                        first.Details[detail.Key] = detail.Value;
-                    }
-                    continue;
+            AddFailedRows(result, pending, section);
+            row.Section = section;
+            cumulative += loss;
+            row.Cumulative = cumulative;
+            if(result.LastOrDefault() is { } previous && CanMerge(previous, row)) {
+                previous.Length += row.Length;
+                previous.Loss += loss;
+                previous.Cumulative = cumulative;
+                previous.ElementIds.AddRange(row.ElementIds);
+                foreach(var detail in row.Details) {
+                    previous.Details.Add(detail.Key, detail.Value);
                 }
-                ducts.Add(key, row);
+            } else {
+                result.Add(row);
             }
-            result.Add(row);
         }
+        AddFailedRows(result, pending, Math.Max(section, 1));
         return result;
     }
+
+    /// <summary>Сохраняет пропуски на их месте по пути и привязывает их к соседнему расчётному участку.</summary>
+    private static void AddFailedRows(List<ReportRow> result, List<ReportRow> pending, int section) {
+        foreach(var row in pending) {
+            row.Section = section;
+            result.Add(row);
+        }
+        pending.Clear();
+    }
+
+    /// <summary>Разрешает объединять только соседние расчётные строки воздуховодов одного сечения.</summary>
+    private static bool CanMerge(ReportRow previous, ReportRow current) =>
+        previous.Section == current.Section && previous.NameKey == "Duct" && current.NameKey == "Duct"
+        && previous.Loss.HasValue && previous.Length.HasValue && current.Length.HasValue
+        && previous.Area is double previousArea && current.Area is double currentArea
+        && Math.Round(previousArea, 3, MidpointRounding.AwayFromZero)
+            == Math.Round(currentArea, 3, MidpointRounding.AwayFromZero)
+        && !previous.ElementIds.Intersect(current.ElementIds).Any();
 }
 
 /// <summary>Ошибка, которую отчёт выводит через словарь локализации.</summary>

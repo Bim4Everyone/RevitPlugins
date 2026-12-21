@@ -12,18 +12,18 @@ internal sealed class ReportRowViewModel {
     /// <param name="text">Получение локализованной строки по ключу.</param>
     /// <param name="culture">Культура форматирования чисел.</param>
     public ReportRowViewModel(ReportRow row, Func<string, string> text, CultureInfo culture) {
-        Section = row.Section.ToString(culture);
-        Name = string.Join(" ", new[] { text(row.NameKey), row.NameSuffix }.Where(value => value.Length > 0));
+        Section = row.Section > 0 ? row.Section.ToString(culture) : "";
+        Name = row.GetDisplayName(text);
         Length = Format(row.Length, "0.##", culture);
         Area = Format(row.Area, "0.###", culture);
-        Flow = Format(row.Flow, "0", culture);
+        Flow = Format(row.Flow is double flow ? Math.Truncate(flow) : null, "0", culture);
         Velocity = Format(row.Velocity, "0.###", culture);
-        Coefficient = Format(row.Coefficient, "0.###", culture);
+        Coefficient = Format(row.Coefficient, "0.##", culture);
         Loss = Format(row.Loss, "0.###", culture);
         Cumulative = Format(row.Cumulative, "0.###", culture);
         IsFailed = !row.Loss.HasValue;
         ElementIds = row.ElementIds;
-        Details = row.Details;
+        Source = row;
     }
 
     /// <summary>
@@ -47,7 +47,7 @@ internal sealed class ReportRowViewModel {
     public bool IsSection { get; }
     public bool IsFailed { get; }
     public IReadOnlyList<long> ElementIds { get; } = [];
-    public IReadOnlyDictionary<long, ElementCalculation> Details { get; } = new Dictionary<long, ElementCalculation>();
+    internal ReportRow? Source { get; }
     public string IdText => string.Join(", ", ElementIds);
 
     /// <summary>

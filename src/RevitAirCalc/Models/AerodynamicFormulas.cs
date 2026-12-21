@@ -56,7 +56,9 @@ internal static class AerodynamicFormulas {
     /// </summary>
     /// <param name="angle">Угол поворота в градусах.</param>
     /// <returns>КМС 0,18 при угле до 85° включительно, иначе 0,33.</returns>
-    public static double RoundElbow(double angle) => angle > 85 ? 0.33 : 0.18;
+    public static CoefficientLookup RoundElbow(double angle) =>
+        new("", "α, °", [(double.PositiveInfinity, [0.18, 0.33])],
+            [85, double.PositiveInfinity], 0, angle > 85 ? 1 : 0);
 
     /// <summary>
     /// Рассчитывает КМС прямоугольного отвода. Размеры и радиус выражены в мм, угол в градусах.
@@ -79,8 +81,8 @@ internal static class AerodynamicFormulas {
     /// <param name="lengthRatio">Отношение длины перехода к диаметру выходного сечения. Для прямоугольного выхода используется эквивалентный диаметр.</param>
     /// <param name="angle">Угол сужения в градусах.</param>
     /// <returns>КМС из таблицы сужений.</returns>
-    public static double Confuser(double lengthRatio, double angle) =>
-        Lookup(Contraction, [10, 20, 30, 180], lengthRatio, angle);
+    public static CoefficientLookup Confuser(double lengthRatio, double angle) =>
+        Lookup("l/d", "α, °", Contraction, [10, 20, 30, 180], lengthRatio, angle);
 
     /// <summary>
     /// Выбирает КМС расширения по таблице соответствующей формы.
@@ -89,9 +91,9 @@ internal static class AerodynamicFormulas {
     /// <param name="angle">Угол расширения в градусах.</param>
     /// <param name="round">Признак круглого входного сечения.</param>
     /// <returns>КМС из таблицы круглых или прямоугольных расширений.</returns>
-    public static double Diffuser(double areaRatio, double angle, bool round) => round
-        ? Lookup(RoundExpansion, [16, 24, 30, 180], areaRatio, angle)
-        : Lookup(RectangularExpansion, [20, 24, 32, 180], areaRatio, angle);
+    public static CoefficientLookup Diffuser(double areaRatio, double angle, bool round) => round
+        ? Lookup("F₁/F₂", "α, °", RoundExpansion, [16, 24, 30, 180], areaRatio, angle)
+        : Lookup("F₁/F₂", "α, °", RectangularExpansion, [20, 24, 32, 180], areaRatio, angle);
 
     /// <summary>
     /// Выбирает КМС терминала, подключённого как боковое отверстие.
@@ -99,8 +101,8 @@ internal static class AerodynamicFormulas {
     /// <param name="areaRatio">Отношение площади терминала к площади магистрали.</param>
     /// <param name="flowRatio">Отношение расхода терминала к расходу магистрали.</param>
     /// <returns>Безразмерный табличный КМС, в том числе отрицательный.</returns>
-    public static double TerminalSideHole(double areaRatio, double flowRatio) =>
-        Lookup(SideHole, [0.1, 0.2, 0.3, 0.4, double.PositiveInfinity], areaRatio, flowRatio);
+    public static CoefficientLookup TerminalSideHole(double areaRatio, double flowRatio) =>
+        Lookup("Fₒ/F", "Lₒ/L", SideHole, [0.1, 0.2, 0.3, 0.4, double.PositiveInfinity], areaRatio, flowRatio);
 
     /// <summary>
     /// Вычисляет КМС тройника, крестовины или врезки по заранее определённым ролям коннекторов.
@@ -172,14 +174,21 @@ internal static class AerodynamicFormulas {
     }
 
     /// <summary>Выбирает первую включающую верхнюю границу по каждой оси таблицы без интерполяции.</summary>
+    /// <param name="rowAxis">Обозначение величины по строкам.</param>
+    /// <param name="columnAxis">Обозначение величины по столбцам.</param>
     /// <param name="table">Строки таблицы с включительными верхними границами и значениями в порядке столбцов.</param>
     /// <param name="columns">Включительные верхние границы столбцов по возрастанию.</param>
     /// <param name="row">Входное значение для выбора строки.</param>
     /// <param name="column">Входное значение для выбора столбца.</param>
-    /// <returns>Значение выбранной ячейки или ноль, если значение превышает границы столбцов.</returns>
-    private static double Lookup((double Limit, double[] Values)[] table, double[] columns, double row, double column) {
+    /// <returns>Таблица с координатами выбранной ячейки.</returns>
+    private static CoefficientLookup Lookup(string rowAxis, string columnAxis,
+        (double Limit, double[] Values)[] table, double[] columns, double row, double column) {
         int index = Array.FindIndex(columns, limit => column <= limit);
-        return index < 0 ? 0 : table.First(item => row <= item.Limit).Values[index];
+        int rowIndex = index < 0 ? -1 : Array.FindIndex(table, item => row <= item.Limit);
+        if(index >= 0 && rowIndex < 0) {
+            throw new InvalidOperationException();
+        }
+        return new CoefficientLookup(rowAxis, columnAxis, table, columns, rowIndex, index);
     }
 
     /// <summary>

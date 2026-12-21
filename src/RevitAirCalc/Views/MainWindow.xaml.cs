@@ -29,6 +29,12 @@ public partial class MainWindow {
     public override string PluginName => nameof(RevitAirCalc);
     public override string ProjectConfigName => nameof(MainWindow);
 
+    /// <summary>При открытой панели оставляет место для её фиксированной ширины и таблицы.</summary>
+    /// <param name="sender">Боковая панель расчёта.</param>
+    /// <param name="e">Прежняя и новая видимость панели.</param>
+    private void DetailsPane_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) =>
+        MinWidth = e.NewValue is true ? 1180 : 900;
+
     /// <summary>
     /// Закрывает окно по кнопке отчёта.
     /// </summary>

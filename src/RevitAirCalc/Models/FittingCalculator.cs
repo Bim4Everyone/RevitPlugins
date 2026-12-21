@@ -35,15 +35,15 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
     /// <param name="suffix">Геометрические размеры и угол для наименования.</param>
     /// <param name="area">Площадь выбранного прохода или ответвления в м², если она заменяет площадь элемента.</param>
     /// <param name="flow">Расход выбранного прохода или ответвления в м³/ч, если он заменяет расход элемента.</param>
-    /// <param name="inputs">Текст исходных величин и отношений для детализации расчёта.</param>
+    /// <param name="calculation">Формула или табличный подбор КМС для детализации расчёта.</param>
     internal sealed class Coefficient(double value, string nameKey, string suffix = "", double? area = null,
-        double? flow = null, string? inputs = null) {
+        double? flow = null, ElementCalculation? calculation = null) {
         public double Value { get; } = value;
         public string NameKey { get; } = nameKey;
         public string Suffix { get; } = suffix;
         public double? Area { get; } = area;
         public double? Flow { get; } = flow;
-        public string? Inputs { get; } = inputs;
+        public ElementCalculation? Calculation { get; } = calculation;
     }
 
     /// <summary>Читает порядок секций диктующего пути Revit. Для притока разворачивает его.</summary>
@@ -158,7 +158,7 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
                 .Select(connector => connector.AllRefs.Cast<Connector>().LastOrDefault()?.Owner)
                 .FirstOrDefault(owner => owner is not null && (!capped || !IsTap(owner) || !IsFlowSource(owner, main)))
             : null;
-        if(partner is not null && !IsTap(partner) && !Is(partner, BuiltInCategory.OST_DuctTerminal)) {
+        if(capped && partner is not null && !IsTap(partner) && !Is(partner, BuiltInCategory.OST_DuctTerminal)) {
             return null;
         }
         if(partner is not null && IsTap(partner) && !capped
@@ -177,14 +177,11 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
             if(secondaryArea != commonArea) {
                 double ratio = secondaryArea / commonArea;
                 double squared = ratio * ratio;
-                return new Coefficient(_supply ? 0.4 + 0.7 * squared : squared + 0.7 * squared, "TransitionElbow",
-                    Sizes([DuctInlet(main), DuctInlet(branch)]));
+                double value = _supply ? 0.4 + 0.7 * squared : squared + 0.7 * squared;
+                return new Coefficient(value, "TransitionElbow", Sizes([DuctInlet(main), DuctInlet(branch)]),
+                    calculation: CoefficientDetails.TransitionElbow(secondaryArea, commonArea, _supply, value));
             }
-            var first = connectors[0];
-            bool round = first.Shape == ConnectorProfileType.Round;
-            double value = round ? AerodynamicFormulas.RoundElbow(90)
-                : AerodynamicFormulas.RectangularElbow(Millimeters(first.Width), Millimeters(first.Height), 90, 150);
-            return new Coefficient(value, round ? "RoundElbow" : "RectangularElbow", $"90° {Sizes([first, first])}");
+            return Elbow(connectors[0], 90, 150);
         }
         double branchFlow = capped ? PortFlow(tap, main) : MaxFlow(branch);
         bool onPass = _positions.TryGetValue(main.Id, out int mainPosition)
@@ -193,10 +190,11 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
         JunctionCase kind = SelectJunctionCase(_supply, onPass, ductConnectors[0].Shape == ConnectorProfileType.Rectangular);
         double areaRatio = branchArea / commonArea;
         double flowRatio = branchFlow / flow.Common;
-        return new Coefficient(AerodynamicFormulas.Junction(kind, 1, areaRatio, flowRatio), $"Tee{kind}",
+        double junctionValue = AerodynamicFormulas.Junction(kind, 1, areaRatio, flowRatio);
+        return new Coefficient(junctionValue, $"Tee{kind}",
             Sizes([connectors[0], ductConnectors[0], ductConnectors[0]]), onPass ? commonArea : branchArea,
             onPass ? flow.Pass : branchFlow,
-            FormattableString.Invariant($"Fp/Fc = 1; Fo/Fc = {areaRatio:G8}; Lo/Lc = {flowRatio:G8}"));
+            CoefficientDetails.Junction($"Tee{kind}", kind, 1, areaRatio, flowRatio, junctionValue));
     }
 
     /// <summary>
@@ -243,8 +241,11 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
         if(_excluded.Contains(tap.Id)) {
             return new Coefficient(0, "Fitting");
         }
-        _excluded.Add(partner.Id);
-        return ElbowBetweenBranches(sourceBranch, sinkBranch, Connectors(sink)[0], 90);
+        var result = ElbowBetweenBranches(sourceBranch, sinkBranch, Connectors(sink)[0], 90);
+        if(IsFinite(result.Value)) {
+            _excluded.Add(partner.Id);
+        }
+        return result;
     }
 
     /// <summary>
@@ -255,10 +256,16 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
     /// <param name="ends">Торцевые коннекторы.</param>
     /// <param name="all">Все коннекторы воздуховода, включая боковые.</param>
     /// <param name="capped">Признак магистрали с заглушками.</param>
+    /// <param name="additionalBranch">Партнёр, который учитывается только в балансе этой пары.</param>
     /// <returns>Общий и проходной расходы в м³/ч.</returns>
     private (double Common, double Pass) GetTapFlows(Element tap, Duct duct, Connector[] ends, Connector[] all,
-        bool capped) {
-        if(!_tapFlows.TryGetValue(duct.Id, out var flows)) {
+        bool capped, Element? additionalBranch = null) {
+        Dictionary<ElementId, (double Common, double Pass)> flows;
+        if(additionalBranch is not null) {
+            flows = ReadTapFlows(duct, ends, all, capped, additionalBranch);
+        } else if(_tapFlows.TryGetValue(duct.Id, out var cached)) {
+            flows = cached;
+        } else {
             flows = ReadTapFlows(duct, ends, all, capped);
             _tapFlows.Add(duct.Id, flows);
         }
@@ -275,7 +282,7 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
     /// или более расходная ветвь, если обе находятся вне пути.
     /// </summary>
     /// <param name="tap">Врезка, для которой рассчитывается общий узел.</param>
-    /// <param name="partner">Вторая врезка или боковой терминал.</param>
+    /// <param name="partner">Элемент, найденный напротив врезки по геометрии подключений.</param>
     /// <param name="duct">Общая магистраль пары.</param>
     /// <param name="branch">Элемент ответвления первой врезки.</param>
     /// <param name="flow">Общий и проходной расходы магистрали в м³/ч.</param>
@@ -286,13 +293,18 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
     private Coefficient CalculateTapPair(FamilyInstance tap, Element partner, Duct duct, Element branch,
         (double Common, double Pass) flow, Connector[] ends, Connector[] all, bool capped) {
         var (inlet, _) = InputOutput(Connectors(tap));
-        var (otherInlet, otherOutlet) = IsTap(partner)
-            ? InputOutput(Connectors(partner)) : (Connectors(partner)[0], Connectors(partner)[0]);
-        Element otherBranch = IsTap(partner)
-            ? ConnectedOwner(_supply ? otherOutlet : otherInlet) ?? throw new InvalidOperationException()
-            : partner;
-        double otherPass = IsTap(partner) ? GetTapFlows(partner, duct, ends, all, capped).Pass : double.PositiveInfinity;
+        bool partnerIsTap = IsTap(partner);
+        bool partnerIsTerminal = Is(partner, BuiltInCategory.OST_DuctTerminal);
+        var (otherInlet, otherOutlet) = InputOutput(partner);
+        Element otherBranch = partnerIsTerminal ? partner
+            : ConnectedOwner(_supply ? otherOutlet : otherInlet) ?? throw new InvalidOperationException();
+        double otherPass = partnerIsTap ? GetTapFlows(partner, duct, ends, all, capped).Pass : double.PositiveInfinity;
         bool doubleTee = flow.Pass <= 0.01 || otherPass <= 0.01;
+        if(!doubleTee && !partnerIsTap && !partnerIsTerminal) {
+            // Как в pyRevit, для крестовины явно включаем найденного партнёра в баланс станции.
+            flow = GetTapFlows(tap, duct, ends, all, capped, partner);
+        }
+        bool useSeparationOrMerger = doubleTee || flow.Pass <= 0.01;
         int firstPosition = Position(branch);
         int secondPosition = Position(otherBranch);
         int ductPosition = Position(duct);
@@ -303,11 +315,11 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
         double branchFlow = first ? firstFlow : secondFlow;
         double branchArea = Area(first ? inlet : otherInlet);
         double commonArea = Area(duct);
-        bool onPass = !doubleTee && (ductPosition < int.MaxValue
+        bool onPass = !useSeparationOrMerger && (ductPosition < int.MaxValue
             ? ductPosition <= Math.Min(firstPosition, secondPosition)
             : Math.Min(firstPosition, secondPosition) == int.MaxValue
                 && Math.Max(firstFlow, secondFlow) <= flow.Pass);
-        JunctionCase kind = doubleTee
+        JunctionCase kind = useSeparationOrMerger
             ? _supply ? JunctionCase.SupplySeparation : JunctionCase.ExhaustMerger
             : SelectJunctionCase(_supply, onPass, Connectors(duct)[0].Shape == ConnectorProfileType.Rectangular);
         var sizes = new List<Connector> { Connectors(tap)[0], Connectors(partner)[0], Connectors(duct)[0] };
@@ -317,12 +329,14 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
         double areaRatio = branchArea / commonArea;
         double flowRatio = branchFlow / flow.Common;
         double value = AerodynamicFormulas.Junction(kind, 1, areaRatio, flowRatio);
-        if(IsFinite(value) && !_excluded.Contains(tap.Id) && !_excluded.Contains(partner.Id)) {
+        string key = useSeparationOrMerger ? $"Tee{kind}" : $"Cross{kind}";
+        var result = new Coefficient(value, key, Sizes(sizes),
+            onPass ? commonArea : branchArea, onPass ? flow.Pass : branchFlow,
+            CoefficientDetails.Junction(key, kind, 1, areaRatio, flowRatio, value));
+        if(IsFinite(value) && !_excluded.Contains(tap.Id)) {
             _excluded.Add(partner.Id);
         }
-        return new Coefficient(value, doubleTee ? $"Tee{kind}" : $"Cross{kind}", Sizes(sizes),
-            onPass ? commonArea : branchArea, onPass ? flow.Pass : branchFlow,
-            FormattableString.Invariant($"Fp/Fc = 1; Fo/Fc = {areaRatio:G8}; Lo/Lc = {flowRatio:G8}"));
+        return result;
     }
 
     /// <summary>
@@ -431,9 +445,10 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
         double branchRatio = branchArea / Area(common);
         double flowRatio = branchFlow / commonFlow;
         JunctionCase kind = SelectJunctionCase(_supply, onPass, common.Shape == ConnectorProfileType.Rectangular);
-        return new Coefficient(AerodynamicFormulas.Junction(kind, passRatio, branchRatio, flowRatio), $"Cross{kind}",
+        double value = AerodynamicFormulas.Junction(kind, passRatio, branchRatio, flowRatio);
+        return new Coefficient(value, $"Cross{kind}",
             Sizes([common, pass, Connectors(duct)[0]]), onPass ? Area(pass) : branchArea, onPass ? passFlow : branchFlow,
-            FormattableString.Invariant($"Fp/Fc = {passRatio:G8}; Fo/Fc = {branchRatio:G8}; Lo/Lc = {flowRatio:G8}"));
+            CoefficientDetails.Junction($"Cross{kind}", kind, passRatio, branchRatio, flowRatio, value));
     }
 
     /// <summary>
@@ -470,12 +485,11 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
         double otherArea = Area(outletBranch);
         if(Math.Abs(firstArea - otherArea) > 1e-9) {
             double ratio = otherArea / firstArea;
-            return new Coefficient(0.4 + 0.7 * ratio * ratio, "TransitionElbow", suffix);
+            double value = 0.4 + 0.7 * ratio * ratio;
+            return new Coefficient(value, "TransitionElbow", suffix,
+                calculation: CoefficientDetails.TransitionElbow(otherArea, firstArea, true, value));
         }
-        bool round = connector.Shape == ConnectorProfileType.Round;
-        double value = round ? AerodynamicFormulas.RoundElbow(angle)
-            : AerodynamicFormulas.RectangularElbow(Millimeters(connector.Width), Millimeters(connector.Height), angle, 150);
-        return new Coefficient(value, round ? "RoundElbow" : "RectangularElbow", suffix);
+        return Elbow(connector, angle, 150, suffix);
     }
 
     /// <summary>
@@ -533,10 +547,11 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
     /// <param name="ends">Торцевые коннекторы.</param>
     /// <param name="all">Все торцевые и боковые коннекторы.</param>
     /// <param name="capped">Признак заглушённой магистрали.</param>
+    /// <param name="additionalBranch">Дополнительное боковое ответвление для расчёта пары.</param>
     /// <returns>Общий и проходной расходы в м³/ч по идентификаторам боковых элементов.</returns>
     /// <exception cref="InvalidOperationException">Обнаружено несколько питающих врезок или не соблюдается допустимый баланс расходов.</exception>
     private Dictionary<ElementId, (double Common, double Pass)> ReadTapFlows(Duct duct, Connector[] ends,
-        Connector[] all, bool capped) {
+        Connector[] all, bool capped, Element? additionalBranch = null) {
         var side = SideTaps(duct, ends, all);
         var sources = side.Where(owner => IsTap(owner) && IsFlowSource(owner, duct)).ToArray();
         if(sources.Length > 1) {
@@ -575,7 +590,11 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
                 ConvertFlow(duct.GetParamValueOrDefault<double>(BuiltInParameter.RBS_DUCT_FLOW_PARAM)),
                 _sectionFlows.TryGetValue(duct.Id, out double sectionFlow) ? sectionFlow : 0));
         }
-        var branches = side.Where(owner => !sources.Contains(owner)).Select(owner =>
+        IEnumerable<Element> branchOwners = side.Where(owner => !sources.Contains(owner));
+        if(additionalBranch is not null && !ends.Any(end => HasReference(end, additionalBranch.Id))) {
+            branchOwners = branchOwners.Append(additionalBranch);
+        }
+        var branches = branchOwners.Select(owner =>
             (Id: owner.Id, Distance: TapPoint(owner, duct).DistanceTo(origin), Flow: BranchFlow(owner)))
             .ToArray();
         var flows = new Dictionary<ElementId, (double Common, double Pass)>();
@@ -634,13 +653,13 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
     /// <summary>
     /// Определяет расход ответвления по терминалу, секции подключённой ветви или секции врезки.
     /// </summary>
-    /// <param name="tap">Терминал или врезка.</param>
+    /// <param name="tap">Терминал, врезка или дополнительный элемент ответвления.</param>
     /// <returns>Расход ответвления в м³/ч.</returns>
     private double BranchFlow(Element tap) {
         if(Is(tap, BuiltInCategory.OST_DuctTerminal)) {
             return TerminalFlow(tap);
         }
-        var (inlet, outlet) = InputOutput(Connectors(tap));
+        var (inlet, outlet) = InputOutput(tap);
         Element? branch = ConnectedOwner(_supply ? outlet : inlet);
         return branch is not null && _sectionFlows.TryGetValue(branch.Id, out double flow) ? flow : MaxFlow(tap);
     }
@@ -658,16 +677,19 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
     /// </summary>
     /// <param name="element">Воздуховод, терминал или фитинг.</param>
     /// <returns>Коннектор, принятый за вход.</returns>
-    private Connector DuctInlet(Element element) {
+    private Connector DuctInlet(Element element) => InputOutput(element).Inlet;
+
+    /// <summary>Определяет вход и выход с учётом особенностей воздуховодов и терминалов.</summary>
+    private (Connector Inlet, Connector Outlet) InputOutput(Element element) {
         var connectors = Connectors(element);
         if(Is(element, BuiltInCategory.OST_DuctTerminal)) {
-            return connectors[0];
+            return (connectors[0], connectors[0]);
         }
         if(Is(element, BuiltInCategory.OST_DuctCurves)) {
             var ranked = connectors.OrderByDescending(connector => connector.Flow).ToArray();
-            return _supply ? ranked[0] : ranked[ranked.Length - 1];
+            return _supply ? (ranked[0], ranked[ranked.Length - 1]) : (ranked[ranked.Length - 1], ranked[0]);
         }
-        return InputOutput(connectors).Inlet;
+        return InputOutput(connectors);
     }
 
     /// <summary>
@@ -762,8 +784,14 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
         double ductFlow = _sectionFlows[terminal.Id];
         double areaRatio = Area(terminal) / ductArea;
         double flowRatio = TerminalFlow(terminal) / ductFlow;
-        return new Coefficient(AerodynamicFormulas.TerminalSideHole(areaRatio, flowRatio), "SideHole",
-            area: ductArea, flow: ductFlow, inputs: FormattableString.Invariant($"Fo/F = {areaRatio:G8}; Lo/L = {flowRatio:G8}"));
+        var lookup = AerodynamicFormulas.TerminalSideHole(areaRatio, flowRatio);
+        return new Coefficient(lookup.Value, "SideHole", area: ductArea, flow: ductFlow,
+            calculation: new ElementCalculation("SideHole", "Fₒ/F, Lₒ/L → ζ",
+                $"Fₒ/F = {areaRatio:G8}, Lₒ/L = {flowRatio:G8}, ζ = {lookup.Value:G8}", lookup, variables: [
+                    new("Fₒ/F", "VariableTerminalAreaRatio", areaRatio),
+                    new("Lₒ/L", "VariableTerminalFlowRatio", flowRatio),
+                    new("ζ", "VariableCoefficient", lookup.Value)
+                ]));
     }
 
     /// <summary>
@@ -774,16 +802,36 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
     private Coefficient CalculateElbow(FamilyInstance element) {
         Connector connector = Connectors(element)[0];
         double angle = connector.Angle * 180 / Math.PI;
-        bool round = connector.Shape == ConnectorProfileType.Round;
         double rounding = document.GetElement(element.GetTypeId()).GetParamValueOrDefault<double>("Закругление", 150);
         if(rounding != 150) {
             rounding = Millimeters(rounding);
         }
-        double coefficient = round ? AerodynamicFormulas.RoundElbow(angle)
-            : AerodynamicFormulas.RectangularElbow(Millimeters(connector.Width), Millimeters(connector.Height), angle, rounding);
+        return Elbow(connector, angle, rounding);
+    }
+
+    /// <summary>Вычисляет КМС отвода и сохраняет формулу или выбранный табличный коэффициент.</summary>
+    /// <param name="connector">Коннектор, задающий профиль и размеры.</param>
+    /// <param name="angle">Угол в градусах.</param>
+    /// <param name="rounding">Радиус закругления в мм.</param>
+    /// <param name="suffix">Готовое описание геометрии узла, если оно было построено ранее.</param>
+    /// <returns>КМС и детализация расчёта отвода.</returns>
+    private static Coefficient Elbow(Connector connector, double angle, double rounding, string? suffix = null) {
         int nominalAngle = angle <= 30 ? 30 : angle <= 45 ? 45 : angle <= 60 ? 60 : 90;
-        return new Coefficient(coefficient, round ? "RoundElbow" : "RectangularElbow",
-            $"{nominalAngle}° {Sizes([connector, connector])}", inputs: FormattableString.Invariant($"α = {angle:G8}°"));
+        suffix ??= $"{nominalAngle}° {Sizes([connector, connector])}";
+        if(connector.Shape == ConnectorProfileType.Round) {
+            var lookup = AerodynamicFormulas.RoundElbow(angle);
+            return new Coefficient(lookup.Value, "RoundElbow", suffix, calculation:
+                new ElementCalculation("RoundElbow", "α → ζ", $"α = {angle:G8}°, ζ = {lookup.Value:G8}", lookup,
+                    variables: [
+                        new("α", "VariableTurnAngle", angle, "UnitDegree"),
+                        new("ζ", "VariableCoefficient", lookup.Value)
+                    ]));
+        }
+        double width = Millimeters(connector.Width);
+        double height = Millimeters(connector.Height);
+        double value = AerodynamicFormulas.RectangularElbow(width, height, angle, rounding);
+        return new Coefficient(value, "RectangularElbow", suffix,
+            calculation: CoefficientDetails.RectangularElbow(width, height, angle, rounding, value));
     }
 
     /// <summary>
@@ -797,13 +845,35 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
         if(length <= 0) {
             throw new InvalidOperationException();
         }
-        double angle = Math.Atan(Math.Abs(Width(inlet) - Width(outlet)) / length) * 180 / Math.PI;
-        bool narrows = Area(inlet) > Area(outlet);
-        double ratio = narrows ? length / ExpectedDiameter(outlet) : Area(inlet) / Area(outlet);
-        double value = narrows ? AerodynamicFormulas.Confuser(ratio, angle)
+        double inletWidth = Width(inlet);
+        double outletWidth = Width(outlet);
+        double angle = Math.Atan(Math.Abs(inletWidth - outletWidth) / length) * 180 / Math.PI;
+        double inletArea = Area(inlet);
+        double outletArea = Area(outlet);
+        bool narrows = inletArea > outletArea;
+        double? outletDiameter = narrows ? ExpectedDiameter(outlet) : null;
+        double ratio = outletDiameter is double diameter ? length / diameter : inletArea / outletArea;
+        var lookup = narrows ? AerodynamicFormulas.Confuser(ratio, angle)
             : AerodynamicFormulas.Diffuser(ratio, angle, inlet.Shape == ConnectorProfileType.Round);
-        return new Coefficient(value, narrows ? "Confuser" : "Diffuser", Sizes([inlet, outlet]),
-            inputs: FormattableString.Invariant($"α = {angle:G8}°; {(narrows ? "l/d" : "F₁/F₂")} = {ratio:G8}"));
+        string key = narrows ? "Confuser" : "Diffuser";
+        string ratioName = narrows ? "l/d" : "F₁/F₂";
+        var variables = new List<CalculationVariable> {
+            new("b₁", "VariableInletWidth", inletWidth, "UnitMillimeter"),
+            new("b₂", "VariableOutletWidth", outletWidth, "UnitMillimeter"),
+            new("l", "VariableTransitionLength", length, "UnitMillimeter"),
+            new("α", "VariableTransitionAngle", angle, "UnitDegree")
+        };
+        if(outletDiameter.HasValue) {
+            variables.Add(new("d", "VariableOutletDiameter", outletDiameter, "UnitMillimeter"));
+        } else {
+            variables.Add(new("F₁", "VariableInletArea", inletArea, "UnitArea"));
+            variables.Add(new("F₂", "VariableOutletArea", outletArea, "UnitArea"));
+        }
+        variables.Add(new("ζ", "VariableCoefficient", lookup.Value));
+        return new Coefficient(lookup.Value, key, Sizes([inlet, outlet]), calculation:
+            new ElementCalculation(key, $"α = arctan(|b₁ − b₂|/l) × 180/π\n{ratioName}, α → ζ",
+                $"α = arctan(|{inletWidth:G8} − {outletWidth:G8}|/{length:G8}) × 180/π = {angle:G8}°\n{ratioName} = {ratio:G8}, ζ = {lookup.Value:G8}", lookup,
+                variables));
     }
 
     /// <summary>
@@ -900,7 +970,7 @@ internal sealed class FittingCalculator(Document document, MechanicalSystem syst
         string key = cross ? $"Cross{kind}" : $"Tee{kind}";
         return new Coefficient(value, key, Sizes(connectors), cross ? null : Area(reportConnector),
             cross ? null : ConvertFlow(reportConnector.Flow),
-            FormattableString.Invariant($"Fp/Fc = {passArea:G8}; Fo/Fc = {branchArea:G8}; Lo/Lc = {branchFlow:G8}"));
+            CoefficientDetails.Junction(key, kind, passArea, branchArea, branchFlow, value));
     }
 
     /// <summary>
