@@ -5,19 +5,23 @@
     <system:String x:Key="MainWindow.Title">Рассчитать отделку</system:String>
     
     <system:String x:Key="MainWindow.Phases">Стадии:</system:String>
-    <system:String x:Key="MainWindow.RoomNames">Имена помещений:</system:String>
-    <system:String x:Key="MainWindow.RoomDepartments">Назначения помещений:</system:String>
-    <system:String x:Key="MainWindow.RoomLevels">Уровни:</system:String>
+    <system:String x:Key="MainWindow.RoomNames">Имена помещений</system:String>
+    <system:String x:Key="MainWindow.RoomDepartments">Назначения помещений</system:String>
+    <system:String x:Key="MainWindow.RoomLevels">Уровни</system:String>
+    <system:String x:Key="MainWindow.FinishingTypes">Элементы отделки</system:String>
 
-    <system:String x:Key="MainWindow.CheckAll">Выбрать все</system:String>
-    <system:String x:Key="MainWindow.UnCheckAll">Снять выбор</system:String>
+    <system:String x:Key="MainWindow.CheckAll">Выбрать всё</system:String>
+    <system:String x:Key="MainWindow.UnCheckAll">Сбросить</system:String>
+    <system:String x:Key="MainWindow.SearchByName">Поиск по имени</system:String>
     <system:String x:Key="MainWindow.InvertAll">Инвертировать</system:String>
 
-    <system:String x:Key="MainWindow.ErrorNoSelectiom">Помещения не выбраны</system:String>
+    <system:String x:Key="MainWindow.ErrorNoSelection">Помещения не выбраны</system:String>
     <system:String x:Key="MainWindow.ErrorNoRooms">Помещения отсутствуют на выбранной стадии</system:String>
+    <system:String x:Key="MainWindow.ErrorNoFinishing">На выбранной стадии нет элементов отделки</system:String>
+    <system:String x:Key="MainWindow.ErrorNoFinishingSelected">Выберите хотя бы один типоразмер отделки</system:String>
 
-    <system:String x:Key="MainWindow.ButtonOk">ОК</system:String>
-    <system:String x:Key="MainWindow.ButtonCancel">Отмена</system:String>
+    <system:String x:Key="MainWindow.ButtonOk">Рассчитать</system:String>
+    <system:String x:Key="MainWindow.ButtonCancel">Отменить</system:String>
 
     <system:String x:Key="MainWindow.TransactionName">Заполнить параметры отделки</system:String>
 

@@ -1,36 +1,21 @@
 using Autodesk.Revit.DB;
 
 using dosymep.SimpleServices;
-using dosymep.WPF.ViewModels;
+
+using RevitFinishing.ViewModels.Selection;
 
 namespace RevitFinishing.ViewModels;
-internal abstract class SelectionElementVM : BaseViewModel {
-    private readonly string _name;
+internal abstract class SelectionElementVM : SelectionItemViewModel {
     private readonly BuiltInParameter _bltnParam;
     private readonly bool _isEmpty;
-    private bool _isChecked;
-    private readonly ILocalizationService _localizationService;
 
-    public SelectionElementVM(string name, BuiltInParameter bltnParam, ILocalizationService localizationService) {
-        _localizationService = localizationService;
-
-        if(string.IsNullOrEmpty(name)) {
-            _name = _localizationService.GetLocalizedString("ErrorsWindow.WithoutValue");
-            _isEmpty = true;
-        } else {
-            _name = name;
-            _isEmpty = false;
-        }
-
+    protected SelectionElementVM(string name, BuiltInParameter bltnParam, ILocalizationService localizationService)
+        : base(GetDisplayName(name, localizationService)) {
+        _isEmpty = string.IsNullOrEmpty(name);
         _bltnParam = bltnParam;
     }
-    public string Name => _name;
 
-    public bool IsChecked {
-        get => _isChecked;
-        set => RaiseAndSetIfChanged(ref _isChecked, value);
-    }
-
+    /// <summary>Создаёт фильтр по исходному значению параметра помещения.</summary>
     public virtual ElementParameterFilter GetParameterFilter() {
         var paramId = new ElementId(_bltnParam);
         FilterRule filterRule;
@@ -44,5 +29,10 @@ internal abstract class SelectionElementVM : BaseViewModel {
         }
 
         return new ElementParameterFilter(filterRule);
+    }
+
+    // Показывает пустое значение параметра под локализованным именем.
+    private static string GetDisplayName(string name, ILocalizationService localizationService) {
+        return string.IsNullOrEmpty(name) ? localizationService.GetLocalizedString("ErrorsWindow.WithoutValue") : name;
     }
 }

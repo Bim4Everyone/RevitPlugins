@@ -14,25 +14,8 @@ using RevitFinishing.Models.Finishing;
 
 namespace RevitFinishing.Models;
 
-internal class RevitRepository {
-    private readonly ICollection<ElementOnPhaseStatus> _phaseStatuses;
-
-    /// <summary>
-    /// Создает экземпляр репозитория.
-    /// </summary>
-    /// <param name="uiApplication">Класс доступа к интерфейсу Revit.</param>
-    public RevitRepository(UIApplication uiApplication) {
-        UIApplication = uiApplication;
-
-        _phaseStatuses = [
-                ElementOnPhaseStatus.Existing,
-                ElementOnPhaseStatus.Demolished,
-                ElementOnPhaseStatus.New,
-                ElementOnPhaseStatus.Temporary
-            ];
-    }
-
-    public UIApplication UIApplication { get; }
+internal class RevitRepository(UIApplication uiApplication) {
+    public UIApplication UIApplication { get; } = uiApplication;
     public UIDocument ActiveUIDocument => UIApplication.ActiveUIDocument;
     public Application Application => UIApplication.Application;
     public Document Document => ActiveUIDocument.Document;
@@ -44,30 +27,18 @@ internal class RevitRepository {
             .ToList();
     }
 
+    /// <summary>Возвращает значения параметра помещений выбранной стадии.</summary>
     public IList<string> GetParamStringValues(Phase phase, BuiltInParameter param) {
-        var valueProvider = new ParameterValueProvider(new ElementId(BuiltInParameter.ROOM_PHASE));
-        var ruleEvaluator = new FilterNumericEquals();
-        var filterRule = new FilterElementIdRule(valueProvider, ruleEvaluator, phase.Id);
-        var parameterFilter = new ElementParameterFilter(filterRule);
-
-        return new FilteredElementCollector(Document)
-            .OfCategory(BuiltInCategory.OST_Rooms)
-            .WherePasses(parameterFilter)
+        return GetRoomsOnPhase(phase)
             .OfType<Room>()
             .Select(x => x.GetParamValueOrDefault<string>(param))
             .Distinct()
             .ToList();
     }
 
+    /// <summary>Возвращает уровни помещений выбранной стадии.</summary>
     public IEnumerable<Element> GetRoomLevels(Phase phase) {
-        var valueProvider = new ParameterValueProvider(new ElementId(BuiltInParameter.ROOM_PHASE));
-        var ruleEvaluator = new FilterNumericEquals();
-        var filterRule = new FilterElementIdRule(valueProvider, ruleEvaluator, phase.Id);
-        var parameterFilter = new ElementParameterFilter(filterRule);
-
-        return new FilteredElementCollector(Document)
-            .OfCategory(BuiltInCategory.OST_Rooms)
-            .WherePasses(parameterFilter)
+        return GetRoomsOnPhase(phase)
             .OfType<Room>()
             .Select(x => x.Level)
             .Where(x => x != null)
@@ -75,11 +46,12 @@ internal class RevitRepository {
             .Select(g => g.First());
     }
 
+    /// <summary>Отбирает экземпляры отделки по стадии возведения, категории и имени типа.</summary>
     public IReadOnlyCollection<FinishingElement> GetFinishingElementsOnPhase(
         FinishingCategory finishingCategory,
         IFinishingFactory factory,
         Phase phase) {
-        var phaseFilter = new ElementPhaseStatusFilter(phase.Id, _phaseStatuses);
+        var phaseFilter = CreatePhaseFilter(BuiltInParameter.PHASE_CREATED, phase);
         var parameterId = new ElementId(BuiltInParameter.ELEM_TYPE_PARAM);
         var valueProvider = new ParameterValueProvider(parameterId);
         var ruleEvaluator = new FilterStringContains();
@@ -95,19 +67,25 @@ internal class RevitRepository {
         return new FilteredElementCollector(Document)
             .WherePasses(categoryFilter)
             .WhereElementIsNotElementType()
-            .WherePasses(parameterFilter)
             .WherePasses(phaseFilter)
+            .WherePasses(parameterFilter)
             .ToElements()
             .Select(x => factory.Create(x))
             .ToList();
     }
 
-    public IList<Room> GetRoomsByFilters(IList<ElementFilter> orFilters) {
-        var finalFilter = new LogicalAndFilter(orFilters);
+    /// <summary>Возвращает все помещения стадии для определения принадлежности отделки.</summary>
+    public IReadOnlyCollection<Room> GetPhaseRooms(Phase phase) {
+        using var collector = GetRoomsOnPhase(phase);
+        return collector
+            .OfType<Room>()
+            .ToList();
+    }
 
-        return new FilteredElementCollector(Document)
-            .OfCategory(BuiltInCategory.OST_Rooms)
-            .WherePasses(finalFilter)
+    /// <summary>Применяет выбранные фильтры только к помещениям указанной стадии.</summary>
+    public IList<Room> GetRoomsByFilters(Phase phase, IList<ElementFilter> orFilters) {
+        return GetRoomsOnPhase(phase)
+            .WherePasses(new LogicalAndFilter(orFilters))
             .OfType<Room>()
             .ToList();
     }
@@ -121,5 +99,18 @@ internal class RevitRepository {
             .ToElements()
             .Select(x => new KeyFinishingType(x))
             .ToList();
+    }
+
+    // Использует одну выборку по стадии для заполнения списков и для расчёта.
+    private FilteredElementCollector GetRoomsOnPhase(Phase phase) {
+        return new FilteredElementCollector(Document)
+            .OfCategory(BuiltInCategory.OST_Rooms)
+            .WherePasses(CreatePhaseFilter(BuiltInParameter.ROOM_PHASE, phase));
+    }
+
+    // Сравнивает идентификатор стадии в параметре экземпляра с выбранной стадией.
+    private static ElementParameterFilter CreatePhaseFilter(BuiltInParameter parameter, Phase phase) {
+        var rule = ParameterFilterRuleFactory.CreateEqualsRule(new ElementId(parameter), phase.Id);
+        return new ElementParameterFilter(rule);
     }
 }

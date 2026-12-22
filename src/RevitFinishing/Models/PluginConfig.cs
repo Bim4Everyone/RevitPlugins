@@ -64,4 +64,7 @@ internal class RevitSettings : ProjectSettings {
     public IList<string> RoomNames { get; set; } = [];
     public IList<string> RoomDepartments { get; set; } = [];
     public IList<string> RoomLevels { get; set; } = [];
+
+    /// <summary>UniqueId снятых типоразмеров. Новые типы по умолчанию участвуют в расчёте.</summary>
+    public IList<string> ExcludedFinishingTypeIds { get; set; } = [];
 }
