@@ -81,7 +81,9 @@ internal static class WallThicknessPlanner {
     }
 
     private const double _directionTolerance = 1e-6;
+    private const double _alignmentShiftRatio = 0.5;
     private const int _nativeAttempts = 6;
+    private const int _maxStationDivisions = 64;
     private static readonly double[] _wallStations = [0.5, 0.25, 0.75, 0.125, 0.875, 0.375, 0.625];
 
     internal static double? GetSectionElevation(double? cutZ, double lowerZ, double upperZ) {
@@ -94,10 +96,12 @@ internal static class WallThicknessPlanner {
 
     public static void Place(IReadOnlyList<RoomRunResult> rooms,
         Func<ElementId, IReadOnlyList<WallFace>> getWallFaces,
-        Func<RoomRunResult, VirtualDimension, bool> tryCreate) {
+        Func<RoomRunResult, VirtualDimension, bool> tryCreate,
+        Func<VirtualDimension, Point2D, bool> tryMoveLeader = null) {
         var boundaries = rooms.SelectMany((room, index) => GetBoundaries(room, index)).GroupBy(b => b.Line.SourceId);
         var shapes = rooms.ToDictionary(room => room, room => new ContourDimensionPlanner.RoomShape(room.Contour));
         var represented = new List<SharedWall>();
+        var standalone = new List<(SharedWall Wall, VirtualDimension Dimension)>();
         foreach(var wall in boundaries.Where(g => g.Select(b => b.RoomIndex).Distinct().Skip(1).Any())) {
             var faces = getWallFaces(wall.Key);
             if(faces.Count < 2) {
@@ -112,12 +116,20 @@ internal static class WallThicknessPlanner {
                 if(sections.Count == 0) {
                     continue;
                 }
-                var placed = sections.FirstOrDefault(w => TryPlace(w, rooms, shapes, tryCreate));
+                var placed = sections.FirstOrDefault(w => TryPlace(w, rooms, shapes, tryCreate, standalone));
                 if(placed != null) {
                     represented.Add(placed);
                 } else {
                     sections[0].Left.Room.PlanningLog.Add($"Толщина стены {wall.Key}: свободное положение не найдено");
                 }
+            }
+        }
+        // Сначала размещаем все толщины, чтобы перенос полки не менял выбранные сечения соседних стен.
+        if(tryMoveLeader != null) {
+            var neighbors = rooms.SelectMany(r => r.Dimensions.Select(d => (d, r.PlanningOptions)))
+                .ToDictionary(item => item.d, item => item.PlanningOptions);
+            foreach(var (wall, dimension) in standalone) {
+                TryAlignRows(wall, dimension, shapes, neighbors, tryMoveLeader);
             }
         }
     }
@@ -185,7 +197,8 @@ internal static class WallThicknessPlanner {
 
     private static bool TryPlace(SharedWall wall, IReadOnlyList<RoomRunResult> rooms,
         IReadOnlyDictionary<RoomRunResult, ContourDimensionPlanner.RoomShape> shapes,
-        Func<RoomRunResult, VirtualDimension, bool> tryCreate) {
+        Func<RoomRunResult, VirtualDimension, bool> tryCreate,
+        List<(SharedWall Wall, VirtualDimension Dimension)> standalone) {
         var left = wall.Left.Room;
         var right = wall.Right.Room;
         var candidates = new List<(RoomRunResult Room, VirtualDimension Dimension, VirtualDimension Left,
@@ -211,10 +224,25 @@ internal static class WallThicknessPlanner {
             AddCandidates(row.LinePosition, null, row);
         }
         var rows = leftRows.Concat(rightRows).Select(d => d.LinePosition);
-        var positions = rows.Concat(_wallStations.Select(fraction => wall.From + fraction * (wall.To - wall.From)));
-        var stations = positions.Distinct().Where(wall.Contains).ToList();
+        double span = wall.To - wall.From;
+        var positions = rows.Concat(_wallStations.Select(fraction => wall.From + fraction * span)).Distinct().ToList();
+        var stations = positions.Where(wall.Contains).ToList();
         foreach(double position in stations) {
             AddCandidates(position, null, null);
+        }
+        // Проём может занять штатные сечения. Проверяем промежуточные и оставляем варианты на случай отказа Revit.
+        if(candidates.Count == 0 && stations.Count < positions.Count) {
+            for(int divisions = 16;
+                divisions <= _maxStationDivisions && candidates.Count < _nativeAttempts;
+                divisions *= 2) {
+                for(int i = 1; i < divisions; i += 2) {
+                    double position = wall.From + span * i / divisions;
+                    if(wall.Contains(position)) {
+                        stations.Add(position);
+                        AddCandidates(position, null, null);
+                    }
+                }
+            }
         }
         // Если все выноски задевают дугу, ищем чуть дальше по обе стороны стены.
         // Сохраняем исходные варианты на случай, если Revit отклонит новые.
@@ -283,6 +311,9 @@ internal static class WallThicknessPlanner {
                 right.Dimensions.Remove(b);
             }
             room.Dimensions.Add(dimension);
+            if(!usesRow && offset.Leader) {
+                standalone.Add((wall, dimension));
+            }
             string kind = usesRow ? "общая цепочка" : "отдельный размер";
             string note = placement.Aligned ? ", текст выровнен с проёмом"
                 : offset.Leader && placement.CrossesArc ? ", выноска пересекает дугу двери" : "";
@@ -320,6 +351,83 @@ internal static class WallThicknessPlanner {
             if(b != null) {
                 neighbors.Add(b, right.PlanningOptions);
             }
+        }
+    }
+
+    private static void TryAlignRows(SharedWall wall, VirtualDimension thickness,
+        IReadOnlyDictionary<RoomRunResult, ContourDimensionPlanner.RoomShape> shapes,
+        IReadOnlyDictionary<VirtualDimension, PlanningOptions> neighbors,
+        Func<VirtualDimension, Point2D, bool> tryMoveLeader) {
+        double position = thickness.LinePosition;
+        var left = GetRows(wall.Left, wall.Direction, wall.LeftCoordinate, wall.Tolerance, isLeft: true)
+            .FirstOrDefault(d => d.LinePosition > wall.From + wall.Tolerance
+                                 && d.LinePosition < wall.To - wall.Tolerance
+                                 && CanMove(d, wall.Left.Room) && !wall.Contains(d.LinePosition));
+        if(left is null) {
+            return;
+        }
+        var right = GetRows(wall.Right, wall.Direction, wall.RightCoordinate, wall.Tolerance, isLeft: false)
+            .FirstOrDefault(d => Math.Abs(d.LinePosition - left.LinePosition) <= wall.Tolerance
+                                 && CanMove(d, wall.Right.Room));
+        if(right is null) {
+            return;
+        }
+        var leftRoom = wall.Left.Room;
+        var rightRoom = wall.Right.Room;
+        var leftProblems = GetProblems(leftRoom);
+        var rightProblems = GetProblems(rightRoom);
+        double leftPosition = left.LinePosition;
+        double rightPosition = right.LinePosition;
+        var original = thickness.TextOffsets[0];
+        bool aligned = false;
+        try {
+            left.LinePosition = right.LinePosition = position;
+            foreach(var side in new[] { (Room: leftRoom, Sign: -1), (Room: rightRoom, Sign: 1) }) {
+                var obstacles = side.Room.PlanningOptions;
+                var placement = TextConflictCounter.FindWallThicknessTextPlacement(thickness, side.Sign,
+                    shapes[side.Room].ContainsShape, neighbors[thickness], neighbors, obstacles, out _);
+                if(placement is null || !TextConflictCounter.IsThicknessLeaderClear(
+                        thickness, placement.Offset, neighbors, obstacles)) {
+                    continue;
+                }
+                thickness.TextOffsets[0] = placement.Offset;
+                if(!GetProblems(leftRoom).IsSubsetOf(leftProblems) || !GetProblems(rightRoom).IsSubsetOf(rightProblems)
+                   || new[] { left, right }.Any(d => TextConflictCounter.FindConflict(
+                       d, position, neighbors.Keys, neighbors[d], other => neighbors[other]) != null)) {
+                    continue;
+                }
+                var delta = thickness.Direction * (placement.Offset.Along - original.Along)
+                            + thickness.Perpendicular * (placement.Offset.Across - original.Across);
+                if(tryMoveLeader(thickness, delta)) {
+                    aligned = true;
+                    leftRoom.PlanningLog.Add($"Толщина стены {wall.Id}: соседние размерные линии совмещены с толщиной");
+                    return;
+                }
+            }
+        } finally {
+            if(!aligned) {
+                left.LinePosition = leftPosition;
+                right.LinePosition = rightPosition;
+                thickness.TextOffsets[0] = original;
+            }
+        }
+
+        bool CanMove(VirtualDimension row, RoomRunResult room) {
+            var options = room.PlanningOptions;
+            double shift = Math.Abs(position - row.LinePosition);
+            double minimumOffset = options.Offset - shift;
+            return row.Kind == "Contour" && row.Anchors.Count == 2 && row.Status is null && row.TextOffsets.Count == 0
+                   && shift > wall.Tolerance && shift <= options.TextSize * _alignmentShiftRatio
+                   && minimumOffset > options.CoordinateTolerance
+                   && row.Anchors.All(a => a.WitnessLength(position) <= options.MaxWitnessLine)
+                   && !ContourDimensionPlanner.MovesTextAcrossIgnoredWall(row, position, options)
+                   && ContourDimensionPlanner.IsLocalChainPositionValid(shapes[room], row, position,
+                       room.Dimensions, options, minimumOffset: minimumOffset);
+        }
+
+        HashSet<(VirtualDimension Dimension, int Segment)> GetProblems(RoomRunResult room) {
+            return TextConflictCounter.GetLayoutProblems(room.Dimensions, shapes[room].ContainsShape,
+                room.PlanningOptions);
         }
     }
 

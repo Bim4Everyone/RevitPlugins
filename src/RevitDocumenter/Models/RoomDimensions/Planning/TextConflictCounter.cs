@@ -765,8 +765,10 @@ internal static class TextConflictCounter {
             ToWorld(dimension, dimension.Anchors[segment].Coordinate, dimension.LinePosition),
             ToWorld(dimension, dimension.Anchors[segment + 1].Coordinate, dimension.LinePosition)
         };
+        // Сохраняем тот же просвет, когда размерную линию ставим после уже созданной полки.
+        double shelfGap = Math.Max(lineGap, options.CoordinateTolerance);
         if(otherTexts.Any(other => Intersects(thicknessLine, other.Corners)
-            || (other.Leader != null && Distance(thicknessLine, GetLeaderShelf(other)) <= options.CoordinateTolerance))) {
+            || (other.Leader != null && Distance(thicknessLine, GetLeaderShelf(other)) <= shelfGap))) {
             return null;
         }
         bool tooLong = false;
@@ -807,6 +809,18 @@ internal static class TextConflictCounter {
                 run < maxDiagonal; run += increment) {
                 double along = roomSide * (run + standard.Width / 2);
                 for(double lift = increment * 2; run * run + lift * lift <= maxDiagonal * maxDiagonal; lift += increment) {
+                    Evaluate(new TextOffset(along, lift, ShiftLeader, true), true);
+                    Evaluate(new TextOffset(along, -lift, ShiftLeaderOtherSide, true), true);
+                }
+            }
+        }
+        // Если длинная выноска разбивает цепочку, пробуем полку сразу за крайней засечкой толщины.
+        if(best is null && tooLong && dimension.Anchors.Count > 2) {
+            double searchStep = increment / 4;
+            for(int i = 0; i <= 4; i++) {
+                double along = roomSide * ((standard.Value + standard.Width) / 2 + i * searchStep);
+                for(int j = 0; j <= 4; j++) {
+                    double lift = increment + j * searchStep;
                     Evaluate(new TextOffset(along, lift, ShiftLeader, true), true);
                     Evaluate(new TextOffset(along, -lift, ShiftLeaderOtherSide, true), true);
                 }
@@ -1006,6 +1020,26 @@ internal static class TextConflictCounter {
         return dimensions.Any(d => d != text.Dimension
             && Math.Abs(d.Direction.Cross(text.Dimension.Direction)) <= _axisTolerance
             && Distance(shelf, GetDimensionLine(d, d.LinePosition)) < gap);
+    }
+
+    internal static bool IsThicknessLeaderClear(VirtualDimension dimension, TextOffset offset,
+        IReadOnlyDictionary<VirtualDimension, PlanningOptions> neighbors, PlanningOptions obstacles) {
+        var options = neighbors[dimension];
+        var text = GetTextBox(dimension, dimension.WallThicknessSegment.Value, dimension.LinePosition,
+            offset, 0, options);
+        if(text?.Leader is null) {
+            return false;
+        }
+        var shelf = GetLeaderShelf(text);
+        double tolerance = options.CoordinateTolerance;
+        var lines = neighbors.Where(pair => pair.Key != dimension).SelectMany(pair =>
+            GetWitnessLines(pair.Key, pair.Key.LinePosition, pair.Value).Select(w => w.Line)
+                .Append(GetDimensionLine(pair.Key, pair.Key.LinePosition)));
+        return lines.All(line => Distance(text.Leader, line) > tolerance && Distance(shelf, line) > tolerance)
+               && obstacles.DoorLeaves.All(leaf => !Intersects(text.Leader, leaf.Corners)
+                   && !Intersects(shelf, leaf.Corners))
+               && obstacles.DoorOpeningArcs.All(arc => DistanceToDoorArc(text.Leader, arc, tolerance) > tolerance
+                   && DistanceToDoorArc(shelf, arc, tolerance) > tolerance);
     }
 
     /// <summary>

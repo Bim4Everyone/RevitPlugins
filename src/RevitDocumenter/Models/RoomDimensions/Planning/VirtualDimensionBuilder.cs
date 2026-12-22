@@ -110,23 +110,33 @@ internal class VirtualDimensionBuilder {
 
     internal static bool TryShiftThicknessLeader(
         Document document, VirtualDimension dimension, int index, double across) {
+        return TryMoveThicknessLeader(document, dimension, index, dimension.Perpendicular * across);
+    }
+
+    internal static bool TryMoveThicknessLeader(
+        Document document, VirtualDimension dimension, int index, Point2D delta) {
         if(dimension.DimensionId is null || document.GetElement(dimension.DimensionId) is not Dimension created
-           || index >= created.NumberOfSegments || !created.HasLeader) {
+           || index >= Math.Max(1, created.NumberOfSegments) || !created.HasLeader) {
             return false;
         }
         Point2D actualText = default;
         Point2D actualEnd = default;
         bool moved = TryApplyLayout(document, () => {
-            var segment = created.Segments.get_Item(index);
-            if(segment.TextPosition is not XYZ original) {
+            var segment = created.NumberOfSegments <= 1 ? null : created.Segments.get_Item(index);
+            var original = segment is null ? created.TextPosition : segment.TextPosition;
+            if(original is null) {
                 return false;
             }
-            var delta = dimension.Perpendicular * across;
             var target = original + new XYZ(delta.X, delta.Y, 0);
-            segment.TextPosition = target;
+            if(segment is null) {
+                created.TextPosition = target;
+            } else {
+                segment.TextPosition = target;
+            }
             document.Regenerate();
-            var position = segment.TextPosition;
-            if(!created.HasLeader || segment.LeaderEndPosition is not XYZ end || position is null
+            var position = segment is null ? created.TextPosition : segment.TextPosition;
+            var end = segment is null ? created.LeaderEndPosition : segment.LeaderEndPosition;
+            if(!created.HasLeader || end is null || position is null
                || UnitUtilsHelper.ConvertFromInternalValue(position.DistanceTo(target)) > _valueToleranceMm) {
                 return false;
             }

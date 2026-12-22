@@ -237,7 +237,8 @@ internal class RoomDimensioningService {
         var types = plans.ToDictionary(p => p.Result, p => p.Type);
         WallThicknessPlanner.Place(plans.Select(p => p.Result).ToList(),
             id => GetWallFaces(document, id, cutZ),
-            (room, dimension) => _dimensionBuilder.TryCreateWallThickness(document, dimension, types[room]));
+            (room, dimension) => _dimensionBuilder.TryCreateWallThickness(document, dimension, types[room]),
+            (dimension, delta) => VirtualDimensionBuilder.TryMoveThicknessLeader(document, dimension, 0, delta));
     }
 
     private static IReadOnlyList<WallThicknessPlanner.WallFace> GetWallFaces(Document document, ElementId id, double? cutZ) {

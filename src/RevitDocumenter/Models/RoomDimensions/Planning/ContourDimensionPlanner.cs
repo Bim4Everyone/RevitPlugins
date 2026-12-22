@@ -407,14 +407,16 @@ internal class ContourDimensionPlanner {
         double position,
         List<VirtualDimension> dimensions,
         PlanningOptions options,
-        bool allowWindowTick = false) {
+        bool allowWindowTick = false,
+        double? minimumOffset = null) {
         // В локальной раскладке тексты проверяются в фактическом положении после Place, а не в полосе
         // их стандартного положения. Отступ самой линии от контура и шаг яруса сохраняются.
         double tolerance = options.CoordinateTolerance;
+        double offset = minimumOffset ?? options.Offset;
         if((!allowWindowTick && MovesTickIntoWindow(chain, position, options))
            || !shape.Contains(chain, position)
            || !shape.ContainsBand(
-               chain, position - options.Offset + tolerance, position + options.Offset - tolerance)) {
+               chain, position - offset + tolerance, position + offset - tolerance)) {
             return false;
         }
         return dimensions.Where(d => d != chain && IsSameDirection(d, chain) && Overlaps(d, chain, options))
