@@ -119,8 +119,7 @@ internal class MainViewModel : BaseViewModel {
         var types = _finishingInProject
             .LoadFinishingTypes(_revitRepository, SelectedPhase)
             .Select(type => new FinishingTypeViewModel(type))
-            .OrderBy(item => item.CategoryName)
-            .ThenBy(item => item.Name);
+            .OrderBy(item => item.Name);
         var excludedIds = new HashSet<string>(_settings.ExcludedFinishingTypeIds ?? []);
         FinishingTypes.SetItems(types, item => !restore || !excludedIds.Contains(item.UniqueId));
     }
