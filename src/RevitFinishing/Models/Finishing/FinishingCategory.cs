@@ -1,29 +1,13 @@
-using System.Collections.Generic;
-
 using Autodesk.Revit.DB;
 
 namespace RevitFinishing.Models.Finishing;
-internal class FinishingCategory {
-    public string KeyWord { get; set; }
-    public List<BuiltInCategory> Category { get; set; }
+internal class FinishingCategory(BuiltInCategory category, string keyWord) {
+    private const string _finishingMarker = "(О)";
 
-    public static readonly FinishingCategory Walls = new FinishingCategory() {
-        KeyWord = "(О) Стена",
-        Category = [BuiltInCategory.OST_Walls]
-    };
+    public static readonly FinishingCategory Walls = new(BuiltInCategory.OST_Walls, _finishingMarker);
+    public static readonly FinishingCategory Floors = new(BuiltInCategory.OST_Floors, "(АР)");
+    public static readonly FinishingCategory Ceilings = new(BuiltInCategory.OST_Ceilings, _finishingMarker);
 
-    public static readonly FinishingCategory Baseboards = new FinishingCategory() {
-        KeyWord = "(О) Плинтус",
-        Category = [BuiltInCategory.OST_Walls]
-    };
-
-    public static readonly FinishingCategory Floors = new FinishingCategory() {
-        KeyWord = "(АР)",
-        Category = [BuiltInCategory.OST_Floors]
-    };
-
-    public static readonly FinishingCategory Ceilings = new FinishingCategory() {
-        KeyWord = "(О) Потолок",
-        Category = [BuiltInCategory.OST_Ceilings, BuiltInCategory.OST_Walls]
-    };
+    public BuiltInCategory Category { get; } = category;
+    public string KeyWord { get; } = keyWord;
 }
