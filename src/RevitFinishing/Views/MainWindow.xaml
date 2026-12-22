@@ -50,37 +50,93 @@
                 </DockPanel>
             </DataTemplate>
 
-            <DataTemplate x:Key="SelectionColumnTemplate">
-                <Grid Margin="7,0">
+            <Style
+                x:Key="SelectionBorder"
+                TargetType="Border"
+                BasedOn="{StaticResource CustomBorder}">
+                <Setter
+                    Property="Margin"
+                    Value="5,0" />
+                <Setter
+                    Property="Padding"
+                    Value="12" />
+            </Style>
+
+            <Style
+                x:Key="SelectionActionText"
+                TargetType="TextBlock">
+                <Setter
+                    Property="TextAlignment"
+                    Value="Center" />
+                <Setter
+                    Property="TextWrapping"
+                    Value="Wrap" />
+                <Style.Triggers>
+                    <DataTrigger
+                        Value="True"
+                        Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}">
+                        <Setter
+                            Property="Foreground"
+                            Value="{DynamicResource ToggleButtonForegroundChecked}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <ControlTemplate
+                x:Key="SelectionColumnTemplate"
+                TargetType="GroupBox">
+                <Grid>
                     <Grid.RowDefinitions>
+                        <RowDefinition
+                            Height="Auto"
+                            SharedSizeGroup="SelectionHeadings" />
                         <RowDefinition
                             Height="Auto"
                             SharedSizeGroup="SelectionActions" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <WrapPanel
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center">
-                        <RadioButton
-                            Margin="0,0,8,0"
-                            MinWidth="0"
-                            Content="{DynamicResource MainWindow.CheckAll}"
-                            IsChecked="{Binding AllChecked, Mode=OneWay}"
-                            Command="{Binding SelectAllCommand}" />
-                        <RadioButton
-                            Content="{DynamicResource MainWindow.UnCheckAll}"
-                            IsChecked="{Binding NoneChecked, Mode=OneWay}"
-                            Command="{Binding ClearSelectionCommand}" />
-                    </WrapPanel>
-                    <ui:AutoSuggestBox
+                    <TextBlock
+                        Margin="0,0,0,8"
+                        FontWeight="SemiBold"
+                        TextWrapping="Wrap"
+                        Text="{TemplateBinding Header}" />
+                    <UniformGrid
                         Grid.Row="1"
-                        Margin="0,2,0,8"
+                        Columns="2">
+                        <RadioButton
+                            Margin="0,0,4,0"
+                            Padding="2,5"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            Style="{DynamicResource {x:Type ToggleButton}}"
+                            IsChecked="{Binding AllChecked, Mode=OneWay}"
+                            Command="{Binding SelectAllCommand}">
+                            <TextBlock
+                                Style="{StaticResource SelectionActionText}"
+                                Text="{DynamicResource MainWindow.CheckAll}" />
+                        </RadioButton>
+                        <RadioButton
+                            Margin="4,0,0,0"
+                            Padding="2,5"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            Style="{DynamicResource {x:Type ToggleButton}}"
+                            IsChecked="{Binding NoneChecked, Mode=OneWay}"
+                            Command="{Binding ClearSelectionCommand}">
+                            <TextBlock
+                                Style="{StaticResource SelectionActionText}"
+                                Text="{DynamicResource MainWindow.UnCheckAll}" />
+                        </RadioButton>
+                    </UniformGrid>
+                    <ui:AutoSuggestBox
+                        Grid.Row="2"
+                        Margin="0,8"
                         Icon="{ui:SymbolIcon Search24}"
                         PlaceholderText="{DynamicResource MainWindow.SearchByName}"
                         Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     <ListBox
-                        Grid.Row="2"
+                        Grid.Row="3"
                         Padding="0"
                         BorderThickness="0"
                         Background="Transparent"
@@ -122,7 +178,7 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </Grid>
-            </DataTemplate>
+            </ControlTemplate>
         </ResourceDictionary>
     </core:WpfUIPlatformWindow.Resources>
 
@@ -150,6 +206,7 @@
                 <ui:TextBlock
                     Width="80"
                     VerticalAlignment="Center"
+                    FontWeight="SemiBold"
                     Text="{me:LocalizationSource MainWindow.Phases}" />
                 <ComboBox
                     DisplayMemberPath="Name"
@@ -158,83 +215,49 @@
             </DockPanel>
         </Border>
 
-        <Border
+        <Grid
             Grid.Row="2"
-            Margin="10,5"
-            Padding="9,12"
-            Style="{StaticResource CustomBorder}">
-            <Grid Grid.IsSharedSizeScope="True">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition />
-                    <ColumnDefinition />
-                    <ColumnDefinition />
-                    <ColumnDefinition Width="1.55*" />
-                </Grid.ColumnDefinitions>
-                <Grid.Resources>
-                    <Style
-                        x:Key="ColumnHeading"
-                        TargetType="TextBlock">
-                        <Setter
-                            Property="Margin"
-                            Value="7,0,7,4" />
-                        <Setter
-                            Property="FontWeight"
-                            Value="SemiBold" />
-                        <Setter
-                            Property="TextWrapping"
-                            Value="Wrap" />
-                    </Style>
-                </Grid.Resources>
-                <TextBlock
-                    Grid.Column="0"
-                    Style="{StaticResource ColumnHeading}"
-                    Text="{me:LocalizationSource MainWindow.RoomNames}" />
-                <ContentControl
-                    Grid.Row="1"
-                    Grid.Column="0"
-                    HorizontalContentAlignment="Stretch"
-                    VerticalContentAlignment="Stretch"
-                    ContentTemplate="{StaticResource SelectionColumnTemplate}"
-                    Content="{Binding RoomNames}" />
-                <TextBlock
-                    Grid.Column="1"
-                    Style="{StaticResource ColumnHeading}"
-                    Text="{me:LocalizationSource MainWindow.RoomDepartments}" />
-                <ContentControl
-                    Grid.Row="1"
-                    Grid.Column="1"
-                    HorizontalContentAlignment="Stretch"
-                    VerticalContentAlignment="Stretch"
-                    ContentTemplate="{StaticResource SelectionColumnTemplate}"
-                    Content="{Binding RoomDepartments}" />
-                <TextBlock
-                    Grid.Column="2"
-                    Style="{StaticResource ColumnHeading}"
-                    Text="{me:LocalizationSource MainWindow.RoomLevels}" />
-                <ContentControl
-                    Grid.Row="1"
-                    Grid.Column="2"
-                    HorizontalContentAlignment="Stretch"
-                    VerticalContentAlignment="Stretch"
-                    ContentTemplate="{StaticResource SelectionColumnTemplate}"
-                    Content="{Binding RoomLevels}" />
-                <TextBlock
-                    Grid.Column="3"
-                    Style="{StaticResource ColumnHeading}"
-                    Text="{me:LocalizationSource MainWindow.FinishingTypes}" />
-                <ContentControl
-                    Grid.Row="1"
-                    Grid.Column="3"
-                    HorizontalContentAlignment="Stretch"
-                    VerticalContentAlignment="Stretch"
-                    ContentTemplate="{StaticResource SelectionColumnTemplate}"
-                    Content="{Binding FinishingTypes}" />
-            </Grid>
-        </Border>
+            Margin="5"
+            Grid.IsSharedSizeScope="True">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition />
+                <ColumnDefinition />
+                <ColumnDefinition Width="1.55*" />
+            </Grid.ColumnDefinitions>
+            <Border
+                Grid.Column="0"
+                Style="{StaticResource SelectionBorder}">
+                <GroupBox
+                    Template="{StaticResource SelectionColumnTemplate}"
+                    Header="{me:LocalizationSource MainWindow.RoomNames}"
+                    DataContext="{Binding RoomNames}" />
+            </Border>
+            <Border
+                Grid.Column="1"
+                Style="{StaticResource SelectionBorder}">
+                <GroupBox
+                    Template="{StaticResource SelectionColumnTemplate}"
+                    Header="{me:LocalizationSource MainWindow.RoomDepartments}"
+                    DataContext="{Binding RoomDepartments}" />
+            </Border>
+            <Border
+                Grid.Column="2"
+                Style="{StaticResource SelectionBorder}">
+                <GroupBox
+                    Template="{StaticResource SelectionColumnTemplate}"
+                    Header="{me:LocalizationSource MainWindow.RoomLevels}"
+                    DataContext="{Binding RoomLevels}" />
+            </Border>
+            <Border
+                Grid.Column="3"
+                Style="{StaticResource SelectionBorder}">
+                <GroupBox
+                    Template="{StaticResource SelectionColumnTemplate}"
+                    Header="{me:LocalizationSource MainWindow.FinishingTypes}"
+                    DataContext="{Binding FinishingTypes}" />
+            </Border>
+        </Grid>
 
         <StackPanel
             Grid.Row="3"

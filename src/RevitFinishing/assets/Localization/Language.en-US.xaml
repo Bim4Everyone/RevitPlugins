@@ -11,7 +11,7 @@
     <system:String x:Key="MainWindow.FinishingTypes">Finishing elements</system:String>
 
     <system:String x:Key="MainWindow.CheckAll">Select all</system:String>
-    <system:String x:Key="MainWindow.UnCheckAll">Clear selection</system:String>
+    <system:String x:Key="MainWindow.UnCheckAll">Clear</system:String>
     <system:String x:Key="MainWindow.SearchByName">Search by name</system:String>
     <system:String x:Key="MainWindow.InvertAll">Invert</system:String>
 
