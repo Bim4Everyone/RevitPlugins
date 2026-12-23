@@ -8,35 +8,27 @@ internal class FinishingInProject {
     private readonly FinishingWallFactory _wallFactory;
     private readonly FinishingFloorFactory _floorFactory;
     private readonly FinishingCeilingFactory _ceilingFactory;
-    private readonly FinishingBaseboardFactory _baseboardFactory;
 
     private IReadOnlyCollection<FinishingElement> _phaseFinishing = [];
 
-    public FinishingInProject(FinishingWallFactory wallFactory,
-                              FinishingFloorFactory floorFactory,
-                              FinishingCeilingFactory ceilingFactory,
-                              FinishingBaseboardFactory baseboardFactory) {
+    public FinishingInProject(
+        FinishingWallFactory wallFactory,
+        FinishingFloorFactory floorFactory,
+        FinishingCeilingFactory ceilingFactory) {
         _wallFactory = wallFactory;
         _floorFactory = floorFactory;
         _ceilingFactory = ceilingFactory;
-        _baseboardFactory = baseboardFactory;
     }
 
     public IReadOnlyCollection<FinishingElement> AllFinishing { get; private set; } = [];
 
     /// <summary>Загружает экземпляры стадии один раз и возвращает их уникальные типоразмеры.</summary>
     public IReadOnlyCollection<ElementType> LoadFinishingTypes(RevitRepository revitRepository, Phase phase) {
-        IEnumerable<FinishingElement> walls = revitRepository
-            .GetFinishingElementsOnPhase(FinishingCategory.Walls, _wallFactory, phase);
-        IEnumerable<FinishingElement> floors = revitRepository
-            .GetFinishingElementsOnPhase(FinishingCategory.Floors, _floorFactory, phase);
-        IEnumerable<FinishingElement> ceilings = revitRepository
-            .GetFinishingElementsOnPhase(FinishingCategory.Ceilings, _ceilingFactory, phase);
-        IEnumerable<FinishingElement> baseboards = revitRepository
-            .GetFinishingElementsOnPhase(FinishingCategory.Baseboards, _baseboardFactory, phase);
+        var walls = revitRepository.GetFinishingElementsOnPhase(FinishingCategory.Walls, _wallFactory, phase);
+        var floors = revitRepository.GetFinishingElementsOnPhase(FinishingCategory.Floors, _floorFactory, phase);
+        var ceilings = revitRepository.GetFinishingElementsOnPhase(FinishingCategory.Ceilings, _ceilingFactory, phase);
 
         _phaseFinishing = walls
-            .Concat(baseboards)
             .Concat(ceilings)
             .Concat(floors)
             .Where(item => item.RevitElementType != null)

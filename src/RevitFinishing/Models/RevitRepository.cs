@@ -62,10 +62,8 @@ internal class RevitRepository(UIApplication uiApplication) {
 #endif
         var parameterFilter = new ElementParameterFilter(rule);
 
-        var categoryFilter = new ElementMulticategoryFilter(finishingCategory.Category);
-
         return new FilteredElementCollector(Document)
-            .WherePasses(categoryFilter)
+            .OfCategory(finishingCategory.Category)
             .WhereElementIsNotElementType()
             .WherePasses(phaseFilter)
             .WherePasses(parameterFilter)

@@ -5,7 +5,6 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:vms="clr-namespace:RevitFinishing.ViewModels"
-    xmlns:selection="clr-namespace:RevitFinishing.ViewModels.Selection"
     xmlns:core="clr-namespace:dosymep.WpfUI.Core"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
@@ -22,33 +21,6 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>
-
-            <DataTemplate DataType="{x:Type vms:SelectionElementVM}">
-                <TextBlock
-                    VerticalAlignment="Center"
-                    TextTrimming="CharacterEllipsis"
-                    Text="{Binding Name}" />
-            </DataTemplate>
-
-            <DataTemplate DataType="{x:Type selection:FinishingTypeViewModel}">
-                <DockPanel>
-                    <Border
-                        Margin="0,0,8,0"
-                        Padding="6,2"
-                        VerticalAlignment="Center"
-                        CornerRadius="4"
-                        Background="{DynamicResource SubtleFillColorSecondaryBrush}">
-                        <TextBlock
-                            FontSize="11"
-                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                            Text="{Binding CategoryName}" />
-                    </Border>
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        TextTrimming="CharacterEllipsis"
-                        Text="{Binding Name}" />
-                </DockPanel>
-            </DataTemplate>
 
             <Style
                 x:Key="SelectionBorder"
@@ -166,13 +138,16 @@
                                     AutomationProperties.Name="{Binding Name}"
                                     ToolTip="{Binding Name}"
                                     IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                    CommandParameter="{Binding}"
-                                    Content="{Binding}">
+                                    CommandParameter="{Binding}">
                                     <CheckBox.Command>
                                         <Binding
                                             Path="DataContext.ItemClickCommand"
                                             RelativeSource="{RelativeSource AncestorType=ListBox}" />
                                     </CheckBox.Command>
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        TextTrimming="CharacterEllipsis"
+                                        Text="{Binding Name}" />
                                 </CheckBox>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
