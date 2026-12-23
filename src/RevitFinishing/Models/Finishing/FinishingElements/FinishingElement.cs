@@ -21,25 +21,19 @@ internal abstract class FinishingElement {
 
     protected readonly bool _isInPlace;
     protected readonly bool _isCustomFamily;
-    protected readonly FamilySymbol _familySymbol;
-    protected readonly Element _revitElementType;
 
     protected readonly SharedParamsConfig _paramConfig = SharedParamsConfig.Instance;
 
-    public FinishingElement(Element element,
-                            ParamCalculationService paramService) {
+    protected FinishingElement(Element element, ParamCalculationService paramService) {
         _revitElement = element;
-        _revitElementType = _revitElement.Document.GetElement(_revitElement.GetTypeId());
-        if(_revitElementType is FamilySymbol) {
-            _familySymbol = _revitElementType as FamilySymbol;
-            _isCustomFamily = _familySymbol != null;
-            _isInPlace = _familySymbol.Family.IsInPlace;
-        }
-
         _paramService = paramService;
+        RevitElementType = GetFinishingType(element);
+        _isCustomFamily = RevitElementType is FamilySymbol;
+        _isInPlace = IsInPlaceFamily(RevitElementType);
     }
 
     public Element RevitElement => _revitElement;
+    public ElementType RevitElementType { get; }
     public bool IsCustomFamily => _isCustomFamily;
     public bool IsInPlace => _isInPlace;
     public List<RoomElement> Rooms { get; set; }
@@ -154,5 +148,15 @@ internal abstract class FinishingElement {
         _revitElement.RemoveParamValue(_paramConfig.CeilingFinishingOrder);
         _revitElement.RemoveParamValue(_paramConfig.WallFinishingOrder);
         _revitElement.RemoveParamValue(_paramConfig.BaseboardFinishingOrder);
+    }
+
+    // У экземпляров без типоразмера вызов GetElementType завершится исключением.
+    private static ElementType GetFinishingType(Element element) {
+        return element.HasElementType() ? element.GetElementType() : null;
+    }
+
+    // Отличает модели в контексте от загружаемых и системных семейств.
+    private static bool IsInPlaceFamily(ElementType type) {
+        return type is FamilySymbol symbol && symbol.Family.IsInPlace;
     }
 }

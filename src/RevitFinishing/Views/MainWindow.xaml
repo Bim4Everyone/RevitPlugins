@@ -4,36 +4,181 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:base="clr-namespace:dosymep.WPF.Views"
-    xmlns:local="clr-namespace:RevitFinishing.Views"
     xmlns:vms="clr-namespace:RevitFinishing.ViewModels"
-    xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+    xmlns:selection="clr-namespace:RevitFinishing.ViewModels.Selection"
     xmlns:core="clr-namespace:dosymep.WpfUI.Core"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
-   
     mc:Ignorable="d"
+    Height="660"
+    Width="1340"
+    MinHeight="480"
+    MinWidth="1100"
     Title="{me:LocalizationSource MainWindow.Title}"
-
-    Height="600"
-    Width="900"
-    
-    MinHeight="600"
-    MinWidth="900"
-   
     d:DataContext="{d:DesignInstance vms:MainViewModel, IsDesignTimeCreatable=False}">
-
-    <i:Interaction.Triggers>
-        <i:EventTrigger EventName="Loaded">
-            <i:InvokeCommandAction Command="{Binding LoadViewCommand}" />
-        </i:EventTrigger>
-    </i:Interaction.Triggers>
 
     <core:WpfUIPlatformWindow.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary  Source="Styles.xaml"/>
+                <ResourceDictionary Source="Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <DataTemplate DataType="{x:Type vms:SelectionElementVM}">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    TextTrimming="CharacterEllipsis"
+                    Text="{Binding Name}" />
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type selection:FinishingTypeViewModel}">
+                <DockPanel>
+                    <Border
+                        Margin="0,0,8,0"
+                        Padding="6,2"
+                        VerticalAlignment="Center"
+                        CornerRadius="4"
+                        Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                        <TextBlock
+                            FontSize="11"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            Text="{Binding CategoryName}" />
+                    </Border>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        TextTrimming="CharacterEllipsis"
+                        Text="{Binding Name}" />
+                </DockPanel>
+            </DataTemplate>
+
+            <Style
+                x:Key="SelectionBorder"
+                TargetType="Border"
+                BasedOn="{StaticResource CustomBorder}">
+                <Setter
+                    Property="Margin"
+                    Value="5,0" />
+                <Setter
+                    Property="Padding"
+                    Value="12" />
+            </Style>
+
+            <Style
+                x:Key="SelectionActionText"
+                TargetType="TextBlock">
+                <Setter
+                    Property="TextAlignment"
+                    Value="Center" />
+                <Setter
+                    Property="TextWrapping"
+                    Value="Wrap" />
+                <Style.Triggers>
+                    <DataTrigger
+                        Value="True"
+                        Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}">
+                        <Setter
+                            Property="Foreground"
+                            Value="{DynamicResource ToggleButtonForegroundChecked}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <ControlTemplate
+                x:Key="SelectionColumnTemplate"
+                TargetType="GroupBox">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition
+                            Height="Auto"
+                            SharedSizeGroup="SelectionHeadings" />
+                        <RowDefinition
+                            Height="Auto"
+                            SharedSizeGroup="SelectionActions" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock
+                        Margin="0,0,0,8"
+                        FontWeight="SemiBold"
+                        TextWrapping="Wrap"
+                        Text="{TemplateBinding Header}" />
+                    <UniformGrid
+                        Grid.Row="1"
+                        Columns="2">
+                        <RadioButton
+                            Margin="0,0,4,0"
+                            Padding="2,5"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            Style="{DynamicResource {x:Type ToggleButton}}"
+                            IsChecked="{Binding AllChecked, Mode=OneWay}"
+                            Command="{Binding SelectAllCommand}">
+                            <TextBlock
+                                Style="{StaticResource SelectionActionText}"
+                                Text="{DynamicResource MainWindow.CheckAll}" />
+                        </RadioButton>
+                        <RadioButton
+                            Margin="4,0,0,0"
+                            Padding="2,5"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            Style="{DynamicResource {x:Type ToggleButton}}"
+                            IsChecked="{Binding NoneChecked, Mode=OneWay}"
+                            Command="{Binding ClearSelectionCommand}">
+                            <TextBlock
+                                Style="{StaticResource SelectionActionText}"
+                                Text="{DynamicResource MainWindow.UnCheckAll}" />
+                        </RadioButton>
+                    </UniformGrid>
+                    <ui:AutoSuggestBox
+                        Grid.Row="2"
+                        Margin="0,8"
+                        Icon="{ui:SymbolIcon Search24}"
+                        PlaceholderText="{DynamicResource MainWindow.SearchByName}"
+                        Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <ListBox
+                        Grid.Row="3"
+                        Padding="0"
+                        BorderThickness="0"
+                        Background="Transparent"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto"
+                        VirtualizingPanel.VirtualizationMode="Recycling"
+                        ItemsSource="{Binding VisibleItems}">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter
+                                    Property="Focusable"
+                                    Value="False" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <ContentPresenter />
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox
+                                    Margin="2,4"
+                                    HorizontalContentAlignment="Stretch"
+                                    AutomationProperties.Name="{Binding Name}"
+                                    ToolTip="{Binding Name}"
+                                    IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    CommandParameter="{Binding}"
+                                    Content="{Binding}">
+                                    <CheckBox.Command>
+                                        <Binding
+                                            Path="DataContext.ItemClickCommand"
+                                            RelativeSource="{RelativeSource AncestorType=ListBox}" />
+                                    </CheckBox.Command>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </ControlTemplate>
         </ResourceDictionary>
     </core:WpfUIPlatformWindow.Resources>
 
@@ -42,162 +187,100 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition/>
-            <ColumnDefinition/>
-            <ColumnDefinition/>
-        </Grid.ColumnDefinitions>
 
         <ui:TitleBar
-            VerticalAlignment="Center"
             Grid.Row="0"
-            Grid.Column="0"
-            Grid.ColumnSpan="3"
+            FontSize="14"
+            FontWeight="DemiBold"
+            Icon="{ui:SymbolIcon PaintBrush24, FontSize=20}"
             Title="{me:LocalizationSource MainWindow.Title}" />
 
         <Border
             Grid.Row="1"
-            Grid.Column="0"
-            Grid.ColumnSpan="3"
             Margin="10,5"
+            Padding="12"
             Style="{StaticResource CustomBorder}">
             <DockPanel>
                 <ui:TextBlock
-                    DockPanel.Dock="Left"
-                    Width="80"
+                    Width="84"
                     VerticalAlignment="Center"
-                    Text="{me:LocalizationSource MainWindow.Phases}"/>
+                    FontWeight="SemiBold"
+                    Text="{me:LocalizationSource MainWindow.Phases}" />
                 <ComboBox
-                    Height="Auto"
-                    ItemsSource="{Binding Phases}"
                     DisplayMemberPath="Name"
-                    SelectedItem="{Binding SelectedPhase}"/>
-            </DockPanel>            
+                    ItemsSource="{Binding Phases}"
+                    SelectedItem="{Binding SelectedPhase, Mode=TwoWay}" />
+            </DockPanel>
         </Border>
 
-        <Border
+        <Grid
             Grid.Row="2"
-            Grid.Column="0"
-            Grid.ColumnSpan="3"
-            Margin="10,5"
-            Style="{StaticResource CustomBorder}">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition/>
-                    <ColumnDefinition/>
-                    <ColumnDefinition/>
-                </Grid.ColumnDefinitions>
+            Margin="5"
+            Grid.IsSharedSizeScope="True">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition />
+                <ColumnDefinition />
+                <ColumnDefinition Width="1.55*" />
+            </Grid.ColumnDefinitions>
+            <Border
+                Grid.Column="0"
+                Style="{StaticResource SelectionBorder}">
+                <GroupBox
+                    Template="{StaticResource SelectionColumnTemplate}"
+                    Header="{me:LocalizationSource MainWindow.RoomNames}"
+                    DataContext="{Binding RoomNames}" />
+            </Border>
+            <Border
+                Grid.Column="1"
+                Style="{StaticResource SelectionBorder}">
+                <GroupBox
+                    Template="{StaticResource SelectionColumnTemplate}"
+                    Header="{me:LocalizationSource MainWindow.RoomDepartments}"
+                    DataContext="{Binding RoomDepartments}" />
+            </Border>
+            <Border
+                Grid.Column="2"
+                Style="{StaticResource SelectionBorder}">
+                <GroupBox
+                    Template="{StaticResource SelectionColumnTemplate}"
+                    Header="{me:LocalizationSource MainWindow.RoomLevels}"
+                    DataContext="{Binding RoomLevels}" />
+            </Border>
+            <Border
+                Grid.Column="3"
+                Style="{StaticResource SelectionBorder}">
+                <GroupBox
+                    Template="{StaticResource SelectionColumnTemplate}"
+                    Header="{me:LocalizationSource MainWindow.FinishingTypes}"
+                    DataContext="{Binding FinishingTypes}" />
+            </Border>
+        </Grid>
 
-                <ui:TextBlock
-                    Grid.Row="0"
-                    Grid.Column="0"
-                    Margin="10"
-                    Text="{me:LocalizationSource MainWindow.RoomNames}"/>
-
-                <ui:TextBlock
-                    Grid.Row="0"
-                    Grid.Column="1"
-                    Margin="10"
-                    Text="{me:LocalizationSource MainWindow.RoomDepartments}"/>
-
-                <ui:TextBlock
-                    Grid.Row="0"
-                    Grid.Column="2"
-                    Margin="10"
-                    Text="{me:LocalizationSource MainWindow.RoomLevels}"/>
-
-                <Border
-                    Grid.Row="1"
-                    Grid.Column="0"
-                    Margin="10,5"
-                    Style="{StaticResource CustomBorder}">
-                    <ListBox
-                        x:Name="RoomNames"
-                        SelectionMode="Extended"
-                        ItemsSource="{Binding RoomNames}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <CheckBox
-                                    Content="{Binding Name}"
-                                    IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </Border>
-
-                <Border
-                    Grid.Row="1"
-                    Grid.Column="1"
-                    Margin="10,5"
-                    Style="{StaticResource CustomBorder}">
-                    <ListBox
-                        x:Name="RoomDepartments"
-                        SelectionMode="Extended"
-                        ItemsSource="{Binding RoomDepartments}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <CheckBox
-                                    Content="{Binding Name}"
-                                    IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </Border>
-
-                <Border
-                    Grid.Row="1"
-                    Grid.Column="2"
-                    Margin="10,5"
-                    Style="{StaticResource CustomBorder}">
-                    <ListBox
-                        x:Name="RoomLevels"
-                        SelectionMode="Extended"
-                        ItemsSource="{Binding RoomLevels}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <CheckBox
-                                    Content="{Binding Name}"
-                                    IsChecked="{Binding IsChecked, Mode=TwoWay}"/>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </Border>
-            </Grid>
-        </Border>
-        
         <StackPanel
-            Grid.Row="4"
-            Grid.Column="0"
-            Grid.ColumnSpan="3"
+            Grid.Row="3"
             Orientation="Horizontal"
             HorizontalAlignment="Right">
-
             <ui:TextBlock
                 Margin="10"
                 Foreground="Orange"
                 VerticalAlignment="Center"
                 Text="{Binding ErrorText}" />
-
             <ui:Button
                 Margin="10"
-                Width="80"
-                Appearance="Info"
-                Content="{me:LocalizationSource MainWindow.ButtonOk}"
+                Width="130"
+                Appearance="Primary"
                 Click="ButtonOk_Click"
+                Content="{me:LocalizationSource MainWindow.ButtonOk}"
                 Command="{Binding CalculateFinishingCommand}" />
-
             <ui:Button
                 Margin="10"
-                Width="80"
-                Content="{me:LocalizationSource MainWindow.ButtonCancel}"
+                Width="130"
                 IsCancel="True"
-                Click="ButtonCancel_Click" />
+                Click="ButtonCancel_Click"
+                Content="{me:LocalizationSource MainWindow.ButtonCancel}" />
         </StackPanel>
     </Grid>
 </core:WpfUIPlatformWindow>

@@ -11,51 +11,71 @@ using dosymep.Revit.Geometry;
 using RevitFinishing.Models.Finishing;
 
 namespace RevitFinishing.Models;
-/// <summary>
-/// Класс для помещения в Revit, хранящей список всех элементов отделки, относящихся к этому помещению.
-/// Получение отделки помещения производится через поиск пересечений Solid помещения с BoundingBox отделки.
-/// </summary>
+
+/// <summary>Помещение и его отделка, найденная по пересечению или по расчётной точке.</summary>
 internal class RoomElement {
-    private readonly Room _revitRoom;
-    private readonly string _roomFinishingType;
-    private readonly Document _document;
-    private readonly ElementIntersectsSolidFilter _solidFilter;
-    private readonly BoundingBoxIntersectsFilter _bbFilter;
-    private readonly IReadOnlyCollection<FinishingElement> _allFinishing;
+    private readonly List<FinishingElement> _allFinishing = [];
 
-    public RoomElement(Room room, FinishingInProject finishingElements) {
-        _revitRoom = room;
-        _document = room.Document;
-            _roomFinishingType = _revitRoom.GetParamValueString(ProjectParamsConfig.Instance.RoomFinishingType);
-
-        Solid roomSolid = room
-            .ClosedShell
-            .OfType<Solid>()
-            .First();
-        _solidFilter = new ElementIntersectsSolidFilter(roomSolid);
-
-        BoundingBoxXYZ bbXYZ = roomSolid.GetBoundingBox();
-        BoundingBoxXYZ transformedBB = bbXYZ.TransformBoundingBox(bbXYZ.Transform);
-        var roomOutline = new Outline(transformedBB.Min, transformedBB.Max);
-        _bbFilter = new BoundingBoxIntersectsFilter(roomOutline);
-
-        _allFinishing = GetElementsBySolidIntersection(finishingElements.AllFinishing.ToList());
+    public RoomElement(Room room, bool isSelected) {
+        RevitRoom = room;
+        IsSelected = isSelected;
+        RoomFinishingType = GetFinishingType(room, isSelected);
+        Solid = GetRoomSolid(room);
+        Bounds = GetRoomBounds(Solid);
     }
 
-    public Room RevitRoom => _revitRoom;
-    public string RoomFinishingType => _roomFinishingType;
-
+    public Room RevitRoom { get; }
+    public bool IsSelected { get; }
+    public string RoomFinishingType { get; }
+    public Solid Solid { get; }
+    public Outline Bounds { get; }
     public IReadOnlyCollection<FinishingElement> AllFinishing => _allFinishing;
 
-    private IReadOnlyCollection<FinishingElement> GetElementsBySolidIntersection(ICollection<FinishingElement> elements) {
-        var filteredElements = !elements.Any()
-            ? []
-            : new FilteredElementCollector(_document, elements.Select(x => x.RevitElement.Id).ToList())
-            .WherePasses(_bbFilter)
-            .WherePasses(_solidFilter)
-            .ToElementIds()
-            .ToList();
+    /// <summary>Добавляет двустороннюю связь только для помещений, выбранных для записи.</summary>
+    public void AddFinishingIfSelected(FinishingElement element) {
+        if(!IsSelected) {
+            return;
+        }
 
-        return elements.Where(x => filteredElements.Contains(x.RevitElement.Id)).ToList();
+        _allFinishing.Add(element);
+        element.Rooms.Add(this);
+    }
+
+    /// <summary>Возвращает пересечения с телом помещения независимо от выбора для записи.</summary>
+    public ICollection<ElementId> GetIntersectingIds(ICollection<ElementId> ids) {
+        if(Solid == null || ids.Count == 0) {
+            return [];
+        }
+
+        using var collector = new FilteredElementCollector(RevitRoom.Document, ids);
+        using var boundsFilter = new BoundingBoxIntersectsFilter(Bounds);
+        using var solidFilter = new ElementIntersectsSolidFilter(Solid);
+        return collector
+            .WherePasses(boundsFilter)
+            .WherePasses(solidFilter)
+            .ToElementIds();
+    }
+
+    // Для соседних помещений достаточно геометрии, ключ отделки у них может отсутствовать.
+    private static string GetFinishingType(Room room, bool isSelected) {
+        return isSelected ? room.GetParamValueString(ProjectParamsConfig.Instance.RoomFinishingType) : null;
+    }
+
+    // У неразмещённого помещения нет объёма для обоих этапов поиска.
+    private static Solid GetRoomSolid(Room room) {
+        return room.ClosedShell
+            ?.OfType<Solid>()
+            .FirstOrDefault(solid => solid.Faces.Size > 0);
+    }
+
+    // Переводит границы тела в систему координат документа.
+    private static Outline GetRoomBounds(Solid solid) {
+        if(solid == null) {
+            return null;
+        }
+
+        var box = solid.GetBoundingBox();
+        var bounds = box.TransformBoundingBox(box.Transform);
+        return new Outline(bounds.Min, bounds.Max);
     }
 }

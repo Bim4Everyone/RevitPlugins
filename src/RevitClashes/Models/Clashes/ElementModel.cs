@@ -102,9 +102,6 @@ internal class ElementModel : IEquatable<ElementModel> {
         int hashCode = 426527819;
         hashCode = hashCode * -1521134295 + EqualityComparer<ElementId>.Default.GetHashCode(Id);
         hashCode = hashCode * -1521134295 + EqualityComparer<TransformModel>.Default.GetHashCode(TransformModel);
-        hashCode = hashCode * -1521134295 + EqualityComparer<string>.Default.GetHashCode(Name);
-        hashCode = hashCode * -1521134295 + EqualityComparer<string>.Default.GetHashCode(Category);
-        hashCode = hashCode * -1521134295 + EqualityComparer<string>.Default.GetHashCode(Level);
         hashCode = hashCode * -1521134295 + EqualityComparer<string>.Default.GetHashCode(DocumentName);
         return hashCode;
     }
@@ -112,10 +109,7 @@ internal class ElementModel : IEquatable<ElementModel> {
     public bool Equals(ElementModel other) {
         return other is not null && (ReferenceEquals(this, other) || (other != null
             && Id == other.Id
-            && Name == other.Name
-            && Category == other.Category
-            && Level == other.Level
-            && DocumentName == other.DocumentName
-            && Equals(TransformModel, other.TransformModel)));
+            && Equals(TransformModel, other.TransformModel)
+            && DocumentName == other.DocumentName));
     }
 }
