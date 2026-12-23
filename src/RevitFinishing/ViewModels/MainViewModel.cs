@@ -126,6 +126,8 @@ internal class MainViewModel : BaseViewModel {
 
     // Определяет принадлежность по всей стадии, а запись ограничивает выбранными помещениями и типоразмерами.
     private void CalculateFinishing() {
+        SaveConfig();
+
         IList<ElementFilter> orFilters = [];
         AddRoomFilter(orFilters, RoomNames.SelectedItems);
         AddRoomFilter(orFilters, RoomDepartments.SelectedItems);
@@ -170,8 +172,6 @@ internal class MainViewModel : BaseViewModel {
         parameterErrors.AddElements(_projectValidationService.CheckUnusedFinishing(calculator, SelectedPhase));
 
         _errorWindowService.ShowNoticeWindow(parameterErrors);
-
-        SaveConfig();
     }
 
     // Для запуска нужны хотя бы один фильтр помещений и один типоразмер отделки.
@@ -208,7 +208,7 @@ internal class MainViewModel : BaseViewModel {
         }
     }
 
-    // Сохраняет выбор после расчёта. Для отделки запоминает только снятые отметки.
+    // Сохраняет выбор до проверок и транзакции. Для отделки запоминает только снятые отметки.
     private void SaveConfig() {
         _settings.Phase = SelectedPhase.Name;
         _settings.RoomNames = RoomNames.SelectedItems
