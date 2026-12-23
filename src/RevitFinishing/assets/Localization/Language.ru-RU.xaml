@@ -25,45 +25,37 @@
 
     <system:String x:Key="MainWindow.TransactionName">Заполнить параметры отделки</system:String>
 
-    <system:String x:Key="ErrorsWindow.Title">Рассчитать отделку</system:String>
-    
     <system:String x:Key="ErrorsWindow.Walls">Стены</system:String>
     <system:String x:Key="ErrorsWindow.Floors">Полы</system:String>
     <system:String x:Key="ErrorsWindow.Baseboards">Плинтусы</system:String>
     <system:String x:Key="ErrorsWindow.Ceilings">Потолки</system:String>
-
-    <system:String x:Key="ErrorsWindow.ErrorTypeColumn">Тип</system:String>
-    <system:String x:Key="ErrorsWindow.ErrorDescriptionColumn">Описание</system:String>
-    <system:String x:Key="ErrorsWindow.IdColumn">Id</system:String>
-    <system:String x:Key="ErrorsWindow.CategoryColumn">Категория</system:String>
-    <system:String x:Key="ErrorsWindow.NameColumn">Имя</system:String>
-    <system:String x:Key="ErrorsWindow.LevelColumn">Уровень</system:String>
-    <system:String x:Key="ErrorsWindow.PhaseColumn">Стадия</system:String>
-    
     <system:String x:Key="ErrorsWindow.WithoutValue">&lt;Без значения&gt;</system:String>
     <system:String x:Key="ErrorsWindow.WithoutLevel">&lt;Без уровня&gt;</system:String>
     <system:String x:Key="ErrorsWindow.WithoutId">&lt;Без Id&gt;</system:String>
 
-    <system:String x:Key="ErrorsWindow.ListErrorType">Ошибка</system:String> 
-    <system:String x:Key="ErrorsWindow.ListWarningType">Предупреждение</system:String>
-
-    <system:String x:Key="ErrorsWindow.NoFinishing">На выбранной стадии не найдены экземпляры отделки</system:String>
+    <system:String x:Key="ErrorsWindow.Title">Расчёт отделки</system:String>
+    <system:String x:Key="ErrorsWindow.Errors">Ошибки</system:String>
+    <system:String x:Key="ErrorsWindow.Warnings">Предупреждения</system:String>
+    <system:String x:Key="ErrorsWindow.ErrorInfoTitle">Расчёт не выполнен</system:String>
+    <system:String x:Key="ErrorsWindow.WarningInfoTitle">Расчёт выполнен</system:String>
+    <system:String x:Key="ErrorsWindow.SelectAll">Выделить все элементы</system:String>
+    <system:String x:Key="ErrorsWindow.ActivateDocument">Для выделения вернитесь в исходный документ.</system:String>
+    <system:String x:Key="ErrorsWindow.SelectionUnavailable">Не удалось выделить элементы. Попробуйте ещё раз.</system:String>
+    <system:String x:Key="ErrorsWindow.IdColumn">ID элемента</system:String>
+    <system:String x:Key="ErrorsWindow.CategoryColumn">Категория</system:String>
+    <system:String x:Key="ErrorsWindow.NameColumn">Имя</system:String>
+    <system:String x:Key="ErrorsWindow.LevelColumn">Уровень</system:String>
+    <system:String x:Key="ErrorsWindow.PhaseColumn">Стадия</system:String>
+    <system:String x:Key="ErrorsWindow.NoKeyParam">У помещений не заполнен ключ отделки</system:String>
+    <system:String x:Key="ErrorsWindow.NoKeyParamHint">Заполните параметр «ОТД_Тип отделки» в свойствах помещений.</system:String>
+    <system:String x:Key="ErrorsWindow.DifPhases">Элемент относится к помещениям с разными типами отделки</system:String>
+    <system:String x:Key="ErrorsWindow.DifPhasesHint">Проверьте расположение элемента и значения «ОТД_Тип отделки» у помещений.</system:String>
     <system:String x:Key="ErrorsWindow.NoBoundaries">Экземпляры отделки являются границами помещений</system:String>
-    <system:String x:Key="ErrorsWindow.NoKeyParam">У помещений не заполнен ключевой параметр отделки</system:String>
-    <system:String x:Key="ErrorsWindow.DifPhases">Элементы отделки относятся к помещениям с разными типами отделки</system:String>
-    <system:String x:Key="ErrorsWindow.NoParam">У помещений не заполнен параметр</system:String> 
-    <system:String x:Key="ErrorsWindow.CustomFamilies">
-        В проекте найдены пользовательские и контекстные семейства отделки.
-        Для них требуется проверить корректность расчетных параметров отделки (длина, площадь, объем). 
-    </system:String> 
-
-    <system:String x:Key="ErrorsWindow.ErrorInfoTitle">Расчет отделки не выполнен!</system:String>
-    <system:String x:Key="ErrorsWindow.ErrorInfo">Обнаружены следующие ошибки, которые необходимо исправить:</system:String>
-    <system:String x:Key="ErrorsWindow.WarningInfoTitle">Расчет отделки завершен!</system:String>
-    <system:String x:Key="ErrorsWindow.WarningInfo">
-        При этом были обнаружены следующие предупреждения, которые могли повлиять на корректность расчета:
-    </system:String>
-    <system:String x:Key="ErrorsWindow.UnusedFinishingTypes">
-        Для стилей отделки найдены неиспользуемые типы отделки
-    </system:String>
+    <system:String x:Key="ErrorsWindow.NoBoundariesHint">Проверьте свойство «Граница помещения» у указанных элементов.</system:String>
+    <system:String x:Key="ErrorsWindow.NoParam">У помещений не заполнен параметр</system:String>
+    <system:String x:Key="ErrorsWindow.NoParamHint">Проверьте значение параметра в свойствах помещений.</system:String>
+    <system:String x:Key="ErrorsWindow.CustomFamilies">Пользовательские и контекстные семейства отделки</system:String>
+    <system:String x:Key="ErrorsWindow.CustomFamiliesHint">Проверьте расчётные значения длины, площади и объёма.</system:String>
+    <system:String x:Key="ErrorsWindow.UnusedFinishingTypes">Количество типоразмеров расходится с ключевой спецификацией</system:String>
+    <system:String x:Key="ErrorsWindow.UnusedFinishingTypesHint">Сравните типоразмеры в модели и в спецификации для указанных категорий.</system:String>
 </ResourceDictionary>

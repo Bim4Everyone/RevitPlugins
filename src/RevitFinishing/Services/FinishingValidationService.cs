@@ -20,13 +20,6 @@ internal class FinishingValidationService {
         _localizationService = localizationService;
     }
 
-    public IList<WarningElementViewModel> CheckPhaseContainsFinishing(FinishingInProject finishings, 
-                                                                      Phase phase) {
-        return !finishings.AllFinishing.Any()
-            ? [ new WarningElementViewModel(phase, phase.Name, _localizationService) ]
-            : [];
-    }
-
     public IList<WarningElementViewModel> CheckFinishingByRoomBounding(FinishingInProject finishings, 
                                                                        Phase phase) {
         return finishings

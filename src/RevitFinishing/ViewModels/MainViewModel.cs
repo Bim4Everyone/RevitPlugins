@@ -25,7 +25,6 @@ internal class MainViewModel : BaseViewModel {
     private readonly RevitRepository _revitRepository;
     private readonly ILocalizationService _localizationService;
     private readonly FinishingInProject _finishingInProject;
-    private readonly ErrorWindowService _errorWindowService;
     private readonly ProjectValidationService _projectValidationService;
     private readonly RevitSettings _settings;
     private Phase _selectedPhase;
@@ -37,13 +36,11 @@ internal class MainViewModel : BaseViewModel {
         RevitRepository revitRepository,
         ILocalizationService localizationService,
         FinishingInProject finishingInProject,
-        ProjectValidationService projectValidationService,
-        ErrorWindowService errorWindowService) {
+        ProjectValidationService projectValidationService) {
         _pluginConfig = pluginConfig;
         _revitRepository = revitRepository;
         _localizationService = localizationService;
         _finishingInProject = finishingInProject;
-        _errorWindowService = errorWindowService;
         _projectValidationService = projectValidationService;
 
         PrepareProject();
@@ -54,6 +51,9 @@ internal class MainViewModel : BaseViewModel {
     }
 
     public ICommand CalculateFinishingCommand { get; }
+    public ErrorsViewModel Errors { get; } = new();
+    public WarningsViewModel Warnings { get; } = new();
+    public bool IsCalculated { get; private set; }
     public IList<Phase> Phases { get; }
     public SelectionColumnViewModel<RoomNameVM> RoomNames { get; } = new();
     public SelectionColumnViewModel<RoomDepartmentVM> RoomDepartments { get; } = new();
@@ -136,42 +136,37 @@ internal class MainViewModel : BaseViewModel {
         var selectedRooms = _revitRepository.GetRoomsByFilters(SelectedPhase, orFilters);
         _finishingInProject.SelectTypes(FinishingTypes.SelectedItems.Select(item => item.TypeId));
 
-        var mainErrors = _projectValidationService.CheckMainErrors(_finishingInProject, selectedRooms, SelectedPhase);
-        if(_errorWindowService.ShowNoticeWindow(mainErrors)) {
+        Errors.AddElements(_projectValidationService.CheckRoomKeys(selectedRooms, SelectedPhase));
+        Warnings.AddElements(_projectValidationService.CheckRoomBoundaries(_finishingInProject, SelectedPhase));
+        Warnings.AddElements(_projectValidationService.CheckNumberParam(selectedRooms, SelectedPhase));
+        Warnings.AddElements(_projectValidationService.CheckNameParam(selectedRooms, SelectedPhase));
+        if(Errors.HasItems) {
             return;
         }
 
         var phaseRooms = _revitRepository.GetPhaseRooms(SelectedPhase);
         var calculator = new FinishingCalculator(phaseRooms, selectedRooms, _finishingInProject);
-
-        var finishingErrors = _projectValidationService.CheckFinishingErrors(calculator, SelectedPhase);
-        if(_errorWindowService.ShowNoticeWindow(finishingErrors)) {
-            return;
+        Errors.AddElements(_projectValidationService.CheckFinishingErrors(calculator, SelectedPhase));
+        if(!Errors.HasItems) {
+            IsCalculated = WriteFinishing(calculator);
         }
 
-        var finishingElements = calculator.FinishingElements;
+        var elements = calculator.FinishingElements;
+        Warnings.AddElements(_projectValidationService.CheckCustomFamilies(elements, SelectedPhase));
+        Warnings.AddElements(_projectValidationService.CheckUnusedFinishing(calculator, SelectedPhase));
+    }
 
+    // Записывает параметры только после прохождения блокирующих проверок.
+    private bool WriteFinishing(FinishingCalculator calculator) {
         string transactionName = _localizationService.GetLocalizedString("MainWindow.TransactionName");
-        using(var transaction = _revitRepository.Document.StartTransaction(transactionName)) {
-            foreach(var element in finishingElements) {
-                element.ClearFinishingParameters();
-                element.UpdateFinishingParameters(calculator);
-                element.UpdateCategoryParameters(calculator);
-            }
-
-            if(transaction.Commit() != TransactionStatus.Committed) {
-                return;
-            }
+        using var transaction = _revitRepository.Document.StartTransaction(transactionName);
+        foreach(var element in calculator.FinishingElements) {
+            element.ClearFinishingParameters();
+            element.UpdateFinishingParameters(calculator);
+            element.UpdateCategoryParameters(calculator);
         }
 
-        var parameterErrors = new WarningsViewModel(_localizationService);
-
-        parameterErrors.AddElements(_projectValidationService.CheckNumberParam(selectedRooms, SelectedPhase));
-        parameterErrors.AddElements(_projectValidationService.CheckNameParam(selectedRooms, SelectedPhase));
-        parameterErrors.AddElements(_projectValidationService.CheckCustomFamilies(finishingElements, SelectedPhase));
-        parameterErrors.AddElements(_projectValidationService.CheckUnusedFinishing(calculator, SelectedPhase));
-
-        _errorWindowService.ShowNoticeWindow(parameterErrors);
+        return transaction.Commit() == TransactionStatus.Committed;
     }
 
     // Для запуска нужны хотя бы один фильтр помещений и один типоразмер отделки.

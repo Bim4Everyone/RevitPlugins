@@ -1,20 +1,10 @@
-using System.Collections.ObjectModel;
-
-using dosymep.WPF.ViewModels;
+using System.Collections.Generic;
 
 namespace RevitFinishing.ViewModels.Notices;
-internal class NoticeListViewModel : BaseViewModel {
-    private string _status;
-    private string _description;
 
-    public string Status {
-        get => _status;
-        set => RaiseAndSetIfChanged(ref _status, value);
-    }
-    public string Description {
-        get => _description;
-        set => RaiseAndSetIfChanged(ref _description, value);
-    }
-
-    public ObservableCollection<IWarningItemViewModel> ErrorElements { get; set; }
+internal abstract class NoticeListViewModel {
+    public abstract bool IsError { get; }
+    public string Description { get; set; }
+    public string Hint { get; set; }
+    public IList<IWarningItemViewModel> ErrorElements { get; set; } = [];
 }

@@ -25,45 +25,37 @@
 
     <system:String x:Key="MainWindow.TransactionName">Calculate finishing</system:String>
 
-    <system:String x:Key="ErrorsWindow.Title">Calculate finishing</system:String>
-
     <system:String x:Key="ErrorsWindow.Walls">Walls</system:String>
     <system:String x:Key="ErrorsWindow.Floors">Floors</system:String>
     <system:String x:Key="ErrorsWindow.Baseboards">Baseboards</system:String>
     <system:String x:Key="ErrorsWindow.Ceilings">Ceilings</system:String>
-
-    <system:String x:Key="ErrorsWindow.ErrorTypeColumn">Type</system:String>
-    <system:String x:Key="ErrorsWindow.ErrorDescriptionColumn">Description</system:String>
-    <system:String x:Key="ErrorsWindow.IdColumn">Id</system:String>
-    <system:String x:Key="ErrorsWindow.CategoryColumn">Category</system:String>
-    <system:String x:Key="ErrorsWindow.NameColumn">Name</system:String>
-    <system:String x:Key="ErrorsWindow.LevelColumn">Level</system:String>
-    <system:String x:Key="ErrorsWindow.PhaseColumn">Phase</system:String>
-
     <system:String x:Key="ErrorsWindow.WithoutValue">&lt;No value&gt;</system:String>
     <system:String x:Key="ErrorsWindow.WithoutLevel">&lt;No level&gt;</system:String>
     <system:String x:Key="ErrorsWindow.WithoutId">&lt;No Id&gt;</system:String>
 
-    <system:String x:Key="ErrorsWindow.ListErrorType">Error</system:String>
-    <system:String x:Key="ErrorsWindow.ListWarningType">Warning</system:String>
-
-    <system:String x:Key="ErrorsWindow.NoFinishing">No finishing elements at selected phase</system:String>
+    <system:String x:Key="ErrorsWindow.Title">Finishing calculation</system:String>
+    <system:String x:Key="ErrorsWindow.Errors">Errors</system:String>
+    <system:String x:Key="ErrorsWindow.Warnings">Warnings</system:String>
+    <system:String x:Key="ErrorsWindow.ErrorInfoTitle">Calculation not completed</system:String>
+    <system:String x:Key="ErrorsWindow.WarningInfoTitle">Calculation completed</system:String>
+    <system:String x:Key="ErrorsWindow.SelectAll">Select all elements</system:String>
+    <system:String x:Key="ErrorsWindow.ActivateDocument">Switch to the original document to select elements.</system:String>
+    <system:String x:Key="ErrorsWindow.SelectionUnavailable">Could not select the elements. Try again.</system:String>
+    <system:String x:Key="ErrorsWindow.IdColumn">Element ID</system:String>
+    <system:String x:Key="ErrorsWindow.CategoryColumn">Category</system:String>
+    <system:String x:Key="ErrorsWindow.NameColumn">Name</system:String>
+    <system:String x:Key="ErrorsWindow.LevelColumn">Level</system:String>
+    <system:String x:Key="ErrorsWindow.PhaseColumn">Phase</system:String>
+    <system:String x:Key="ErrorsWindow.NoKeyParam">Rooms have no finishing key</system:String>
+    <system:String x:Key="ErrorsWindow.NoKeyParamHint">Set the finishing type key in the room properties.</system:String>
+    <system:String x:Key="ErrorsWindow.DifPhases">An element belongs to rooms with different finishing types</system:String>
+    <system:String x:Key="ErrorsWindow.DifPhasesHint">Check the element location and the finishing types of the rooms.</system:String>
     <system:String x:Key="ErrorsWindow.NoBoundaries">Finishing elements are room boundaries</system:String>
-    <system:String x:Key="ErrorsWindow.NoKeyParam">Key parameter is empty</system:String>
-    <system:String x:Key="ErrorsWindow.DifPhases">Finishing elements belong to different finishing types</system:String>
-    <system:String x:Key="ErrorsWindow.NoParam">Parameter is empty</system:String>
-    <system:String x:Key="ErrorsWindow.CustomFamilies">
-        Project includes custom an in-place families.
-        You have to check finishing parameters (length, area, volume).
-    </system:String>
-
-    <system:String x:Key="ErrorsWindow.ErrorInfoTitle">Calculation not completed!</system:String>
-    <system:String x:Key="ErrorsWindow.ErrorInfo">Check these errors:</system:String>
-    <system:String x:Key="ErrorsWindow.WarningInfoTitle">Calculation completed!</system:String>
-    <system:String x:Key="ErrorsWindow.WarningInfo">
-        But you have to check these warnings:
-    </system:String>
-    <system:String x:Key="ErrorsWindow.UnusedFinishingTypes">
-        For finishing styles some finishing types were not founded
-    </system:String>
+    <system:String x:Key="ErrorsWindow.NoBoundariesHint">Check the Room Bounding property of the listed elements.</system:String>
+    <system:String x:Key="ErrorsWindow.NoParam">Rooms have an empty parameter</system:String>
+    <system:String x:Key="ErrorsWindow.NoParamHint">Check the parameter value in the room properties.</system:String>
+    <system:String x:Key="ErrorsWindow.CustomFamilies">Custom and in-place finishing families</system:String>
+    <system:String x:Key="ErrorsWindow.CustomFamiliesHint">Check the calculated length, area and volume.</system:String>
+    <system:String x:Key="ErrorsWindow.UnusedFinishingTypes">Finishing type counts differ from the key schedule</system:String>
+    <system:String x:Key="ErrorsWindow.UnusedFinishingTypesHint">Compare the types in the model and the schedule for the listed categories.</system:String>
 </ResourceDictionary>
