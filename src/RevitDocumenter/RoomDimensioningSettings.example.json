@@ -8,6 +8,7 @@
   "Layout": {
     "DimensionWindows": false,
     "DimensionDoors": false,
+    "AllowDimensionsInOpenings": false,
     "DimensionWallThickness": false,
     "SkipOverallForShortChains": false,
     "ShortChainMaxSegments": 3,

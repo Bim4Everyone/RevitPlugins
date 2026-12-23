@@ -332,20 +332,30 @@ internal class ContourDimensionPlanner {
         var result = new List<VirtualDimension>();
         var regular = dimensions.Where(d => d.Kind != "Overall").ToList();
         foreach(var dimension in regular) {
-            result.Add(dimension);
-            if(shape.Contains(dimension, dimension.LinePosition)) {
+            bool inOpening = !options.AllowDimensionsInOpenings
+                             && HitsOpening(dimension, dimension.LinePosition, options);
+            if(!inOpening && shape.Contains(dimension, dimension.LinePosition)) {
+                result.Add(dimension);
                 continue;
             }
             var others = regular
                 .Where(d => d != dimension && IsSameDirection(d, dimension) && Overlaps(d, dimension, options))
                 .ToList();
-            double? position = FindFreePosition(shape, dimension, others, regular, options);
+            double? position = inOpening
+                ? FindPositionOutsideOpening(shape, dimension, others, options)
+                : FindFreePosition(shape, dimension, others, regular, options);
+            if(inOpening && position is null) {
+                log.Add($"Размер {Names(dimension)}: нет свободного положения вне проёма, не создан");
+                continue;
+            }
+            result.Add(dimension);
             if(position is null) {
                 log.Add($"Размер {Names(dimension)}: размерная линия выходит за пределы помещения; "
                         + "свободного положения нет, оставлен на месте");
                 continue;
             }
-            log.Add($"Размер {Names(dimension)}: размерная линия выходит за пределы помещения; "
+            string reason = inOpening ? "линия в проёме" : "размерная линия выходит за пределы помещения";
+            log.Add($"Размер {Names(dimension)}: {reason}; "
                     + $"перенесен на {Mm(Math.Abs(position.Value - dimension.LinePosition))} мм"
                     + RemainingTextConflict(dimension, position.Value, regular, options));
             dimension.LinePosition = position.Value;
@@ -413,7 +423,11 @@ internal class ContourDimensionPlanner {
         // их стандартного положения. Отступ самой линии от контура и шаг яруса сохраняются.
         double tolerance = options.CoordinateTolerance;
         double offset = minimumOffset ?? options.Offset;
-        if((!allowWindowTick && MovesTickIntoWindow(chain, position, options))
+        // При разрешённых проёмах предпочитаем свободный откос. При запрете проверяем всю линию.
+        bool blocked = options.AllowDimensionsInOpenings
+            ? !allowWindowTick && MovesTickIntoWindow(chain, position, options)
+            : HitsOpening(chain, position, options);
+        if(blocked
            || !shape.Contains(chain, position)
            || !shape.ContainsBand(
                chain, position - offset + tolerance, position + offset - tolerance)) {
@@ -422,6 +436,25 @@ internal class ContourDimensionPlanner {
         return dimensions.Where(d => d != chain && IsSameDirection(d, chain) && Overlaps(d, chain, options))
             .All(d => Math.Abs(d.LinePosition - position) >= GetLocalTierStep(chain, d, options) - tolerance
                       && (d.LinePosition - position) * (d.LinePosition - chain.LinePosition) > 0);
+    }
+
+    private static double? FindPositionOutsideOpening(
+        RoomShape shape, VirtualDimension dimension, List<VirtualDimension> parallel, PlanningOptions options) {
+        // Ищем рядом с проёмом, чтобы не перебросить размер на противоположную стену.
+        double step = options.TextSize / 4;
+        if(step <= options.CoordinateTolerance) {
+            return null;
+        }
+        for(double shift = step; shift <= options.MaxWitnessLine + options.CoordinateTolerance; shift += step) {
+            foreach(double sign in new[] { dimension.SideSign, -dimension.SideSign }) {
+                double position = dimension.LinePosition + sign * shift;
+                if(dimension.Anchors.All(a => a.WitnessLength(position) <= options.MaxWitnessLine)
+                   && IsLocalChainPositionValid(shape, dimension, position, parallel, options)) {
+                    return position;
+                }
+            }
+        }
+        return null;
     }
 
     private static double GetLocalTierStep(VirtualDimension chain, VirtualDimension neighbor, PlanningOptions options) {
@@ -492,6 +525,9 @@ internal class ContourDimensionPlanner {
         List<VirtualDimension> parallel,
         PlanningOptions options,
         double? tierStep = null) {
+        if(!options.AllowDimensionsInOpenings && HitsOpening(dimension, position, options)) {
+            return "размерная линия в проёме";
+        }
         if(!shape.Contains(dimension, position)) {
             return "размерная линия выходит за пределы помещения";
         }
@@ -1011,7 +1047,7 @@ internal class ContourDimensionPlanner {
     internal static bool MovesTickIntoWindow(
         VirtualDimension dimension, double position, PlanningOptions options, VirtualDimension chain = null) {
         double tolerance = options.CoordinateTolerance;
-        if(options.WindowBounds.Count == 0 || Math.Abs(position - dimension.LinePosition) <= tolerance) {
+        if(options.Openings.Count == 0 || Math.Abs(position - dimension.LinePosition) <= tolerance) {
             return false;
         }
         var perpendicular = dimension.Perpendicular;
@@ -1024,16 +1060,22 @@ internal class ContourDimensionPlanner {
             }
             var start = dimension.Direction * anchor.Coordinate + perpendicular * dimension.LinePosition;
             var end = dimension.Direction * anchor.Coordinate + perpendicular * position;
-            if(options.WindowBounds.Any(w => Contains(w, end) && !Contains(w, start))) {
+            if(options.Openings.Any(o => o.IsWindow && o.Contains(end, tolerance)
+                                         && !o.Contains(start, tolerance))) {
                 return true;
             }
         }
         return false;
+    }
 
-        bool Contains((Point2D Min, Point2D Max) bounds, Point2D point) {
-            return point.X >= bounds.Min.X - tolerance && point.X <= bounds.Max.X + tolerance
-                   && point.Y >= bounds.Min.Y - tolerance && point.Y <= bounds.Max.Y + tolerance;
+    internal static bool HitsOpening(VirtualDimension dimension, double position, PlanningOptions options) {
+        if(options.Openings.Count == 0) {
+            return false;
         }
+        var offset = dimension.Perpendicular * position;
+        var line = new Segment2D(dimension.Direction * dimension.Min + offset,
+            dimension.Direction * dimension.Max + offset);
+        return options.Openings.Any(o => o.Intersects(line, options.CoordinateTolerance));
     }
 
     private static VirtualDimension CreateChain(

@@ -58,6 +58,7 @@ internal class RoomDimensioningService {
         var result = new RoomDimensioningResult {
             DimensionWindows = settings.Layout.DimensionWindows,
             DimensionDoors = settings.Layout.DimensionDoors,
+            AllowDimensionsInOpenings = settings.Layout.AllowDimensionsInOpenings,
             DimensionWallThickness = settings.Layout.DimensionWallThickness,
             SkipOverallForShortChains = settings.Layout.SkipOverallForShortChains,
             ShortChainMaxSegments = settings.Layout.ShortChainMaxSegments,
@@ -89,8 +90,7 @@ internal class RoomDimensioningService {
             result.DeletedDimensionCount = _revitRepository.DeleteDimensionsOfTypes(pluginTypeNames);
             result.DoorObstacles = new DoorObstacleCollector(
                 _revitRepository.Document, _revitRepository.ActiveView).Collect();
-            var windowBounds = GetFamilyBounds(BuiltInCategory.OST_Windows)
-                .Select(b => (b.Min, b.Max)).ToList();
+            var openings = GetOpeningFootprints();
             var gridLines = GetGridLines();
             var equipmentBounds = GetFamilyBounds(
                 BuiltInCategory.OST_PlumbingFixtures, BuiltInCategory.OST_SpecialityEquipment);
@@ -141,7 +141,8 @@ internal class RoomDimensioningService {
                             Math.Max(0, roomType.DuplicateMaxDistanceMm)),
                         PylonDuplicatesAcrossPylons = roomType.PylonDuplicatesAcrossPylons,
                         IgnoredWallStrips = contour.IgnoredWallStrips,
-                        WindowBounds = windowBounds,
+                        AllowDimensionsInOpenings = settings.Layout.AllowDimensionsInOpenings,
+                        Openings = openings,
                         GridLines = GetNearbyObstacles(contour, gridLines, l => [l.Start, l.End], textSize),
                         EquipmentBounds = GetNearbyObstacles(
                             contour, equipmentBounds, b => [b.Min, b.Max], textSize),
@@ -284,6 +285,42 @@ internal class RoomDimensioningService {
         } catch(Autodesk.Revit.Exceptions.InvalidOperationException) {
             return false;
         }
+    }
+
+    private List<OpeningFootprint> GetOpeningFootprints() {
+        var view = _revitRepository.ActiveView;
+        using var collector = new FilteredElementCollector(_revitRepository.Document, view.Id);
+        using var filter = new ElementMulticategoryFilter(
+            new[] { BuiltInCategory.OST_Windows, BuiltInCategory.OST_Doors });
+        var result = new List<OpeningFootprint>();
+        foreach(var instance in collector.WherePasses(filter).OfClass(typeof(FamilyInstance)).Cast<FamilyInstance>()) {
+            if(instance.IsHidden(view) || instance.Host is not Wall wall) {
+                continue;
+            }
+            // Габарит семейства двери включает распахнутое полотно. Берём только полосу стены.
+            bool isWindow = instance.Category.Id == new ElementId(BuiltInCategory.OST_Windows);
+            if(!isWindow && instance.Location is LocationPoint location
+               && wall.Location is LocationCurve { Curve: Line line }) {
+                var axis = new Point2D(line.Direction.X, line.Direction.Y).Normalize();
+                var center = new Point2D(location.Point.X, location.Point.Y);
+                const BuiltInParameter parameter = BuiltInParameter.DOOR_WIDTH;
+                double width = instance.get_Parameter(parameter)?.AsDouble() ?? 0;
+                if(width <= 0) {
+                    width = instance.Symbol.get_Parameter(parameter)?.AsDouble() ?? 0;
+                }
+                if(width > 0 && wall.Width > 0) {
+                    result.Add(new OpeningFootprint(wall.Id, center, axis, width, wall.Width, false));
+                    continue;
+                }
+            }
+            if(instance.get_BoundingBox(view) is { } box) {
+                var min = new Point2D(box.Min.X, box.Min.Y);
+                var max = new Point2D(box.Max.X, box.Max.Y);
+                result.Add(new OpeningFootprint(wall.Id, (min + max) * 0.5, new Point2D(1, 0),
+                    max.X - min.X, max.Y - min.Y, isWindow));
+            }
+        }
+        return result;
     }
 
     private List<(ElementId Id, Point2D Min, Point2D Max)> GetFamilyBounds(params BuiltInCategory[] categories) {

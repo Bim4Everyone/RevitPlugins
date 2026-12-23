@@ -50,6 +50,11 @@ internal class LayoutSettings {
     public bool DimensionDoors { get; set; }
 
     /// <summary>
+    /// Разрешать размерные линии и засечки в оконных и дверных проёмах.
+    /// </summary>
+    public bool AllowDimensionsInOpenings { get; set; }
+
+    /// <summary>
     /// Добавлять размеры между противоположными гранями общих стен.
     /// </summary>
     public bool DimensionWallThickness { get; set; }

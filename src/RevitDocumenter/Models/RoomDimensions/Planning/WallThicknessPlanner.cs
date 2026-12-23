@@ -75,6 +75,11 @@ internal static class WallThicknessPlanner {
                 return false;
             }
             var alongWall = Direction.PerpendicularLeft() * position;
+            var options = Left.Room.PlanningOptions;
+            var center = Direction * ((LeftCoordinate + RightCoordinate) / 2) + alongWall;
+            if(options.Openings.Any(o => o.WallId == Id && o.Contains(center, Tolerance))) {
+                return options.AllowDimensionsInOpenings;
+            }
             return LeftFace.ContainsOnSection(Direction * LeftCoordinate + alongWall)
                    && RightFace.ContainsOnSection(Direction * RightCoordinate + alongWall);
         }
@@ -324,6 +329,10 @@ internal static class WallThicknessPlanner {
 
         void AddCandidates(double position, VirtualDimension a, VirtualDimension b, bool extendSearch = false) {
             var dimension = CreatePlan(wall, position, a, b);
+            if(!left.PlanningOptions.AllowDimensionsInOpenings
+               && ContourDimensionPlanner.HitsOpening(dimension, position, left.PlanningOptions)) {
+                return;
+            }
             if(a != null) {
                 neighbors.Remove(a);
             }

@@ -14,7 +14,7 @@
     Title="{me:LocalizationSource RoomDimensioningWindow.Title}"
     KeyDown="Window_KeyDown"
 
-    Height="665"
+    Height="695"
     Width="760"
 
     MinHeight="420"
@@ -152,6 +152,11 @@
                         Margin="0 3"
                         Content="{me:LocalizationSource RoomDimensioningWindow.DimensionDoors}"
                         IsChecked="{Binding DimensionDoors, Mode=TwoWay}" />
+                    <CheckBox
+                        Margin="0 3"
+                        Content="{me:LocalizationSource RoomDimensioningWindow.AllowDimensionsInOpenings}"
+                        IsChecked="{Binding AllowDimensionsInOpenings, Mode=TwoWay}"
+                        ToolTip="{me:LocalizationSource RoomDimensioningWindow.AllowDimensionsInOpeningsHint}" />
                     <CheckBox
                         Margin="0 3"
                         Content="{me:LocalizationSource RoomDimensioningWindow.DimensionWallThickness}"

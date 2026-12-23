@@ -28,9 +28,11 @@ internal class PlanningOptions {
     public IReadOnlyList<DoorOpeningArcObstacle> DoorOpeningArcs { get; set; } = [];
 
     /// <summary>
-    /// Границы видимых окон в координатах модели на плане.
+    /// Проёмы видимых окон и дверей, независимо от включения цепочек для них.
     /// </summary>
-    public IReadOnlyList<(Point2D Min, Point2D Max)> WindowBounds { get; set; } = [];
+    public IReadOnlyList<OpeningFootprint> Openings { get; set; } = [];
+
+    public bool AllowDimensionsInOpenings { get; set; }
 
     public IReadOnlyList<Segment2D> GridLines { get; set; } = [];
 

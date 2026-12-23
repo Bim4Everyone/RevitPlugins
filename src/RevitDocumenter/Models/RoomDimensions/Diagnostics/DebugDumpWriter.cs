@@ -81,7 +81,11 @@ internal class DebugDumpWriter {
                 result.IgnoreBeaconPartitions,
                 result.BeaconPartitionText
             },
-            OpeningSettings = new { result.DimensionWindows, result.DimensionDoors },
+            OpeningSettings = new {
+                result.DimensionWindows,
+                result.DimensionDoors,
+                result.AllowDimensionsInOpenings
+            },
             WallThicknessSettings = new { result.DimensionWallThickness },
             OverallDimensionSettings = new { result.SkipOverallForShortChains, result.ShortChainMaxSegments },
             result.AreaDiagnostics,

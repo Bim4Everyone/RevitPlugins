@@ -16,17 +16,19 @@ internal static class OpeningDimensionPlanner {
     private const double _wallEndTolerance = 1.0 / 304.8;
 
     internal sealed class Opening {
-        public Opening(ElementId id, DimensionAnchor start, DimensionAnchor end, bool opensIntoRoom) {
+        public Opening(ElementId id, DimensionAnchor start, DimensionAnchor end, bool opensIntoRoom, bool isDoor) {
             Id = id;
             Start = start;
             End = end;
             OpensIntoRoom = opensIntoRoom;
+            IsDoor = isDoor;
         }
 
         public ElementId Id { get; }
         public DimensionAnchor Start { get; }
         public DimensionAnchor End { get; }
         public bool OpensIntoRoom { get; }
+        public bool IsDoor { get; }
     }
 
     internal sealed class WallSide {
@@ -45,9 +47,10 @@ internal static class OpeningDimensionPlanner {
         IEnumerable<WallSide> wallSides,
         Func<RoomRunResult, VirtualDimension, bool> verifyDimension) {
         var placed = new HashSet<ElementId>();
-        foreach(var side in wallSides.OrderBy(s => s.Openings.Count(o => o.OpensIntoRoom))
-                    .ThenByDescending(s => Math.Abs(s.Room.Contour.Outer.SignedArea)
-                                           - s.Room.Contour.Inners.Sum(l => Math.Abs(l.SignedArea)))) {
+        var sides = wallSides.OrderBy(s => s.Openings.Count(o => o.OpensIntoRoom))
+            .ThenByDescending(s => Math.Abs(s.Room.Contour.Outer.SignedArea)
+                                   - s.Room.Contour.Inners.Sum(l => Math.Abs(l.SignedArea))).ToList();
+        foreach(var side in sides) {
             var openings = side.Openings.Where(o => !placed.Contains(o.Id)).OrderBy(o => o.Start.Coordinate).ToList();
             if(openings.Count == 0) {
                 continue;
@@ -58,8 +61,51 @@ internal static class OpeningDimensionPlanner {
                 side.Room.PlanningLog.Add($"Цепочка проёмов {openingsText}: первый ярус стены "
                                           + $"[{string.Join(", ", side.WallDimension.Sources)}]");
             } else {
-                side.Room.PlanningLog.Add($"Цепочка проёмов {openingsText}: подходящее положение не найдено");
+                side.Room.PlanningLog.Add($"Цепочка проёмов {openingsText}: первый ярус недоступен");
             }
+        }
+
+        // Сначала ищем сторону, где можно оставить общий размер за дверным рядом.
+        foreach(var side in sides) {
+            var total = FindTotal(side);
+            if(total is null) {
+                continue;
+            }
+            foreach(var door in side.Openings.OrderBy(o => o.Start.Coordinate)
+                        .Where(o => o.IsDoor && !placed.Contains(o.Id))) {
+                if(TryOppositePier(side, door) || TryPlaceDoor(side, door, verifyDimension, total)) {
+                    placed.Add(door.Id);
+                }
+            }
+        }
+
+        // Отдельный ряд нужен только после проверки полной цепочки с обеих сторон стены.
+        foreach(var side in sides) {
+            foreach(var door in side.Openings.Where(o => o.IsDoor && !placed.Contains(o.Id))) {
+                if(TryPlaceDoor(side, door, verifyDimension)) {
+                    placed.Add(door.Id);
+                } else {
+                    side.Room.PlanningLog.Add($"Дверь {door.Id}: отдельный ряд с этой стороны не размещён");
+                }
+            }
+        }
+
+        static VirtualDimension FindTotal(WallSide side) {
+            return side.Room.Dimensions.FirstOrDefault(d => d.Kind == "Contour" && d.Anchors.Count == 2
+                && d.Sources.Contains(side.WallDimension.Sources[0])
+                && HasWallSpan(d, side.WallDimension, _wallEndTolerance));
+        }
+
+        // Перед повторным переносом общего размера проверяем простенок с другой стороны стены.
+        bool TryOppositePier(WallSide side, Opening door) {
+            if(side.Openings.Count < 2 || !side.Room.Dimensions.Any(d => d.Kind == "Openings"
+               && d.Sources.Contains(side.WallDimension.Sources[0]))) {
+                return false;
+            }
+            var other = sides.FirstOrDefault(s => s.Room != side.Room && s.Openings.Count == 1
+                && s.Openings[0].Id == door.Id);
+            return other != null && TryPlaceDoor(other, other.Openings[0], verifyDimension,
+                FindTotal(other), withPierOnly: true);
         }
     }
 
@@ -80,6 +126,197 @@ internal static class OpeningDimensionPlanner {
         return anchors;
     }
 
+    private static VirtualDimension CreateChain(
+        VirtualDimension basis, List<DimensionAnchor> anchors, IEnumerable<Opening> openings) {
+        return new VirtualDimension {
+            Kind = "Openings",
+            Direction = basis.Direction,
+            Side = basis.Side,
+            LinePosition = basis.LinePosition,
+            ContourPosition = basis.ContourPosition,
+            Z = basis.Z,
+            SourceLoopIndex = basis.SourceLoopIndex,
+            Anchors = anchors,
+            Sources = [..basis.Sources, ..openings.Select(o => $"Проём {o.Id}")]
+        };
+    }
+
+    private static bool TryPlaceDoor(
+        WallSide side, Opening door, Func<RoomRunResult, VirtualDimension, bool> verifyDimension,
+        VirtualDimension total = null, bool withPierOnly = false) {
+        var room = side.Room;
+        var options = room.PlanningOptions;
+        var basis = side.WallDimension;
+        var shape = new ContourDimensionPlanner.RoomShape(room.Contour);
+        var baseline = TextConflictCounter.GetLayoutProblems(room.Dimensions, shape.ContainsShape, options);
+        var original = ChainLayoutRefiner.Capture(room.Dimensions);
+        foreach(var anchors in GetDoorAnchors(side, door)) {
+            if(withPierOnly && anchors.Count == 2) {
+                continue;
+            }
+            var chain = CreateChain(basis, anchors, [door]);
+            // Если дверь занимает весь пролёт, размер стены уже показывает ту же ширину.
+            if(anchors.Count == 2 && room.Dimensions.Any(d => SameDirection(d, chain)
+               && d.Sources.Contains(basis.Sources[0]) && HasWallSpan(d, chain, _wallEndTolerance))) {
+                room.PlanningLog.Add($"Дверь {door.Id}: ширина уже указана в размере стены");
+                return true;
+            }
+            List<VirtualDimension> layout = [..room.Dimensions, chain];
+            // Для одной ширины у уступа достаточно бокового запаса в половину высоты текста.
+            double clearance = anchors.Count == 2 ? Math.Min(options.Offset, options.TextSize / 2) : options.Offset;
+            foreach(double position in GetDoorPositions(basis, anchors.Count == 2, options)) {
+                if(total != null && (position - total.LinePosition) * chain.SideSign
+                   > options.TextSize / 2 + options.CoordinateTolerance) {
+                    break;
+                }
+                chain.LinePosition = basis.LinePosition;
+                // У отдельного ряда разрешаем штрих в окне. Общий запрет для всей линии проверяет IsFit.
+                if(total != null && ContourDimensionPlanner.MovesTickIntoWindow(chain, position, options)) {
+                    continue;
+                }
+                chain.LinePosition = position;
+                var log = new List<string>();
+                bool accepted = false;
+                try {
+                    if(total != null && !MakeRoomForDoor(room, shape, chain, total, log)) {
+                        continue;
+                    }
+                    if(!IsFit(shape, chain, position, room.Dimensions, options, clearance)) {
+                        continue;
+                    }
+                    chain.TextOffsets.Clear();
+                    if(!PlaceDoorText(layout, chain, log)) {
+                        continue;
+                    }
+                    if(total != null && anchors.Count == 2 && chain.TextOffsets.TryGetValue(0, out var offset)
+                       && offset.Mode != TextConflictCounter.ShiftAlong) {
+                        continue;
+                    }
+                    accepted = verifyDimension(room, chain);
+                    if(!accepted) {
+                        break;
+                    }
+                } finally {
+                    if(!accepted) {
+                        ChainLayoutRefiner.Restore(original);
+                    }
+                }
+                chain.Id = room.Dimensions.Count == 0 ? 0 : room.Dimensions.Max(d => d.Id) + 1;
+                if(total != null && HasWallSpan(total, chain, _wallEndTolerance)) {
+                    chain.OpeningWallTotal = total;
+                }
+                room.Dimensions.Add(chain);
+                room.PlanningLog.AddRange(log);
+                room.PlanningLog.Add($"Дверь {door.Id}: отдельный ряд, сегментов {anchors.Count - 1}");
+                return true;
+            }
+        }
+        return false;
+
+        bool PlaceDoorText(List<VirtualDimension> layout, VirtualDimension chain, List<string> log) {
+            var movable = NewProblems(layout).Select(p => p.Dimension).ToHashSet();
+            movable.Add(chain);
+            TextConflictCounter.Place(layout, shape.ContainsShape, shape.Segments, options, log, movable);
+            foreach(var (dimension, segment) in NewProblems(layout)) {
+                var offset = TextConflictCounter.FindAlongPrintOffset(dimension, segment, layout, shape, options);
+                if(offset is null && dimension == chain) {
+                    offset = TextConflictCounter.FindOpeningEndLeader(chain, segment, layout, shape, options);
+                }
+                if(offset != null) {
+                    dimension.TextOffsets[segment] = offset;
+                }
+            }
+            return !NewProblems(layout).Any();
+        }
+
+        IEnumerable<(VirtualDimension Dimension, int Segment)> NewProblems(List<VirtualDimension> layout) {
+            return TextConflictCounter.GetLayoutProblems(layout, shape.ContainsShape, options).Except(baseline);
+        }
+    }
+
+    private static bool MakeRoomForDoor(
+        RoomRunResult room, ContourDimensionPlanner.RoomShape shape, VirtualDimension chain,
+        VirtualDimension total, List<string> log) {
+        var options = room.PlanningOptions;
+        double step = Math.Max(options.TierStep, options.TextSize + options.TextGap);
+        double target = chain.LinePosition + chain.SideSign * step;
+        double shift = (target - total.LinePosition) * chain.SideSign;
+        if(shift <= options.CoordinateTolerance) {
+            return true;
+        }
+        // Соседний габарит можно отодвинуть на недостающую часть шага без каскада переносов.
+        var blockers = room.Dimensions.Where(d => d != total && SameDirection(d, total)
+            && Math.Min(d.Max, total.Max) - Math.Max(d.Min, total.Min) > options.CoordinateTolerance
+            && (d.LinePosition - total.LinePosition) * chain.SideSign > 0
+            && (d.LinePosition - target) * chain.SideSign < step - options.CoordinateTolerance).ToList();
+        if(blockers.Count > 1) {
+            return false;
+        }
+        // Без препятствия обычную пару ярусов уже проверили в TryPlace.
+        bool windowTick = ContourDimensionPlanner.MovesTickIntoWindow(total, target, options);
+        if(blockers.Count == 0 && !windowTick) {
+            return false;
+        }
+        if(blockers.Count == 1) {
+            var neighbor = blockers[0];
+            double next = target + chain.SideSign * step;
+            if(neighbor.Kind != "Contour" || Math.Abs(next - neighbor.LinePosition) > options.TextSize
+               || ContourDimensionPlanner.MovesTextAcrossIgnoredWall(neighbor, next, options)
+               || !IsFit(shape, neighbor, next, room.Dimensions, options)) {
+                return false;
+            }
+            neighbor.LinePosition = next;
+            neighbor.TextOffsets.Clear();
+            log.Add($"Для ряда проёма сдвинут соседний размер [{string.Join(", ", neighbor.Sources)}]");
+        }
+        // Только для габарита той же стены допускаем засечку у окна на поперечной границе.
+        if(total.Anchors.Any(a => a.WitnessLength(target) > options.MaxWitnessLine + options.CoordinateTolerance)
+           || ContourDimensionPlanner.MovesTextAcrossIgnoredWall(total, target, options)
+           || !ContourDimensionPlanner.IsLocalChainPositionValid(
+               shape, total, target, room.Dimensions, options, allowWindowTick: true)) {
+            return false;
+        }
+        total.LinePosition = target;
+        total.TextOffsets.Clear();
+        log.Add($"Общий размер [{total.Sources[0]}] отнесён за ряд проёма на "
+                + $"{UnitUtilsHelper.ConvertFromInternalValue(shift):0.#} мм"
+                + (windowTick ? ", крайняя засечка в границах окна" : ""));
+        return true;
+    }
+
+    private static IEnumerable<double> GetDoorPositions(
+        VirtualDimension basis, bool widthOnly, PlanningOptions options) {
+        double step = Math.Max(options.TierStep, options.TextSize + options.TextGap);
+        if(!widthOnly) {
+            for(int i = 0; i <= 2 * _extraHalfTiers; i++) {
+                yield return basis.LinePosition + basis.SideSign * i * step / 4;
+            }
+            yield break;
+        }
+        // Для двух откосов проверяем три яруса с шагом в восьмую часть яруса.
+        const int subdivisions = 8;
+        for(int i = 0; i <= 3 * subdivisions; i++) {
+            double distance = options.Offset + i * step / subdivisions;
+            if(distance > options.MaxWitnessLine + options.CoordinateTolerance) {
+                yield break;
+            }
+            yield return basis.ContourPosition + basis.SideSign * distance;
+        }
+    }
+
+    private static IEnumerable<List<DimensionAnchor>> GetDoorAnchors(WallSide side, Opening door) {
+        var basis = side.WallDimension;
+        var anchors = GetChainAnchors(basis, [door.Start, door.End]);
+        if(side.Openings.Count == 1 && anchors.Count > 2) {
+            yield return anchors;
+            if(anchors.Count == 4) {
+                yield return [anchors[0], door.Start, door.End];
+                yield return [door.Start, door.End, anchors[3]];
+            }
+        }
+        yield return [door.Start, door.End];
+    }
+
     private static bool TryPlace(
         WallSide side, List<Opening> openings, Func<RoomRunResult, VirtualDimension, bool> verifyDimension) {
         var room = side.Room;
@@ -91,17 +328,7 @@ internal static class OpeningDimensionPlanner {
             .Any(gap => gap <= options.CoordinateTolerance)) {
             return false;
         }
-        var chain = new VirtualDimension {
-            Kind = "Openings",
-            Direction = basis.Direction,
-            Side = basis.Side,
-            LinePosition = basis.LinePosition,
-            ContourPosition = basis.ContourPosition,
-            Z = basis.Z,
-            SourceLoopIndex = basis.SourceLoopIndex,
-            Anchors = anchors,
-            Sources = [..basis.Sources, ..openings.Select(o => $"Проём {o.Id}")]
-        };
+        var chain = CreateChain(basis, anchors, openings);
         var shape = new ContourDimensionPlanner.RoomShape(room.Contour);
         var baseline = TextConflictCounter.GetLayoutProblems(room.Dimensions, shape.ContainsShape, options);
         double step = Math.Max(options.TierStep, options.TextSize + options.TextGap);
@@ -261,9 +488,8 @@ internal static class OpeningDimensionPlanner {
         var baseline = TextConflictCounter.GetLayoutProblems(layout, shape.ContainsShape, options);
         bool accepted = false;
         try {
-            for(int i = 0; i < _crossingLineAttempts; i++) {
+            foreach(double distance in GetDistances()) {
                 Restore();
-                double distance = Math.Max(options.TierStep, options.TextSize) + i * options.TextSize / 4;
                 double shift = crossing.SideSign * distance;
                 double position = start + shift;
                 if(distance <= options.CoordinateTolerance || !IsFit(shape, crossing, position, layout, options)) {
@@ -300,6 +526,27 @@ internal static class OpeningDimensionPlanner {
         } finally {
             if(!accepted) {
                 Restore();
+            }
+        }
+
+        IEnumerable<double> GetDistances() {
+            double tier = Math.Max(options.TierStep, options.TextSize);
+            double step = options.TextSize / 4;
+            // Если полный шаг заводит засечку в окно, проверяем свободное место перед откосом.
+            if(step > options.CoordinateTolerance && ContourDimensionPlanner.MovesTickIntoWindow(
+                   crossing, start + crossing.SideSign * tier, options)) {
+                // Оставляем до границы окна ещё половину высоты текста под наклонный штрих.
+                double tick = options.TextSize / 2 - 2 * options.CoordinateTolerance;
+                for(double distance = step; distance < tier - options.CoordinateTolerance; distance += step) {
+                    double end = start + crossing.SideSign * (distance + tick);
+                    if(ContourDimensionPlanner.MovesTickIntoWindow(crossing, end, options)) {
+                        break;
+                    }
+                    yield return distance;
+                }
+            }
+            for(int i = 0; i < _crossingLineAttempts; i++) {
+                yield return tier + i * step;
             }
         }
 
@@ -342,10 +589,11 @@ internal static class OpeningDimensionPlanner {
 
     private static bool IsFit(
         ContourDimensionPlanner.RoomShape shape, VirtualDimension dimension, double position,
-        List<VirtualDimension> dimensions, PlanningOptions options) {
+        List<VirtualDimension> dimensions, PlanningOptions options, double? minimumOffset = null) {
         return dimension.Anchors.All(a => a.WitnessLength(position)
                                          <= options.MaxWitnessLine + options.CoordinateTolerance)
-               && ContourDimensionPlanner.IsLocalChainPositionValid(shape, dimension, position, dimensions, options);
+               && ContourDimensionPlanner.IsLocalChainPositionValid(
+                   shape, dimension, position, dimensions, options, minimumOffset: minimumOffset);
     }
 
     private static bool SameDirection(VirtualDimension a, VirtualDimension b) {

@@ -120,8 +120,9 @@ internal sealed class OpeningReferenceResolver {
         double width = UnitUtilsHelper.ConvertFromInternalValue(anchors[1].Coordinate - anchors[0].Coordinate);
         string source = anchors == cut ? "грани выреза стены" : "плоскости семейства";
         room.PlanningLog.Add($"Проём {instance.Id}: {source}, ширина {width:0.#} мм");
+        bool isDoor = instance.Category?.Id == new ElementId(BuiltInCategory.OST_Doors);
         return new OpeningDimensionPlanner.Opening(instance.Id, anchors[0], anchors[1],
-            OpensIntoRoom(room.PlanningOptions, instance, line));
+            isDoor && OpensIntoRoom(room.PlanningOptions, instance, line), isDoor);
     }
 
     private List<DimensionAnchor> GetCutAnchors(Wall wall, ElementId openingId, VirtualDimension basis) {
@@ -248,9 +249,6 @@ internal sealed class OpeningReferenceResolver {
     }
 
     private static bool OpensIntoRoom(PlanningOptions options, FamilyInstance instance, ContourLine line) {
-        if(instance.Category?.Id != new ElementId(BuiltInCategory.OST_Doors)) {
-            return false;
-        }
 #if REVIT_2024_OR_GREATER
         long id = instance.Id.Value;
 #else

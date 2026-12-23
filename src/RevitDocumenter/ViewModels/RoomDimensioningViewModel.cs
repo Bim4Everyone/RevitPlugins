@@ -39,6 +39,7 @@ internal class RoomDimensioningViewModel : BaseViewModel {
     private bool _debugMode;
     private bool _dimensionWindows;
     private bool _dimensionDoors;
+    private bool _allowDimensionsInOpenings;
     private bool _dimensionWallThickness;
     private bool _skipOverallForShortChains;
     private string _shortChainMaxSegmentsText;
@@ -143,6 +144,11 @@ internal class RoomDimensioningViewModel : BaseViewModel {
         set => RaiseAndSetIfChanged(ref _dimensionDoors, value);
     }
 
+    public bool AllowDimensionsInOpenings {
+        get => _allowDimensionsInOpenings;
+        set => RaiseAndSetIfChanged(ref _allowDimensionsInOpenings, value);
+    }
+
     public bool DimensionWallThickness {
         get => _dimensionWallThickness;
         set => RaiseAndSetIfChanged(ref _dimensionWallThickness, value);
@@ -234,6 +240,7 @@ internal class RoomDimensioningViewModel : BaseViewModel {
             DebugMode = _settings.Debug.Enabled;
             DimensionWindows = _settings.Layout.DimensionWindows;
             DimensionDoors = _settings.Layout.DimensionDoors;
+            AllowDimensionsInOpenings = _settings.Layout.AllowDimensionsInOpenings;
             DimensionWallThickness = _settings.Layout.DimensionWallThickness;
             SkipOverallForShortChains = _settings.Layout.SkipOverallForShortChains;
             ShortChainMaxSegmentsText = _settings.Layout.ShortChainMaxSegments.ToString(CultureInfo.InvariantCulture);
@@ -300,6 +307,7 @@ internal class RoomDimensioningViewModel : BaseViewModel {
         if(_settings.Debug.Enabled == DebugMode
            && _settings.Layout.DimensionWindows == DimensionWindows
            && _settings.Layout.DimensionDoors == DimensionDoors
+           && _settings.Layout.AllowDimensionsInOpenings == AllowDimensionsInOpenings
            && _settings.Layout.DimensionWallThickness == DimensionWallThickness
            && _settings.Layout.SkipOverallForShortChains == SkipOverallForShortChains
            && _settings.Layout.ShortChainMaxSegments == shortChainMaxSegments
@@ -311,6 +319,7 @@ internal class RoomDimensioningViewModel : BaseViewModel {
         _settings.Debug.Enabled = DebugMode;
         _settings.Layout.DimensionWindows = DimensionWindows;
         _settings.Layout.DimensionDoors = DimensionDoors;
+        _settings.Layout.AllowDimensionsInOpenings = AllowDimensionsInOpenings;
         _settings.Layout.DimensionWallThickness = DimensionWallThickness;
         _settings.Layout.SkipOverallForShortChains = SkipOverallForShortChains;
         _settings.Layout.ShortChainMaxSegments = shortChainMaxSegments;

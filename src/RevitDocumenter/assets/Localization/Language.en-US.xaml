@@ -79,6 +79,8 @@
     <system:String x:Key="RoomDimensioningWindow.IgnoreBeaconPartitions">Ignore indicative partitions</system:String>
     <system:String x:Key="RoomDimensioningWindow.DimensionWindows">Dimension windows</system:String>
     <system:String x:Key="RoomDimensioningWindow.DimensionDoors">Dimension doors</system:String>
+    <system:String x:Key="RoomDimensioningWindow.AllowDimensionsInOpenings">Allow dimensions in window and door openings</system:String>
+    <system:String x:Key="RoomDimensioningWindow.AllowDimensionsInOpeningsHint">Allows dimension lines and ticks in openings. Text and leaders are still checked against leaves and swing arcs.</system:String>
     <system:String x:Key="RoomDimensioningWindow.DimensionWallThickness">Dimension wall thicknesses between rooms</system:String>
     <system:String x:Key="RoomDimensioningWindow.SkipOverallForShortChains">Skip overall dimensions for short chains</system:String>
     <system:String x:Key="RoomDimensioningWindow.ShortChainMaxSegments">Maximum segments (1–5)</system:String>

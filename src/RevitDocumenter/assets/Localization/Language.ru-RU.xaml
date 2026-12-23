@@ -79,6 +79,8 @@
     <system:String x:Key="RoomDimensioningWindow.IgnoreBeaconPartitions">Игнорировать маячковые перегородки</system:String>
     <system:String x:Key="RoomDimensioningWindow.DimensionWindows">Размеры окон</system:String>
     <system:String x:Key="RoomDimensioningWindow.DimensionDoors">Размеры дверей</system:String>
+    <system:String x:Key="RoomDimensioningWindow.AllowDimensionsInOpenings">Можно ставить размеры в оконных и дверных проёмах</system:String>
+    <system:String x:Key="RoomDimensioningWindow.AllowDimensionsInOpeningsHint">Разрешает размерные линии и засечки в проёмах. Проверки текста и выносок у полотен и дуг сохраняются.</system:String>
     <system:String x:Key="RoomDimensioningWindow.DimensionWallThickness">Толщины стен между помещениями</system:String>
     <system:String x:Key="RoomDimensioningWindow.SkipOverallForShortChains">Пропускать общий размер короткой цепочки</system:String>
     <system:String x:Key="RoomDimensioningWindow.ShortChainMaxSegments">Максимум сегментов (1–5)</system:String>

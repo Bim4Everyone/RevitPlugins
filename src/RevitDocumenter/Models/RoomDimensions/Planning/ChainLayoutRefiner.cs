@@ -15,7 +15,7 @@ internal static class ChainLayoutRefiner {
     /// <summary>
     /// Снимок изменяемой части плана; TextOffset неизменяем, копируется только словарь.
     /// </summary>
-    private class DimensionState {
+    internal class DimensionState {
         public DimensionState(VirtualDimension dimension) {
             Dimension = dimension;
             Position = dimension.LinePosition;
@@ -113,11 +113,11 @@ internal static class ChainLayoutRefiner {
         log.AddRange(bestLog.Select(line => "Локальная раскладка: " + line));
     }
 
-    private static List<DimensionState> Capture(List<VirtualDimension> dimensions) {
+    internal static List<DimensionState> Capture(List<VirtualDimension> dimensions) {
         return dimensions.Select(d => new DimensionState(d)).ToList();
     }
 
-    private static void Restore(List<DimensionState> states) {
+    internal static void Restore(List<DimensionState> states) {
         foreach(var state in states) {
             state.Dimension.LinePosition = state.Position;
             state.Dimension.TextOffsets.Clear();

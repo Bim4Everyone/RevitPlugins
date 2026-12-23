@@ -79,6 +79,13 @@ internal class DimensioningAreaBuilder {
                     }
                 }
             }
+            if(members.Count == 1 && first.Error is null && first.Outer != null
+               && first.Outer.Lines.Any(l => separators.Contains(l.SourceId))
+               && string.Equals(first.Room.get_Parameter(BuiltInParameter.ROOM_NAME)?.AsString()?.Trim(),
+                   "Балкон", StringComparison.OrdinalIgnoreCase)) {
+                diagnostics.Add($"Балкон {first.Room.Id}: пропущен по настройке игнорирования разделителей");
+                continue;
+            }
             var area = new RoomContour(first.RoomType) { BoundaryLocation = first.BoundaryLocation };
             area.IgnoredSourceIds.UnionWith(beaconIds);
             var result = new RoomRunResult(area, members);
