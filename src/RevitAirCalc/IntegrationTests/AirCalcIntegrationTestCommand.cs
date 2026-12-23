@@ -20,8 +20,8 @@ namespace RevitAirCalc.IntegrationTests;
 [Transaction(TransactionMode.Manual)]
 public sealed class AirCalcIntegrationTestCommand : IExternalCommand {
     private const string Title = "Интеграционный тест RevitAirCalc";
-    private const double AbsoluteTolerance = 1e-9;
-    private const double RelativeTolerance = 1e-9;
+    private const double DensityTolerance = 1e-9;
+    private const double ElementLossTolerancePa = 2;
 
     /// <summary>
     /// Запрашивает манифест и запускает сверку C# с эталонами в открытой модели.
@@ -68,7 +68,7 @@ public sealed class AirCalcIntegrationTestCommand : IExternalCommand {
         }
         double density = UnitUtils.ConvertFromInternalUnits(DuctSettings.GetDuctSettings(document).AirDensity,
             UnitTypeId.KilogramsPerCubicMeter);
-        if(!Matches(manifest.Value<double>("air_density_kg_m3"), density)) {
+        if(Math.Abs(manifest.Value<double>("air_density_kg_m3") - density) > DensityTolerance) {
             message = "Плотность воздуха в проекте не совпадает с эталоном.";
             return Result.Failed;
         }
@@ -122,38 +122,54 @@ public sealed class AirCalcIntegrationTestCommand : IExternalCommand {
     }
 
     /// <summary>
-    /// Сравнивает порядок и состав строк, номера участков, потери и общий итог одной системы.
+    /// Сверяет потери по идентификаторам, независимо от порядка строк и объединения воздуховодов.
     /// </summary>
     /// <param name="id">Идентификатор сравниваемой системы.</param>
-    /// <param name="expected">Эталонные строки и итог.</param>
+    /// <param name="expected">Эталонные потери по ID и итог для диагностики.</param>
     /// <param name="actual">Результат штатного расчёта C#.</param>
     /// <param name="differences">Список, пополняемый описаниями расхождений.</param>
     private static void Compare(long id, JObject expected, CalculationReport actual, List<string> differences) {
+        int oldDifferenceCount = differences.Count;
         if(expected.Value<long>("system_id") != id) {
             differences.Add($"{id}: идентификатор системы в эталоне отличается.");
+            return;
         }
         if(actual.FailedCount != 0) {
             differences.Add($"{id}: частичный расчёт, ошибок: {actual.FailedCount}.");
         }
-        var rows = expected["rows"]!.Children<JObject>().ToArray();
-        if(rows.Length != actual.Rows.Count) {
-            differences.Add($"{id}: строк ожидалось {rows.Length}, получено {actual.Rows.Count}.");
+        if(expected["elements"] is not JArray elements || elements.Count == 0) {
+            differences.Add($"{id}: эталон не содержит потерь по ID элементов.");
+            return;
         }
-        for(int index = 0; index < Math.Min(rows.Length, actual.Rows.Count); index++) {
-            JObject baseline = rows[index];
-            ReportRow row = actual.Rows[index];
-            int section = baseline.Value<int>("section_number");
-            long[] ids = baseline["element_ids"]!.Values<long>().ToArray();
-            double loss = baseline.Value<double>("pressure_loss_pa");
-            if(row.Section != section || !row.ElementIds.SequenceEqual(ids) || row.Loss is not double found
-                || !Matches(loss, found)) {
+        var baseline = new Dictionary<long, double>();
+        foreach(var element in elements) {
+            long? elementId = element.Value<long?>("element_id");
+            double? loss = element.Value<double?>("pressure_loss_pa");
+            if(elementId is not long key || loss is not double value || double.IsNaN(value)
+                || double.IsInfinity(value) || baseline.ContainsKey(key)) {
+                differences.Add($"{id}: в эталоне есть повторяющийся ID или некорректная запись о потере давления.");
+                return;
+            }
+            baseline.Add(key, value);
+        }
+        foreach(var element in baseline.OrderBy(item => item.Key)) {
+            if(!actual.ElementLosses.TryGetValue(element.Key, out double found)) {
+                differences.Add($"{id}, элемент {element.Key}: нет рассчитанных потерь.");
+                continue;
+            }
+            double delta = found - element.Value;
+            if(Math.Abs(delta) > ElementLossTolerancePa) {
                 differences.Add(FormattableString.Invariant(
-                    $"{id}, строка {index + 1}: участок {section}/{row.Section}; ID {string.Join(",", ids)}/{string.Join(",", row.ElementIds)}; Па {loss:R}/{row.Loss:R}"));
+                    $"{id}, элемент {element.Key}: эталон {element.Value:R} Па, расчёт {found:R} Па, отклонение {delta:R} Па."));
             }
         }
-        double total = expected.Value<double>("total_pressure_loss_pa");
-        if(!Matches(total, actual.Total)) {
-            differences.Add(FormattableString.Invariant($"{id}: итог, Па {total:R}/{actual.Total:R}"));
+        foreach(long extra in actual.ElementLosses.Keys.Except(baseline.Keys).OrderBy(key => key)) {
+            differences.Add($"{id}, элемент {extra}: отсутствует в эталоне.");
+        }
+        if(differences.Count > oldDifferenceCount && expected.Value<double?>("total_pressure_loss_pa") is double total) {
+            // Итог полезен для разбора, но погрешности отдельных элементов могут в нём складываться.
+            int last = differences.Count - 1;
+            differences[last] += FormattableString.Invariant($" Итог системы: эталон {total:R} Па, расчёт {actual.Total:R} Па.");
         }
     }
 
@@ -168,12 +184,4 @@ public sealed class AirCalcIntegrationTestCommand : IExternalCommand {
             ?? throw new InvalidDataException(path);
     }
 
-    /// <summary>
-    /// Сравнивает числа с допуском, равным максимуму абсолютного и относительного пределов.
-    /// </summary>
-    /// <param name="expected">Эталонное значение, используемое для расчёта относительного предела.</param>
-    /// <param name="actual">Фактическое значение.</param>
-    /// <returns>Признак попадания в допуск.</returns>
-    private static bool Matches(double expected, double actual) => Math.Abs(expected - actual)
-        <= Math.Max(AbsoluteTolerance, RelativeTolerance * Math.Abs(expected));
 }

@@ -94,6 +94,8 @@ internal sealed class AerodynamicsCalculator(RevitRepository repository) {
         var rows = ReadRows(document, path, elementOrder.GetSections(), density, coefficients, errors,
             new HashSet<ElementId>(fittings.Excluded));
         double total = rows.Sum(row => row.Loss ?? 0);
+        var elementLosses = rows.Where(row => row.Loss.HasValue).GroupBy(row => row.ElementIds[0])
+            .ToDictionary(groupRows => groupRows.Key, groupRows => groupRows.Sum(row => row.Loss!.Value));
         var reportRows = GroupRows(rows).ToList();
         var pathIds = new HashSet<long>(rows.SelectMany(row => row.ElementIds));
         foreach(var error in errors.OrderBy(item => item.Key.GetIdValue())) {
@@ -104,7 +106,7 @@ internal sealed class AerodynamicsCalculator(RevitRepository repository) {
         if(group.Assimilate() != TransactionStatus.Committed) {
             throw new ReportException("CalculationError");
         }
-        return new CalculationReport(systemName, density, reportRows, total);
+        return new CalculationReport(systemName, density, reportRows, total, elementLosses);
     }
 
     /// <summary>Определяет ошибки чтения геометрии и данных, которые можно отметить у отдельного элемента.</summary>

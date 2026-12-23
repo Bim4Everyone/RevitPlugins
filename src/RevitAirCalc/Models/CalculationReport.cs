@@ -5,12 +5,14 @@ namespace RevitAirCalc.Models;
 /// <param name="density">Плотность воздуха в кг/м³.</param>
 /// <param name="rows">Расчётные строки после группировки по участкам.</param>
 /// <param name="total">Суммарные потери без запаса, Па.</param>
+/// <param name="elementLosses">Потери по ID до объединения строк. Для повторных сегментов хранится сумма.</param>
 internal sealed class CalculationReport(string systemName, double density, IReadOnlyList<ReportRow> rows,
-    double total) {
+    double total, IReadOnlyDictionary<long, double> elementLosses) {
     public string SystemName { get; } = systemName;
     public double Density { get; } = density;
     public IReadOnlyList<ReportRow> Rows { get; } = rows;
     public double Total { get; } = total;
+    public IReadOnlyDictionary<long, double> ElementLosses { get; } = elementLosses;
     public int FailedCount { get; } = rows.Count(row => !row.Loss.HasValue);
 }
 
