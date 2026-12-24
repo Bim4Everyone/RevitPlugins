@@ -4,6 +4,7 @@ using System.Linq;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Architecture;
 
+using dosymep.Bim4Everyone;
 using dosymep.Bim4Everyone.ProjectParams;
 using dosymep.Bim4Everyone.SystemParams;
 using dosymep.SimpleServices;
@@ -15,18 +16,17 @@ using RevitFinishing.ViewModels.Notices;
 namespace RevitFinishing.Services;
 internal class ProjectValidationService {
     private readonly FinishingValidationService _finishingValidationService;
-    private readonly RevitRepository _revitRepository;
     private readonly ILocalizationService _localizationService;
     private readonly Document _document;
 
-    public ProjectValidationService(ILocalizationService localizationService,
-                                    RevitRepository revitRepository,
-                                    FinishingValidationService finishingValidationService) {
+    /// <summary>Подготавливает проверки выбранного документа и сообщения отчёта.</summary>
+    public ProjectValidationService(
+        ILocalizationService localizationService,
+        RevitRepository revitRepository,
+        FinishingValidationService finishingValidationService) {
         _localizationService = localizationService;
-        _revitRepository = revitRepository;
         _finishingValidationService = finishingValidationService;
-
-        _document = _revitRepository.Document;
+        _document = revitRepository.Document;
     }
 
     /// <summary>Проверяет ключ отделки у выбранных помещений до группировки.</summary>
@@ -34,6 +34,30 @@ internal class ProjectValidationService {
         var key = ProjectParamsConfig.Instance.RoomFinishingType;
         var items = _finishingValidationService.CheckRoomsByKeyParameter(rooms, key, phase);
         return Group<ErrorsListViewModel>("NoKeyParam", items);
+    }
+
+    /// <summary>Собирает недостающие параметры по категориям и по ключевой спецификации.</summary>
+    public ErrorsListViewModel CheckRequiredParameters(
+        IEnumerable<Room> rooms,
+        IEnumerable<FinishingElement> finishing,
+        FinishingSchedule schedule) {
+        var elements = finishing.Select(item => item.RevitElement);
+        var categories = rooms
+            .Cast<Element>()
+            .Concat(elements)
+            .GroupBy(element => element.Category.Name)
+            .OrderBy(category => category.Key);
+        var group = Group<ErrorsListViewModel>("MissingParameters", []);
+        foreach(var category in categories) {
+            AddMissingParameters(group, category);
+        }
+
+        string scheduleName = _localizationService.GetLocalizedString("ErrorsWindow.KeySchedule");
+        foreach(var parameter in schedule.MissingParameters) {
+            group.ErrorElements.Add(new MissingParameterViewModel(parameter.Name, scheduleName));
+        }
+
+        return group;
     }
 
     /// <summary>Проверяет согласованность типов отделки помещений одного экземпляра.</summary>
@@ -67,9 +91,12 @@ internal class ProjectValidationService {
     }
 
     /// <summary>Сравнивает число типоразмеров по категориям с ключевой спецификацией.</summary>
-    public WarningsListViewModel CheckUnusedFinishing(FinishingCalculator calculator, Phase phase) {
+    public WarningsListViewModel CheckUnusedFinishing(
+        FinishingCalculator calculator,
+        Phase phase,
+        FinishingSchedule schedule) {
         var group = Group<WarningsListViewModel>("UnusedFinishingTypes", []);
-        foreach(var key in _revitRepository.GetKeyFinishingTypes()) {
+        foreach(var key in schedule.Keys) {
             if(!calculator.RoomsByFinishingType.TryGetValue(key.Name, out var type)) {
                 continue;
             }
@@ -89,6 +116,15 @@ internal class ProjectValidationService {
         }
 
         return group;
+    }
+
+    // Пустое значение допустимо. Для каждой пары параметра и категории достаточно одного отсутствия.
+    private static void AddMissingParameters(ErrorsListViewModel group, IGrouping<string, Element> category) {
+        foreach(var parameter in FinishingTypeParameters.All) {
+            if(category.Any(element => !element.IsExistsParam(parameter))) {
+                group.ErrorElements.Add(new MissingParameterViewModel(parameter.Name, category.Key));
+            }
+        }
     }
 
     // Добавляет строку с именем ключа и категорией отделки.

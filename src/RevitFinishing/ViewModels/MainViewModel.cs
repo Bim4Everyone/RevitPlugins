@@ -136,24 +136,27 @@ internal class MainViewModel : BaseViewModel {
         var selectedRooms = _revitRepository.GetRoomsByFilters(SelectedPhase, orFilters);
         _finishingInProject.SelectTypes(FinishingTypes.SelectedItems.Select(item => item.TypeId));
 
-        Errors.AddElements(_projectValidationService.CheckRoomKeys(selectedRooms, SelectedPhase));
+        var keyErrors = _projectValidationService.CheckRoomKeys(selectedRooms, SelectedPhase);
+        Errors.AddElements(keyErrors);
         Warnings.AddElements(_projectValidationService.CheckRoomBoundaries(_finishingInProject, SelectedPhase));
         Warnings.AddElements(_projectValidationService.CheckNumberParam(selectedRooms, SelectedPhase));
         Warnings.AddElements(_projectValidationService.CheckNameParam(selectedRooms, SelectedPhase));
-        if(Errors.HasItems) {
-            return;
-        }
 
         var phaseRooms = _revitRepository.GetPhaseRooms(SelectedPhase);
         var calculator = new FinishingCalculator(phaseRooms, selectedRooms, _finishingInProject);
+        var elements = calculator.FinishingElements;
+        var schedule = _revitRepository.GetFinishingSchedule();
+        Errors.AddElements(_projectValidationService.CheckRequiredParameters(selectedRooms, elements, schedule));
+        Warnings.AddElements(_projectValidationService.CheckCustomFamilies(elements, SelectedPhase));
+        if(keyErrors.ErrorElements.Count > 0) {
+            return;
+        }
+
         Errors.AddElements(_projectValidationService.CheckFinishingErrors(calculator, SelectedPhase));
+        Warnings.AddElements(_projectValidationService.CheckUnusedFinishing(calculator, SelectedPhase, schedule));
         if(!Errors.HasItems) {
             IsCalculated = WriteFinishing(calculator);
         }
-
-        var elements = calculator.FinishingElements;
-        Warnings.AddElements(_projectValidationService.CheckCustomFamilies(elements, SelectedPhase));
-        Warnings.AddElements(_projectValidationService.CheckUnusedFinishing(calculator, SelectedPhase));
     }
 
     // Записывает параметры только после прохождения блокирующих проверок.

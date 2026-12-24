@@ -8,17 +8,23 @@ namespace RevitFinishing.Models.Finishing;
 
 /// <summary>Определяет принадлежность по всей стадии и готовит отделку выбранных помещений для записи.</summary>
 internal class FinishingCalculator {
+    private readonly List<RoomElement> _rooms;
+    private Dictionary<string, FinishingType> _roomsByFinishingType;
+
+    /// <summary>Определяет участвующие экземпляры, не требуя заполненных ключей для проверки параметров.</summary>
     public FinishingCalculator(
         IEnumerable<Room> phaseRooms,
         IEnumerable<Room> selectedRooms,
         FinishingInProject finishings) {
-        var rooms = GetRoomsWithGeometry(phaseRooms, selectedRooms);
-        FinishingElements = AssignFinishing(rooms, finishings.AllFinishing);
-        RoomsByFinishingType = GroupRoomsByFinishingType(rooms);
+        _rooms = GetRoomsWithGeometry(phaseRooms, selectedRooms);
+        FinishingElements = AssignFinishing(_rooms, finishings.AllFinishing);
     }
 
     public IList<FinishingElement> FinishingElements { get; }
-    public Dictionary<string, FinishingType> RoomsByFinishingType { get; }
+
+    // Для проверки параметров экземпляров достаточно геометрии, даже если у помещения нет ключа.
+    public Dictionary<string, FinishingType> RoomsByFinishingType =>
+        _roomsByFinishingType ??= GroupRoomsByFinishingType(_rooms);
 
     // Сопоставляет две выборки по идентификатору, сохраняя геометрию соседних помещений.
     private static List<RoomElement> GetRoomsWithGeometry(

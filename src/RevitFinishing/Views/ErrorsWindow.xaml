@@ -32,6 +32,118 @@
                 Value="Center" />
         </Style>
         <DataTemplate
+            x:Key="ElementRows">
+            <ui:DataGrid
+                Margin="10"
+                MaxHeight="500"
+                CanUserResizeColumns="True"
+                CanUserReorderColumns="False"
+                CanUserSortColumns="False"
+                AutoGenerateColumns="False"
+                IsReadOnly="True"
+                HeadersVisibility="Column"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.VirtualizationMode="Recycling"
+                ItemsSource="{Binding ErrorElements}">
+                <ui:DataGrid.Columns>
+                    <DataGridTemplateColumn
+                        Width="120">
+                        <DataGridTemplateColumn.Header>
+                            <ui:TextBlock
+                                Text="{DynamicResource ErrorsWindow.IdColumn}" />
+                        </DataGridTemplateColumn.Header>
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <ui:Button
+                                    Width="100"
+                                    Margin="0,4"
+                                    Content="{Binding ElementIdInfo}"
+                                    Command="{Binding DataContext.SelectItemCommand,
+                                        RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn
+                        Width="1.2*"
+                        MinWidth="100"
+                        ElementStyle="{StaticResource CellText}"
+                        Binding="{Binding CategoryInfo}">
+                        <DataGridTextColumn.Header>
+                            <ui:TextBlock
+                                Text="{DynamicResource ErrorsWindow.CategoryColumn}" />
+                        </DataGridTextColumn.Header>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn
+                        Width="2.3*"
+                        MinWidth="100"
+                        ElementStyle="{StaticResource CellText}"
+                        Binding="{Binding ElementName}">
+                        <DataGridTextColumn.Header>
+                            <ui:TextBlock
+                                Text="{DynamicResource ErrorsWindow.NameColumn}" />
+                        </DataGridTextColumn.Header>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn
+                        Width="1.4*"
+                        MinWidth="100"
+                        ElementStyle="{StaticResource CellText}"
+                        Binding="{Binding LevelName}">
+                        <DataGridTextColumn.Header>
+                            <ui:TextBlock
+                                Text="{DynamicResource ErrorsWindow.LevelColumn}" />
+                        </DataGridTextColumn.Header>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn
+                        Width="1.1*"
+                        MinWidth="100"
+                        ElementStyle="{StaticResource CellText}"
+                        Binding="{Binding PhaseName}">
+                        <DataGridTextColumn.Header>
+                            <ui:TextBlock
+                                Text="{DynamicResource ErrorsWindow.PhaseColumn}" />
+                        </DataGridTextColumn.Header>
+                    </DataGridTextColumn>
+                </ui:DataGrid.Columns>
+            </ui:DataGrid>
+        </DataTemplate>
+        <DataTemplate
+            x:Key="ParameterRows">
+            <ui:DataGrid
+                Margin="10"
+                MaxHeight="500"
+                CanUserResizeColumns="True"
+                CanUserReorderColumns="False"
+                CanUserSortColumns="False"
+                AutoGenerateColumns="False"
+                IsReadOnly="True"
+                HeadersVisibility="Column"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.VirtualizationMode="Recycling"
+                ItemsSource="{Binding ErrorElements}">
+                <ui:DataGrid.Columns>
+                    <DataGridTextColumn
+                        Width="3*"
+                        ElementStyle="{StaticResource CellText}"
+                        Binding="{Binding ElementName}">
+                        <DataGridTextColumn.Header>
+                            <ui:TextBlock
+                                Text="{DynamicResource ErrorsWindow.ParameterColumn}" />
+                        </DataGridTextColumn.Header>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn
+                        Width="2*"
+                        ElementStyle="{StaticResource CellText}"
+                        Binding="{Binding CategoryInfo}">
+                        <DataGridTextColumn.Header>
+                            <ui:TextBlock
+                                Text="{DynamicResource ErrorsWindow.CategoryColumn}" />
+                        </DataGridTextColumn.Header>
+                    </DataGridTextColumn>
+                </ui:DataGrid.Columns>
+            </ui:DataGrid>
+        </DataTemplate>
+        <DataTemplate
             x:Key="NoticeGroup">
             <ui:CardExpander
                 Margin="0,0,0,10"
@@ -82,6 +194,7 @@
                             Content="{DynamicResource ErrorsWindow.SelectAll}"
                             Command="{Binding DataContext.SelectGroupCommand,
                                 RelativeSource={RelativeSource AncestorType=Window}}"
+                            Visibility="{Binding ShowSelection, Converter={StaticResource VisibleIfTrue}}"
                             CommandParameter="{Binding}" />
                         <ui:TextBlock
                             Grid.Column="2"
@@ -93,79 +206,27 @@
                             Text="{Binding ErrorElements.Count, StringFormat=({0})}" />
                     </Grid>
                 </ui:CardExpander.Header>
-                <ui:DataGrid
-                    Margin="10"
-                    MaxHeight="500"
-                    CanUserResizeColumns="True"
-                    CanUserReorderColumns="False"
-                    CanUserSortColumns="False"
-                    AutoGenerateColumns="False"
-                    IsReadOnly="True"
-                    HeadersVisibility="Column"
-                    VirtualizingPanel.IsVirtualizing="True"
-                    VirtualizingPanel.VirtualizationMode="Recycling"
-                    ItemsSource="{Binding ErrorElements}">
-                    <ui:DataGrid.Columns>
-                        <DataGridTemplateColumn
-                            Width="120">
-                            <DataGridTemplateColumn.Header>
-                                <ui:TextBlock
-                                    Text="{DynamicResource ErrorsWindow.IdColumn}" />
-                            </DataGridTemplateColumn.Header>
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <ui:Button
-                                        Width="100"
-                                        Margin="0,4"
-                                        Content="{Binding ElementIdInfo}"
-                                        Command="{Binding DataContext.SelectItemCommand,
-                                            RelativeSource={RelativeSource AncestorType=Window}}"
-                                        CommandParameter="{Binding}" />
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                            <DataGridTextColumn
-                                Width="1.2*"
-                                MinWidth="100"
-                                ElementStyle="{StaticResource CellText}"
-                                Binding="{Binding CategoryInfo}">
-                                <DataGridTextColumn.Header>
-                                    <ui:TextBlock
-                                        Text="{DynamicResource ErrorsWindow.CategoryColumn}" />
-                                </DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn
-                                Width="2.3*"
-                                MinWidth="100"
-                                ElementStyle="{StaticResource CellText}"
-                                Binding="{Binding ElementName}">
-                                <DataGridTextColumn.Header>
-                                    <ui:TextBlock
-                                        Text="{DynamicResource ErrorsWindow.NameColumn}" />
-                                </DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn
-                                Width="1.4*"
-                                MinWidth="100"
-                                ElementStyle="{StaticResource CellText}"
-                                Binding="{Binding LevelName}">
-                                <DataGridTextColumn.Header>
-                                    <ui:TextBlock
-                                        Text="{DynamicResource ErrorsWindow.LevelColumn}" />
-                                </DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn
-                                Width="1.1*"
-                                MinWidth="100"
-                                ElementStyle="{StaticResource CellText}"
-                                Binding="{Binding PhaseName}">
-                                <DataGridTextColumn.Header>
-                                    <ui:TextBlock
-                                        Text="{DynamicResource ErrorsWindow.PhaseColumn}" />
-                                </DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                    </ui:DataGrid.Columns>
-                </ui:DataGrid>
+                <ContentControl
+                    HorizontalContentAlignment="Stretch"
+                    Content="{Binding}">
+                    <ContentControl.Style>
+                        <Style
+                            TargetType="ContentControl">
+                            <Setter
+                                Property="ContentTemplate"
+                                Value="{StaticResource ElementRows}" />
+                            <Style.Triggers>
+                                <DataTrigger
+                                    Binding="{Binding IsParameterList}"
+                                    Value="True">
+                                    <Setter
+                                        Property="ContentTemplate"
+                                        Value="{StaticResource ParameterRows}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ContentControl.Style>
+                </ContentControl>
             </ui:CardExpander>
         </DataTemplate>
     </Window.Resources>
@@ -175,45 +236,61 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <ui:TitleBar
             Icon="{ui:SymbolIcon Warning24, FontSize=20}">
             <ui:TitleBar.Header>
-                <StackPanel
+                <ui:TextBlock
                     VerticalAlignment="Center"
-                    Orientation="Horizontal">
-                    <ui:TextBlock
-                        FontSize="14"
-                        FontWeight="DemiBold"
-                        Text="{DynamicResource ErrorsWindow.Title}" />
-                    <ui:TextBlock
-                        Margin="12,0,0,0"
-                        FontSize="14">
-                        <ui:TextBlock.Style>
-                            <Style
-                                TargetType="ui:TextBlock">
-                                <Setter
-                                    Property="Text"
-                                    Value="{DynamicResource ErrorsWindow.ErrorInfoTitle}" />
-                                <Style.Triggers>
-                                    <DataTrigger
-                                        Binding="{Binding IsCalculated}"
-                                        Value="True">
-                                        <Setter
-                                            Property="Text"
-                                            Value="{DynamicResource ErrorsWindow.WarningInfoTitle}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ui:TextBlock.Style>
-                    </ui:TextBlock>
-                </StackPanel>
+                    FontSize="14"
+                    FontWeight="DemiBold">
+                    <ui:TextBlock.Style>
+                        <Style
+                            TargetType="ui:TextBlock">
+                            <Setter
+                                Property="Text"
+                                Value="{DynamicResource ErrorsWindow.ReportHeader}" />
+                            <Style.Triggers>
+                                <DataTrigger
+                                    Binding="{Binding Warnings.HasItems}"
+                                    Value="False">
+                                    <Setter
+                                        Property="Text"
+                                        Value="{DynamicResource ErrorsWindow.ErrorsHeader}" />
+                                </DataTrigger>
+                                <DataTrigger
+                                    Binding="{Binding Errors.HasItems}"
+                                    Value="False">
+                                    <Setter
+                                        Property="Text"
+                                        Value="{DynamicResource ErrorsWindow.WarningsHeader}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ui:TextBlock.Style>
+                </ui:TextBlock>
             </ui:TitleBar.Header>
         </ui:TitleBar>
         <ui:TextBlock
             Grid.Row="1"
-            Margin="16,0"
-            Text="{Binding Selection.Message}" />
+            Margin="16,8,16,6"
+            Text="{Binding Selection.Message, TargetNullValue=''}">
+            <ui:TextBlock.Style>
+                <Style
+                    TargetType="ui:TextBlock">
+                    <Style.Triggers>
+                        <Trigger
+                            Property="Text"
+                            Value="">
+                            <Setter
+                                Property="Visibility"
+                                Value="Collapsed" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </ui:TextBlock.Style>
+        </ui:TextBlock>
         <ScrollViewer
             Grid.Row="2"
             HorizontalScrollBarVisibility="Disabled"
@@ -226,14 +303,20 @@
                         Margin="0,6,0,10"
                         Orientation="Horizontal">
                         <ui:TextBlock
-                            FontSize="16"
+                            FontSize="14"
                             FontWeight="SemiBold"
                             Text="{DynamicResource ErrorsWindow.Errors}" />
                         <ui:TextBlock
                             Margin="6,0,0,0"
-                            FontSize="16"
+                            FontSize="14"
                             FontWeight="SemiBold"
                             Text="{Binding Errors.Count, StringFormat=({0})}" />
+                        <ui:TextBlock
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            FontWeight="SemiBold"
+                            Text="{DynamicResource ErrorsWindow.ErrorsHint}" />
                     </StackPanel>
                     <ItemsControl
                         ItemTemplate="{StaticResource NoticeGroup}"
@@ -245,14 +328,20 @@
                         Margin="0,6,0,10"
                         Orientation="Horizontal">
                         <ui:TextBlock
-                            FontSize="16"
+                            FontSize="14"
                             FontWeight="SemiBold"
                             Text="{DynamicResource ErrorsWindow.Warnings}" />
                         <ui:TextBlock
                             Margin="6,0,0,0"
-                            FontSize="16"
+                            FontSize="14"
                             FontWeight="SemiBold"
                             Text="{Binding Warnings.Count, StringFormat=({0})}" />
+                        <ui:TextBlock
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            FontWeight="SemiBold"
+                            Text="{DynamicResource ErrorsWindow.WarningsHint}" />
                     </StackPanel>
                     <ItemsControl
                         ItemTemplate="{StaticResource NoticeGroup}"
@@ -260,5 +349,42 @@
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
+        <StackPanel
+            Grid.Row="3"
+            Margin="16,10"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal">
+            <ui:TextBlock
+                Margin="0,0,20,0"
+                VerticalAlignment="Center">
+                <ui:TextBlock.Style>
+                    <Style
+                        TargetType="ui:TextBlock">
+                        <Setter
+                            Property="Text"
+                            Value="{DynamicResource ErrorsWindow.ErrorInfoTitle}" />
+                        <Setter
+                            Property="Foreground"
+                            Value="{DynamicResource PaletteOrangeBrush}" />
+                        <Style.Triggers>
+                            <DataTrigger
+                                Binding="{Binding IsCalculated}"
+                                Value="True">
+                                <Setter
+                                    Property="Text"
+                                    Value="{DynamicResource ErrorsWindow.WarningInfoTitle}" />
+                                <Setter
+                                    Property="Foreground"
+                                    Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ui:TextBlock.Style>
+            </ui:TextBlock>
+            <ui:Button
+                Width="110"
+                Click="ButtonClose_Click"
+                Content="{DynamicResource ErrorsWindow.Close}" />
+        </StackPanel>
     </Grid>
 </core:WpfUIPlatformWindow>

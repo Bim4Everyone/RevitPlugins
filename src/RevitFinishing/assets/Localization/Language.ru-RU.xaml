@@ -34,8 +34,14 @@
     <system:String x:Key="ErrorsWindow.WithoutId">&lt;Без Id&gt;</system:String>
 
     <system:String x:Key="ErrorsWindow.Title">Расчёт отделки</system:String>
+    <system:String x:Key="ErrorsWindow.ReportHeader">Расчёт отделки — ошибки и предупреждения</system:String>
+    <system:String x:Key="ErrorsWindow.ErrorsHeader">Расчёт отделки — ошибки</system:String>
+    <system:String x:Key="ErrorsWindow.WarningsHeader">Расчёт отделки — предупреждения</system:String>
+    <system:String x:Key="ErrorsWindow.Close">Закрыть</system:String>
     <system:String x:Key="ErrorsWindow.Errors">Ошибки</system:String>
     <system:String x:Key="ErrorsWindow.Warnings">Предупреждения</system:String>
+    <system:String x:Key="ErrorsWindow.ErrorsHint">— необходимо устранить</system:String>
+    <system:String x:Key="ErrorsWindow.WarningsHint">— не блокируют расчёт</system:String>
     <system:String x:Key="ErrorsWindow.ErrorInfoTitle">Расчёт не выполнен</system:String>
     <system:String x:Key="ErrorsWindow.WarningInfoTitle">Расчёт выполнен</system:String>
     <system:String x:Key="ErrorsWindow.SelectAll">Выделить все элементы</system:String>
@@ -58,4 +64,8 @@
     <system:String x:Key="ErrorsWindow.CustomFamiliesHint">Проверьте расчётные значения длины, площади и объёма.</system:String>
     <system:String x:Key="ErrorsWindow.UnusedFinishingTypes">Количество типоразмеров расходится с ключевой спецификацией</system:String>
     <system:String x:Key="ErrorsWindow.UnusedFinishingTypesHint">Сравните типоразмеры в модели и в спецификации для указанных категорий.</system:String>
+    <system:String x:Key="ErrorsWindow.MissingParameters">Отсутствуют обязательные параметры отделки</system:String>
+    <system:String x:Key="ErrorsWindow.MissingParametersHint">Проверьте поля ключевой спецификации и привязку общих параметров к указанным категориям.</system:String>
+    <system:String x:Key="ErrorsWindow.ParameterColumn">Наименование параметра</system:String>
+    <system:String x:Key="ErrorsWindow.KeySchedule">Ключевая спецификация</system:String>
 </ResourceDictionary>

@@ -29,12 +29,15 @@ internal class FinishingValidationService {
             .ToList();
     }
 
-    public IList<WarningElementViewModel> CheckRoomsByKeyParameter(IEnumerable<Element> rooms,
-                                                                   ProjectParam projectParam, 
-                                                                   Phase phase) {
+    /// <summary>Находит помещения с отсутствующим или незаполненным ключом отделки.</summary>
+    public IList<WarningElementViewModel> CheckRoomsByKeyParameter(
+        IEnumerable<Element> rooms,
+        ProjectParam projectParam,
+        Phase phase) {
+        var invalid = ElementId.InvalidElementId;
         return rooms
-            .Where(x => x.GetParamValueOrDefault<ElementId>(projectParam) == ElementId.InvalidElementId)
-            .Select(x => new WarningElementViewModel(x, phase.Name, _localizationService))
+            .Where(room => room.GetParamValueOrDefault(projectParam, invalid) == invalid)
+            .Select(room => new WarningElementViewModel(room, phase.Name, _localizationService))
             .ToList();
     }
 

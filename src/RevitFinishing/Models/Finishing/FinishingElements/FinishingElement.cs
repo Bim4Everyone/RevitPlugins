@@ -95,34 +95,9 @@ internal abstract class FinishingElement {
     public void UpdateFinishingParameters(FinishingCalculator calculator) {
         FinishingType finishingType = calculator.RoomsByFinishingType[Rooms.First().RoomFinishingType];
 
-        UpdateFromSharedParam(_paramConfig.FloorFinishingType1);
-        UpdateFromSharedParam(_paramConfig.FloorFinishingType2);
-        UpdateFromSharedParam(_paramConfig.FloorFinishingType3);
-        UpdateFromSharedParam(_paramConfig.FloorFinishingType4);
-        UpdateFromSharedParam(_paramConfig.FloorFinishingType5);
-
-        UpdateFromSharedParam(_paramConfig.CeilingFinishingType1);
-        UpdateFromSharedParam(_paramConfig.CeilingFinishingType2);
-        UpdateFromSharedParam(_paramConfig.CeilingFinishingType3);
-        UpdateFromSharedParam(_paramConfig.CeilingFinishingType4);
-        UpdateFromSharedParam(_paramConfig.CeilingFinishingType5);
-
-        UpdateFromSharedParam(_paramConfig.WallFinishingType1);
-        UpdateFromSharedParam(_paramConfig.WallFinishingType2);
-        UpdateFromSharedParam(_paramConfig.WallFinishingType3);
-        UpdateFromSharedParam(_paramConfig.WallFinishingType4);
-        UpdateFromSharedParam(_paramConfig.WallFinishingType5);
-        UpdateFromSharedParam(_paramConfig.WallFinishingType6);
-        UpdateFromSharedParam(_paramConfig.WallFinishingType7);
-        UpdateFromSharedParam(_paramConfig.WallFinishingType8);
-        UpdateFromSharedParam(_paramConfig.WallFinishingType9);
-        UpdateFromSharedParam(_paramConfig.WallFinishingType10);
-
-        UpdateFromSharedParam(_paramConfig.BaseboardFinishingType1);
-        UpdateFromSharedParam(_paramConfig.BaseboardFinishingType2);
-        UpdateFromSharedParam(_paramConfig.BaseboardFinishingType3);
-        UpdateFromSharedParam(_paramConfig.BaseboardFinishingType4);
-        UpdateFromSharedParam(_paramConfig.BaseboardFinishingType5);
+        foreach(var parameter in FinishingTypeParameters.All) {
+            UpdateFromSharedParam(parameter);
+        }
 
         // Тип отделки
         UpdateFromKeyParam(Rooms, _paramConfig.FinishingType, ProjectParamsConfig.Instance.RoomFinishingType);
@@ -133,7 +108,7 @@ internal abstract class FinishingElement {
         UpdateFromSystemParam(finishingType.Rooms, _paramConfig.FinishingRoomNames, BuiltInParameter.ROOM_NAME);
         UpdateFromSystemParam(finishingType.Rooms, _paramConfig.FinishingRoomNumbers, BuiltInParameter.ROOM_NUMBER);
 
-        // Габариты отделки 
+        // Габариты отделки
         UpdateFromInstParam(_paramConfig.SizeArea, BuiltInParameter.HOST_AREA_COMPUTED);
         UpdateFromInstParam(_paramConfig.SizeVolume, BuiltInParameter.HOST_VOLUME_COMPUTED);
     }

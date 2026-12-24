@@ -34,8 +34,14 @@
     <system:String x:Key="ErrorsWindow.WithoutId">&lt;No Id&gt;</system:String>
 
     <system:String x:Key="ErrorsWindow.Title">Finishing calculation</system:String>
+    <system:String x:Key="ErrorsWindow.ReportHeader">Finishing calculation — errors and warnings</system:String>
+    <system:String x:Key="ErrorsWindow.ErrorsHeader">Finishing calculation — errors</system:String>
+    <system:String x:Key="ErrorsWindow.WarningsHeader">Finishing calculation — warnings</system:String>
+    <system:String x:Key="ErrorsWindow.Close">Close</system:String>
     <system:String x:Key="ErrorsWindow.Errors">Errors</system:String>
     <system:String x:Key="ErrorsWindow.Warnings">Warnings</system:String>
+    <system:String x:Key="ErrorsWindow.ErrorsHint">— must be resolved</system:String>
+    <system:String x:Key="ErrorsWindow.WarningsHint">— do not block calculation</system:String>
     <system:String x:Key="ErrorsWindow.ErrorInfoTitle">Calculation not completed</system:String>
     <system:String x:Key="ErrorsWindow.WarningInfoTitle">Calculation completed</system:String>
     <system:String x:Key="ErrorsWindow.SelectAll">Select all elements</system:String>
@@ -58,4 +64,8 @@
     <system:String x:Key="ErrorsWindow.CustomFamiliesHint">Check the calculated length, area and volume.</system:String>
     <system:String x:Key="ErrorsWindow.UnusedFinishingTypes">Finishing type counts differ from the key schedule</system:String>
     <system:String x:Key="ErrorsWindow.UnusedFinishingTypesHint">Compare the types in the model and the schedule for the listed categories.</system:String>
+    <system:String x:Key="ErrorsWindow.MissingParameters">Required finishing parameters are missing</system:String>
+    <system:String x:Key="ErrorsWindow.MissingParametersHint">Check the key schedule fields and shared parameter bindings for the listed categories.</system:String>
+    <system:String x:Key="ErrorsWindow.ParameterColumn">Parameter name</system:String>
+    <system:String x:Key="ErrorsWindow.KeySchedule">Key schedule</system:String>
 </ResourceDictionary>

@@ -1,3 +1,5 @@
+using System.Windows;
+
 using dosymep.SimpleServices;
 
 namespace RevitFinishing.Views;
@@ -17,4 +19,9 @@ public partial class ErrorsWindow {
     public override string PluginName => nameof(RevitFinishing);
 
     public override string ProjectConfigName => nameof(ErrorsWindow);
+
+    // Закрывает немодальное окно отчёта.
+    private void ButtonClose_Click(object sender, RoutedEventArgs e) {
+        Close();
+    }
 }
