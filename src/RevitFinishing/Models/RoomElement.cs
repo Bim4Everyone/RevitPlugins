@@ -15,18 +15,19 @@ namespace RevitFinishing.Models;
 /// <summary>Помещение и его отделка, найденная по пересечению или по расчётной точке.</summary>
 internal class RoomElement {
     private readonly List<FinishingElement> _allFinishing = [];
+    private string _roomFinishingType;
 
+    /// <summary>Подготавливает геометрию помещения для определения принадлежности отделки.</summary>
     public RoomElement(Room room, bool isSelected) {
         RevitRoom = room;
         IsSelected = isSelected;
-        RoomFinishingType = GetFinishingType(room, isSelected);
         Solid = GetRoomSolid(room);
         Bounds = GetRoomBounds(Solid);
     }
 
     public Room RevitRoom { get; }
     public bool IsSelected { get; }
-    public string RoomFinishingType { get; }
+    public string RoomFinishingType => _roomFinishingType ??= GetFinishingType(RevitRoom, IsSelected);
     public Solid Solid { get; }
     public Outline Bounds { get; }
     public IReadOnlyCollection<FinishingElement> AllFinishing => _allFinishing;

@@ -16,7 +16,6 @@ using RevitFinishing.Models;
 using RevitFinishing.Models.Finishing;
 using RevitFinishing.Services;
 using RevitFinishing.ViewModels;
-using RevitFinishing.ViewModels.Notices;
 using RevitFinishing.Views;
 
 namespace RevitFinishing;
@@ -40,57 +39,107 @@ public class RevitFinishingCommand : BasePluginCommand {
     /// Метод выполнения основного кода плагина.
     /// </summary>
     /// <param name="uiApplication">Интерфейс взаимодействия с Revit.</param>
-    /// <remarks>
-    /// В случаях, когда не используется конфигурация
-    /// или локализация требуется удалять их использование полностью во всем проекте.
-    /// </remarks>
     protected override void Execute(UIApplication uiApplication) {
-        // Создание контейнера зависимостей плагина с сервисами из платформы
-        using IKernel kernel = uiApplication.CreatePlatformServices();
+        var kernel = uiApplication.CreatePlatformServices();
+        bool reportOpen = false;
+        try {
+            var report = Run(kernel);
+            if(report != null) {
+                report.Closed += (_, _) => kernel.Dispose();
+                report.Show();
+                reportOpen = true;
+            }
+        } finally {
+            if(!reportOpen) {
+                kernel.Dispose();
+            }
+        }
+    }
 
+    // Оставляет сервисы и обработчик выделения доступными до закрытия отчёта.
+    private ErrorsWindow Run(IKernel kernel) {
+        ConfigureServices(kernel);
+        var window = kernel.Get<MainWindow>();
+        var model = (MainViewModel) window.DataContext;
+        bool? result = window.ShowDialog();
+        if(result != true) {
+            Notification(result);
+            return null;
+        }
+
+        if(!model.Errors.HasItems && !model.Warnings.HasItems) {
+            if(model.IsCalculated) {
+                Notification(true);
+            }
+
+            return null;
+        }
+
+        var service = kernel.Get<ErrorWindowService>();
+        return service.CreateWindow(model.Errors, model.Warnings, model.IsCalculated);
+    }
+
+    // Регистрирует сервисы команды и обоих окон.
+    private static void ConfigureServices(IKernel kernel) {
         // Настройка доступа к Revit
-        kernel.Bind<RevitRepository>()
+        kernel
+            .Bind<RevitRepository>()
             .ToSelf()
             .InSingletonScope();
 
-        kernel.Bind<ErrorWindowService>()
+        kernel
+            .Bind<ErrorWindowService>()
             .ToSelf()
             .InSingletonScope();
 
-        kernel.Bind<ProjectValidationService>()
+        kernel
+            .Bind<ReportSelectionHandler>()
             .ToSelf()
             .InSingletonScope();
 
-        kernel.Bind<FinishingValidationService>()
+        kernel
+            .Bind<ProjectValidationService>()
             .ToSelf()
             .InSingletonScope();
 
-        kernel.Bind<ParamCalculationService>()
+        kernel
+            .Bind<FinishingValidationService>()
             .ToSelf()
             .InSingletonScope();
 
-        kernel.Bind<FinishingFloorFactory>()
+        kernel
+            .Bind<ParamCalculationService>()
             .ToSelf()
             .InSingletonScope();
 
-        kernel.Bind<FinishingWallFactory>()
+        kernel
+            .Bind<FinishingFloorFactory>()
             .ToSelf()
             .InSingletonScope();
 
-        kernel.Bind<FinishingCeilingFactory>()
+        kernel
+            .Bind<FinishingWallFactory>()
             .ToSelf()
             .InSingletonScope();
 
-        kernel.Bind<FinishingBaseboardFactory>()
+        kernel
+            .Bind<FinishingCeilingFactory>()
             .ToSelf()
             .InSingletonScope();
 
-        kernel.Bind<FinishingInProject>()
+        kernel
+            .Bind<FinishingBaseboardFactory>()
+            .ToSelf()
+            .InSingletonScope();
+
+        kernel
+            .Bind<FinishingInProject>()
             .ToSelf()
             .InSingletonScope();
 
         // Настройка конфигурации плагина
-        kernel.Bind<PluginConfig>()
+        kernel
+            .Bind<PluginConfig>()
             .ToMethod(c => PluginConfig.GetPluginConfig(c.Kernel.Get<IConfigSerializer>()));
 
         // Используем сервис обновления тем для WinUI
@@ -98,19 +147,20 @@ public class RevitFinishingCommand : BasePluginCommand {
 
         // Настройка запуска окна
         kernel.BindMainWindow<MainViewModel, MainWindow>();
-        kernel.BindOtherWindow<ErrorsViewModel, ErrorsWindow>();
+        kernel
+            .Bind<ErrorsWindow>()
+            .ToSelf();
 
         // Настройка локализации,
         // получение имени сборки откуда брать текст
-        string assemblyName = Assembly.GetExecutingAssembly().GetName().Name;
+        string assemblyName = Assembly
+            .GetExecutingAssembly()
+            .GetName().Name;
 
         // Настройка локализации,
         // установка дефолтной локализации "ru-RU"
         kernel.UseWpfLocalization(
             $"/{assemblyName};component/assets/localization/language.xaml",
             CultureInfo.GetCultureInfo("ru-RU"));
-
-        // Вызывает стандартное уведомление
-        Notification(kernel.Get<MainWindow>());
     }
 }

@@ -1,6 +1,7 @@
 namespace RevitFinishing.ViewModels.Notices;
 
 internal interface IWarningItemViewModel {
+    string UniqueId { get; }
     string ElementIdInfo { get; }
     string ElementName { get; }
     string CategoryInfo { get; }

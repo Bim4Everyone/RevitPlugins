@@ -1,31 +1,31 @@
 using Autodesk.Revit.DB;
 
 using dosymep.SimpleServices;
-using dosymep.WPF.ViewModels;
 
 namespace RevitFinishing.ViewModels.Notices;
-internal class WarningElementViewModel : BaseViewModel, IWarningItemViewModel {
-    private readonly Element _element;
-    private readonly string _phaseName;
-    private readonly string _levelName;
-    private readonly ILocalizationService _localizationService;
 
-    public WarningElementViewModel(Element element,
-                                  string phaseName,
-                                  ILocalizationService localizationService) {
-        _element = element;
-        _phaseName = phaseName;
-        _localizationService = localizationService;
-
-        ElementId levelId = _element.LevelId;
-            _levelName = levelId != ElementId.InvalidElementId
-            ? _element.Document.GetElement(levelId).Name
-            : _localizationService.GetLocalizedString("ErrorsWindow.WithoutLevel");
+internal class WarningElementViewModel : IWarningItemViewModel {
+    /// <summary>Сохраняет значения строки до выхода из контекста команды Revit.</summary>
+    public WarningElementViewModel(Element element, string phaseName, ILocalizationService localizationService) {
+        UniqueId = element.UniqueId;
+        ElementIdInfo = element.Id.ToString();
+        ElementName = element.Name;
+        CategoryInfo = element.Category?.Name;
+        PhaseName = phaseName;
+        LevelName = GetLevelName(element, localizationService);
     }
 
-    public string ElementIdInfo => _element.Id.ToString();
-    public string ElementName => _element.Name;
-    public string CategoryInfo => _element.Category.Name;
-    public string PhaseName => _phaseName;
-    public string LevelName => _levelName;
+    public string UniqueId { get; }
+    public string ElementIdInfo { get; }
+    public string ElementName { get; }
+    public string CategoryInfo { get; }
+    public string PhaseName { get; }
+    public string LevelName { get; }
+
+    // Получает имя уровня, пока исходный документ доступен.
+    private static string GetLevelName(Element element, ILocalizationService localizationService) {
+        var levelId = element.LevelId;
+        string name = levelId == ElementId.InvalidElementId ? null : element.Document.GetElement(levelId)?.Name;
+        return name ?? localizationService.GetLocalizedString("ErrorsWindow.WithoutLevel");
+    }
 }

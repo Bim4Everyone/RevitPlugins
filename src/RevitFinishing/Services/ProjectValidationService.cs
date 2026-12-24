@@ -4,6 +4,7 @@ using System.Linq;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Architecture;
 
+using dosymep.Bim4Everyone;
 using dosymep.Bim4Everyone.ProjectParams;
 using dosymep.Bim4Everyone.SystemParams;
 using dosymep.SimpleServices;
@@ -15,127 +16,138 @@ using RevitFinishing.ViewModels.Notices;
 namespace RevitFinishing.Services;
 internal class ProjectValidationService {
     private readonly FinishingValidationService _finishingValidationService;
-    private readonly RevitRepository _revitRepository;
     private readonly ILocalizationService _localizationService;
     private readonly Document _document;
 
-    public ProjectValidationService(ILocalizationService localizationService,
-                                    RevitRepository revitRepository,
-                                    FinishingValidationService finishingValidationService) {
+    /// <summary>Подготавливает проверки выбранного документа и сообщения отчёта.</summary>
+    public ProjectValidationService(
+        ILocalizationService localizationService,
+        RevitRepository revitRepository,
+        FinishingValidationService finishingValidationService) {
         _localizationService = localizationService;
-        _revitRepository = revitRepository;
         _finishingValidationService = finishingValidationService;
-
-        _document = _revitRepository.Document;
+        _document = revitRepository.Document;
     }
 
-    public ErrorsViewModel CheckMainErrors(FinishingInProject allFinishing,
-                                           IEnumerable<Room> selectedRooms,
-                                           Phase phase) {
-        var mainErrors = new ErrorsViewModel(_localizationService);
-
-        mainErrors.AddElements(new ErrorsListViewModel(_localizationService) {
-            Description = _localizationService.GetLocalizedString("ErrorsWindow.NoFinishing"),
-            ErrorElements = [.. _finishingValidationService.CheckPhaseContainsFinishing(allFinishing, phase)]
-        });
-        mainErrors.AddElements(new ErrorsListViewModel(_localizationService) {
-            Description = _localizationService.GetLocalizedString("ErrorsWindow.NoBoundaries"),
-            ErrorElements = [.. _finishingValidationService.CheckFinishingByRoomBounding(allFinishing, phase)]
-        });
-        var finishingKeyParam = ProjectParamsConfig.Instance.RoomFinishingType;
-        mainErrors.AddElements(new ErrorsListViewModel(_localizationService) {
-            Description = _localizationService.GetLocalizedString("ErrorsWindow.NoKeyParam"),
-            ErrorElements = 
-                [.. _finishingValidationService.CheckRoomsByKeyParameter(selectedRooms, finishingKeyParam, phase)]
-        });
-
-        return mainErrors;
+    /// <summary>Проверяет ключ отделки у выбранных помещений до группировки.</summary>
+    public ErrorsListViewModel CheckRoomKeys(IEnumerable<Room> rooms, Phase phase) {
+        var key = ProjectParamsConfig.Instance.RoomFinishingType;
+        var items = _finishingValidationService.CheckRoomsByKeyParameter(rooms, key, phase);
+        return Group<ErrorsListViewModel>("NoKeyParam", items);
     }
 
-    public ErrorsViewModel CheckFinishingErrors(FinishingCalculator calculator, Phase phase) {
-        var finishingErrors = new ErrorsViewModel(_localizationService);
+    /// <summary>Собирает недостающие параметры по категориям и по ключевой спецификации.</summary>
+    public ErrorsListViewModel CheckRequiredParameters(
+        IEnumerable<Room> rooms,
+        IEnumerable<FinishingElement> finishing,
+        FinishingSchedule schedule) {
+        var elements = finishing.Select(item => item.RevitElement);
+        var categories = rooms
+            .Cast<Element>()
+            .Concat(elements)
+            .GroupBy(element => element.Category.Name)
+            .OrderBy(category => category.Key);
+        var group = Group<ErrorsListViewModel>("MissingParameters", []);
+        foreach(var category in categories) {
+            AddMissingParameters(group, category);
+        }
 
-        finishingErrors.AddElements(new ErrorsListViewModel(_localizationService) {
-            Description = _localizationService.GetLocalizedString("ErrorsWindow.DifPhases"),
-            ErrorElements = 
-                [.. _finishingValidationService.CheckFinishingByRoom(calculator.FinishingElements, phase)]
-        });
+        string scheduleName = _localizationService.GetLocalizedString("ErrorsWindow.KeySchedule");
+        foreach(var parameter in schedule.MissingParameters) {
+            group.ErrorElements.Add(new MissingParameterViewModel(parameter.Name, scheduleName));
+        }
 
-        return finishingErrors;
+        return group;
     }
 
-    public WarningsListViewModel CheckNumberParam(IEnumerable<Room> selectedRooms, Phase phase) {
-        var numberParam = SystemParamsConfig.Instance
-            .CreateRevitParam(_document, BuiltInParameter.ROOM_NUMBER);
-
-        return new WarningsListViewModel(_localizationService) {
-            Description =
-                $"{_localizationService.GetLocalizedString("ErrorsWindow.NoParam")} \"{numberParam.Name}\"",
-            ErrorElements =
-                [.. _finishingValidationService.CheckRoomsByParameter(selectedRooms, numberParam, phase)]
-        };
+    /// <summary>Проверяет согласованность типов отделки помещений одного экземпляра.</summary>
+    public ErrorsListViewModel CheckFinishingErrors(FinishingCalculator calculator, Phase phase) {
+        var items = _finishingValidationService.CheckFinishingByRoom(calculator.FinishingElements, phase);
+        return Group<ErrorsListViewModel>("DifPhases", items);
     }
 
-    public WarningsListViewModel CheckNameParam(IEnumerable<Room> selectedRooms, Phase phase) {
-        var nameParam = SystemParamsConfig.Instance
-            .CreateRevitParam(_document, BuiltInParameter.ROOM_NAME);
-
-        return new WarningsListViewModel(_localizationService) {
-            Description =
-                $"{_localizationService.GetLocalizedString("ErrorsWindow.NoParam")} \"{nameParam.Name}\"",
-            ErrorElements = 
-                [.. _finishingValidationService.CheckRoomsByParameter(selectedRooms, nameParam, phase)]
-        };
+    /// <summary>Отмечает границы помещений без исключения экземпляров из расчёта.</summary>
+    public WarningsListViewModel CheckRoomBoundaries(FinishingInProject finishing, Phase phase) {
+        var items = _finishingValidationService.CheckFinishingByRoomBounding(finishing, phase);
+        return Group<WarningsListViewModel>("NoBoundaries", items);
     }
 
-    public WarningsListViewModel CheckCustomFamilies(IEnumerable<FinishingElement> finishingElements,
-                                                     Phase phase) {
-        return new WarningsListViewModel(_localizationService) {
-            Description = _localizationService.GetLocalizedString("ErrorsWindow.CustomFamilies"),
-            ErrorElements = [.. finishingElements
-                .Where(x => x.IsCustomFamily)
-                .Select(x => new WarningElementViewModel(x.RevitElement, phase.Name, _localizationService))]
-        };
+    /// <summary>Возвращает помещения без номера.</summary>
+    public WarningsListViewModel CheckNumberParam(IEnumerable<Room> rooms, Phase phase) {
+        return CheckRoomParam(rooms, phase, BuiltInParameter.ROOM_NUMBER);
     }
 
-    public WarningsListViewModel CheckUnusedFinishing(FinishingCalculator calculator,
-                                                   Phase phase) {
-        WarningsListViewModel warningList = new WarningsListViewModel(_localizationService) {
-            Description = _localizationService.GetLocalizedString("ErrorsWindow.UnusedFinishingTypes"),
-            ErrorElements = []
-        };
+    /// <summary>Возвращает помещения без имени.</summary>
+    public WarningsListViewModel CheckNameParam(IEnumerable<Room> rooms, Phase phase) {
+        return CheckRoomParam(rooms, phase, BuiltInParameter.ROOM_NAME);
+    }
 
-        var roomsByFinishingType = calculator.RoomsByFinishingType;
-        IList<KeyFinishingType> keys = _revitRepository.GetKeyFinishingTypes();
-        foreach(var keyFinishingType in keys) {
-            if(roomsByFinishingType.TryGetValue(keyFinishingType.Name, out FinishingType finishingType)) {
-                if(finishingType.WallTypesNumber != keyFinishingType.NumberOfWalls) {
-                    string categoryName = _localizationService.GetLocalizedString("ErrorsWindow.Walls");
-                    warningList.ErrorElements.Add(
-                        new WarningScheduleKeyVM(
-                            keyFinishingType.Element, phase.Name, categoryName, _localizationService));                
-                }
-                if(finishingType.FloorTypesNumber != keyFinishingType.NumberOfFloors) {
-                    string categoryName = _localizationService.GetLocalizedString("ErrorsWindow.Floors");
-                    warningList.ErrorElements.Add(
-                        new WarningScheduleKeyVM(
-                            keyFinishingType.Element, phase.Name, categoryName, _localizationService));
-                }
-                if(finishingType.BaseboardTypesNumber != keyFinishingType.NumberOfBaseboards) {
-                    string categoryName = _localizationService.GetLocalizedString("ErrorsWindow.Baseboards");
-                    warningList.ErrorElements.Add(
-                        new WarningScheduleKeyVM(
-                            keyFinishingType.Element, phase.Name, categoryName, _localizationService));
-                }
-                if(finishingType.CeilingTypesNumber != keyFinishingType.NumberOfCeilings) {
-                    string categoryName = _localizationService.GetLocalizedString("ErrorsWindow.Ceilings");
-                    warningList.ErrorElements.Add(
-                        new WarningScheduleKeyVM(
-                            keyFinishingType.Element, phase.Name, categoryName, _localizationService));
-                }
+    /// <summary>Возвращает семейства с расчётными параметрами, требующими проверки.</summary>
+    public WarningsListViewModel CheckCustomFamilies(IEnumerable<FinishingElement> finishingElements, Phase phase) {
+        var items = finishingElements
+            .Where(item => item.IsCustomFamily)
+            .Select(item => new WarningElementViewModel(item.RevitElement, phase.Name, _localizationService));
+        return Group<WarningsListViewModel>("CustomFamilies", items);
+    }
+
+    /// <summary>Сравнивает число типоразмеров по категориям с ключевой спецификацией.</summary>
+    public WarningsListViewModel CheckUnusedFinishing(
+        FinishingCalculator calculator,
+        Phase phase,
+        FinishingSchedule schedule) {
+        var group = Group<WarningsListViewModel>("UnusedFinishingTypes", []);
+        foreach(var key in schedule.Keys) {
+            if(!calculator.RoomsByFinishingType.TryGetValue(key.Name, out var type)) {
+                continue;
+            }
+
+            if(type.WallTypesNumber != key.NumberOfWalls) {
+                AddScheduleKey(group, key, phase, "Walls");
+            }
+            if(type.FloorTypesNumber != key.NumberOfFloors) {
+                AddScheduleKey(group, key, phase, "Floors");
+            }
+            if(type.BaseboardTypesNumber != key.NumberOfBaseboards) {
+                AddScheduleKey(group, key, phase, "Baseboards");
+            }
+            if(type.CeilingTypesNumber != key.NumberOfCeilings) {
+                AddScheduleKey(group, key, phase, "Ceilings");
             }
         }
 
-        return warningList;
+        return group;
+    }
+
+    // Пустое значение допустимо. Для каждой пары параметра и категории достаточно одного отсутствия.
+    private static void AddMissingParameters(ErrorsListViewModel group, IGrouping<string, Element> category) {
+        foreach(var parameter in FinishingTypeParameters.All) {
+            if(category.Any(element => !element.IsExistsParam(parameter))) {
+                group.ErrorElements.Add(new MissingParameterViewModel(parameter.Name, category.Key));
+            }
+        }
+    }
+
+    // Добавляет строку с именем ключа и категорией отделки.
+    private void AddScheduleKey(WarningsListViewModel group, KeyFinishingType key, Phase phase, string category) {
+        string name = _localizationService.GetLocalizedString($"ErrorsWindow.{category}");
+        group.ErrorElements.Add(new WarningScheduleKeyVM(key.Element, phase.Name, name, _localizationService));
+    }
+
+    // Уточняет заголовок группы именем проверяемого параметра.
+    private WarningsListViewModel CheckRoomParam(IEnumerable<Room> rooms, Phase phase, BuiltInParameter parameter) {
+        var param = SystemParamsConfig.Instance.CreateRevitParam(_document, parameter);
+        var items = _finishingValidationService.CheckRoomsByParameter(rooms, param, phase);
+        var group = Group<WarningsListViewModel>("NoParam", items);
+        group.Description = $"{group.Description} \"{param.Name}\"";
+        return group;
+    }
+
+    // Формирует заголовок и пояснение для одной существующей проверки.
+    private T Group<T>(string key, IEnumerable<IWarningItemViewModel> rows) where T : NoticeListViewModel, new() {
+        return new T {
+            Description = _localizationService.GetLocalizedString($"ErrorsWindow.{key}"),
+            Hint = _localizationService.GetLocalizedString($"ErrorsWindow.{key}Hint"),
+            ErrorElements = rows.ToList()
+        };
     }
 }

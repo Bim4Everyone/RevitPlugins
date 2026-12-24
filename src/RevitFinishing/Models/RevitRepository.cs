@@ -88,15 +88,15 @@ internal class RevitRepository(UIApplication uiApplication) {
             .ToList();
     }
 
-    public IList<KeyFinishingType> GetKeyFinishingTypes() {
-        Element schedule = new FilteredElementCollector(Document)
+    /// <summary>Читает действующую ключевую спецификацию отделки без замены её полей.</summary>
+    public FinishingSchedule GetFinishingSchedule() {
+        string name = KeySchedulesConfig.Instance.RoomsFinishing.ScheduleName;
+        using var collector = new FilteredElementCollector(Document);
+        var schedule = collector
             .OfClass(typeof(ViewSchedule))
-            .FirstOrDefault(x => x.Name == KeySchedulesConfig.Instance.RoomsFinishing.ScheduleName);
-
-       return new FilteredElementCollector(Document, schedule.Id)
-            .ToElements()
-            .Select(x => new KeyFinishingType(x))
-            .ToList();
+            .OfType<ViewSchedule>()
+            .FirstOrDefault(view => !view.IsTemplate && view.Name == name && view.Definition.IsKeySchedule);
+        return new FinishingSchedule(schedule);
     }
 
     // Использует одну выборку по стадии для заполнения списков и для расчёта.
