@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 
 using Autodesk.Revit.DB;
@@ -32,6 +33,7 @@ internal class DebugDumpWriter {
         var dump = new {
             RunAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
             RevitVersion = _revitRepository.Application.VersionNumber,
+            Build = GetBuildIdentity(),
             Document = _revitRepository.Document.Title,
             View = view.Name,
             ViewScale = view.Scale,
@@ -104,6 +106,19 @@ internal class DebugDumpWriter {
         string json = JsonConvert.SerializeObject(dump, Formatting.Indented);
         File.WriteAllText(path, json, new UTF8Encoding(false));
         return path;
+    }
+
+    private static object GetBuildIdentity() {
+        var module = typeof(DebugDumpWriter).Module;
+        var assembly = module.Assembly;
+        var metadata = assembly.GetCustomAttributes<AssemblyMetadataAttribute>().ToList();
+        string GetValue(string key) => metadata.FirstOrDefault(a => a.Key == key)?.Value;
+        return new {
+            Mvid = module.ModuleVersionId,
+            AssemblyVersion = assembly.GetName().Version?.ToString(),
+            Commit = GetValue("RevitPluginsCommit"),
+            IsDirty = bool.TryParse(GetValue("RevitPluginsDirty"), out bool dirty) ? (bool?) dirty : null
+        };
     }
 
     private object DumpRoom(RoomRunResult roomResult) {

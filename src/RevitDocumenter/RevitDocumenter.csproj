@@ -3,4 +3,34 @@
         <UseWpfUI>true</UseWpfUI>
         <LangVersion>12</LangVersion>
     </PropertyGroup>
+
+    <Target Name="CaptureRevitPluginsRevision" BeforeTargets="GetAssemblyAttributes"
+            Condition="'$(DesignTimeBuild)' != 'true' and Exists('$(MSBuildProjectDirectory)/../../.git')
+                       and '$(GIT_DIR)$(GIT_WORK_TREE)$(GIT_INDEX_FILE)$(GIT_COMMON_DIR)' == ''">
+        <Exec Command="git rev-parse --verify HEAD" WorkingDirectory="$(MSBuildProjectDirectory)/../.."
+              ConsoleToMSBuild="true" IgnoreExitCode="true" EchoOff="true"
+              StandardOutputImportance="Low" StandardErrorImportance="Low">
+            <Output TaskParameter="ConsoleOutput" PropertyName="_RevitPluginsCommit" />
+            <Output TaskParameter="ExitCode" PropertyName="_RevitPluginsCommitExitCode" />
+        </Exec>
+        <PropertyGroup>
+            <_HasRevitPluginsCommit Condition="'$(_RevitPluginsCommitExitCode)' == '0'
+                and $([System.Text.RegularExpressions.Regex]::IsMatch('$(_RevitPluginsCommit)', '^([0-9a-f]{40}|[0-9a-f]{64})$'))">true</_HasRevitPluginsCommit>
+        </PropertyGroup>
+        <Exec Condition="'$(_HasRevitPluginsCommit)' == 'true'"
+              Command="git --no-optional-locks status --porcelain=v1 --untracked-files=normal --ignore-submodules=none"
+              WorkingDirectory="$(MSBuildProjectDirectory)/../.."
+              ConsoleToMSBuild="true" IgnoreExitCode="true" EchoOff="true"
+              StandardOutputImportance="Low" StandardErrorImportance="Low">
+            <Output TaskParameter="ConsoleOutput" ItemName="_RevitPluginsChanges" />
+            <Output TaskParameter="ExitCode" PropertyName="_RevitPluginsStatusExitCode" />
+        </Exec>
+        <ItemGroup Condition="'$(_HasRevitPluginsCommit)' == 'true'">
+            <AssemblyMetadata Include="RevitPluginsCommit" Value="$(_RevitPluginsCommit)" />
+            <AssemblyMetadata Include="RevitPluginsDirty" Value="false"
+                              Condition="'$(_RevitPluginsStatusExitCode)' == '0' and '@(_RevitPluginsChanges)' == ''" />
+            <AssemblyMetadata Include="RevitPluginsDirty" Value="true"
+                              Condition="'$(_RevitPluginsStatusExitCode)' == '0' and '@(_RevitPluginsChanges)' != ''" />
+        </ItemGroup>
+    </Target>
 </Project>
