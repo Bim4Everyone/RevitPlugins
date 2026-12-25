@@ -70,18 +70,52 @@ internal static class WallThicknessPlanner {
         public double Tolerance => Math.Min(Left.Room.PlanningOptions.CoordinateTolerance,
             Right.Room.PlanningOptions.CoordinateTolerance);
 
+        private Point2D SectionCenter(double position) {
+            var alongWall = Direction.PerpendicularLeft() * position;
+            return Direction * ((LeftCoordinate + RightCoordinate) / 2) + alongWall;
+        }
+
+        private Point2D LeftSectionPoint(double position) {
+            return Direction * LeftCoordinate + Direction.PerpendicularLeft() * position;
+        }
+
+        private Point2D RightSectionPoint(double position) {
+            return Direction * RightCoordinate + Direction.PerpendicularLeft() * position;
+        }
+
+        private bool IsInOpening(double position, bool doorsOnly = false) {
+            if(position <= From + Tolerance || position >= To - Tolerance) {
+                return false;
+            }
+            var options = Left.Room.PlanningOptions;
+            var center = SectionCenter(position);
+            return options.Openings.Any(o => o.WallId == Id && (!doorsOnly || !o.IsWindow)
+                                             && o.Contains(center, Tolerance));
+        }
+
+        private bool OnFaces(double position) {
+            return LeftFace.ContainsOnSection(LeftSectionPoint(position))
+                   && RightFace.ContainsOnSection(RightSectionPoint(position));
+        }
+
         public bool Contains(double position) {
             if(position <= From + Tolerance || position >= To - Tolerance) {
                 return false;
             }
-            var alongWall = Direction.PerpendicularLeft() * position;
-            var options = Left.Room.PlanningOptions;
-            var center = Direction * ((LeftCoordinate + RightCoordinate) / 2) + alongWall;
-            if(options.Openings.Any(o => o.WallId == Id && o.Contains(center, Tolerance))) {
-                return options.AllowDimensionsInOpenings;
+            if(IsInOpening(position)) {
+                return Left.Room.PlanningOptions.AllowDimensionsInOpenings;
             }
-            return LeftFace.ContainsOnSection(Direction * LeftCoordinate + alongWall)
-                   && RightFace.ContainsOnSection(Direction * RightCoordinate + alongWall);
+            return OnFaces(position);
+        }
+
+        public bool IsInDoorOpening(double position) {
+            return IsInOpening(position, doorsOnly: true);
+        }
+
+        // Линия проходит по телу общей стены, а не по проёму между её плоскостями.
+        public bool IsInWallBody(double position) {
+            return position > From + Tolerance && position < To - Tolerance
+                   && !IsInOpening(position) && OnFaces(position);
         }
     }
 
@@ -218,13 +252,15 @@ internal static class WallThicknessPlanner {
         var left = wall.Left.Room;
         var right = wall.Right.Room;
         var candidates = new List<(RoomRunResult Room, VirtualDimension Dimension, VirtualDimension Left,
-            VirtualDimension Right, TextConflictCounter.ThicknessPlacement Placement, RoomRunResult Side)>();
+            VirtualDimension Right, TextConflictCounter.ThicknessPlacement Placement, RoomRunResult Side,
+            bool OutsideOpening, bool RowCompatible, bool OutsideSearch)>();
         var neighbors = rooms.SelectMany(room => room.Dimensions.Select(d => (Dimension: d, room.PlanningOptions)))
             .ToDictionary(item => item.Dimension, item => item.PlanningOptions);
         var extensions = new Dictionary<VirtualDimension, TextOffset>();
         var leftRows = GetRows(wall.Left, wall.Direction, wall.LeftCoordinate, wall.Tolerance, isLeft: true).ToList();
         var rightRows = GetRows(wall.Right, wall.Direction, wall.RightCoordinate, wall.Tolerance, isLeft: false)
             .ToList();
+        var rowCompatibility = new Dictionary<double, bool>();
         if(left.Contour.RoomType.DimensionTypeName == right.Contour.RoomType.DimensionTypeName) {
             foreach(var a in leftRows) {
                 var b = rightRows.FirstOrDefault(d => Math.Abs(d.LinePosition - a.LinePosition) <= wall.Tolerance);
@@ -246,6 +282,26 @@ internal static class WallThicknessPlanner {
         foreach(double position in stations) {
             AddCandidates(position, null, null);
         }
+        // При разрешённых проёмах предпочитаем допустимое сечение вне дверного проёма и коробки.
+        // Штатные станции могут целиком попасть в проём, поэтому ищем сечения в свободных частях стены.
+        var outsideStations = new List<double>();
+        if(left.PlanningOptions.AllowDimensionsInOpenings
+           && stations.Count > 0 && !candidates.Any(c => c.OutsideOpening)) {
+            for(int divisions = 16;
+                divisions <= _maxStationDivisions
+                && candidates.Count(c => c.OutsideOpening && !c.Placement.Standard) < _nativeAttempts;
+                divisions *= 2) {
+                for(int i = 1; i < divisions; i += 2) {
+                    double position = wall.From + span * i / divisions;
+                    if(outsideStations.Any(p => Math.Abs(p - position) <= wall.Tolerance)
+                       || !wall.Contains(position) || wall.IsInDoorOpening(position)) {
+                        continue;
+                    }
+                    outsideStations.Add(position);
+                    AddCandidates(position, null, null, outsideSearch: true);
+                }
+            }
+        }
         // Проём может занять штатные сечения. Проверяем промежуточные и оставляем варианты на случай отказа Revit.
         if(candidates.All(c => c.Placement.Standard) && stations.Count < positions.Count) {
             for(int divisions = 16;
@@ -266,8 +322,10 @@ internal static class WallThicknessPlanner {
                       && candidates.All(c => c.Placement.Standard
                           || c.Left is null && c.Right is null && c.Placement.CrossesArc);
         if(extend) {
-            foreach(double position in stations) {
-                AddCandidates(position, null, null, extendSearch: true);
+            foreach(double position in stations.Concat(outsideStations)) {
+                bool outsideSearch = !stations.Any(p => Math.Abs(p - position) <= wall.Tolerance)
+                                    && outsideStations.Any(p => Math.Abs(p - position) <= wall.Tolerance);
+                AddCandidates(position, null, null, extendSearch: true, outsideSearch: outsideSearch);
             }
         }
         if(deferred != null && candidates.Count > 0 && candidates.All(c => c.Placement.Standard)
@@ -278,7 +336,8 @@ internal static class WallThicknessPlanner {
         // Прямое продолжение заменяет отдельную выноску, сохраняя приоритет уже подобранного ряда.
         bool separateWithoutCrossing = candidates.Any(c =>
             c.Left is null && c.Right is null && c.Placement.Offset.Leader && !c.Placement.CrossesLines);
-        var ranked = candidates.OrderBy(c => c.Placement.Standard ? 1 : 0)
+        // Исходное решение C4 на текущей геометрии: дополнительные станции A/B3/B4 в него не входят.
+        var c4Ranked = candidates.OrderBy(c => c.Placement.Standard ? 1 : 0)
             // Для стандартного текста сохраняем исходный ряд, не склеивая два независимых ряда.
             .ThenBy(c => c.Placement.Standard && c.Left != null && c.Right != null)
             .ThenBy(c => extend && c.Placement.CrossesArc)
@@ -288,13 +347,28 @@ internal static class WallThicknessPlanner {
             .ThenByDescending(c => c.Placement.Aligned)
             .ThenBy(c => c.Placement.Offset.Leader)
             .ThenBy(c => c.Placement.Residual)
-            .ThenBy(c => c.Placement.Cost);
+            .ThenBy(c => c.Placement.Cost)
+            .ToList();
+        var baseCandidates = c4Ranked.Where(c => !c.OutsideSearch).ToList();
+        var baseChoice = baseCandidates.FirstOrDefault();
+        var ranked = baseCandidates.Concat(c4Ranked.Where(c => c.OutsideSearch)).ToList();
+        if(baseCandidates.Count > 0 && !baseChoice.Placement.Standard && !baseChoice.OutsideOpening) {
+            // Исходный кандидат внутри проёма: допустимо только внепроёмное улучшение,
+            // сохраняющее существующие ряды (или независимое, если рядов на стене нет).
+            bool hasExistingRows = leftRows.Concat(rightRows).Any(d =>
+                d.LinePosition > wall.From + wall.Tolerance && d.LinePosition < wall.To - wall.Tolerance);
+            var improvements = c4Ranked.Where(c => !c.Placement.Standard && c.OutsideOpening
+                && (c.RowCompatible || c.Left != null && c.Right != null || !hasExistingRows)).ToList();
+            if(improvements.Count > 0) {
+                ranked = improvements.Concat(c4Ranked.Where(c => !improvements.Contains(c))).ToList();
+            }
+        }
         bool hasStandalone = candidates.Any(c => c.Left is null && c.Right is null);
         int attempts = 0;
         int preferredAttempts = 0;
         bool hasLeader = candidates.Any(c => c.Left is null && c.Right is null && c.Placement.Offset.Leader);
         foreach(var candidate in ranked) {
-            var (room, dimension, a, b, placement, side) = candidate;
+            var (room, dimension, a, b, placement, side, _, _, _) = candidate;
             var offset = placement.Offset;
             if(attempts >= _nativeAttempts) {
                 break;
@@ -348,7 +422,16 @@ internal static class WallThicknessPlanner {
         }
         return false;
 
-        void AddCandidates(double position, VirtualDimension a, VirtualDimension b, bool extendSearch = false) {
+        bool RowCompatible(double position) {
+            if(!rowCompatibility.TryGetValue(position, out bool compatible)) {
+                compatible = CanAlignRows(wall, position, leftRows, rightRows, shapes);
+                rowCompatibility[position] = compatible;
+            }
+            return compatible;
+        }
+
+        void AddCandidates(double position, VirtualDimension a, VirtualDimension b,
+            bool extendSearch = false, bool outsideSearch = false) {
             var dimension = CreatePlan(wall, position, a, b);
             if(!left.PlanningOptions.AllowDimensionsInOpenings
                && ContourDimensionPlanner.HitsOpening(dimension, position, left.PlanningOptions)) {
@@ -360,6 +443,8 @@ internal static class WallThicknessPlanner {
             if(b != null) {
                 neighbors.Remove(b);
             }
+            bool outsideOpening = !wall.IsInDoorOpening(position);
+            bool rowCompatible = RowCompatible(position);
             foreach(var side in new[] { (Room: left, Sign: -1), (Room: right, Sign: 1) }) {
                 var owner = a != null ? left : b != null ? right : side.Room;
                 var placement = TextConflictCounter.FindWallThicknessTextPlacement(dimension, side.Sign,
@@ -369,10 +454,10 @@ internal static class WallThicknessPlanner {
                     extensions[dimension] = straight;
                 } else if(straight != null) {
                     var direct = new TextConflictCounter.ThicknessPlacement(straight, false, Math.Abs(straight.Along));
-                    candidates.Add((owner, dimension, a, b, direct, side.Room));
+                    candidates.Add((owner, dimension, a, b, direct, side.Room, outsideOpening, rowCompatible, outsideSearch));
                 }
                 if(placement != null) {
-                    candidates.Add((owner, dimension, a, b, placement, side.Room));
+                    candidates.Add((owner, dimension, a, b, placement, side.Room, outsideOpening, rowCompatible, outsideSearch));
                 }
             }
             if(a != null) {
@@ -441,6 +526,40 @@ internal static class WallThicknessPlanner {
         }
     }
 
+    // Проверка допустимости сдвига существующего ряда к сечению толщины. Только чтение состояния.
+    private static bool CanMoveRow(SharedWall wall, VirtualDimension row, RoomRunResult room, double position,
+        ContourDimensionPlanner.RoomShape shape) {
+        var options = room.PlanningOptions;
+        double shift = Math.Abs(position - row.LinePosition);
+        double minimumOffset = options.Offset - shift;
+        return row.Kind == "Contour" && row.Anchors.Count == 2 && row.Status is null && row.TextOffsets.Count == 0
+               && shift > wall.Tolerance && shift <= options.TextSize * _alignmentShiftRatio
+               && minimumOffset > options.CoordinateTolerance
+               && row.Anchors.All(a => a.WitnessLength(position) <= options.MaxWitnessLine)
+               && !ContourDimensionPlanner.MovesTextAcrossIgnoredWall(row, position, options)
+               && ContourDimensionPlanner.IsLocalChainPositionValid(shape, row, position,
+                   room.Dimensions, options, minimumOffset: minimumOffset);
+    }
+
+    // Есть ли существующая пара рядов, которую действующие правила позволяют совместить с указанным сечением.
+    private static bool CanAlignRows(SharedWall wall, double position,
+        IReadOnlyList<VirtualDimension> leftRows, IReadOnlyList<VirtualDimension> rightRows,
+        IReadOnlyDictionary<RoomRunResult, ContourDimensionPlanner.RoomShape> shapes) {
+        double tolerance = wall.Tolerance;
+        foreach(var leftRow in leftRows.Where(d => d.LinePosition > wall.From + tolerance
+                                                   && d.LinePosition < wall.To - tolerance
+                                                   && !wall.IsInWallBody(d.LinePosition))) {
+            if(!CanMoveRow(wall, leftRow, wall.Left.Room, position, shapes[wall.Left.Room])) {
+                continue;
+            }
+            if(rightRows.Any(d => Math.Abs(d.LinePosition - leftRow.LinePosition) <= tolerance
+                                  && CanMoveRow(wall, d, wall.Right.Room, position, shapes[wall.Right.Room]))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static void TryAlignRows(SharedWall wall, VirtualDimension thickness,
         IReadOnlyDictionary<RoomRunResult, ContourDimensionPlanner.RoomShape> shapes,
         IReadOnlyDictionary<VirtualDimension, PlanningOptions> neighbors,
@@ -449,7 +568,7 @@ internal static class WallThicknessPlanner {
         var left = GetRows(wall.Left, wall.Direction, wall.LeftCoordinate, wall.Tolerance, isLeft: true)
             .FirstOrDefault(d => d.LinePosition > wall.From + wall.Tolerance
                                  && d.LinePosition < wall.To - wall.Tolerance
-                                 && CanMove(d, wall.Left.Room) && !wall.Contains(d.LinePosition));
+                                 && CanMove(d, wall.Left.Room) && !wall.IsInWallBody(d.LinePosition));
         if(left is null) {
             return;
         }
@@ -509,16 +628,7 @@ internal static class WallThicknessPlanner {
         }
 
         bool CanMove(VirtualDimension row, RoomRunResult room) {
-            var options = room.PlanningOptions;
-            double shift = Math.Abs(position - row.LinePosition);
-            double minimumOffset = options.Offset - shift;
-            return row.Kind == "Contour" && row.Anchors.Count == 2 && row.Status is null && row.TextOffsets.Count == 0
-                   && shift > wall.Tolerance && shift <= options.TextSize * _alignmentShiftRatio
-                   && minimumOffset > options.CoordinateTolerance
-                   && row.Anchors.All(a => a.WitnessLength(position) <= options.MaxWitnessLine)
-                   && !ContourDimensionPlanner.MovesTextAcrossIgnoredWall(row, position, options)
-                   && ContourDimensionPlanner.IsLocalChainPositionValid(shapes[room], row, position,
-                       room.Dimensions, options, minimumOffset: minimumOffset);
+            return CanMoveRow(wall, row, room, position, shapes[room]);
         }
 
         HashSet<(VirtualDimension Dimension, int Segment)> GetProblems(RoomRunResult room) {
