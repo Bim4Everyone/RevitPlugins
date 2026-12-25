@@ -58,6 +58,8 @@
     <system:String x:Key="ErrorsWindow.DifPhasesHint">Проверьте расположение элемента и значения «ОТД_Тип отделки» у помещений.</system:String>
     <system:String x:Key="ErrorsWindow.NoBoundaries">Экземпляры отделки являются границами помещений</system:String>
     <system:String x:Key="ErrorsWindow.NoBoundariesHint">Проверьте свойство «Граница помещения» у указанных элементов.</system:String>
+    <system:String x:Key="ErrorsWindow.NoRoom">Не удалось определить помещение для отделки</system:String>
+    <system:String x:Key="ErrorsWindow.NoRoomHint">На выбранной стадии для этих элементов не найдено помещение. Их параметры не изменены.</system:String>
     <system:String x:Key="ErrorsWindow.NoParam">У помещений не заполнен параметр</system:String>
     <system:String x:Key="ErrorsWindow.NoParamHint">Проверьте значение параметра в свойствах помещений.</system:String>
     <system:String x:Key="ErrorsWindow.CustomFamilies">Пользовательские и контекстные семейства отделки</system:String>

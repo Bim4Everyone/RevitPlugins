@@ -8,12 +8,15 @@ using dosymep.Revit;
 
 namespace RevitFinishing.Models.Finishing;
 
-/// <summary>Поиск одного помещения среди всех помещений стадии в пределах 500 мм от точки отделки.</summary>
+/// <summary>Поиск помещения по точке стены с допуском в плане, пола и потолка — по высоте.</summary>
 internal class RoomPointSearch(IReadOnlyCollection<RoomElement> rooms) {
-    private const double _maxDistanceMillimeters = 500;
+    private const double _wallPlanMillimeters = 50;
+    private const double _verticalMillimeters = 500;
+    private const double _roundingErrorFeet = 1e-9;
     private readonly IReadOnlyCollection<RoomElement> _rooms = rooms;
     private readonly ILookup<ElementId, RoomElement> _byLevel = GroupByLevel(rooms);
-    private readonly double _maxDistance = GetMaxDistance();
+    private readonly double _wallPlanDistance = GetMaxDistance(_wallPlanMillimeters);
+    private readonly double _verticalDistance = GetMaxDistance(_verticalMillimeters);
 
     /// <summary>Отдаёт приоритет попаданию в помещение, затем близости к его боковым граням.</summary>
     public RoomElement FindRoom(Element element) {
@@ -22,11 +25,12 @@ internal class RoomPointSearch(IReadOnlyCollection<RoomElement> rooms) {
             return null;
         }
 
+        bool isWall = element is Wall;
         var candidates = GetCandidates(element.LevelId, point.CheckInPlan);
         var inside = new List<RoomElement>();
         var nearby = new List<RoomElement>();
         foreach(var room in candidates) {
-            if(!room.Bounds.Contains(point.Position, _maxDistance)) {
+            if(!IsWithinBounds(room.Bounds, point.Position, isWall)) {
                 continue;
             }
 
@@ -35,7 +39,7 @@ internal class RoomPointSearch(IReadOnlyCollection<RoomElement> rooms) {
             bool insideVolume = ReferenceEquals(checkPoint, point.Position)
                 ? contains
                 : room.RevitRoom.IsPointInRoom(point.Position);
-            if(!insideVolume && !IsWithinDistance(room.Solid, point.Position)) {
+            if(!insideVolume && !IsWithinDistance(room.Solid, point.Position, isWall)) {
                 continue;
             }
 
@@ -58,9 +62,19 @@ internal class RoomPointSearch(IReadOnlyCollection<RoomElement> rooms) {
     }
 
     // Переводит заданный предел в футы с поправкой на округление при вычитании координат.
-    private static double GetMaxDistance() {
-        const double roundingErrorFeet = 1e-9;
-        return UnitUtils.ConvertToInternalUnits(_maxDistanceMillimeters, UnitTypeId.Millimeters) + roundingErrorFeet;
+    private static double GetMaxDistance(double millimeters) {
+        return UnitUtils.ConvertToInternalUnits(millimeters, UnitTypeId.Millimeters) + _roundingErrorFeet;
+    }
+
+    // У стен расширяет габариты только в плане, у полов и потолков только по высоте.
+    private bool IsWithinBounds(Outline bounds, XYZ position, bool isWall) {
+        double plan = isWall ? _wallPlanDistance : 0;
+        double height = isWall ? 0 : _verticalDistance;
+        var min = bounds.MinimumPoint;
+        var max = bounds.MaximumPoint;
+        return position.X >= min.X - plan && position.X <= max.X + plan
+            && position.Y >= min.Y - plan && position.Y <= max.Y + plan
+            && position.Z >= min.Z - height && position.Z <= max.Z + height;
     }
 
     // Индекс содержит только помещения, переданные в текущий расчёт.
@@ -86,22 +100,76 @@ internal class RoomPointSearch(IReadOnlyCollection<RoomElement> rooms) {
         return point.Position;
     }
 
-    // Проверяет исходную точку в 3D, включая пол, потолок и рёбра за пределами проекции на грань.
-    private bool IsWithinDistance(Solid solid, XYZ position) {
+    // Для стен проверяет грани и рёбра на отметке исходной точки.
+    private bool IsWithinDistance(Solid solid, XYZ position, bool isWall) {
+        if(!isWall) {
+            return IsWithinHeight(solid, position);
+        }
+
         foreach(Face face in solid.Faces) {
-            if(GetProjection(face, position)?.Distance <= _maxDistance) {
+            using var projection = GetProjection(face, position);
+            if(IsWithinPlan(position, projection?.XYZPoint)) {
                 return true;
             }
         }
 
         foreach(Edge edge in solid.Edges) {
             using var curve = edge.AsCurve();
-            if(GetCurveDistance(curve, position) <= _maxDistance) {
+            if(IsEdgeWithinPlan(curve, position)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    // Исключает смещение по высоте и ограничивает расстояние по диагонали в плане.
+    private bool IsWithinPlan(XYZ position, XYZ nearest) {
+        return nearest != null && Math.Abs(position.Z - nearest.Z) <= _roundingErrorFeet
+            && position.DistanceTo(nearest) <= _wallPlanDistance;
+    }
+
+    // Если проекция на дугу неоднозначна, проверяет концы ребра.
+    private bool IsEdgeWithinPlan(Curve curve, XYZ position) {
+        try {
+            using var projection = curve.Project(position);
+            if(IsWithinPlan(position, projection?.XYZPoint)) {
+                return true;
+            }
+        } catch(Autodesk.Revit.Exceptions.InvalidOperationException) {
+            // Например, точка совпала с центром дуги.
+        }
+
+        return IsWithinPlan(position, curve.GetEndPoint(0)) || IsWithinPlan(position, curve.GetEndPoint(1));
+    }
+
+    // Вертикаль сохраняет X и Y точки пола или потолка, в том числе под наклонной гранью.
+    private bool IsWithinHeight(Solid solid, XYZ position) {
+        using var vertical = Line.CreateUnbound(position, XYZ.BasisZ);
+        foreach(Face face in solid.Faces) {
+            if(IntersectsWithinHeight(face, vertical, position.Z)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Учитывает все пересечения вертикали с ограниченной гранью помещения.
+    private bool IntersectsWithinHeight(Face face, Line vertical, double height) {
+        try {
+            var comparison = face.Intersect(vertical, out var results);
+            using var intersections = results;
+            if(comparison != SetComparisonResult.Overlap || intersections == null) {
+                return false;
+            }
+
+            return intersections
+                .Cast<IntersectionResult>()
+                .Any(hit => Math.Abs(hit.XYZPoint.Z - height) <= _verticalDistance);
+        } catch(Autodesk.Revit.Exceptions.InvalidOperationException) {
+            return false;
+        }
     }
 
     // У помещения без вертикальных плоских граней учитывает все грани, включая криволинейные.

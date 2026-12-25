@@ -72,6 +72,13 @@ internal class ProjectValidationService {
         return Group<WarningsListViewModel>("NoBoundaries", items);
     }
 
+    /// <summary>Показывает отделку, для которой не найдено помещение на всей стадии.</summary>
+    public WarningsListViewModel CheckFinishingWithoutRoom(FinishingCalculator calculator, Phase phase) {
+        var items = calculator.WithoutRoom
+            .Select(element => new WarningElementViewModel(element, phase.Name, _localizationService));
+        return Group<WarningsListViewModel>("NoRoom", items);
+    }
+
     /// <summary>Возвращает помещения без номера.</summary>
     public WarningsListViewModel CheckNumberParam(IEnumerable<Room> rooms, Phase phase) {
         return CheckRoomParam(rooms, phase, BuiltInParameter.ROOM_NUMBER);

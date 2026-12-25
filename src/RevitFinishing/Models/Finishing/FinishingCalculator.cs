@@ -9,6 +9,7 @@ namespace RevitFinishing.Models.Finishing;
 /// <summary>Определяет принадлежность по всей стадии и готовит отделку выбранных помещений для записи.</summary>
 internal class FinishingCalculator {
     private readonly List<RoomElement> _rooms;
+    private readonly List<Element> _withoutRoom = [];
     private Dictionary<string, FinishingType> _roomsByFinishingType;
 
     /// <summary>Определяет участвующие экземпляры, не требуя заполненных ключей для проверки параметров.</summary>
@@ -17,10 +18,11 @@ internal class FinishingCalculator {
         IEnumerable<Room> selectedRooms,
         FinishingInProject finishings) {
         _rooms = GetRoomsWithGeometry(phaseRooms, selectedRooms);
-        FinishingElements = AssignFinishing(_rooms, finishings.AllFinishing);
+        FinishingElements = AssignFinishing(finishings.AllFinishing);
     }
 
     public IList<FinishingElement> FinishingElements { get; }
+    public IReadOnlyCollection<Element> WithoutRoom => _withoutRoom;
 
     // Для проверки параметров экземпляров достаточно геометрии, даже если у помещения нет ключа.
     public Dictionary<string, FinishingType> RoomsByFinishingType =>
@@ -33,10 +35,6 @@ internal class FinishingCalculator {
         var selectedIds = selectedRooms
             .Select(room => room.Id)
             .ToHashSet();
-        if(selectedIds.Count == 0) {
-            return [];
-        }
-
         var rooms = new List<RoomElement>();
         foreach(var room in phaseRooms) {
             var candidate = new RoomElement(room, selectedIds.Contains(room.Id));
@@ -49,13 +47,7 @@ internal class FinishingCalculator {
     }
 
     // Любое пересечение на стадии исключает поиск по точке, даже если помещение не выбрано.
-    private static IList<FinishingElement> AssignFinishing(
-        IReadOnlyCollection<RoomElement> rooms,
-        IEnumerable<FinishingElement> elements) {
-        if(!rooms.Any(room => room.IsSelected)) {
-            return [];
-        }
-
+    private IList<FinishingElement> AssignFinishing(IEnumerable<FinishingElement> elements) {
         var byId = elements
             .GroupBy(element => element.RevitElement.Id)
             .ToDictionary(group => group.Key, group => group.First());
@@ -65,7 +57,7 @@ internal class FinishingCalculator {
 
         var ids = byId.Keys.ToList();
         var withoutIntersections = ids.ToHashSet();
-        foreach(var room in rooms) {
+        foreach(var room in _rooms) {
             foreach(var id in room.GetIntersectingIds(ids)) {
                 withoutIntersections.Remove(id);
                 room.AddFinishingIfSelected(byId[id]);
@@ -73,11 +65,15 @@ internal class FinishingCalculator {
         }
 
         if(withoutIntersections.Count > 0) {
-            var search = new RoomPointSearch(rooms);
+            var search = new RoomPointSearch(_rooms);
             foreach(var id in withoutIntersections) {
                 var element = byId[id];
-                var nearest = search.FindRoom(element.RevitElement);
-                nearest?.AddFinishingIfSelected(element);
+                var nearest = _rooms.Count == 0 ? null : search.FindRoom(element.RevitElement);
+                if(nearest == null) {
+                    _withoutRoom.Add(element.RevitElement);
+                } else {
+                    nearest.AddFinishingIfSelected(element);
+                }
             }
         }
 
