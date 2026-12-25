@@ -3,6 +3,7 @@ using System.Linq;
 
 using RevitDocumenter.Models.RoomDimensions.Contours;
 using RevitDocumenter.Models.RoomDimensions.Diagnostics;
+using RevitDocumenter.Models.RoomDimensions.Geometry;
 using RevitDocumenter.Models.RoomDimensions.Planning;
 
 namespace RevitDocumenter.Models.RoomDimensions;
@@ -56,6 +57,7 @@ internal class RoomDimensioningResult {
     /// Дверные полотна для планировщика (D77), собираются и без режима отладки.
     /// </summary>
     public DoorObstacleResult DoorObstacles { get; set; } = new();
+    public IReadOnlyList<OpeningFootprint> OpeningFootprints { get; set; } = [];
 
     public int RoomErrorCount => Rooms.Count(r => r.Contour.Error != null);
     public int LineCount => PlanningResults.Sum(r => r.Contour.Loops.Sum(l => l.Lines.Count()));

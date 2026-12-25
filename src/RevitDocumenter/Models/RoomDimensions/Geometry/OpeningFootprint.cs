@@ -19,8 +19,10 @@ internal readonly struct OpeningFootprint {
 
     public ElementId WallId { get; }
     public bool IsWindow { get; }
-    private Point2D Center { get; }
-    private Point2D Axis { get; }
+    public Point2D Center { get; }
+    public Point2D Axis { get; }
+    public double Width => HalfWidth * 2;
+    public double Depth => HalfDepth * 2;
     private double HalfWidth { get; }
     private double HalfDepth { get; }
 

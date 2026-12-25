@@ -76,6 +76,14 @@ internal class DebugDumpWriter {
                 result.DoorObstacles.WithoutRecognizedLeaf,
                 result.DoorObstacles.Errors
             },
+            OpeningFootprints = result.OpeningFootprints.Select(o => new {
+                WallId = IdValue(o.WallId),
+                CenterFeet = new[] { o.Center.X, o.Center.Y },
+                Axis = new[] { o.Axis.X, o.Axis.Y },
+                WidthFeet = o.Width,
+                DepthFeet = o.Depth,
+                o.IsWindow
+            }).ToArray(),
             AreaSettings = new {
                 result.IgnoreRoomSeparationLines,
                 result.IgnoreBeaconPartitions,

@@ -90,7 +90,7 @@ internal class RoomDimensioningService {
             result.DeletedDimensionCount = _revitRepository.DeleteDimensionsOfTypes(pluginTypeNames);
             result.DoorObstacles = new DoorObstacleCollector(
                 _revitRepository.Document, _revitRepository.ActiveView).Collect();
-            var openings = GetOpeningFootprints();
+            result.OpeningFootprints = GetOpeningFootprints();
             var gridLines = GetGridLines();
             var equipmentBounds = GetFamilyBounds(
                 BuiltInCategory.OST_PlumbingFixtures, BuiltInCategory.OST_SpecialityEquipment);
@@ -142,7 +142,7 @@ internal class RoomDimensioningService {
                         PylonDuplicatesAcrossPylons = roomType.PylonDuplicatesAcrossPylons,
                         IgnoredWallStrips = contour.IgnoredWallStrips,
                         AllowDimensionsInOpenings = settings.Layout.AllowDimensionsInOpenings,
-                        Openings = openings,
+                        Openings = result.OpeningFootprints,
                         GridLines = GetNearbyObstacles(contour, gridLines, l => [l.Start, l.End], textSize),
                         EquipmentBounds = GetNearbyObstacles(
                             contour, equipmentBounds, b => [b.Min, b.Max], textSize),
