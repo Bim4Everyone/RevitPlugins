@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using Autodesk.Revit.DB;
+
 using RevitDocumenter.Models.RoomDimensions.Contours;
 using RevitDocumenter.Models.RoomDimensions.Geometry;
 using RevitDocumenter.Models.RoomDimensions.Layout;
@@ -563,13 +565,22 @@ internal class ContourDimensionPlanner {
         private readonly List<Point2D> _outerPolygon;
         private readonly List<List<Point2D>> _innerPolygons;
 
-        public RoomShape(RoomContour contour) {
-            Segments = contour.Loops.SelectMany(l => l.Lines.Select(x => x.Segment)).ToList();
+        public RoomShape(RoomContour contour, bool splitMerged = false) {
+            var lines = contour.Loops.SelectMany(l => l.Lines);
+            if(splitMerged) {
+                // У одной прямой после объединения могут быть разные стены-источники.
+                lines = lines.SelectMany(line => line.MergedParts ?? [line]);
+            }
+            Segments = lines.Select(line => line.Segment).ToList();
+            SegmentSources = lines.Select(line => line.SourceId).ToList();
             _outerPolygon = contour.Outer?.Lines.Select(l => l.Segment.Start).ToList() ?? new List<Point2D>();
             _innerPolygons = contour.Inners.Select(l => l.Lines.Select(x => x.Segment.Start).ToList()).ToList();
         }
 
         public List<Segment2D> Segments { get; }
+
+        // Источник каждой линии Segments (в том же порядке) для проверки границ выносок толщин.
+        public List<ElementId> SegmentSources { get; }
 
         /// <summary>
         /// Размерная линия в положении position целиком внутри помещения и не пересекает контуры.

@@ -116,6 +116,11 @@ internal class VirtualDimension {
     /// </summary>
     public VirtualDimension OpeningWallTotal { get; set; }
 
+    // Проверка фактического изгиба действует только внутри пробы до фиксации подтранзакции.
+    internal System.Func<Point2D, bool> ValidateThicknessBend { get; set; }
+
+    internal TextConflictCounter.ThicknessPlacement AcceptedThicknessPlacement { get; set; }
+
     public bool? ActualWallThicknessHasLeader { get; set; }
 
     public Point2D? ActualWallThicknessTextPosition { get; set; }

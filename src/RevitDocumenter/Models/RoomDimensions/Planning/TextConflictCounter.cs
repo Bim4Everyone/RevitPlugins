@@ -36,6 +36,7 @@ internal static class TextConflictCounter {
     public const string ShiftOutsideOtherSide = "за сегмент на другую сторону линии";
     public const string ShiftLeader = "на выноске";
     public const string ShiftLeaderOtherSide = "на выноске на другой стороне линии";
+    public const string ShiftStandard = "стандартное положение";
 
     // Запас от габарита оборудования компенсирует погрешность прямоугольной модели текста.
     private const double _equipmentClearanceRatio = 0.25;
@@ -76,6 +77,10 @@ internal static class TextConflictCounter {
     private const int _wallThicknessLeaderSteps = 8;
     // При высоте текста 2,5 мм на листе диагональ выноски толщины не длиннее 8,125 мм.
     private const double _maxThicknessDiagonalRatio = 3.25;
+    // Резервный предел длины диагонали выноски толщины (RT-057, только для резервного поиска).
+    private const double _maxThicknessDiagonalFallbackRatio = 3.5;
+    // Предел числа дополнительных кандидатов резервного поиска на одну выноску.
+    private const int _fallbackMaxCandidates = 800;
     // У пересечения с чужой линией оставляем до центра засечки хотя бы половину высоты текста.
     private const double _tickClearanceRatio = 0.5;
     private const double _wallThicknessLineGapRatio = 0.2;
@@ -943,40 +948,221 @@ internal static class TextConflictCounter {
             if(side is null) {
                 continue;
             }
-            var result = FindWallThicknessTextPlacement(dimension, Math.Sign(offset.Along), shapes[side].ContainsShape,
+            var result = FindWallThicknessTextPlacement(dimension, Math.Sign(offset.Along), shapes[side],
                 options, neighbors, side.PlanningOptions, out _, offset);
-            if(result is { } placed && placed.Offset != offset
-               && tryShift(dimension, segment, placed.Offset.Across - offset.Across)) {
+            if(result is { } placed && !placed.Residual && placed.Offset != offset
+               && TryWithBendCheck(dimension, placed.Offset, shapes[side], options,
+                   dimension.AcceptedThicknessPlacement?.Fallback?.Level == 2,
+                   () => tryShift(dimension, segment, placed.Offset.Across - offset.Across))) {
                 dimension.TextOffsets[segment] = placed.Offset;
+                placed.Fallback = dimension.AcceptedThicknessPlacement?.Fallback;
+                var owner = rooms.First(r => r.Dimensions.Contains(dimension));
+                WallThicknessPlanner.RecordPlacement(owner, dimension, placed, side);
                 side.PlanningLog.Add($"Просвет {Describe(text)}: полка поперёк {Mm(placed.Offset.Across)} мм");
+            } else if(result is { Residual: true }) {
+                side.PlanningLog.Add($"Остаточный конфликт выноски толщины: {Describe(text)}");
             }
         }
     }
 
     internal sealed class ThicknessPlacement {
         public ThicknessPlacement(TextOffset offset, bool crossesLines, double cost,
-            bool crossesArc = false, bool aligned = false) {
+            bool crossesArc = false, bool aligned = false, bool residual = false, bool tight = false,
+            ThicknessFallback fallback = null, bool crossesWalls = false, bool shelfObstacle = false,
+            bool standard = false, string standardReason = null) {
             Offset = offset;
             CrossesLines = crossesLines;
             Cost = cost;
             CrossesArc = crossesArc;
             Aligned = aligned;
+            Residual = residual;
+            Tight = tight;
+            Fallback = fallback;
+            CrossesWalls = crossesWalls;
+            ShelfObstacle = shelfObstacle;
+            Standard = standard;
+            StandardReason = standardReason;
         }
 
         public TextOffset Offset { get; }
         public bool CrossesLines { get; }
         public double Cost { get; }
-        public bool CrossesArc { get; }
+        public bool CrossesArc { get; set; }
         public bool Aligned { get; }
+        // Жёстко недопустимая геометрия: полка вне помещения/пересекает стену либо неверный вынос.
+        public bool Residual { get; }
+        // Геометрия допустима, но визуальный просвет меньше предпочтительного.
+        public bool Tight { get; }
+        // Диагностика резервного поиска; null, если стандартный алгоритм дал допустимое положение.
+        public ThicknessFallback Fallback { get; set; }
+        public int LogIndex { get; set; }
+        public double Diagonal { get; set; }
+        public double Clearance { get; set; }
+        public double ShelfClearance { get; set; }
+        public bool ShelfValid { get; set; }
+        public bool ReentersWall { get; set; }
+        public bool CrossesWalls { get; set; }
+        // Полка пересекает сантехнику или полотно двери (нежелательно, но допустимо).
+        public bool ShelfObstacle { get; set; }
+        // Возврат текста толщины в стандартное положение без выноски.
+        public bool Standard { get; }
+        public string StandardReason { get; }
+    }
+
+    // Диагностика резервного поиска положения выноски толщины (RT-057).
+    internal sealed class ThicknessFallback {
+        public string Reason { get; set; }
+        public int Level { get; set; }
+        public int Candidates { get; set; }
+        public int CheckedLevel1 { get; set; }
+        public int CheckedLevel2 { get; set; }
+        public string RejectedLevel1 { get; set; }
+        public string RejectedLevel2 { get; set; }
+        public double Diagonal { get; set; }
+        public double Clearance { get; set; }
+        public double Along { get; set; }
+        public double Across { get; set; }
+        public bool AfterShelfValid { get; set; }
+    }
+
+    private sealed class ThicknessLeaderGeometry {
+        public ThicknessLeaderGeometry(bool admissible, bool preferred, double clearance, string issue,
+            bool crossesWalls = false, bool reentersWall = false, double shelfClearance = double.MaxValue) {
+            Admissible = admissible;
+            Preferred = preferred;
+            Clearance = clearance;
+            Issue = issue;
+            CrossesWalls = crossesWalls;
+            ReentersWall = reentersWall;
+            ShelfClearance = shelfClearance;
+        }
+
+        // Жёсткие требования: корректный выход из измеряемой стены, полка не пересекает стену
+        // и не выходит за помещение.
+        public bool Admissible { get; }
+        public bool Preferred { get; }
+        public double Clearance { get; }
+        public string Issue { get; }
+        // Нежелательные, но допустимые свойства диагонали (RT-057 C3).
+        public bool CrossesWalls { get; }
+        public bool ReentersWall { get; }
+        public double ShelfClearance { get; }
+    }
+
+    // Предпочтительный визуальный просвет выноски толщины от соседних стен, доля высоты текста.
+    private const double _thicknessLeaderClearanceRatio = 0.2;
+
+    /// <summary>
+    /// Геометрия ломаной выноски толщины стены относительно контура помещения (RT-057 C3):
+    /// жёстко недопустимы только неверный начальный выход из измеряемой стены и полка,
+    /// пересекающая стену или выходящая за помещение. Пересечение диагональю стен, сантехники
+    /// и графики открывания дверей допустимо; пересечение стен помечается как нежелательное.
+    /// </summary>
+    private static ThicknessLeaderGeometry MeasureThicknessLeader(
+        VirtualDimension dimension, TextBox text, int roomSide,
+        ContourDimensionPlanner.RoomShape shape, PlanningOptions options) {
+        if(text?.Leader is null || shape is null) {
+            return new ThicknessLeaderGeometry(true, true, double.MaxValue, null);
+        }
+        int segment = text.Segment;
+        var direction = dimension.Direction;
+        double tolerance = options.CoordinateTolerance;
+        var origin = text.Leader[0];
+        var bend = text.Leader[1];
+        var shelf = GetLeaderShelf(text);
+        double a0 = Math.Min(dimension.Anchors[segment].Coordinate, dimension.Anchors[segment + 1].Coordinate);
+        double a1 = Math.Max(dimension.Anchors[segment].Coordinate, dimension.Anchors[segment + 1].Coordinate);
+        double face = roomSide < 0 ? a0 : a1;
+        double originAlong = origin.Dot(direction), bendAlong = bend.Dot(direction);
+        var source = dimension.Sources.FirstOrDefault(s => s.StartsWith("Толщина стены "));
+        long? wallId = source is not null && long.TryParse(source.Split(' ').Last(), out var parsed) ? parsed : null;
+        bool admissible = true;
+        string issue = null;
+        void Fail(string message) {
+            if(admissible) {
+                admissible = false;
+                issue = message;
+            }
+        }
+        List<Point2D> free = null;
+        bool earlyCross = false;
+        bool freeCross = false;
+        bool reentersWall = false;
+        if(originAlong < a0 - tolerance || originAlong > a1 + tolerance) {
+            Fail("начало выноски вне тела измеряемой стены");
+        } else if((bendAlong - face) * roomSide <= tolerance) {
+            Fail("изгиб выноски в теле или на грани измеряемой стены");
+        } else if(Math.Abs(bendAlong - originAlong) <= _axisTolerance) {
+            Fail("диагональ выноски параллельна грани измеряемой стены");
+        } else {
+            double inside = (face + roomSide * tolerance - originAlong) / (bendAlong - originAlong);
+            double before = (face - roomSide * tolerance - originAlong) / (bendAlong - originAlong);
+            if(inside <= 0 || inside >= 1) {
+                Fail("свободная часть диагонали короче допуска");
+            } else {
+                free = [origin + (bend - origin) * inside, bend];
+                if(before > 0 && before < 1) {
+                    var early = origin + (bend - origin) * before;
+                    earlyCross = shape.Segments.Any(s => Intersects([origin, early], [s.Start, s.End]));
+                }
+                freeCross = !shape.ContainsShape(free);
+                // Повторный заход в грань измеряемой стены — частный случай пересечения стены;
+                // теперь это нежелательное свойство, а не жёсткий запрет.
+                if(freeCross) {
+                    for(int i = 0; i < shape.Segments.Count; i++) {
+                        var seg = shape.Segments[i];
+                        var id = i < shape.SegmentSources.Count ? shape.SegmentSources[i] : null;
+                        if(id is not null && id != ElementId.InvalidElementId && wallId == IdValue(id)
+                           && Intersects(free, [seg.Start, seg.End])) {
+                            reentersWall = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        // Полка — жёсткое ограничение: пересечение стены и выход за помещение недопустимы.
+        if(admissible && !shape.ContainsShape(shelf)) {
+            Fail("полка выходит за помещение или пересекает стену");
+        }
+        bool crossesWalls = earlyCross || freeCross;
+        double clearance = double.MaxValue;
+        double shelfClearance = double.MaxValue;
+        for(int i = 0; i < shape.Segments.Count; i++) {
+            var seg = shape.Segments[i];
+            var id = i < shape.SegmentSources.Count ? shape.SegmentSources[i] : null;
+            if(id is not null && id != ElementId.InvalidElementId && wallId == IdValue(id)) {
+                continue;
+            }
+            var line = new List<Point2D> { seg.Start, seg.End };
+            shelfClearance = Math.Min(shelfClearance, Distance(shelf, line));
+            clearance = Math.Min(clearance, shelfClearance);
+            if(free is not null) {
+                clearance = Math.Min(clearance, Distance(free, line));
+            }
+        }
+        bool preferred = !admissible || !crossesWalls
+                         && clearance >= options.TextSize * _thicknessLeaderClearanceRatio - tolerance;
+        return new ThicknessLeaderGeometry(admissible, preferred, clearance, issue,
+            crossesWalls, reentersWall, shelfClearance);
+    }
+
+    private static long IdValue(ElementId id) {
+#if REVIT_2024_OR_GREATER
+        return id.Value;
+#else
+        return id.IntegerValue;
+#endif
     }
 
     internal static ThicknessPlacement FindWallThicknessTextPlacement(
         VirtualDimension dimension, int roomSide,
-        Func<IReadOnlyList<Point2D>, bool> fitsRoom, PlanningOptions options,
+        ContourDimensionPlanner.RoomShape shape, PlanningOptions options,
         IReadOnlyDictionary<VirtualDimension, PlanningOptions> neighbors, PlanningOptions obstacles,
         out TextOffset straight, TextOffset existing = null, bool extendSearch = false) {
         straight = null;
         int segment = dimension.WallThicknessSegment.Value;
+        Func<IReadOnlyList<Point2D>, bool> fitsRoom = shape.ContainsShape;
         var standard = GetTextBox(dimension, segment, dimension.LinePosition, null, 0, options);
         if(standard is null || options.TextSize <= options.CoordinateTolerance) {
             return null;
@@ -1031,13 +1217,19 @@ internal static class TextConflictCounter {
         ThicknessPlacement best = null;
         // После удаления дублей меняем только высоту уже созданной полки.
         if(existing != null) {
-            return AdjustShelf(new ThicknessPlacement(existing, false, 0));
+            var existingText = GetTextBox(dimension, segment, dimension.LinePosition, existing, 0, options);
+            var existingGeometry = MeasureThicknessLeader(dimension, existingText, roomSide, shape, options);
+            return AdjustShelf(new ThicknessPlacement(existing, false, 0,
+                ShelfCrossesDoorArc(existingText),
+                residual: !existingGeometry.Admissible, tight: !existingGeometry.Preferred,
+                crossesWalls: existingGeometry.CrossesWalls, shelfObstacle: ShelfHitsObstacles(existingText)));
         }
         double increment = options.TextSize * _shiftStepRatio;
         for(int i = 0; !extendSearch && i < _wallThicknessLeaderSteps; i++) {
             double run = standard.Value / 2 + options.TextSize * _outsideGapRatio + i * increment;
             double along = roomSide * (run + standard.Width / 2);
-            if(best is { CrossesLines: false, CrossesArc: false } clear && clear.Cost < Math.Abs(along)) {
+            if(best is { Residual: false, CrossesLines: false, CrossesArc: false, CrossesWalls: false,
+                    ShelfObstacle: false } clear && clear.Cost < Math.Abs(along)) {
                 break;
             }
             foreach(double slope in _wallThicknessLeaderSlopes) {
@@ -1068,56 +1260,84 @@ internal static class TextConflictCounter {
                 }
             }
         }
-        if(best is not { } placement) {
-            return null;
-        }
-        if(dimension.Anchors.Count == 2 && !placement.CrossesLines) {
-            var offset = placement.Offset;
-            // На общей границе двух помещений совмещаем полки соседних параллельных размеров.
-            foreach(var other in otherTexts.Where(t => t.Leader != null && t.Dimension.Kind == "Openings"
-                        && t.Dimension.Direction.DistanceTo(dimension.Direction) < _axisTolerance)) {
-                double joint = roomSide < 0 ? other.Dimension.Anchors[other.Segment].Coordinate - dimension.Max
-                    : other.Dimension.Anchors[other.Segment + 1].Coordinate - dimension.Min;
-                double across = other.Dimension.LinePosition + other.Offset.Across - dimension.LinePosition;
-                if(Math.Abs(joint) > options.CoordinateTolerance
-                   || Math.Abs(across - offset.Across) > options.TextSize * _shiftStepRatio
-                   || Math.Abs(GetOptions(other.Dimension).TextGap - options.TextGap)
-                   > options.CoordinateTolerance) {
-                    continue;
+        ThicknessPlacement placement = best;
+        if(placement is not null) {
+            if(dimension.Anchors.Count == 2 && !placement.CrossesLines) {
+                var offset = placement.Offset;
+                // На общей границе двух помещений совмещаем полки соседних параллельных размеров.
+                foreach(var other in otherTexts.Where(t => t.Leader != null && t.Dimension.Kind == "Openings"
+                            && t.Dimension.Direction.DistanceTo(dimension.Direction) < _axisTolerance)) {
+                    double joint = roomSide < 0 ? other.Dimension.Anchors[other.Segment].Coordinate - dimension.Max
+                        : other.Dimension.Anchors[other.Segment + 1].Coordinate - dimension.Min;
+                    double across = other.Dimension.LinePosition + other.Offset.Across - dimension.LinePosition;
+                    if(Math.Abs(joint) > options.CoordinateTolerance
+                       || Math.Abs(across - offset.Across) > options.TextSize * _shiftStepRatio
+                       || Math.Abs(GetOptions(other.Dimension).TextGap - options.TextGap)
+                       > options.CoordinateTolerance) {
+                        continue;
+                    }
+                    var aligned = new TextOffset(offset.Along, across, offset.Mode, true);
+                    var text = GetTextBox(dimension, segment, dimension.LinePosition, aligned, 0, options);
+                    var alignedGeometry = MeasureThicknessLeader(dimension, text, roomSide, shape, options);
+                    if(alignedGeometry.Admissible && HasInkClearance(text) && TryPlace(text, out bool crosses) && !crosses
+                       && !CrossesGrid(text, obstacles.GridLines, options, options.TextSize * _gridPrintGapRatio)) {
+                        return new ThicknessPlacement(aligned, false, placement.Cost,
+                            ShelfCrossesDoorArc(text), aligned: true,
+                            residual: false, tight: !alignedGeometry.Preferred,
+                            crossesWalls: alignedGeometry.CrossesWalls, shelfObstacle: ShelfHitsObstacles(text));
+                    }
                 }
-                var aligned = new TextOffset(offset.Along, across, offset.Mode, true);
-                var text = GetTextBox(dimension, segment, dimension.LinePosition, aligned, 0, options);
-                if(HasInkClearance(text) && TryPlace(text, out bool crosses) && !crosses && !CrossesDoorArc(text)
-                   && !CrossesGrid(text, obstacles.GridLines, options, options.TextSize * _gridPrintGapRatio)) {
-                    return new ThicknessPlacement(aligned, false, placement.Cost, aligned: true);
+            }
+            placement = AdjustShelf(placement);
+            if(placement.CrossesLines) {
+                // Меняем только наклон на уже выбранной стороне. Стоимость ряда при этом сохраняется.
+                var current = placement.Offset;
+                double gap = TickClearance(GetTextBox(dimension, segment, dimension.LinePosition, current, 0, options));
+                double target = options.TextSize * _tickClearanceRatio;
+                double reach = Math.Abs(current.Along) - standard.Width / 2;
+                foreach(double slope in _wallThicknessLeaderSlopes) {
+                    if(gap >= target) {
+                        break;
+                    }
+                    double lift = Math.Sign(current.Across) * reach * slope;
+                    var alternative = new TextOffset(current.Along, lift, current.Mode, true);
+                    var text = GetTextBox(dimension, segment, dimension.LinePosition, alternative, 0, options);
+                    double clearance = TickClearance(text);
+                    var alternativeGeometry = MeasureThicknessLeader(dimension, text, roomSide, shape, options);
+                    if(clearance > gap + GetTouchTolerance(options) && alternativeGeometry.Admissible && HasInkClearance(text)
+                       && TryPlace(text, out bool crosses)
+                       && !CrossesGrid(text, obstacles.GridLines, options, options.TextSize * _gridPrintGapRatio)) {
+                        placement = new ThicknessPlacement(alternative, crosses, placement.Cost,
+                            ShelfCrossesDoorArc(text),
+                            residual: false, tight: !alternativeGeometry.Preferred,
+                            crossesWalls: alternativeGeometry.CrossesWalls, shelfObstacle: ShelfHitsObstacles(text));
+                        gap = clearance;
+                    }
                 }
             }
         }
-        placement = AdjustShelf(placement);
-        if(!placement.CrossesLines) {
-            return placement;
-        }
-
-        // Меняем только наклон на уже выбранной стороне. Стоимость ряда при этом сохраняется.
-        var current = placement.Offset;
-        double gap = TickClearance(GetTextBox(dimension, segment, dimension.LinePosition, current, 0, options));
-        double target = options.TextSize * _tickClearanceRatio;
-        double reach = Math.Abs(current.Along) - standard.Width / 2;
-        foreach(double slope in _wallThicknessLeaderSlopes) {
-            if(gap >= target) {
-                break;
+        // Резервный поиск включается, только если стандартный перебор не дал геометрически
+        // допустимого положения (RT-057). Корректные и «тесные» стандартные результаты не меняем.
+        if(placement is null || placement.Residual) {
+            ThicknessFallback fallbackInfo = null;
+            if(placement is not null || tooLong) {
+                var fallback = TryFallbackSearch(placement, out fallbackInfo);
+                if(fallback is not null) {
+                    var adjusted = AdjustShelf(fallback);
+                    adjusted.Fallback = fallbackInfo;
+                    MeasureAcceptedLeader(dimension, adjusted, shape, options);
+                    return adjusted;
+                }
             }
-            double lift = Math.Sign(current.Across) * reach * slope;
-            var alternative = new TextOffset(current.Along, lift, current.Mode, true);
-            var text = GetTextBox(dimension, segment, dimension.LinePosition, alternative, 0, options);
-            double clearance = TickClearance(text);
-            if(clearance > gap + GetTouchTolerance(options) && HasInkClearance(text)
-               && TryPlace(text, out bool crosses) && !CrossesDoorArc(text)
-               && !CrossesGrid(text, obstacles.GridLines, options, options.TextSize * _gridPrintGapRatio)
-               && !obstacles.DoorLeaves.Any(leaf => Intersects(text.Leader, leaf.Corners))) {
-                placement = new ThicknessPlacement(alternative, crosses, placement.Cost);
-                gap = clearance;
+            // Линия и сечение уже проверены. Отсутствие кандидата текста не отменяет сам размер.
+            string reason = tooLong ? "превышен предел длины выноски" : "отклонены все положения вынесенного текста";
+            if(placement is not null) {
+                var failureText = GetTextBox(dimension, segment, dimension.LinePosition, placement.Offset, 0, options);
+                reason = MeasureThicknessLeader(dimension, failureText, roomSide, shape, options).Issue
+                    ?? "допустимое положение полки не найдено";
             }
+            return new ThicknessPlacement(new TextOffset(0, 0, ShiftStandard), false, 0,
+                standard: true, standardReason: reason, fallback: fallbackInfo);
         }
         return placement;
 
@@ -1138,7 +1358,9 @@ internal static class TextConflictCounter {
         // Отводим полку на расстояние до половины высоты текста, сохраняя сторону и выбранный ряд.
         ThicknessPlacement AdjustShelf(ThicknessPlacement original) {
             var offset = original.Offset;
-            if(HasInkClearance(GetTextBox(dimension, segment, dimension.LinePosition, offset, 0, options))) {
+            var originalText = GetTextBox(dimension, segment, dimension.LinePosition, offset, 0, options);
+            var originalGeometry = MeasureThicknessLeader(dimension, originalText, roomSide, shape, options);
+            if(HasInkClearance(originalText) && originalGeometry.Admissible) {
                 return original;
             }
             double step = options.TextSize / 8;
@@ -1149,24 +1371,23 @@ internal static class TextConflictCounter {
                 }
                 var adjusted = new TextOffset(offset.Along, across, offset.Mode, true);
                 var text = GetTextBox(dimension, segment, dimension.LinePosition, adjusted, 0, options);
-                bool crossesArc = CrossesDoorArc(text);
-                if(HasInkClearance(text) && TryPlace(text, out bool crosses)
-                   && (!crosses || original.CrossesLines) && (!crossesArc || original.CrossesArc)
+                bool crossesArc = ShelfCrossesDoorArc(text);
+                var geometry = MeasureThicknessLeader(dimension, text, roomSide, shape, options);
+                if(HasInkClearance(text) && geometry.Admissible && TryPlace(text, out bool crosses)
+                   && (!crosses || original.CrossesLines)
                    && !CrossesGrid(text, obstacles.GridLines, options, options.TextSize * _gridPrintGapRatio)) {
                     // Сохраняем приоритет уже выбранного ряда при сравнении с другими рядами.
-                    return new ThicknessPlacement(adjusted, crosses, original.Cost, crossesArc);
+                    return new ThicknessPlacement(adjusted, crosses, original.Cost, crossesArc,
+                        residual: false, tight: !geometry.Preferred,
+                        crossesWalls: geometry.CrossesWalls, shelfObstacle: ShelfHitsObstacles(text));
                 }
             }
             return original;
         }
 
-        bool CrossesDoorArc(TextBox text) {
-            var shelf = GetLeaderShelf(text);
-            double tolerance = options.CoordinateTolerance;
-            return obstacles.DoorOpeningArcs.Any(arc => !arc.IsWindow
-                && (DistanceToDoorArc(text.Leader, arc, tolerance) <= tolerance
-                    || DistanceToDoorArc(shelf, arc, tolerance) <= tolerance));
-        }
+        bool ShelfCrossesDoorArc(TextBox text) => CrossesShelfArc(text, obstacles, options.CoordinateTolerance);
+
+        bool ShelfHitsObstacles(TextBox text) => CrossesShelfObstacle(text, obstacles);
 
         bool HasInkClearance(TextBox text) {
             var ink = GetInkBox(text, options);
@@ -1231,9 +1452,11 @@ internal static class TextConflictCounter {
             if(!TryPlace(text, out bool crossesLines)) {
                 return;
             }
-            bool crossesArc = CrossesDoorArc(text);
-            if(alternative && (crossesArc || !HasInkClearance(text)
-                               || obstacles.DoorLeaves.Any(leaf => Intersects(text.Leader, leaf.Corners)))) {
+            var geometry = MeasureThicknessLeader(dimension, text, roomSide, shape, options);
+            bool crossesArc = ShelfCrossesDoorArc(text);
+            bool shelfObstacle = ShelfHitsObstacles(text);
+            // Графика дверей и сантехника влияют только на предпочтение полки. Текст проверен в TryPlace.
+            if(alternative && !HasInkClearance(text)) {
                 return;
             }
             var diagonal = text.Leader[1] - text.Leader[0];
@@ -1245,10 +1468,252 @@ internal static class TextConflictCounter {
             if(CrossesGrid(text, obstacles.GridLines, options, options.TextSize * _gridPrintGapRatio)) {
                 cost += options.TextSize;
             }
-            if(best is null || (crossesLines, crossesArc, cost).CompareTo(
-                   (best.CrossesLines, best.CrossesArc, best.Cost)) < 0) {
-                best = new ThicknessPlacement(offset, crossesLines, cost, crossesArc);
+            // Предпочтительный просвет уточняет выбор только при равенстве существующих приоритетов,
+            // чтобы не менять принятую раскладку ради просвета (допускается меньший просвет без проникновения).
+            var candidate = (geometry.Admissible ? 0 : 1, crossesLines ? 1 : 0,
+                geometry.CrossesWalls ? 1 : 0, crossesArc ? 1 : 0, shelfObstacle ? 1 : 0,
+                cost, geometry.Preferred ? 0 : 1);
+            var chosen = best is null ? (1, 1, 1, 1, 1, double.MaxValue, 1)
+                : (best.Residual ? 1 : 0, best.CrossesLines ? 1 : 0, best.CrossesWalls ? 1 : 0,
+                    best.CrossesArc ? 1 : 0, best.ShelfObstacle ? 1 : 0, best.Cost, best.Tight ? 1 : 0);
+            if(candidate.CompareTo(chosen) < 0) {
+                best = new ThicknessPlacement(offset, crossesLines, cost, crossesArc,
+                    residual: !geometry.Admissible, tight: !geometry.Preferred,
+                    crossesWalls: geometry.CrossesWalls, shelfObstacle: shelfObstacle);
             }
+        }
+
+        // Ограниченный резервный поиск (RT-057): независимое локальное варьирование along и across
+        // около минимального вылета и границ препятствий. Сначала с прежним пределом 3,25h,
+        // затем (только при отсутствии результата) с резервным пределом 3,5h.
+        ThicknessPlacement TryFallbackSearch(ThicknessPlacement current, out ThicknessFallback info) {
+            var result = new ThicknessFallback {
+                Reason = current is null
+                    ? "стандартный перебор не нашёл кандидата при ограничении длины диагонали"
+                    : "стандартный перебор не дал геометрически допустимого кандидата"
+            };
+            double tolerance = options.CoordinateTolerance;
+            double position = dimension.LinePosition;
+            var perpendicular = dimension.Perpendicular;
+            int textSign = standard.Sign;
+            double lowConst = textSign > 0
+                ? options.TextGap + tolerance
+                : -(options.TextGap + options.TextSize) + tolerance;
+            double highConst = textSign > 0
+                ? options.TextGap + options.TextSize - tolerance
+                : -options.TextGap - tolerance;
+            var alongs = new List<double>();
+            void AddAlong(double value) {
+                if(alongs.All(a => Math.Abs(a - value) > tolerance)) {
+                    alongs.Add(value);
+                }
+            }
+            double baseAlong = roomSide * (standard.Value / 2 + standard.Width / 2);
+            for(int k = -1; k <= 2; k++) {
+                AddAlong(baseAlong + roomSide * k * increment / 2);
+            }
+            for(int i = 0; i < _wallThicknessLeaderSteps; i++) {
+                double run = standard.Value / 2 + options.TextSize * _outsideGapRatio + i * increment;
+                AddAlong(roomSide * (run + standard.Width / 2));
+            }
+            void AddValue(List<double> list, double value) {
+                if(list.All(a => Math.Abs(a - value) > tolerance)) {
+                    list.Add(value);
+                }
+            }
+            var boundaryAcross = new List<double>();
+            void AddObstacle(double minAcross, double maxAcross, double pad) {
+                AddValue(boundaryAcross, maxAcross + pad + tolerance - position - lowConst);
+                AddValue(boundaryAcross, minAcross - pad - tolerance - position - highConst);
+            }
+            double equipmentPad = options.TextSize * _equipmentClearanceRatio;
+            foreach(var equipment in obstacles.EquipmentBounds) {
+                AddObstacle(equipment.Min.Dot(perpendicular), equipment.Max.Dot(perpendicular), equipmentPad);
+            }
+            double wallPad = options.TextSize * _thicknessLeaderClearanceRatio + options.TextGap + tolerance;
+            foreach(var wallSegment in shape.Segments) {
+                double a = wallSegment.Start.Dot(perpendicular);
+                double b = wallSegment.End.Dot(perpendicular);
+                AddObstacle(Math.Min(a, b), Math.Max(a, b), wallPad);
+            }
+            var standardAcross = new List<double>();
+            for(int i = 0; i < _wallThicknessLeaderSteps; i++) {
+                double run = standard.Value / 2 + options.TextSize * _outsideGapRatio + i * increment;
+                foreach(double slope in _wallThicknessLeaderSlopes) {
+                    AddValue(standardAcross, run * slope);
+                    AddValue(standardAcross, -run * slope);
+                }
+            }
+            var pairs = new List<(double Along, double Across)>();
+            var seen = new HashSet<(long, long)>();
+            double keyStep = Math.Max(tolerance, 1e-9);
+            void AddPair(double along, double across) {
+                if(pairs.Count >= _fallbackMaxCandidates) {
+                    return;
+                }
+                var key = ((long)Math.Round(along / keyStep), (long)Math.Round(across / keyStep));
+                if(seen.Add(key)) {
+                    pairs.Add((along, across));
+                }
+            }
+            foreach(var along in alongs) {
+                foreach(var across in boundaryAcross) {
+                    AddPair(along, across);
+                }
+            }
+            foreach(var along in alongs.Where(a => Math.Abs(a - baseAlong) <= increment)) {
+                foreach(var across in standardAcross) {
+                    AddPair(along, across);
+                }
+            }
+            var rejected = new Dictionary<string, int>();
+            void Reject(string reason) {
+                rejected[reason] = rejected.TryGetValue(reason, out int count) ? count + 1 : 1;
+            }
+            string DescribeRejects(Dictionary<string, int> counts) {
+                return counts.Count == 0
+                    ? "-"
+                    : string.Join(", ", counts.OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value}"));
+            }
+            ThicknessPlacement bestFallback = null;
+            (int CrossesLines, int CrossesWalls, int CrossesArc, int ShelfObstacle, double Cost, double Diagonal,
+                int Tight) bestKey = default;
+            bool hasBest = false;
+            int checkedNow = 0;
+            void EvaluateFallback(TextOffset offset) {
+                checkedNow++;
+                var text = GetTextBox(dimension, segment, position, offset, 0, options);
+                if(text?.Leader is null) {
+                    Reject("нет текста");
+                    return;
+                }
+                var leader = text.Leader[1] - text.Leader[0];
+                if(leader.Length > maxDiagonal + tolerance) {
+                    Reject("длина диагонали");
+                    return;
+                }
+                if(!TryPlace(text, out bool crossesLines)) {
+                    Reject("конфликт размещения");
+                    return;
+                }
+                var geometry = MeasureThicknessLeader(dimension, text, roomSide, shape, options);
+                if(!geometry.Admissible) {
+                    Reject("геометрия выноски");
+                    return;
+                }
+                bool crossesArc = ShelfCrossesDoorArc(text);
+                bool shelfObstacle = ShelfHitsObstacles(text);
+                double cost = Math.Abs(offset.Along) + _leaderLengthWeight * leader.Length
+                    + Math.Abs(Math.Abs(leader.Dot(dimension.Direction)) - Math.Abs(offset.Across));
+                if(leader.X * leader.Y < 0) {
+                    cost += options.TextSize * _shiftStepRatio;
+                }
+                if(CrossesGrid(text, obstacles.GridLines, options, options.TextSize * _gridPrintGapRatio)) {
+                    cost += options.TextSize;
+                }
+                var key = (crossesLines ? 1 : 0, geometry.CrossesWalls ? 1 : 0, crossesArc ? 1 : 0,
+                    shelfObstacle ? 1 : 0, cost, leader.Length, geometry.Preferred ? 0 : 1);
+                if(!hasBest || key.CompareTo(bestKey) < 0) {
+                    hasBest = true;
+                    bestKey = key;
+                    bestFallback = new ThicknessPlacement(offset, crossesLines, cost, crossesArc,
+                        residual: false, tight: !geometry.Preferred,
+                        crossesWalls: geometry.CrossesWalls, shelfObstacle: shelfObstacle);
+                }
+            }
+            maxDiagonal = options.TextSize * _maxThicknessDiagonalRatio;
+            foreach(var (along, across) in pairs) {
+                EvaluateFallback(new TextOffset(along, across, across >= 0 ? ShiftLeader : ShiftLeaderOtherSide, true));
+            }
+            int checkedLevel1 = checkedNow;
+            var rejectedLevel1 = new Dictionary<string, int>(rejected);
+            int level = hasBest ? 1 : 0;
+            int checkedLevel2 = 0;
+            var rejectedLevel2 = new Dictionary<string, int>();
+            if(!hasBest) {
+                // Резервный предел 3,5h действует только внутри этого поиска, глобальный предел не меняется.
+                maxDiagonal = options.TextSize * _maxThicknessDiagonalFallbackRatio;
+                checkedNow = 0;
+                rejected.Clear();
+                foreach(var (along, across) in pairs) {
+                    EvaluateFallback(new TextOffset(along, across, across >= 0 ? ShiftLeader : ShiftLeaderOtherSide, true));
+                }
+                checkedLevel2 = checkedNow;
+                rejectedLevel2 = new Dictionary<string, int>(rejected);
+                level = hasBest ? 2 : 0;
+            }
+            result.Candidates = pairs.Count;
+            result.CheckedLevel1 = checkedLevel1;
+            result.CheckedLevel2 = checkedLevel2;
+            result.RejectedLevel1 = DescribeRejects(rejectedLevel1);
+            result.RejectedLevel2 = DescribeRejects(rejectedLevel2);
+            result.Level = level;
+            info = result;
+            return bestFallback;
+        }
+    }
+
+    private static bool CrossesShelfArc(TextBox text, PlanningOptions obstacles, double tolerance) {
+        var shelf = GetLeaderShelf(text);
+        return obstacles.DoorOpeningArcs.Any(arc => !arc.IsWindow
+            && DistanceToDoorArc(shelf, arc, tolerance) <= tolerance);
+    }
+
+    // Пересечение полки с сантехникой или полотном двери — нежелательное свойство, не запрет (C3).
+    private static bool CrossesShelfObstacle(TextBox text, PlanningOptions obstacles) {
+        if(text?.Leader is null) {
+            return false;
+        }
+        var shelf = GetLeaderShelf(text);
+        return obstacles.EquipmentBounds.Any(e => Intersects(shelf, EquipmentCorners(e.Min, e.Max)))
+               || obstacles.DoorLeaves.Any(leaf => Intersects(shelf, leaf.Corners));
+    }
+
+    // Изгиб Revit может отличаться от расчётного. Проверяем его до Commit, пока возможен откат.
+    internal static bool TryWithBendCheck(VirtualDimension dimension, TextOffset offset,
+        ContourDimensionPlanner.RoomShape shape, PlanningOptions options, bool secondLevel, Func<bool> apply) {
+        if(!offset.Leader) {
+            return apply();
+        }
+        dimension.ValidateThicknessBend = bend => {
+            var text = GetTextBox(dimension, dimension.WallThicknessSegment.Value, dimension.LinePosition,
+                offset, 0, options);
+            text.Leader[1] = bend;
+            double limit = secondLevel ? _maxThicknessDiagonalFallbackRatio : _maxThicknessDiagonalRatio;
+            return (bend - text.Leader[0]).Length <= limit * options.TextSize + _axisTolerance
+                   && MeasureThicknessLeader(dimension, text, Math.Sign(offset.Along), shape, options).Admissible;
+        };
+        try {
+            return apply();
+        } finally {
+            dimension.ValidateThicknessBend = null;
+        }
+    }
+
+    // В Replay доступен расчётный изгиб. После создания используем точку, возвращённую Revit.
+    internal static void MeasureAcceptedLeader(VirtualDimension dimension, ThicknessPlacement placement,
+        ContourDimensionPlanner.RoomShape shape, PlanningOptions options, PlanningOptions actualObstacles = null) {
+        var offset = placement.Offset;
+        var text = GetTextBox(dimension, dimension.WallThicknessSegment.Value, dimension.LinePosition,
+            offset, 0, options);
+        if(actualObstacles != null && dimension.ActualWallThicknessLeaderEnd is Point2D bend) {
+            text.Leader[1] = bend;
+            placement.CrossesArc = CrossesShelfArc(text, actualObstacles, options.CoordinateTolerance);
+            placement.ShelfObstacle = CrossesShelfObstacle(text, actualObstacles);
+        }
+        var geometry = MeasureThicknessLeader(dimension, text, Math.Sign(offset.Along), shape, options);
+        placement.Diagonal = (text.Leader[1] - text.Leader[0]).Length;
+        placement.Clearance = geometry.Clearance;
+        placement.ShelfClearance = geometry.ShelfClearance;
+        placement.ShelfValid = geometry.Admissible;
+        placement.CrossesWalls = geometry.CrossesWalls;
+        placement.ReentersWall = geometry.ReentersWall;
+        if(placement.Fallback is { } fallback) {
+            fallback.AfterShelfValid = geometry.Admissible;
+            fallback.Diagonal = placement.Diagonal;
+            fallback.Clearance = placement.Clearance;
+            fallback.Along = offset.Along;
+            fallback.Across = offset.Across;
         }
     }
 
@@ -1265,6 +1730,7 @@ internal static class TextConflictCounter {
     }
 
     internal static bool IsThicknessLeaderClear(VirtualDimension dimension, TextOffset offset,
+        ContourDimensionPlanner.RoomShape shape, int roomSide,
         IReadOnlyDictionary<VirtualDimension, PlanningOptions> neighbors, PlanningOptions obstacles) {
         var options = neighbors[dimension];
         var text = GetTextBox(dimension, dimension.WallThicknessSegment.Value, dimension.LinePosition,
@@ -1272,10 +1738,17 @@ internal static class TextConflictCounter {
         if(text?.Leader is null) {
             return false;
         }
+        if(!MeasureThicknessLeader(dimension, text, roomSide, shape, options).Admissible) {
+            return false;
+        }
         var lines = neighbors.Where(pair => pair.Key != dimension).SelectMany(pair =>
             GetWitnessLines(pair.Key, pair.Key.LinePosition, pair.Value).Select(w => w.Line)
                 .Append(GetDimensionLine(pair.Key, pair.Key.LinePosition)));
-        return IsLeaderPathClear(text.Leader, GetLeaderShelf(text), lines, obstacles, options.CoordinateTolerance);
+        var shelf = GetLeaderShelf(text);
+        // Пересечение графики дверей/сантехники по RT-057 C3 допустимо; сохраняем проверку
+        // только жёсткой геометрии (полка) и чужих размерных/вспомогательных линий.
+        return lines.All(line => Distance(text.Leader, line) > options.CoordinateTolerance
+                                 && Distance(shelf, line) > options.CoordinateTolerance);
     }
 
     private static bool IsLeaderPathClear(
