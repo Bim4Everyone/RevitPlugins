@@ -220,6 +220,7 @@ internal static class WallThicknessPlanner {
             }
         }
         var processedRuns = new HashSet<SharedRun>();
+        var representedRuns = new HashSet<SharedRun>();
         foreach(var group in groups) {
             var deferred = new List<SharedWall>();
             foreach(var pair in group.Pairs) {
@@ -245,6 +246,7 @@ internal static class WallThicknessPlanner {
                         TryPlace(section, rooms, shapes, tryCreate, standalone, deferred));
                     if(placedRun != null) {
                         represented.Add(placedRun);
+                        representedRuns.Add(run);
                         foreach(var wallId in run.Sections.Select(section => section.Id).Distinct()) {
                             if(wallId == placedRun.Id) {
                                 continue;
@@ -280,9 +282,20 @@ internal static class WallThicknessPlanner {
             }
             // Не занимаем стену стандартным текстом, пока в другом сечении возможна выноска.
             // Состав рядов мог измениться, поэтому заново проверяем сечение и соседей.
-            foreach(var section in deferred.Where(s => !represented.Any(r => SamePlacedRun(s, r)))) {
+            // Успешный представитель непрерывной компоненты исключает остальные её сечения из резерва.
+            foreach(var section in deferred) {
+                runsBySection.TryGetValue(section, out var representedRun);
+                if(representedRun != null && representedRuns.Contains(representedRun)) {
+                    continue;
+                }
+                if(represented.Any(r => SamePlacedRun(section, r))) {
+                    continue;
+                }
                 if(TryPlace(section, rooms, shapes, tryCreate, standalone, null)) {
                     represented.Add(section);
+                    if(representedRun != null) {
+                        representedRuns.Add(representedRun);
+                    }
                 } else {
                     section.Left.Room.PlanningLog.Add(
                         $"Толщина стены {section.Id}: свободное положение не найдено");
