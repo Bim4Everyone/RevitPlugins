@@ -119,6 +119,16 @@ internal static class WallThicknessPlanner {
         }
     }
 
+    private sealed class SharedRun {
+        public SharedRun(int unit, List<SharedWall> sections) {
+            Unit = unit;
+            Sections = sections;
+        }
+
+        public int Unit { get; }
+        public List<SharedWall> Sections { get; }
+    }
+
     private const double _directionTolerance = 1e-6;
     private const double _alignmentShiftRatio = 0.5;
     private const int _nativeAttempts = 6;
@@ -137,40 +147,145 @@ internal static class WallThicknessPlanner {
         Func<ElementId, IReadOnlyList<WallFace>> getWallFaces,
         Func<RoomRunResult, VirtualDimension, bool> tryCreate,
         Func<VirtualDimension, Point2D, bool> tryMoveLeader = null) {
-        var boundaries = rooms.SelectMany((room, index) => GetBoundaries(room, index)).GroupBy(b => b.Line.SourceId);
         var shapes = rooms.ToDictionary(room => room, room => new ContourDimensionPlanner.RoomShape(room.Contour));
         var represented = new List<SharedWall>();
         var standalone = new List<(SharedWall Wall, VirtualDimension Dimension)>();
-        foreach(var wall in boundaries.Where(g => g.Select(b => b.RoomIndex).Distinct().Skip(1).Any())) {
+        var groups = new List<(ElementId Key, List<List<SharedWall>> Pairs)>();
+        var units = new List<List<SharedWall>>();
+        var unitOf = new Dictionary<SharedWall, int>();
+        foreach(var wall in rooms.SelectMany((room, index) => GetBoundaries(room, index))
+                    .GroupBy(b => b.Line.SourceId)
+                    .Where(g => g.Select(b => b.RoomIndex).Distinct().Skip(1).Any())) {
             var faces = getWallFaces(wall.Key);
             if(faces.Count < 2) {
                 continue;
             }
             var pairs = GetSharedWalls(wall.ToList(), faces).GroupBy(pair => (
-                Math.Min(pair.Left.RoomIndex, pair.Right.RoomIndex),
-                Math.Max(pair.Left.RoomIndex, pair.Right.RoomIndex)));
-            var deferred = new List<SharedWall>();
+                    Math.Min(pair.Left.RoomIndex, pair.Right.RoomIndex),
+                    Math.Max(pair.Left.RoomIndex, pair.Right.RoomIndex)))
+                .Select(pair => pair.ToList()).ToList();
             foreach(var pair in pairs) {
-                var sections = pair.Where(w => !represented.Any(existing => SameWallRun(w, existing)))
+                int unit = units.Count;
+                units.Add(pair);
+                foreach(var section in pair) {
+                    unitOf[section] = unit;
+                }
+            }
+            groups.Add((wall.Key, pairs));
+        }
+        // Геометрически непрерывный участок может состоять из нескольких элементов стены.
+        // Размер толщины оставляет один представитель участка; при отказе пробуются остальные сечения.
+        var runsBySection = new Dictionary<SharedWall, SharedRun>();
+        var allSections = units.SelectMany(unit => unit).ToList();
+        if(allSections.Count > 0) {
+            var parent = Enumerable.Range(0, allSections.Count).ToArray();
+            int Find(int index) {
+                while(parent[index] != index) {
+                    parent[index] = parent[parent[index]];
+                    index = parent[index];
+                }
+                return index;
+            }
+            for(int i = 0; i < allSections.Count; i++) {
+                for(int j = i + 1; j < allSections.Count; j++) {
+                    if(!SameContinuousWallRun(allSections[i], allSections[j])) {
+                        continue;
+                    }
+                    int first = Find(i);
+                    int second = Find(j);
+                    if(first != second) {
+                        parent[first] = second;
+                    }
+                }
+            }
+            foreach(var component in Enumerable.Range(0, allSections.Count).GroupBy(Find)) {
+                var runSections = component.Select(index => allSections[index]).ToList();
+                if(runSections.Select(section => section.Id).Distinct().Count() < 2) {
+                    continue;
+                }
+                var ordered = runSections
+                    .OrderByDescending(section => section.To - section.From)
+                    .ThenBy(section => section.From)
+                    .ThenBy(section => section.To)
+                    .ThenBy(section => section.Left.RoomIndex)
+                    .ThenBy(section => section.Right.RoomIndex)
+                    .ThenBy(section => section.LeftCoordinate)
+                    .ThenBy(section => section.RightCoordinate)
+                    .ThenBy(section => section.Left.Line.Z)
+                    .ToList();
+                var run = new SharedRun(unitOf[ordered[0]], ordered);
+                foreach(var section in ordered) {
+                    runsBySection[section] = run;
+                }
+            }
+        }
+        var processedRuns = new HashSet<SharedRun>();
+        foreach(var group in groups) {
+            var deferred = new List<SharedWall>();
+            foreach(var pair in group.Pairs) {
+                int unitIndex = unitOf[pair[0]];
+                var ownedRuns = new List<SharedRun>();
+                foreach(var section in pair) {
+                    if(runsBySection.TryGetValue(section, out var run) && run.Unit == unitIndex
+                       && !ownedRuns.Contains(run)) {
+                        ownedRuns.Add(run);
+                    }
+                }
+                foreach(var run in ownedRuns) {
+                    if(!processedRuns.Add(run)) {
+                        continue;
+                    }
+                    int before = deferred.Count;
+                    var candidates = run.Sections
+                        .Where(section => !represented.Any(existing => SamePlacedRun(section, existing))).ToList();
+                    if(candidates.Count == 0) {
+                        continue;
+                    }
+                    var placedRun = candidates.FirstOrDefault(section =>
+                        TryPlace(section, rooms, shapes, tryCreate, standalone, deferred));
+                    if(placedRun != null) {
+                        represented.Add(placedRun);
+                        foreach(var wallId in run.Sections.Select(section => section.Id).Distinct()) {
+                            if(wallId == placedRun.Id) {
+                                continue;
+                            }
+                            var other = run.Sections.First(section => section.Id == wallId);
+                            other.Left.Room.PlanningLog.Add(
+                                $"Толщина стены {wallId}: непрерывный участок представлен толщиной стены {placedRun.Id}");
+                        }
+                    } else if(deferred.Count == before) {
+                        foreach(var wallId in run.Sections.Select(section => section.Id).Distinct()) {
+                            var first = run.Sections.First(section => section.Id == wallId);
+                            first.Left.Room.PlanningLog.Add(
+                                $"Толщина стены {wallId}: свободное положение не найдено");
+                        }
+                    }
+                }
+                var plain = pair.Where(section => !runsBySection.ContainsKey(section)).ToList();
+                if(plain.Count == 0) {
+                    continue;
+                }
+                var sections = plain.Where(w => !represented.Any(existing => SamePlacedRun(w, existing)))
                     .OrderByDescending(w => w.To - w.From).ToList();
                 if(sections.Count == 0) {
                     continue;
                 }
-                int before = deferred.Count;
+                int beforePlain = deferred.Count;
                 var placed = sections.FirstOrDefault(w => TryPlace(w, rooms, shapes, tryCreate, standalone, deferred));
                 if(placed != null) {
                     represented.Add(placed);
-                } else if(before == deferred.Count) {
-                    sections[0].Left.Room.PlanningLog.Add($"Толщина стены {wall.Key}: свободное положение не найдено");
+                } else if(beforePlain == deferred.Count) {
+                    sections[0].Left.Room.PlanningLog.Add($"Толщина стены {group.Key}: свободное положение не найдено");
                 }
             }
             // Не занимаем стену стандартным текстом, пока в другом сечении возможна выноска.
             // Состав рядов мог измениться, поэтому заново проверяем сечение и соседей.
-            foreach(var section in deferred.Where(s => !represented.Any(r => SameWallRun(s, r)))) {
+            foreach(var section in deferred.Where(s => !represented.Any(r => SamePlacedRun(s, r)))) {
                 if(TryPlace(section, rooms, shapes, tryCreate, standalone, null)) {
                     represented.Add(section);
                 } else {
-                    section.Left.Room.PlanningLog.Add($"Толщина стены {wall.Key}: свободное положение не найдено");
+                    section.Left.Room.PlanningLog.Add(
+                        $"Толщина стены {section.Id}: свободное положение не найдено");
                 }
             }
         }
@@ -182,6 +297,26 @@ internal static class WallThicknessPlanner {
                 TryAlignRows(wall, dimension, shapes, neighbors, tryMoveLeader);
             }
         }
+    }
+
+    // Новый локальный критерий RT-016 не меняет SameWallRun для частей одного элемента.
+    private static bool SamePlacedRun(SharedWall first, SharedWall second) {
+        return first.Id == second.Id && SameWallRun(first, second);
+    }
+
+    private static bool SameContinuousWallRun(SharedWall first, SharedWall second) {
+        double tolerance = Math.Min(first.Tolerance, second.Tolerance);
+        return first.Direction.DistanceTo(second.Direction) <= _directionTolerance
+               && Math.Abs(first.Left.Line.Z - second.Left.Line.Z) <= tolerance
+               && Math.Abs(first.LeftCoordinate - second.LeftCoordinate) <= tolerance
+               && Math.Abs(first.RightCoordinate - second.RightCoordinate) <= tolerance
+               && Math.Abs((first.RightCoordinate - first.LeftCoordinate)
+                           - (second.RightCoordinate - second.LeftCoordinate)) <= tolerance
+               && Math.Min(first.Left.RoomIndex, first.Right.RoomIndex)
+                  == Math.Min(second.Left.RoomIndex, second.Right.RoomIndex)
+               && Math.Max(first.Left.RoomIndex, first.Right.RoomIndex)
+                  == Math.Max(second.Left.RoomIndex, second.Right.RoomIndex)
+               && Math.Max(first.From, second.From) <= Math.Min(first.To, second.To) + tolerance;
     }
 
     private static bool SameWallRun(SharedWall first, SharedWall second) {
