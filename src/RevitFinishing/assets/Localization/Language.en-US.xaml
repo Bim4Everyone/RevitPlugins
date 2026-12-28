@@ -58,6 +58,8 @@
     <system:String x:Key="ErrorsWindow.DifPhasesHint">Check the element location and the finishing types of the rooms.</system:String>
     <system:String x:Key="ErrorsWindow.NoBoundaries">Finishing elements are room boundaries</system:String>
     <system:String x:Key="ErrorsWindow.NoBoundariesHint">Check the Room Bounding property of the listed elements.</system:String>
+    <system:String x:Key="ErrorsWindow.NoRoom">No room found for finishing elements</system:String>
+    <system:String x:Key="ErrorsWindow.NoRoomHint">No matching room was found in the selected phase. The listed elements’ parameters are unchanged.</system:String>
     <system:String x:Key="ErrorsWindow.NoParam">Rooms have an empty parameter</system:String>
     <system:String x:Key="ErrorsWindow.NoParamHint">Check the parameter value in the room properties.</system:String>
     <system:String x:Key="ErrorsWindow.CustomFamilies">Custom and in-place finishing families</system:String>

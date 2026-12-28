@@ -144,6 +144,7 @@ internal class MainViewModel : BaseViewModel {
 
         var phaseRooms = _revitRepository.GetPhaseRooms(SelectedPhase);
         var calculator = new FinishingCalculator(phaseRooms, selectedRooms, _finishingInProject);
+        Warnings.AddElements(_projectValidationService.CheckFinishingWithoutRoom(calculator, SelectedPhase));
         var elements = calculator.FinishingElements;
         var schedule = _revitRepository.GetFinishingSchedule();
         Errors.AddElements(_projectValidationService.CheckRequiredParameters(selectedRooms, elements, schedule));
@@ -154,7 +155,7 @@ internal class MainViewModel : BaseViewModel {
 
         Errors.AddElements(_projectValidationService.CheckFinishingErrors(calculator, SelectedPhase));
         Warnings.AddElements(_projectValidationService.CheckUnusedFinishing(calculator, SelectedPhase, schedule));
-        if(!Errors.HasItems) {
+        if(!Errors.HasItems && (elements.Any() || calculator.WithoutRoom.Count == 0)) {
             IsCalculated = WriteFinishing(calculator);
         }
     }
