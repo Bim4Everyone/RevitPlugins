@@ -6,11 +6,14 @@ using System.Windows.Media;
 
 using dosymep.SimpleServices;
 
+using RevitSpatialDiagnostics.ViewModels;
+
 namespace RevitSpatialDiagnostics.Views;
 
 /// <summary>Немодальное окно диагностики на платформе WPF UI.</summary>
 internal partial class MainWindow {
     private readonly Dictionary<object, double> _scrollPositions = [];
+    private PlanPickerWindow? _pickerWindow;
 
     /// <summary>Подключает службы базового окна и ограничивает исходный размер доступной областью.</summary>
     public MainWindow(
@@ -36,6 +39,24 @@ internal partial class MainWindow {
 
     /// <inheritdoc />
     public override string ProjectConfigName => nameof(MainWindow);
+
+    /// <summary>Переиспользует окно выбора в пределах одного сеанса, не блокируя цикл Idling Revit.</summary>
+    public void SetPicker(PlanPickerViewModel? picker) {
+        if(picker == null || picker.IsCancelled) {
+            _pickerWindow?.Dismiss();
+            return;
+        }
+
+        _pickerWindow ??= new PlanPickerWindow(this) { Owner = this };
+        if(_pickerWindow.DataContext == picker && _pickerWindow.IsVisible) {
+            return;
+        }
+
+        _pickerWindow.DataContext = picker;
+        _pickerWindow.Show();
+        IsEnabled = false;
+        _pickerWindow.Activate();
+    }
 
     /// <inheritdoc />
     protected override void OnContentRendered(EventArgs e) {

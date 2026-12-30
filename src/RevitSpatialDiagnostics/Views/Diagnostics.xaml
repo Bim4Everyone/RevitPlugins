@@ -1,6 +1,7 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:system="clr-namespace:System;assembly=mscorlib"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:vm="clr-namespace:RevitSpatialDiagnostics.ViewModels">
     <ResourceDictionary.MergedDictionaries>
@@ -9,182 +10,81 @@
     </ResourceDictionary.MergedDictionaries>
 
     <DataTemplate
+        x:Key="SpatialGroupHeaderTemplate"
         DataType="{x:Type vm:SpatialGroupViewModel}">
-        <ui:CardExpander
-            Style="{StaticResource ManagerGroupStyle}"
-            IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
-            <ui:CardExpander.Header>
-                <DockPanel
-                    Style="{StaticResource ManagerGroupHeaderStyle}">
-                    <ToggleButton
-                        x:Name="Filter"
-                        Margin="{DynamicResource CardControlIconMargin}"
-                        Padding="0"
-                        BorderThickness="0"
-                        Background="Transparent"
-                        AutomationProperties.Name="{DynamicResource MainWindow.Filter}"
-                        ToolTip="{DynamicResource MainWindow.Filter}">
-                        <ui:SymbolIcon
-                            x:Name="Icon"
-                            Symbol="TextBulletListSquareEdit24"
-                            FontSize="24"
-                            Foreground="{DynamicResource CardForeground}" />
-                    </ToggleButton>
-                    <Popup
-                        StaysOpen="False"
-                        AllowsTransparency="True"
-                        Placement="Bottom"
-                        PlacementTarget="{Binding ElementName=Filter}"
-                        IsOpen="{Binding IsChecked, ElementName=Filter, Mode=TwoWay}">
-                        <Border
-                            Style="{StaticResource CustomBorder}"
-                            Background="{DynamicResource ApplicationBackgroundBrush}">
-                            <StackPanel>
-                                <ui:TextBlock
-                                    Margin="5"
-                                    FontTypography="BodyStrong"
-                                    Text="{DynamicResource MainWindow.Section}" />
-                                <ItemsControl
-                                    ItemsSource="{Binding Sections}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <CheckBox
-                                                Margin="5"
-                                                IsChecked="{Binding IsChecked, Mode=TwoWay}">
-                                                <ui:TextBlock
-                                                    FontTypography="BodyStrong"
-                                                    TextWrapping="WrapWithOverflow"
-                                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                    Text="{Binding Name}" />
-                                            </CheckBox>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <ui:Button
-                                    Margin="0,14,0,0"
-                                    Height="37"
-                                    Width="145"
-                                    Content="{DynamicResource MainWindow.Reset}"
-                                    Command="{Binding ResetCommand}" />
-                            </StackPanel>
-                        </Border>
-                    </Popup>
-                    <ui:TextBlock
-                        DockPanel.Dock="Right"
-                        Width="144"
-                        VerticalAlignment="Center"
-                        TextAlignment="Center"
-                        FontWeight="Normal">
-                        <Run
-                            Text="{DynamicResource MainWindow.Count}" />
-                        <Run
-                            Text="{Binding Count, Mode=OneWay}" />
-                    </ui:TextBlock>
-                    <ui:TextBlock
-                        VerticalAlignment="Center"
-                        FontTypography="BodyStrong"
-                        TextWrapping="WrapWithOverflow"
-                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                        Text="{Binding Title}" />
-                </DockPanel>
-            </ui:CardExpander.Header>
-            <Border
-                Style="{StaticResource ManagerGroupBodyStyle}">
-                <StackPanel>
-                    <ui:AutoSuggestBox
-                        Margin="10,8,10,0"
-                        Icon="{ui:SymbolIcon Search24}"
-                        AutomationProperties.Name="{DynamicResource MainWindow.Search}"
-                        PlaceholderText="{DynamicResource MainWindow.Search}"
-                        Text="{Binding Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                    <ui:DataGrid
-                        x:Name="Objects"
-                        MaxHeight="250"
-                        SelectionMode="Single"
-                        IsSynchronizedWithCurrentItem="False"
-                        CanUserSortColumns="True"
-                        Style="{StaticResource DiagnosticsTableStyle}"
-                        ItemsSource="{Binding Rows}"
-                        SelectedItem="{Binding Selected, Mode=TwoWay}">
-                        <ui:DataGrid.Columns>
-                            <DataGridTextColumn
-                                Width="0.65*"
-                                MinWidth="85"
-                                Binding="{Binding Number}">
-                                <DataGridTextColumn.Header>
-                                    <ui:TextBlock
-                                        Text="{DynamicResource MainWindow.Number}" />
-                                </DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn
-                                Width="0.8*"
-                                MinWidth="87"
-                                Binding="{Binding Id}">
-                                <DataGridTextColumn.Header>
-                                    <ui:TextBlock
-                                        Text="ID" />
-                                </DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn
-                                Width="1.45*"
-                                MinWidth="140"
-                                Binding="{Binding Name}"
-                                ElementStyle="{StaticResource TableCellText}">
-                                <DataGridTextColumn.Header>
-                                    <ui:TextBlock
-                                        Text="{DynamicResource MainWindow.Name}" />
-                                </DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn
-                                Width="1.3*"
-                                MinWidth="120"
-                                Binding="{Binding Level}"
-                                ElementStyle="{StaticResource TableCellText}">
-                                <DataGridTextColumn.Header>
-                                    <ui:TextBlock
-                                        Text="{DynamicResource MainWindow.Level}" />
-                                </DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn
-                                Width="1.5*"
-                                MinWidth="140"
-                                Binding="{Binding Phase}"
-                                ElementStyle="{StaticResource TableCellText}">
-                                <DataGridTextColumn.Header>
-                                    <ui:TextBlock
-                                        Text="{DynamicResource MainWindow.Phase}" />
-                                </DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn
-                                Width="0.95*"
-                                MinWidth="116"
-                                Binding="{Binding IssueCount, TargetNullValue=—}"
-                                ElementStyle="{StaticResource IssueCountTextStyle}">
-                                <DataGridTextColumn.Header>
-                                    <ui:TextBlock
-                                        Text="{DynamicResource MainWindow.Problems}" />
-                                </DataGridTextColumn.Header>
-                            </DataGridTextColumn>
-                        </ui:DataGrid.Columns>
-                    </ui:DataGrid>
-                    <StackPanel
-                        x:Name="Empty"
-                        Orientation="Horizontal"
-                        HorizontalAlignment="Center"
-                        Visibility="Collapsed">
+        <DockPanel
+            Style="{StaticResource ManagerGroupHeaderStyle}">
+            <ToggleButton
+                x:Name="Filter"
+                Margin="{DynamicResource CardControlIconMargin}"
+                Padding="0"
+                BorderThickness="0"
+                Background="Transparent"
+                AutomationProperties.Name="{DynamicResource MainWindow.Filter}"
+                ToolTip="{DynamicResource MainWindow.Filter}">
+                <ui:SymbolIcon
+                    x:Name="Icon"
+                    Symbol="TextBulletListSquareEdit24"
+                    FontSize="24"
+                    Foreground="{DynamicResource CardForeground}" />
+            </ToggleButton>
+            <Popup
+                StaysOpen="False"
+                AllowsTransparency="True"
+                Placement="Bottom"
+                PlacementTarget="{Binding ElementName=Filter}"
+                IsOpen="{Binding IsChecked, ElementName=Filter, Mode=TwoWay}">
+                <Border
+                    Style="{StaticResource CustomBorder}"
+                    Background="{DynamicResource ApplicationBackgroundBrush}">
+                    <StackPanel>
                         <ui:TextBlock
-                            VerticalAlignment="Center"
-                            Text="{DynamicResource MainWindow.NoMatches}" />
+                            Margin="5"
+                            FontTypography="BodyStrong"
+                            Text="{DynamicResource MainWindow.Section}" />
+                        <ItemsControl
+                            ItemsSource="{Binding Sections}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox
+                                        Margin="5"
+                                        IsChecked="{Binding IsChecked, Mode=TwoWay}">
+                                        <ui:TextBlock
+                                            FontTypography="BodyStrong"
+                                            TextWrapping="WrapWithOverflow"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            Text="{Binding Name}" />
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <ui:Button
-                            Margin="14,0,0,0"
+                            Margin="0,14,0,0"
                             Height="37"
                             Width="145"
                             Content="{DynamicResource MainWindow.Reset}"
                             Command="{Binding ResetCommand}" />
                     </StackPanel>
-                </StackPanel>
-            </Border>
-        </ui:CardExpander>
+                </Border>
+            </Popup>
+            <ui:TextBlock
+                DockPanel.Dock="Right"
+                Width="144"
+                VerticalAlignment="Center"
+                TextAlignment="Center"
+                FontWeight="Normal">
+                <Run
+                    Text="{DynamicResource MainWindow.Count}" />
+                <Run
+                    Text="{Binding Count, Mode=OneWay}" />
+            </ui:TextBlock>
+            <ui:TextBlock
+                VerticalAlignment="Center"
+                FontTypography="BodyStrong"
+                TextWrapping="WrapWithOverflow"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                Text="{Binding Title}" />
+        </DockPanel>
         <DataTemplate.Triggers>
             <DataTrigger
                 Binding="{Binding IsModelSelection}"
@@ -202,6 +102,117 @@
                     Property="Foreground"
                     Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
             </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate
+        x:Key="SpatialGroupBodyTemplate"
+        DataType="{x:Type vm:SpatialGroupViewModel}">
+        <Border
+            Style="{StaticResource ManagerGroupBodyStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition
+                        Height="Auto" />
+                    <RowDefinition
+                        Height="*" />
+                </Grid.RowDefinitions>
+                <ui:AutoSuggestBox
+                    Margin="10,8,10,0"
+                    Icon="{ui:SymbolIcon Search24}"
+                    AutomationProperties.Name="{DynamicResource MainWindow.Search}"
+                    PlaceholderText="{DynamicResource MainWindow.Search}"
+                    Text="{Binding Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <ui:DataGrid
+                    x:Name="Objects"
+                    Grid.Row="1"
+                    SelectionMode="Single"
+                    IsSynchronizedWithCurrentItem="False"
+                    CanUserSortColumns="True"
+                    Style="{StaticResource DiagnosticsTableStyle}"
+                    ItemsSource="{Binding Rows}"
+                    SelectedItem="{Binding Selected, Mode=TwoWay}">
+                    <ui:DataGrid.Columns>
+                        <DataGridTextColumn
+                            Width="0.65*"
+                            MinWidth="85"
+                            Binding="{Binding Number}">
+                            <DataGridTextColumn.Header>
+                                <ui:TextBlock
+                                    Text="{DynamicResource MainWindow.Number}" />
+                            </DataGridTextColumn.Header>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn
+                            Width="0.8*"
+                            MinWidth="87"
+                            Binding="{Binding Id}">
+                            <DataGridTextColumn.Header>
+                                <ui:TextBlock
+                                    Text="ID" />
+                            </DataGridTextColumn.Header>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn
+                            Width="1.45*"
+                            MinWidth="140"
+                            Binding="{Binding Name}"
+                            ElementStyle="{StaticResource TableCellText}">
+                            <DataGridTextColumn.Header>
+                                <ui:TextBlock
+                                    Text="{DynamicResource MainWindow.Name}" />
+                            </DataGridTextColumn.Header>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn
+                            Width="1.3*"
+                            MinWidth="120"
+                            Binding="{Binding Level}"
+                            ElementStyle="{StaticResource TableCellText}">
+                            <DataGridTextColumn.Header>
+                                <ui:TextBlock
+                                    Text="{DynamicResource MainWindow.Level}" />
+                            </DataGridTextColumn.Header>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn
+                            Width="1.5*"
+                            MinWidth="140"
+                            Binding="{Binding Phase}"
+                            ElementStyle="{StaticResource TableCellText}">
+                            <DataGridTextColumn.Header>
+                                <ui:TextBlock
+                                    Text="{DynamicResource MainWindow.Phase}" />
+                            </DataGridTextColumn.Header>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn
+                            Width="0.95*"
+                            MinWidth="116"
+                            Binding="{Binding IssueCount, TargetNullValue=—}"
+                            ElementStyle="{StaticResource IssueCountTextStyle}">
+                            <DataGridTextColumn.Header>
+                                <ui:TextBlock
+                                    Text="{DynamicResource MainWindow.Problems}" />
+                            </DataGridTextColumn.Header>
+                        </DataGridTextColumn>
+                    </ui:DataGrid.Columns>
+                </ui:DataGrid>
+                <StackPanel
+                    x:Name="Empty"
+                    Grid.Row="1"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Visibility="Collapsed">
+                    <ui:TextBlock
+                        VerticalAlignment="Center"
+                        Text="{DynamicResource MainWindow.NoMatches}" />
+                    <ui:Button
+                        Margin="14,0,0,0"
+                        Height="37"
+                        Width="145"
+                        Content="{DynamicResource MainWindow.Reset}"
+                        Command="{Binding ResetCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+        <DataTemplate.Triggers>
             <DataTrigger
                 Binding="{Binding Count}"
                 Value="0">
@@ -217,73 +228,142 @@
         </DataTemplate.Triggers>
     </DataTemplate>
 
+    <!-- До измерения вкладки оставляем место для поиска, заголовков и одной строки. -->
+    <Style
+        x:Key="SpatialGroupContentStyle"
+        TargetType="ContentPresenter">
+        <Setter
+            Property="Height"
+            Value="154" />
+        <Setter
+            Property="MinHeight"
+            Value="154" />
+        <Setter
+            Property="ContentTemplate"
+            Value="{StaticResource SpatialGroupBodyTemplate}" />
+    </Style>
+
     <DataTemplate
-        DataType="{x:Type vm:ContourViewModel}">
+        x:Key="SingleRoomGroupTemplate"
+        DataType="{x:Type vm:SpatialGroupViewModel}">
+        <HeaderedContentControl
+            x:Name="Group"
+            Margin="10,8,10,0"
+            Focusable="False"
+            Template="{StaticResource FixedSectionTemplate}"
+            HeaderTemplate="{StaticResource SpatialGroupHeaderTemplate}"
+            Header="{Binding}">
+            <ContentPresenter
+                Style="{StaticResource SpatialGroupContentStyle}"
+                Content="{Binding}" />
+        </HeaderedContentControl>
+    </DataTemplate>
+
+    <DataTemplate
+        x:Key="SpatialGroupTemplate"
+        DataType="{x:Type vm:SpatialGroupViewModel}">
         <ui:CardExpander
+            x:Name="Group"
             Style="{StaticResource ManagerGroupStyle}"
-            Icon="{ui:SymbolIcon Warning24}"
             IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
             <ui:CardExpander.Header>
+                <ContentPresenter
+                    ContentTemplate="{StaticResource SpatialGroupHeaderTemplate}"
+                    Content="{Binding}" />
+            </ui:CardExpander.Header>
+            <ContentPresenter
+                Style="{StaticResource SpatialGroupContentStyle}"
+                Content="{Binding}" />
+        </ui:CardExpander>
+    </DataTemplate>
+
+    <system:Double
+        x:Key="PlanActionsWidth">240</system:Double>
+
+    <DataTemplate
+        DataType="{x:Type vm:ContourViewModel}">
+        <HeaderedContentControl
+            Margin="10,8"
+            Focusable="False"
+            Template="{StaticResource FixedSectionTemplate}">
+            <HeaderedContentControl.Header>
                 <DockPanel
                     Style="{StaticResource ManagerGroupHeaderStyle}">
-                    <StackPanel
+                    <ui:SymbolIcon
+                        Margin="3,0,12,0"
+                        VerticalAlignment="Center"
+                        FontSize="20"
+                        Symbol="Warning24" />
+                    <!-- Полоса таблицы занимает 14 единиц. Переносим этот запас с одного края кнопок на другой. -->
+                    <Grid
+                        x:Name="PlanActions"
                         DockPanel.Dock="Right"
-                        Orientation="Horizontal"
-                        VerticalAlignment="Center">
+                        Margin="14,0,0,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Width="{StaticResource PlanActionsWidth}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="*" />
+                            <ColumnDefinition
+                                Width="100" />
+                        </Grid.ColumnDefinitions>
                         <ui:Button
-                            x:Name="GroupZoom"
-                            Width="72"
-                            Margin="0,0,9,0"
+                            x:Name="PlanButton"
+                            Height="36"
+                            Margin="0,0,8,0"
+                            Padding="4,0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            AutomationProperties.Name="{DynamicResource MainWindow.PickPlan}"
+                            ToolTip="{DynamicResource MainWindow.PickPlan}"
+                            Command="{Binding PickPlanCommand}">
+                            <DockPanel>
+                                <ui:SymbolIcon
+                                    x:Name="PlanIcon"
+                                    Symbol="Board24"
+                                    FontSize="18"
+                                    VerticalAlignment="Center"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <ui:SymbolIcon
+                                    x:Name="PlanMore"
+                                    DockPanel.Dock="Right"
+                                    Visibility="Collapsed"
+                                    Symbol="MoreHorizontal24"
+                                    FontSize="18"
+                                    VerticalAlignment="Center"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <ui:TextBlock
+                                    x:Name="PlanTitle"
+                                    Margin="3,0,0,0"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    TextTrimming="CharacterEllipsis"
+                                    Text="{DynamicResource PlanPicker.Button}" />
+                            </DockPanel>
+                        </ui:Button>
+                        <ui:Button
+                            Grid.Column="1"
                             AutomationProperties.Name="{DynamicResource MainWindow.Overview}"
                             ToolTip="{DynamicResource MainWindow.Overview}"
                             Style="{StaticResource ManagerNavigateButtonStyle}"
                             Command="{Binding PreviewCommand}">
-                            <ui:SymbolIcon
-                                Symbol="Search24"
-                                FontSize="20" />
+                            <Grid
+                                Width="28"
+                                Height="22">
+                                <Path
+                                    StrokeThickness="1.5"
+                                    StrokeStartLineCap="Round"
+                                    StrokeEndLineCap="Round"
+                                    StrokeLineJoin="Round"
+                                    Data="M6,1 H2 V6 M22,1 H26 V6 M2,16 V21 H6 M26,16 V21 H22"
+                                    Stroke="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <ui:SymbolIcon
+                                    Symbol="Search24"
+                                    FontSize="20" />
+                            </Grid>
                         </ui:Button>
-                        <Popup
-                            Placement="Bottom"
-                            StaysOpen="False"
-                            AllowsTransparency="True"
-                            PlacementTarget="{Binding ElementName=GroupZoom}"
-                            IsOpen="{Binding IsPreviewOpen, Mode=TwoWay}">
-                            <Border
-                                Width="360"
-                                Style="{StaticResource CustomBorder}"
-                                Background="{DynamicResource ApplicationBackgroundBrush}">
-                                <StackPanel>
-                                    <ui:TextBlock
-                                        Margin="4"
-                                        FontTypography="BodyStrong"
-                                        Text="{DynamicResource MainWindow.PickPlan}" />
-                                    <ScrollViewer
-                                        MaxHeight="270"
-                                        VerticalScrollBarVisibility="Auto">
-                                        <ItemsControl
-                                            ItemsSource="{Binding Plans}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <ui:Button
-                                                        Margin="2"
-                                                        HorizontalAlignment="Stretch"
-                                                        HorizontalContentAlignment="Left"
-                                                        ToolTip="{Binding Name}"
-                                                        Command="{Binding DataContext.ChoosePlanCommand,
-                                                            RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                        CommandParameter="{Binding}">
-                                                        <TextBlock
-                                                            TextTrimming="CharacterEllipsis"
-                                                            Text="{Binding Name}" />
-                                                    </ui:Button>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </ScrollViewer>
-                                </StackPanel>
-                            </Border>
-                        </Popup>
-                    </StackPanel>
+                    </Grid>
                     <ui:TextBlock
                         VerticalAlignment="Center"
                         FontTypography="BodyStrong"
@@ -297,7 +377,7 @@
                             Text="{Binding Item.Notice, Mode=OneWay}" />
                     </ui:TextBlock>
                 </DockPanel>
-            </ui:CardExpander.Header>
+            </HeaderedContentControl.Header>
             <Border
                 Style="{StaticResource ManagerGroupBodyStyle}">
                 <Grid>
@@ -309,7 +389,6 @@
                         Text="{DynamicResource MainWindow.None}" />
                     <ui:DataGrid
                         x:Name="Issues"
-                        MaxHeight="500"
                         SelectionMode="Single"
                         IsSynchronizedWithCurrentItem="False"
                         Style="{StaticResource DiagnosticsTableStyle}"
@@ -318,7 +397,7 @@
                         <ui:DataGrid.Columns>
                             <DataGridTextColumn
                                 Width="0.63*"
-                                MinWidth="85"
+                                MinWidth="80"
                                 Binding="{Binding Number}">
                                 <DataGridTextColumn.Header>
                                     <ui:TextBlock
@@ -327,17 +406,20 @@
                             </DataGridTextColumn>
                             <DataGridTextColumn
                                 Width="1.35*"
-                                MinWidth="148"
+                                MinWidth="112"
                                 Binding="{Binding Type}"
                                 ElementStyle="{StaticResource TableCellText}">
                                 <DataGridTextColumn.Header>
                                     <ui:TextBlock
+                                        TextWrapping="Wrap"
+                                        LineHeight="16"
+                                        LineStackingStrategy="BlockLineHeight"
                                         Text="{DynamicResource MainWindow.IssueType}" />
                                 </DataGridTextColumn.Header>
                             </DataGridTextColumn>
                             <DataGridTextColumn
                                 Width="0.96*"
-                                MinWidth="115"
+                                MinWidth="92"
                                 Binding="{Binding Value}"
                                 ElementStyle="{StaticResource TableCellText}">
                                 <DataGridTextColumn.Header>
@@ -347,28 +429,39 @@
                             </DataGridTextColumn>
                             <DataGridTextColumn
                                 Width="2.1*"
-                                MinWidth="225"
+                                MinWidth="140"
                                 Binding="{Binding Recommendation}"
                                 ElementStyle="{StaticResource TableCellText}">
                                 <DataGridTextColumn.Header>
                                     <ui:TextBlock
+                                        TextWrapping="Wrap"
+                                        LineHeight="16"
+                                        LineStackingStrategy="BlockLineHeight"
                                         Text="{DynamicResource MainWindow.Action}" />
                                 </DataGridTextColumn.Header>
                             </DataGridTextColumn>
                             <DataGridTemplateColumn
-                                Width="83"
-                                MinWidth="66">
+                                Width="SizeToHeader"
+                                CanUserResize="False"
+                                HeaderStyle="{StaticResource ZoomColumnHeaderStyle}">
+                                <DataGridTemplateColumn.Header>
+                                    <ui:TextBlock
+                                        x:Name="ZoomHeader"
+                                        Width="{StaticResource PlanActionsWidth}"
+                                        Text="{DynamicResource MainWindow.Zoom}" />
+                                </DataGridTemplateColumn.Header>
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <ui:Button
+                                            Margin="0,0,6,0"
                                             AutomationProperties.Name="{DynamicResource MainWindow.Zoom}"
                                             ToolTip="{DynamicResource MainWindow.Zoom}"
                                             Style="{StaticResource ManagerNavigateButtonStyle}"
                                             Command="{Binding DataContext.PreviewCommand, ElementName=Issues}"
                                             CommandParameter="{Binding}">
                                             <ui:SymbolIcon
-                                                Symbol="Search24"
-                                                FontSize="20" />
+                                                Symbol="ZoomIn24"
+                                                FontSize="22" />
                                         </ui:Button>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
@@ -377,8 +470,56 @@
                     </ui:DataGrid>
                 </Grid>
             </Border>
-        </ui:CardExpander>
+        </HeaderedContentControl>
         <DataTemplate.Triggers>
+            <!-- У пустой таблицы заголовок не попадает в дерево ScrollViewer. -->
+            <Trigger
+                SourceName="ZoomHeader"
+                Property="IsVisible"
+                Value="True">
+                <Setter
+                    TargetName="ZoomHeader"
+                    Property="Tag">
+                    <Setter.Value>
+                        <Binding
+                            Path="ComputedVerticalScrollBarVisibility"
+                            RelativeSource="{RelativeSource AncestorType=ScrollViewer}" />
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+            <Trigger
+                SourceName="ZoomHeader"
+                Property="Tag"
+                Value="{x:Static Visibility.Visible}">
+                <Setter
+                    TargetName="PlanActions"
+                    Property="Margin"
+                    Value="0,0,14,0" />
+            </Trigger>
+            <DataTrigger
+                Binding="{Binding HasPlan}"
+                Value="True">
+                <Setter
+                    TargetName="PlanMore"
+                    Property="Visibility"
+                    Value="Visible" />
+                <Setter
+                    TargetName="PlanTitle"
+                    Property="Text"
+                    Value="{Binding PlanName}" />
+                <Setter
+                    TargetName="PlanButton"
+                    Property="ToolTip"
+                    Value="{Binding PlanName}" />
+                <Setter
+                    TargetName="PlanIcon"
+                    Property="Symbol"
+                    Value="Eye24" />
+                <Setter
+                    TargetName="PlanIcon"
+                    Property="Foreground"
+                    Value="{DynamicResource SystemFillColorSuccessBrush}" />
+            </DataTrigger>
             <DataTrigger
                 Binding="{Binding Item.IssueCount}"
                 Value="0">

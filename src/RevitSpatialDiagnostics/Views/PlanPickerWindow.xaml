@@ -1,0 +1,511 @@
+<core:WpfUIPlatformWindow
+    x:Class="RevitSpatialDiagnostics.Views.PlanPickerWindow"
+    x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="clr-namespace:dosymep.WpfUI.Core"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
+    Width="720"
+    Height="720"
+    MinWidth="620"
+    MinHeight="525"
+    ShowInTaskbar="False"
+    WindowStartupLocation="CenterOwner"
+    Title="{me:LocalizationSource PlanPicker.Title}">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ui:ThemesDictionary />
+                <ui:ControlsDictionary />
+                <ResourceDictionary
+                    Source="DiagnosticsStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter
+                x:Key="VisibleWhen" />
+
+            <Style
+                x:Key="PickerTargetStyle"
+                TargetType="RadioButton">
+                <Setter
+                    Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate
+                            TargetType="RadioButton">
+                            <Grid>
+                                <Border
+                                    x:Name="Segment"
+                                    MinHeight="32"
+                                    Padding="12,4"
+                                    CornerRadius="4"
+                                    Background="Transparent">
+                                    <ContentPresenter
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                </Border>
+                                <Border
+                                    x:Name="Active"
+                                    Width="24"
+                                    Height="3"
+                                    VerticalAlignment="Bottom"
+                                    CornerRadius="2"
+                                    Visibility="Collapsed"
+                                    Background="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger
+                                    Property="IsMouseOver"
+                                    Value="True">
+                                    <Setter
+                                        TargetName="Segment"
+                                        Property="Background"
+                                        Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+                                </Trigger>
+                                <Trigger
+                                    Property="IsChecked"
+                                    Value="True">
+                                    <Setter
+                                        TargetName="Segment"
+                                        Property="Background"
+                                        Value="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}" />
+                                    <Setter
+                                        TargetName="Segment"
+                                        Property="TextElement.FontWeight"
+                                        Value="DemiBold" />
+                                    <Setter
+                                        TargetName="Active"
+                                        Property="Visibility"
+                                        Value="Visible" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style
+                x:Key="PickerNoticeStyle"
+                TargetType="TextBlock">
+                <Setter
+                    Property="Margin"
+                    Value="0,0,0,10" />
+                <Setter
+                    Property="TextWrapping"
+                    Value="Wrap" />
+                <Style.Triggers>
+                    <Trigger
+                        Property="Text"
+                        Value="">
+                        <Setter
+                            Property="Visibility"
+                            Value="Collapsed" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
+            <Style
+                x:Key="PickerTargetText"
+                TargetType="TextBlock"
+                BasedOn="{StaticResource TableCellText}">
+                <Style.Triggers>
+                    <DataTrigger
+                        Binding="{Binding IsLimited}"
+                        Value="True">
+                        <Setter
+                            Property="Foreground"
+                            Value="{DynamicResource SystemFillColorCautionBrush}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <DataTemplate
+                x:Key="PlanNameTemplate">
+                <DockPanel
+                    Margin="0,0,4,0"
+                    VerticalAlignment="Center">
+                    <Grid
+                        x:Name="TabMark"
+                        DockPanel.Dock="Right"
+                        Margin="6,0,0,0"
+                        Visibility="Collapsed">
+                        <Border
+                            CornerRadius="3"
+                            Opacity="0.15"
+                            Background="{DynamicResource AccentFillColorDefaultBrush}" />
+                        <TextBlock
+                            x:Name="TabTitle"
+                            Margin="6,2"
+                            FontSize="12"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            Text="{DynamicResource PlanPicker.OpenTab}" />
+                    </Grid>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        TextTrimming="CharacterEllipsis"
+                        ToolTip="{Binding Plan.Name}"
+                        Text="{Binding Plan.Name}" />
+                </DockPanel>
+                <DataTemplate.Triggers>
+                    <DataTrigger
+                        Binding="{Binding Plan.IsOpen}"
+                        Value="True">
+                        <Setter
+                            TargetName="TabMark"
+                            Property="Visibility"
+                            Value="Visible" />
+                    </DataTrigger>
+                    <DataTrigger
+                        Binding="{Binding Plan.IsCurrent}"
+                        Value="True">
+                        <Setter
+                            TargetName="TabMark"
+                            Property="Visibility"
+                            Value="Visible" />
+                        <Setter
+                            TargetName="TabTitle"
+                            Property="Text"
+                            Value="{DynamicResource PlanPicker.Current}" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+
+            <DataTemplate
+                x:Key="PlanVisibilityTemplate">
+                <StackPanel
+                    x:Name="State"
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center"
+                    TextElement.Foreground="{DynamicResource SystemFillColorCautionBrush}">
+                    <ui:SymbolIcon
+                        x:Name="StateIcon"
+                        FontSize="18"
+                        Symbol="QuestionCircle24"
+                        VerticalAlignment="Center"
+                        Foreground="{Binding (TextElement.Foreground), ElementName=State}" />
+                    <TextBlock
+                        x:Name="StateText"
+                        Margin="7,0,0,0"
+                        VerticalAlignment="Center"
+                        Foreground="{Binding (TextElement.Foreground), ElementName=State}"
+                        Text="{DynamicResource PlanPicker.Unknown}" />
+                </StackPanel>
+                <DataTemplate.Triggers>
+                    <DataTrigger
+                        Binding="{Binding Plan.Visibility}"
+                        Value="Visible">
+                        <Setter
+                            TargetName="State"
+                            Property="TextElement.Foreground"
+                            Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                        <Setter
+                            TargetName="StateIcon"
+                            Property="Symbol"
+                            Value="Eye24" />
+                        <Setter
+                            TargetName="StateText"
+                            Property="Text"
+                            Value="{DynamicResource PlanPicker.Visible}" />
+                    </DataTrigger>
+                    <DataTrigger
+                        Binding="{Binding Plan.Visibility}"
+                        Value="Hidden">
+                        <Setter
+                            TargetName="State"
+                            Property="TextElement.Foreground"
+                            Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <Setter
+                            TargetName="StateIcon"
+                            Property="Symbol"
+                            Value="EyeOff24" />
+                        <Setter
+                            TargetName="StateText"
+                            Property="Text"
+                            Value="{DynamicResource PlanPicker.Hidden}" />
+                    </DataTrigger>
+                    <DataTrigger
+                        Binding="{Binding Plan.IsLoading}"
+                        Value="True">
+                        <Setter
+                            TargetName="State"
+                            Property="TextElement.Foreground"
+                            Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <Setter
+                            TargetName="StateIcon"
+                            Property="Symbol"
+                            Value="CircleSmall24" />
+                        <Setter
+                            TargetName="StateText"
+                            Property="Text"
+                            Value="{DynamicResource PlanPicker.Unchecked}" />
+                        <Setter
+                            TargetName="State"
+                            Property="ToolTip"
+                            Value="{DynamicResource PlanPicker.UncheckedHint}" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <DockPanel
+        Background="{DynamicResource ApplicationBackgroundBrush}">
+        <ui:TitleBar
+            DockPanel.Dock="Top"
+            ShowMaximize="False"
+            ShowMinimize="False"
+            FontSize="14"
+            FontWeight="DemiBold"
+            Icon="{ui:SymbolIcon Board24, FontSize=20}"
+            Title="{me:LocalizationSource PlanPicker.Title}" />
+        <StackPanel
+            DockPanel.Dock="Bottom"
+            Orientation="Horizontal"
+            HorizontalAlignment="Right"
+            Margin="16,12">
+            <ui:Button
+                Height="36"
+                MinWidth="145"
+                Margin="0,0,8,0"
+                IsDefault="True"
+                Appearance="Primary"
+                Content="{Binding ActionText}"
+                Command="{Binding ConfirmCommand}" />
+            <ui:Button
+                Height="36"
+                Width="110"
+                Click="CancelSelection"
+                Content="{DynamicResource PlanPicker.Cancel}" />
+        </StackPanel>
+        <DockPanel
+            DockPanel.Dock="Top"
+            Margin="18,8,18,14">
+            <Border
+                DockPanel.Dock="Right"
+                Margin="10,0,0,0"
+                Padding="2"
+                VerticalAlignment="Center"
+                Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                Style="{StaticResource DiagnosticsPanelStyle}"
+                IsEnabled="{Binding CanEdit}"
+                Visibility="{Binding CanChangeTarget, Converter={StaticResource VisibleWhen}}">
+                <StackPanel
+                    Orientation="Horizontal">
+                    <RadioButton
+                        Style="{StaticResource PickerTargetStyle}"
+                        Content="{DynamicResource PlanPicker.All}"
+                        IsChecked="{Binding IsOverview, Mode=TwoWay}" />
+                    <RadioButton
+                        Style="{StaticResource PickerTargetStyle}"
+                        Content="{Binding IssueName}"
+                        IsChecked="{Binding IsIssue, Mode=TwoWay}" />
+                </StackPanel>
+            </Border>
+            <StackPanel>
+                <ui:TextBlock
+                    FontTypography="BodyStrong"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTip="{Binding Item.DisplayName}"
+                    Text="{Binding Item.DisplayName}" />
+                <ui:TextBlock
+                    Margin="0,4,0,0"
+                    Appearance="Secondary"
+                    TextTrimming="CharacterEllipsis">
+                    <Run
+                        Text="{Binding Item.Level, Mode=OneWay}" />
+                    <Run
+                        Text="·" />
+                    <Run
+                        Text="{Binding Item.Phase, Mode=OneWay}" />
+                </ui:TextBlock>
+            </StackPanel>
+        </DockPanel>
+        <StackPanel
+            DockPanel.Dock="Top"
+            Margin="18,0">
+            <TextBlock
+                Style="{StaticResource PickerNoticeStyle}"
+                Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                Text="{Binding Notice}" />
+            <TextBlock
+                Style="{StaticResource PickerNoticeStyle}"
+                Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                Text="{Binding Error}" />
+        </StackPanel>
+        <Border
+            Margin="16,0"
+            Style="{StaticResource DiagnosticsPanelStyle}">
+            <DockPanel>
+                <Border
+                    DockPanel.Dock="Top"
+                    Padding="14,8"
+                    MinHeight="52"
+                    CornerRadius="4,4,0,0"
+                    BorderThickness="0,0,0,1"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                    <DockPanel>
+                        <CheckBox
+                            DockPanel.Dock="Right"
+                            Margin="14,0,0,0"
+                            VerticalAlignment="Center"
+                            IsEnabled="{Binding CanEdit}"
+                            ToolTip="{DynamicResource PlanPicker.OnlySuitableHint}"
+                            Content="{DynamicResource PlanPicker.OnlySuitable}"
+                            IsChecked="{Binding OnlySuitable, Mode=TwoWay}" />
+                        <ui:Button
+                            DockPanel.Dock="Right"
+                            Margin="10,0,0,0"
+                            MinWidth="122"
+                            Height="32"
+                            VerticalAlignment="Center"
+                            ToolTip="{DynamicResource PlanPicker.ScanHint}"
+                            Content="{Binding ScanButtonText}"
+                            Command="{Binding ToggleScanCommand}" />
+                        <ui:TextBlock
+                            VerticalAlignment="Center"
+                            FontTypography="BodyStrong"
+                            TextWrapping="Wrap"
+                            Text="{Binding Summary}" />
+                    </DockPanel>
+                </Border>
+                <ui:AutoSuggestBox
+                    DockPanel.Dock="Top"
+                    Margin="10,10,10,0"
+                    Icon="{ui:SymbolIcon Search24}"
+                    IsEnabled="{Binding CanEdit}"
+                    AutomationProperties.Name="{DynamicResource PlanPicker.Search}"
+                    PlaceholderText="{DynamicResource PlanPicker.Search}"
+                    Text="{Binding Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <Border
+                    DockPanel.Dock="Bottom"
+                    MinHeight="80"
+                    Padding="14,12"
+                    CornerRadius="0,0,4,4"
+                    BorderThickness="0,1,0,0"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                    <DockPanel>
+                        <ui:SymbolIcon
+                            Margin="0,1,10,0"
+                            VerticalAlignment="Top"
+                            FontSize="18"
+                            Symbol="Info24"
+                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        <ScrollViewer
+                            MaxHeight="110"
+                            VerticalScrollBarVisibility="Auto"
+                            HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel>
+                                <ui:TextBlock
+                                    FontTypography="BodyStrong"
+                                    TextWrapping="Wrap"
+                                    Text="{Binding Selected.Plan.Name}" />
+                                <ui:TextBlock
+                                    Margin="0,4,8,0"
+                                    TextWrapping="Wrap"
+                                    Text="{Binding Selected.Reason}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                    <Border.Style>
+                        <Style
+                            TargetType="Border">
+                            <Style.Triggers>
+                                <DataTrigger
+                                    Binding="{Binding Selected}"
+                                    Value="{x:Null}">
+                                    <Setter
+                                        Property="Visibility"
+                                        Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                </Border>
+                <Grid>
+                    <ui:DataGrid
+                        x:Name="Plans"
+                        Margin="10,4,10,8"
+                        SelectionMode="Single"
+                        IsSynchronizedWithCurrentItem="False"
+                        PreviewMouseLeftButtonDown="PreferCurrentRow"
+                        MouseDoubleClick="OpenPlan"
+                        LoadingRow="TrackPlanRow"
+                        UnloadingRow="ForgetPlanRow"
+                        SelectionChanged="KeepSelectedPlanVisible"
+                        SizeChanged="OnPlansResized"
+                        RowHeight="42"
+                        Style="{StaticResource DiagnosticsTableStyle}"
+                        IsEnabled="{Binding CanEdit}"
+                        ItemsSource="{Binding Rows}"
+                        SelectedItem="{Binding Selected, Mode=TwoWay}">
+                        <ui:DataGrid.RowStyle>
+                            <Style
+                                TargetType="DataGridRow"
+                                BasedOn="{StaticResource CustomDataGridRowStyle}">
+                                <Setter
+                                    Property="Margin"
+                                    Value="0,2" />
+                            </Style>
+                        </ui:DataGrid.RowStyle>
+                        <ui:DataGrid.Columns>
+                            <DataGridTemplateColumn
+                                Width="1.45*"
+                                MinWidth="180"
+                                CellTemplate="{StaticResource PlanNameTemplate}">
+                                <DataGridTemplateColumn.Header>
+                                    <ui:TextBlock
+                                        Text="{DynamicResource PlanPicker.Plan}" />
+                                </DataGridTemplateColumn.Header>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn
+                                Width="1.05*"
+                                MinWidth="145"
+                                ElementStyle="{StaticResource PickerTargetText}"
+                                Binding="{Binding Target}">
+                                <DataGridTextColumn.Header>
+                                    <ui:TextBlock
+                                        Text="{Binding DataContext.TargetName,
+                                            RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+                                </DataGridTextColumn.Header>
+                            </DataGridTextColumn>
+                            <DataGridTemplateColumn
+                                Width="1.1*"
+                                MinWidth="181"
+                                CellTemplate="{StaticResource PlanVisibilityTemplate}">
+                                <DataGridTemplateColumn.Header>
+                                    <ui:TextBlock
+                                        Text="{DynamicResource PlanPicker.Room}" />
+                                </DataGridTemplateColumn.Header>
+                            </DataGridTemplateColumn>
+                        </ui:DataGrid.Columns>
+                    </ui:DataGrid>
+                    <ui:TextBlock
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Appearance="Secondary"
+                        Text="{Binding EmptyText}">
+                        <ui:TextBlock.Style>
+                            <Style
+                                TargetType="ui:TextBlock">
+                                <Setter
+                                    Property="Visibility"
+                                    Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger
+                                        Binding="{Binding Rows.Count}"
+                                        Value="0">
+                                        <Setter
+                                            Property="Visibility"
+                                            Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ui:TextBlock.Style>
+                    </ui:TextBlock>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </DockPanel>
+</core:WpfUIPlatformWindow>

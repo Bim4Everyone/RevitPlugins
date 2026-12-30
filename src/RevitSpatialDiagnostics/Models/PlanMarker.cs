@@ -7,15 +7,16 @@ namespace RevitSpatialDiagnostics.Models;
 /// <summary>Снимок находки без привязок к окну, документу и объектам API.</summary>
 internal sealed class PlanMarker {
     /// <summary>Вычисляет точки показа один раз при смене результата.</summary>
-    public PlanMarker(ContourFinding finding, int number, bool selected) {
+    public PlanMarker(ContourFinding finding, int number, bool selected, PlanCrop crop) {
         Kind = finding.Kind;
         Center = finding.Marker;
         Target = finding.Target.Draw();
         Number = number.ToString(CultureInfo.InvariantCulture);
         Selected = selected;
         if(Kind == ContourIssueKind.Crossing) {
-            First = finding.First.Draw();
-            Second = finding.Second.Draw();
+            Branches = new[] { finding.First, finding.Second }
+                .SelectMany(part => crop.Clip(part.Draw()))
+                .ToArray();
         }
     }
 
@@ -24,6 +25,5 @@ internal sealed class PlanMarker {
     public string Number { get; }
     public bool Selected { get; }
     public IReadOnlyList<Point> Target { get; }
-    public IReadOnlyList<Point> First { get; } = [];
-    public IReadOnlyList<Point> Second { get; } = [];
+    public IReadOnlyList<IReadOnlyList<Point>> Branches { get; } = [];
 }

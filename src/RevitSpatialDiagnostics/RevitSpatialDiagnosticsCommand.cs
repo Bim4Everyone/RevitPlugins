@@ -15,6 +15,7 @@ using Ninject;
 using RevitSpatialDiagnostics.Models;
 using RevitSpatialDiagnostics.Services;
 using RevitSpatialDiagnostics.Services.Graphics;
+using RevitSpatialDiagnostics.Services.Visibility;
 using RevitSpatialDiagnostics.ViewModels;
 using RevitSpatialDiagnostics.Views;
 
@@ -67,6 +68,12 @@ public class RevitSpatialDiagnosticsCommand : BasePluginCommand {
             .Bind<IDiagnosticsSource>()
             .To<RoomDiagnosticsSource>()
             .InSingletonScope();
+        kernel
+            .Bind<IRoomVisibilityInspector>()
+            .To<RoomVisibilityInspector>();
+        kernel
+            .Bind<PlanCatalog>()
+            .ToSelf();
         kernel
             .Bind<PlanNavigation>()
             .ToSelf();

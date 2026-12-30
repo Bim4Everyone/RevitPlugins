@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:core="clr-namespace:dosymep.WpfUI.Core"
+    xmlns:views="clr-namespace:RevitSpatialDiagnostics.Views"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:me="clr-namespace:dosymep.WpfCore.MarkupExtensions;assembly=dosymep.WpfCore"
     Width="1000"
@@ -19,6 +20,11 @@
                 <ResourceDictionary
                     Source="Diagnostics.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <ItemsPanelTemplate
+                x:Key="SpatialGroupsLayout">
+                <views:SpatialGroupsPanel
+                    MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" />
+            </ItemsPanelTemplate>
         </ResourceDictionary>
     </Window.Resources>
 
@@ -50,7 +56,7 @@
                     Height="18" />
                 <RowDefinition
                     Height="*"
-                    MinHeight="215" />
+                    MinHeight="260" />
             </Grid.RowDefinitions>
 
             <TabControl
@@ -73,13 +79,16 @@
                     <DataTemplate>
                         <ScrollViewer
                             x:Name="GroupScroll"
+                            Padding="0,0,0,8"
                             HorizontalScrollBarVisibility="Disabled"
                             VerticalScrollBarVisibility="Auto"
                             DataContextChanged="RestoreTabScroll"
                             Expander.Expanded="ShowExpandedGroup">
                             <Grid>
                                 <ItemsControl
-                                    Padding="0,0,0,8"
+                                    x:Name="SpatialGroups"
+                                    ItemsPanel="{StaticResource SpatialGroupsLayout}"
+                                    ItemTemplate="{StaticResource SpatialGroupTemplate}"
                                     ItemsSource="{Binding Groups}" />
                                 <ui:TextBlock
                                     Margin="16"
@@ -105,6 +114,24 @@
                                 </ui:TextBlock>
                             </Grid>
                         </ScrollViewer>
+                        <DataTemplate.Triggers>
+                            <DataTrigger
+                                Binding="{Binding HasSingleRoomGroup}"
+                                Value="True">
+                                <Setter
+                                    TargetName="SpatialGroups"
+                                    Property="ItemTemplate"
+                                    Value="{StaticResource SingleRoomGroupTemplate}" />
+                            </DataTrigger>
+                            <DataTrigger
+                                Binding="{Binding ComputedVerticalScrollBarVisibility, ElementName=GroupScroll}"
+                                Value="Visible">
+                                <Setter
+                                    TargetName="SpatialGroups"
+                                    Property="Margin"
+                                    Value="0,0,8,0" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
                     </DataTemplate>
                 </TabControl.ContentTemplate>
             </TabControl>
@@ -189,14 +216,16 @@
                             </ui:TextBlock>
                         </Grid>
                     </Border>
-                    <ScrollViewer
-                        x:Name="IssueScroll"
-                        HorizontalScrollBarVisibility="Disabled"
-                        VerticalScrollBarVisibility="Auto">
-                        <ItemsControl
-                            Padding="0,0,0,8"
-                            ItemsSource="{Binding Sections}" />
-                    </ScrollViewer>
+                    <!-- Пока проверка одна, всё доступное место получает её таблица. -->
+                    <ItemsControl
+                        ItemsSource="{Binding Sections}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid
+                                    Columns="1" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
                 </DockPanel>
             </Border>
         </Grid>

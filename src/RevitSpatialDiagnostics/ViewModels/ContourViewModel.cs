@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Windows.Input;
 
 using dosymep.WPF.Commands;
@@ -11,22 +10,20 @@ namespace RevitSpatialDiagnostics.ViewModels;
 /// <summary>Раздел контура активного объекта с общим и точечным просмотром.</summary>
 internal class ContourViewModel : BaseViewModel {
     private ContourIssue? _selectedIssue;
-    private bool _isExpanded = true;
-    private bool _isPreviewOpen;
-    private IReadOnlyList<PlanChoice> _plans = [];
-    private ContourIssue? _target;
+    private string _planName = string.Empty;
+    private string? _planId;
 
     /// <summary>Создаёт команды перехода и выбора плана для текущего объекта.</summary>
     public ContourViewModel(SpatialItem item) {
         Item = item;
         _selectedIssue = item.Issues?.FirstOrDefault();
         PreviewCommand = RelayCommand.Create<ContourIssue?>(RequestZoom, CanPreview);
-        ChoosePlanCommand = RelayCommand.Create<PlanChoice>(ChoosePlan);
+        PickPlanCommand = RelayCommand.Create(PickPlan);
     }
 
     public SpatialItem Item { get; }
     public ICommand PreviewCommand { get; }
-    public ICommand ChoosePlanCommand { get; }
+    public ICommand PickPlanCommand { get; }
     public PlanRequest? Pending { get; private set; }
 
     public ContourIssue? SelectedIssue {
@@ -34,25 +31,22 @@ internal class ContourViewModel : BaseViewModel {
         set => RaiseAndSetIfChanged(ref _selectedIssue, value);
     }
 
-    public bool IsExpanded {
-        get => _isExpanded;
-        set => RaiseAndSetIfChanged(ref _isExpanded, value);
+    public bool HasPlan => PlanName.Length > 0;
+
+    public string PlanName {
+        get => _planName;
+        private set {
+            if(_planName != value) {
+                RaiseAndSetIfChanged(ref _planName, value);
+                RaisePropertyChanged(nameof(HasPlan));
+            }
+        }
     }
 
-    public bool IsPreviewOpen {
-        get => _isPreviewOpen;
-        set => RaiseAndSetIfChanged(ref _isPreviewOpen, value);
-    }
-
-    public IReadOnlyList<PlanChoice> Plans {
-        get => _plans;
-        private set => RaiseAndSetIfChanged(ref _plans, value);
-    }
-
-    /// <summary>Открывает выбор только при наличии нескольких подходящих планов.</summary>
-    public void ShowPlans(IReadOnlyList<PlanChoice> plans) {
-        Plans = plans;
-        IsPreviewOpen = true;
+    /// <summary>Запоминает идентификатор именно того плана, имя которого видит пользователь.</summary>
+    public void SetPlan(PlanChoice? plan) {
+        _planId = plan?.UniqueId;
+        PlanName = plan?.Name ?? string.Empty;
     }
 
     /// <summary>Забирает последний запрос один раз в контексте Revit.</summary>
@@ -62,25 +56,22 @@ internal class ContourViewModel : BaseViewModel {
         return request;
     }
 
-    // Доступны только найденные дефекты и их общий обзор.
+    // У помещения без дефектов остаётся доступен обзор существующей границы.
     private bool CanPreview(ContourIssue? issue) {
-        return Item.IssueCount > 0;
+        return issue == null ? Item.Boundary.Count > 0 : issue.Finding != null;
     }
 
     // Обработчики WPF передают только данные. Последнее нажатие заменяет предыдущее.
     private void RequestZoom(ContourIssue? issue) {
-        IsPreviewOpen = false;
         if(issue != null) {
             SelectedIssue = issue;
         }
 
-        _target = issue;
-        Pending = new PlanRequest(issue, null);
+        Pending = new PlanRequest(issue, null, PlanAction.Zoom) { SuggestedId = _planId };
     }
 
-    // Выбор в списке сохраняет исходную цель приближения.
-    private void ChoosePlan(PlanChoice choice) {
-        IsPreviewOpen = false;
-        Pending = new PlanRequest(_target, choice);
+    // Проверка планов доступна независимо от количества проблем и наличия контура.
+    private void PickPlan() {
+        Pending = new PlanRequest(null, null, PlanAction.Select);
     }
 }

@@ -49,6 +49,70 @@ internal sealed class RevitRepository {
             .ToList();
     }
 
+    /// <summary>Снимает идентификаторы открытых видов без активации и хранения объектов интерфейса.</summary>
+    public HashSet<ElementId> GetOpenViewIds() {
+        var ids = new HashSet<ElementId>();
+        foreach(var window in ActiveUiDocument.GetOpenUIViews()) {
+            using(window) {
+                ids.Add(window.ViewId);
+            }
+        }
+
+        return ids;
+    }
+
+    /// <summary>Собирает все планы уровня, в том числе с другой стадией и за пределами обрезки.</summary>
+    public IEnumerable<ViewPlan> GetFloorPlans(Room room, IEnumerable<ElementId>? openViews) {
+        if(openViews != null) {
+            return openViews
+                .Select(id => Document.GetElement(id))
+                .OfType<ViewPlan>()
+                .Where(plan => IsFloorPlan(plan, room));
+        }
+
+        using var views = new FilteredElementCollector(Document);
+        return views
+            .OfClass(typeof(ViewPlan))
+            .Cast<ViewPlan>()
+            .Where(plan => IsFloorPlan(plan, room))
+            .ToList();
+    }
+
+    /// <summary>Проверяет тип и уровень плана заново при выполнении отложенной команды.</summary>
+    public static bool IsFloorPlan(ViewPlan plan, Room room) {
+        return !plan.IsTemplate && plan.ViewType == ViewType.FloorPlan && plan.GenLevel?.Id == room.LevelId;
+    }
+
+    /// <summary>Переводит границы обрезки в снимок без объектов Revit.</summary>
+    public static PlanCrop? ReadCrop(ViewPlan plan) {
+        if(!plan.CropBoxActive) {
+            return PlanCrop.Unlimited;
+        }
+
+        using var manager = plan.GetCropRegionShapeManager();
+        if(manager.Split && HasRegionOffsets(manager)) {
+            // Сдвиги разделённых областей не входят в GetCropShape и искажают экранную проекцию.
+            return null;
+        }
+
+        var regions = new List<IReadOnlyList<System.Windows.Point>>();
+        foreach(var loop in manager.GetCropShape()) {
+            using(loop) {
+                var points = loop
+                    .Select(curve => curve.GetEndPoint(0))
+                    .Select(point => new System.Windows.Point(point.X, point.Y))
+                    .ToList();
+                if(points.Count < 3) {
+                    return null;
+                }
+
+                regions.Add(points);
+            }
+        }
+
+        return regions.Count > 0 ? new PlanCrop(regions) : null;
+    }
+
     /// <summary>Определяет стадию помещения для списка и подбора планов.</summary>
     public static ElementId GetPhase(Room room) {
         var phase = room.GetParamValueOrDefault(BuiltInParameter.ROOM_PHASE_ID, ElementId.InvalidElementId);
@@ -127,7 +191,8 @@ internal sealed class RevitRepository {
     /// <summary>Сохраняет идентичность помещения и значения полей списка до обращения к геометрии.</summary>
     public SpatialItem ReadItem(Room room, bool selected) {
         var phase = GetPhase(room);
-        var section = room.GetParamValueOrDefault(SharedParamsConfig.Instance.RoomSectionShortName, string.Empty);
+        var parameter = SharedParamsConfig.Instance?.RoomSectionShortName;
+        string section = parameter == null ? string.Empty : room.GetParamValueOrDefault(parameter, string.Empty);
         return new SpatialItem {
             Id = room.Id
                 .GetIdValue()
@@ -140,6 +205,18 @@ internal sealed class RevitRepository {
             Section = string.IsNullOrWhiteSpace(section) ? "—" : section,
             IsSelectedInModel = selected
         };
+    }
+
+    // Для сдвинутых фрагментов нельзя обещать точное положение маркера на экране.
+    private static bool HasRegionOffsets(ViewCropRegionShapeManager manager) {
+        for(int i = 0; i < manager.NumberOfSplitRegions; i++) {
+            var offset = manager.GetSplitRegionOffset(i);
+            if(!offset.IsZeroLength()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // При отсутствии габаритов разделителя ограничиваем поиск точками его кривой.

@@ -36,10 +36,16 @@ internal sealed class PlanMesh {
                     DrawGap(marker.Target[0], marker.Target[1]);
                     break;
                 case ContourIssueKind.Crossing:
-                    DrawBranch(marker.First, marker.Center);
-                    DrawBranch(marker.Second, marker.Center);
+                    DrawCrossing(marker);
                     break;
             }
+        }
+    }
+
+    // Подсветка пересечения учитывает ту же обрезку, что и основные ветви контура.
+    private void DrawCrossing(PlanMarker marker) {
+        foreach(var branch in marker.Branches) {
+            DrawBranch(branch, marker.Center);
         }
     }
 

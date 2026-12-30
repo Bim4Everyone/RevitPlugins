@@ -254,6 +254,33 @@
             Value="True" />
     </Style>
 
+    <!-- Общая рамка постоянно открытых таблиц помещений и результатов проверки. -->
+    <ControlTemplate
+        x:Key="FixedSectionTemplate"
+        TargetType="HeaderedContentControl">
+        <Border
+            BorderThickness="1"
+            CornerRadius="5"
+            SnapsToDevicePixels="True"
+            BorderBrush="{DynamicResource ControlStrokeColorSecondaryBrush}"
+            Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+            <DockPanel>
+                <Border
+                    DockPanel.Dock="Top"
+                    MinHeight="77"
+                    Padding="16,8"
+                    BorderThickness="0,0,0,1"
+                    BorderBrush="{DynamicResource ControlStrokeColorSecondaryBrush}">
+                    <ContentPresenter
+                        VerticalAlignment="Center"
+                        ContentSource="Header" />
+                </Border>
+                <ContentPresenter
+                    ContentSource="Content" />
+            </DockPanel>
+        </Border>
+    </ControlTemplate>
+
     <Style
         x:Key="ManagerGroupHeaderStyle"
         TargetType="DockPanel">
@@ -277,11 +304,17 @@
     </Style>
 
     <Style
+        x:Key="ZoomColumnHeaderStyle"
+        TargetType="DataGridColumnHeader"
+        BasedOn="{StaticResource CustomDataGridColumnHeaderStyle}">
+        <Setter
+            Property="Padding"
+            Value="0,0,6,0" />
+    </Style>
+
+    <Style
         x:Key="ManagerNavigateButtonStyle"
         TargetType="ui:Button">
-        <Setter
-            Property="Width"
-            Value="36" />
         <Setter
             Property="Height"
             Value="36" />
@@ -296,7 +329,7 @@
             Value="0" />
         <Setter
             Property="HorizontalAlignment"
-            Value="Left" />
+            Value="Stretch" />
         <Setter
             Property="VerticalAlignment"
             Value="Center" />

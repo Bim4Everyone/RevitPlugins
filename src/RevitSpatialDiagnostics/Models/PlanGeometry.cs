@@ -6,14 +6,15 @@ namespace RevitSpatialDiagnostics.Models;
 /// <summary>Геометрия выбранного объекта для нескольких кадров и масштабов.</summary>
 internal sealed class PlanGeometry {
     /// <summary>Сохраняет независимые ветви и номера, не соединяя линии через разрывы.</summary>
-    public PlanGeometry(SpatialItem? item, ContourIssue? selected) {
+    public PlanGeometry(SpatialItem? item, ContourIssue? selected, PlanCrop crop) {
         Paths = (item?.Boundary ?? [])
-            .Select(part => part.Draw())
+            .SelectMany(part => crop.Clip(part.Draw()))
             .ToArray();
         Markers = (item?.Issues ?? [])
             .Where(issue => issue.Finding != null)
+            .Where(issue => crop.ContainsPath(issue.Finding!.Target.Draw()))
             .OrderBy(issue => issue == selected)
-            .Select(issue => new PlanMarker(issue.Finding!, issue.Number, issue == selected))
+            .Select(issue => new PlanMarker(issue.Finding!, issue.Number, issue == selected, crop))
             .ToArray();
 
         Bounds = GetBounds(Paths);

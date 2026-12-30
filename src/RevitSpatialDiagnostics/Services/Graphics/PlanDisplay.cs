@@ -21,6 +21,7 @@ internal sealed class PlanDisplay(RevitRepository repository, PlanGraphicsServer
     private readonly PlanMarkers _markers = new();
     private readonly PlanSurface _surface = new();
     private PlanGeometry? _geometry;
+    private PlanCrop? _crop;
     private SpatialItem? _displayed;
     private ContourIssue? _selected;
     private bool _failed;
@@ -29,9 +30,12 @@ internal sealed class PlanDisplay(RevitRepository repository, PlanGraphicsServer
     public bool Failed => _graphics.Failed || _failed;
 
     /// <summary>Обновляет нативную графику и проверяет проекцию неподвижного плана.</summary>
-    public void Show(ViewPlan? plan, SpatialItem? item, ContourIssue? selected) {
-        if(_displayed != item || _selected != selected) {
-            _geometry = item == null || item.Boundary.Count == 0 ? null : new PlanGeometry(item, selected);
+    public void Show(ViewPlan? plan, SpatialItem? item, ContourIssue? selected, PlanCrop? crop) {
+        if(_displayed != item || _selected != selected || _crop != crop) {
+            _geometry = item == null || item.Boundary.Count == 0 || crop == null
+                ? null
+                : new PlanGeometry(item, selected, crop);
+            _crop = crop;
             _displayed = item;
             _selected = selected;
         }

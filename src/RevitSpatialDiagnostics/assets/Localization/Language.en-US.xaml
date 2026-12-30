@@ -83,11 +83,205 @@
     <system:String
         x:Key="MainWindow.GraphicsError">Revit could not draw the boundary. Refresh the view.</system:String>
     <system:String
-        x:Key="MainWindow.NavigationError">Could not show the boundary on the plan.</system:String>
+        x:Key="MainWindow.NavigationError">Could not update diagnostics for the current view. Select a plan again.</system:String>
     <system:String
         x:Key="MainWindow.ReadError">Could not read the boundary</system:String>
     <system:String
         x:Key="MainWindow.Partial">Boundary partially checked</system:String>
     <system:String
         x:Key="Issue.CheckJoint">Check and join boundary ends</system:String>
+    <system:String
+        x:Key="RoomVisibility.Visible">The room can be selected on this plan.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Unplaced">The room has not been placed.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Outside">The entire room is outside the crop region.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Partial">The room reference could not be located inside the crop region.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Phase">Room phase is “{0}” and plan phase is “{1}”.</system:String>
+    <system:String
+        x:Key="RoomVisibility.PhaseFilter">Phase filter “{0}” excludes elements with this phase status.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Direct">Room {0} was hidden individually in this view.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Category">The Rooms category is turned off.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Model">Model categories are turned off.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Filter">Filter “{0}” hides the room.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Workset">Workset “{0}” is hidden or closed.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Template">Controlled by template “{0}”.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Temporary">The room is temporarily hidden or excluded by isolation.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Reveal">
+        Reveal Hidden Elements is on. Check visibility in the normal view mode.
+    </system:String>
+    <system:String
+        x:Key="RoomVisibility.Cut">
+        The cut plane at {0:N0} mm is outside the room limits of {1:N0} to {2:N0} mm.
+    </system:String>
+    <system:String
+        x:Key="RoomVisibility.NotFound">
+        Revit does not display the room on this plan. The cause is unknown.
+    </system:String>
+    <system:String
+        x:Key="RoomVisibility.NotSelectable">
+        Revit cannot confirm that the room can be selected on this plan.
+    </system:String>
+    <system:String
+        x:Key="RoomVisibility.Incomplete">Some visibility settings for this plan could not be checked.</system:String>
+    <system:String
+        x:Key="PlanPicker.Title">Choose a plan</system:String>
+    <system:String
+        x:Key="PlanPicker.Button">Choose a plan…</system:String>
+    <system:String
+        x:Key="PlanPicker.OnlySuitable">Suitable plans only</system:String>
+    <system:String
+        x:Key="PlanPicker.OnlySuitableHint">Includes unchecked plans that may be suitable.</system:String>
+    <system:String
+        x:Key="PlanPicker.CheckAll">Check all</system:String>
+    <system:String
+        x:Key="PlanPicker.Stop">Stop</system:String>
+    <system:String
+        x:Key="PlanPicker.ScanHint">
+        All plans on this level are checked, including filtered plans. Stopping takes effect after the current plan.
+    </system:String>
+    <system:String
+        x:Key="PlanPicker.Stopped">Check stopped. Results saved.</system:String>
+    <system:String
+        x:Key="PlanPicker.Search">Search by plan name</system:String>
+    <system:String
+        x:Key="PlanPicker.Plan">Floor plan</system:String>
+    <system:String
+        x:Key="PlanPicker.Room">Room</system:String>
+    <system:String
+        x:Key="PlanPicker.All">Full boundary</system:String>
+    <system:String
+        x:Key="PlanPicker.Gap">Gap #{0}</system:String>
+    <system:String
+        x:Key="PlanPicker.Crossing">Crossing #{0}</system:String>
+    <system:String
+        x:Key="PlanPicker.Overlap">Overlap #{0}</system:String>
+    <system:String
+        x:Key="PlanPicker.Finding">Issue #{0}</system:String>
+    <system:String
+        x:Key="PlanPicker.Current">Current</system:String>
+    <system:String
+        x:Key="PlanPicker.OpenTab">Open</system:String>
+    <system:String
+        x:Key="PlanPicker.Visible">Visible</system:String>
+    <system:String
+        x:Key="PlanPicker.Hidden">Hidden</system:String>
+    <system:String
+        x:Key="PlanPicker.Unknown">Needs checking</system:String>
+    <system:String
+        x:Key="PlanPicker.Checking">Checking…</system:String>
+    <system:String
+        x:Key="PlanPicker.Unchecked">Not checked</system:String>
+    <system:String
+        x:Key="PlanPicker.UncheckedHint">
+        Room visibility has not been checked yet. Automatic checks start one second after scrolling stops.
+    </system:String>
+    <system:String
+        x:Key="PlanPicker.InCrop">Inside crop</system:String>
+    <system:String
+        x:Key="PlanPicker.Cropped">Boundary clipped</system:String>
+    <system:String
+        x:Key="PlanPicker.Outside">Outside crop</system:String>
+    <system:String
+        x:Key="PlanPicker.OtherPhase">Different phase</system:String>
+    <system:String
+        x:Key="PlanPicker.CropUnknown">Crop not verified</system:String>
+    <system:String
+        x:Key="PlanPicker.NoBoundary">No boundary</system:String>
+    <system:String
+        x:Key="PlanPicker.Summary">Visible on {0} of {1} plans</system:String>
+    <system:String
+        x:Key="PlanPicker.SummaryOne">Plans showing the room — {0} of {1}</system:String>
+    <system:String
+        x:Key="PlanPicker.UncertainCount">Needs checking — {0}</system:String>
+    <system:String
+        x:Key="PlanPicker.Progress">Visible on {0} plans · Checked {1} of {2}</system:String>
+    <system:String
+        x:Key="PlanPicker.ProgressOne">Visible on {0} plan · Checked {1} of {2}</system:String>
+    <system:String
+        x:Key="PlanPicker.ProgressEndingOne">Visible on {0} plans · Checked {1} of {2}</system:String>
+    <system:String
+        x:Key="PlanPicker.Empty">There are no floor plans for the room level.</system:String>
+    <system:String
+        x:Key="PlanPicker.NoMatches">No plans match the current filters.</system:String>
+    <system:String
+        x:Key="PlanPicker.Choose">Select plan</system:String>
+    <system:String
+        x:Key="PlanPicker.ShowAll">Show boundary</system:String>
+    <system:String
+        x:Key="PlanPicker.ShowGap">Show gap</system:String>
+    <system:String
+        x:Key="PlanPicker.ShowCrossing">Show crossing</system:String>
+    <system:String
+        x:Key="PlanPicker.ShowOverlap">Show overlap</system:String>
+    <system:String
+        x:Key="PlanPicker.ShowIssue">Show issue</system:String>
+    <system:String
+        x:Key="PlanPicker.Open">Open plan</system:String>
+    <system:String
+        x:Key="PlanPicker.Locate">Zoom to location</system:String>
+    <system:String
+        x:Key="PlanPicker.Cancel">Cancel</system:String>
+    <system:String
+        x:Key="PlanPicker.FitsAll">The entire boundary is inside the crop region.</system:String>
+    <system:String
+        x:Key="PlanPicker.FitsIssue">The whole issue is inside the crop region.</system:String>
+    <system:String
+        x:Key="PlanPicker.CroppedAll">The full boundary does not fit inside this view.</system:String>
+    <system:String
+        x:Key="PlanPicker.CroppedIssue">The issue extends outside the crop region.</system:String>
+    <system:String
+        x:Key="PlanNav.Active">Room visible in the active plan</system:String>
+    <system:String
+        x:Key="PlanNav.Background">Using an open plan tab</system:String>
+    <system:String
+        x:Key="PlanNav.Partial">Part of the boundary is outside the crop region.</system:String>
+    <system:String
+        x:Key="PlanNav.Outside">The issue is outside the crop region.</system:String>
+    <system:String
+        x:Key="PlanNav.Check">Could not check this plan. Select another view or try again.</system:String>
+    <system:String
+        x:Key="PlanNav.Crop">Could not determine the visible region of this plan.</system:String>
+    <system:String
+        x:Key="PlanNav.Changed">The plan or room has changed. Check the updated list.</system:String>
+    <system:String
+        x:Key="PlanNav.Lost">This issue no longer exists. Select another row.</system:String>
+    <system:String
+        x:Key="PlanNav.Opening">Opening plan “{0}”…</system:String>
+    <system:String
+        x:Key="PlanNav.OpenTimeout">
+        Revit did not confirm the view change. Check the active tab and try again.
+    </system:String>
+    <system:String
+        x:Key="PlanNav.OpenRefused">Revit declined the view change. Try again or select another plan.</system:String>
+    <system:String
+        x:Key="PlanNav.OpenDetail">Could not open the selected plan. {0}</system:String>
+    <system:String
+        x:Key="PlanNav.OpenError">Could not activate this plan. Retry or select a different plan.</system:String>
+    <system:String
+        x:Key="PlanNav.ZoomError">The plan is open but zooming failed. Try again.</system:String>
+    <system:String
+        x:Key="PlanNav.GraphicsError">
+        The plan is open but the diagnostic overlay failed. Retry or select another plan.
+    </system:String>
+    <system:String
+        x:Key="PlanNav.Located">Zoomed to the location. Room visibility is not confirmed.</system:String>
+    <system:String
+        x:Key="PlanNav.Opened">Plan opened without zooming.</system:String>
+    <system:String
+        x:Key="PlanNav.Checking">Checking open plans…</system:String>
+    <system:String
+        x:Key="RoomVisibility.Reference">
+        Room references are turned off. Hover over the boundary and press Tab to select the room.
+    </system:String>
 </ResourceDictionary>

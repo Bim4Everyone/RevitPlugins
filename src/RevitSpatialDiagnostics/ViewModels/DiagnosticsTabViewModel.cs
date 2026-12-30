@@ -8,7 +8,7 @@ using RevitSpatialDiagnostics.Models;
 namespace RevitSpatialDiagnostics.ViewModels;
 
 /// <summary>Сохраняет группы и выбор при переключении вкладок.</summary>
-internal class DiagnosticsTabViewModel(string title) : BaseViewModel {
+internal class DiagnosticsTabViewModel(string title, bool isRooms = false) : BaseViewModel {
     private readonly List<SpatialGroupViewModel> _groups = [];
     private SpatialGroupViewModel? _activeGroup;
     private bool _updating;
@@ -17,6 +17,7 @@ internal class DiagnosticsTabViewModel(string title) : BaseViewModel {
 
     public string Title { get; } = title;
     public IReadOnlyList<SpatialGroupViewModel> Groups => _groups;
+    public bool HasSingleRoomGroup => isRooms && Groups.Count == 1;
 
     public SpatialItem? Current {
         get => _current;
@@ -34,6 +35,7 @@ internal class DiagnosticsTabViewModel(string title) : BaseViewModel {
             IsExpanded = isModelSelection || _groups.Count == 0
         };
         _groups.Add(group);
+        RaisePropertyChanged(nameof(HasSingleRoomGroup));
         return group;
     }
 
@@ -64,7 +66,6 @@ internal class DiagnosticsTabViewModel(string title) : BaseViewModel {
     private static ContourViewModel CreateContour(SpatialItem item, ContourViewModel? previous) {
         var section = new ContourViewModel(item);
         if(previous != null && previous.Item.UniqueId == item.UniqueId) {
-            section.IsExpanded = previous.IsExpanded;
             int? number = previous.SelectedIssue?.Number;
             var saved = item.Issues?.FirstOrDefault(issue => issue.Number == number);
             section.SelectedIssue = saved ?? section.SelectedIssue;

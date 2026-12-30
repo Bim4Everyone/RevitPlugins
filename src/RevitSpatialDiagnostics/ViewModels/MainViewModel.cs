@@ -14,6 +14,7 @@ internal class MainViewModel : BaseViewModel {
     private DiagnosticsTabViewModel _activeTab;
     private bool _dimPlan;
     private string _status = string.Empty;
+    private string _planStatus = string.Empty;
 
     /// <summary>Создаёт вкладки со снимками объектов от зарегистрированного источника.</summary>
     public MainViewModel(DiagnosticsSnapshot source, ILocalizationService localization) {
@@ -31,10 +32,7 @@ internal class MainViewModel : BaseViewModel {
         set => RaiseAndSetIfChanged(ref _dimPlan, value);
     }
 
-    public string Status {
-        get => _status;
-        private set => RaiseAndSetIfChanged(ref _status, value);
-    }
+    public string Status => _status.Length > 0 ? _status : _planStatus;
 
     public DiagnosticsTabViewModel ActiveTab {
         get => _activeTab;
@@ -43,20 +41,26 @@ internal class MainViewModel : BaseViewModel {
 
     /// <summary>Показывает сообщение сеанса на языке окна или очищает прежний статус.</summary>
     public void SetStatus(string? key) {
-        Status = key == null ? string.Empty : _localization.GetLocalizedString(key);
+        string text = key == null ? string.Empty : _localization.GetLocalizedString(key);
+        RaiseAndSetIfChanged(ref _status, text, nameof(Status));
+    }
+
+    /// <summary>Показывает состояние плана, не вытесняя сообщение об ошибке или другом документе.</summary>
+    public void SetPlanStatus(string text) {
+        RaiseAndSetIfChanged(ref _planStatus, text, nameof(Status));
     }
 
     /// <summary>Снимает сообщение предыдущей ошибки только после успешного повторного включения.</summary>
     public void ClearDimError() {
-        if(Status == _localization.GetLocalizedString("MainWindow.DimError")) {
-            Status = string.Empty;
+        if(_status == _localization.GetLocalizedString("MainWindow.DimError")) {
+            SetStatus(null);
         }
     }
 
     /// <summary>После восстановления графики оставляет более свежие сообщения о состоянии документа.</summary>
     public void ClearGraphicsError() {
-        if(Status == _localization.GetLocalizedString("MainWindow.GraphicsError")) {
-            Status = string.Empty;
+        if(_status == _localization.GetLocalizedString("MainWindow.GraphicsError")) {
+            SetStatus(null);
         }
     }
 
@@ -86,7 +90,7 @@ internal class MainViewModel : BaseViewModel {
         DiagnosticsSnapshot source,
         ILocalizationService localization) {
         var rooms = source.Rooms;
-        var tab = new DiagnosticsTabViewModel(localization.GetLocalizedString("MainWindow.Rooms"));
+        var tab = new DiagnosticsTabViewModel(localization.GetLocalizedString("MainWindow.Rooms"), isRooms: true);
         var selected = rooms
             .Where(item => item.IsSelectedInModel)
             .ToList();

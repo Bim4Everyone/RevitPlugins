@@ -83,11 +83,209 @@
     <system:String
         x:Key="MainWindow.GraphicsError">Не удалось отрисовать контур. Обновите вид.</system:String>
     <system:String
-        x:Key="MainWindow.NavigationError">Не удалось показать контур на плане.</system:String>
+        x:Key="MainWindow.NavigationError">Не удалось обновить диагностику текущего вида. Повторите выбор плана.</system:String>
     <system:String
         x:Key="MainWindow.ReadError">Не удалось прочитать границы</system:String>
     <system:String
         x:Key="MainWindow.Partial">Контур проверен частично</system:String>
     <system:String
         x:Key="Issue.CheckJoint">Проверить и соединить концы границ</system:String>
+    <system:String
+        x:Key="RoomVisibility.Visible">Помещение можно выделить на этом плане.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Unplaced">Помещение не размещено.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Outside">Помещение целиком за границей обрезки.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Partial">
+        Не удалось подтвердить, что перекрестье попадает в область обрезки.
+    </system:String>
+    <system:String
+        x:Key="RoomVisibility.Phase">Стадия помещения — «{0}», стадия плана — «{1}».</system:String>
+    <system:String
+        x:Key="RoomVisibility.PhaseFilter">Фильтр стадий «{0}» исключает элементы с этим статусом.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Direct">Помещение {0} скрыто на этом виде вручную.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Category">Категория «Помещения» отключена.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Model">Отключено отображение категорий модели.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Filter">Фильтр «{0}» скрывает помещение.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Workset">Рабочий набор «{0}» скрыт или закрыт.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Template">Настройка задана шаблоном «{0}».</system:String>
+    <system:String
+        x:Key="RoomVisibility.Temporary">Помещение исключено временным скрытием или изоляцией.</system:String>
+    <system:String
+        x:Key="RoomVisibility.Reveal">
+        Включён режим показа скрытых элементов. Проверьте видимость в обычном режиме.
+    </system:String>
+    <system:String
+        x:Key="RoomVisibility.Cut">
+        Секущая плоскость на отметке {0:N0} мм вне границ помещения от {1:N0} до {2:N0} мм.
+    </system:String>
+    <system:String
+        x:Key="RoomVisibility.NotFound">Revit не отображает помещение на плане. Причина не определена.</system:String>
+    <system:String
+        x:Key="RoomVisibility.NotSelectable">
+        Revit не подтверждает возможность выделить помещение на этом плане.
+    </system:String>
+    <system:String
+        x:Key="RoomVisibility.Incomplete">Не удалось проверить все настройки видимости этого плана.</system:String>
+    <system:String
+        x:Key="PlanPicker.Title">Выбор плана</system:String>
+    <system:String
+        x:Key="PlanPicker.Button">Выбрать план…</system:String>
+    <system:String
+        x:Key="PlanPicker.OnlySuitable">Только подходящие</system:String>
+    <system:String
+        x:Key="PlanPicker.OnlySuitableHint">Показаны также непроверенные планы, которые могут подойти.</system:String>
+    <system:String
+        x:Key="PlanPicker.CheckAll">Проверить все</system:String>
+    <system:String
+        x:Key="PlanPicker.Stop">Остановить</system:String>
+    <system:String
+        x:Key="PlanPicker.ScanHint">
+        Проверка охватывает все планы этажа, включая скрытые фильтром. Остановка действует после текущего плана.
+    </system:String>
+    <system:String
+        x:Key="PlanPicker.Stopped">Проверка остановлена. Результаты сохранены.</system:String>
+    <system:String
+        x:Key="PlanPicker.Search">Поиск по названию плана</system:String>
+    <system:String
+        x:Key="PlanPicker.Plan">План этажа</system:String>
+    <system:String
+        x:Key="PlanPicker.Room">Помещение</system:String>
+    <system:String
+        x:Key="PlanPicker.All">Весь контур</system:String>
+    <system:String
+        x:Key="PlanPicker.Gap">Разрыв № {0}</system:String>
+    <system:String
+        x:Key="PlanPicker.Crossing">Пересечение № {0}</system:String>
+    <system:String
+        x:Key="PlanPicker.Overlap">Совпадение № {0}</system:String>
+    <system:String
+        x:Key="PlanPicker.Finding">Проблема № {0}</system:String>
+    <system:String
+        x:Key="PlanPicker.Current">Текущий</system:String>
+    <system:String
+        x:Key="PlanPicker.OpenTab">Открыт</system:String>
+    <system:String
+        x:Key="PlanPicker.Visible">Видно</system:String>
+    <system:String
+        x:Key="PlanPicker.Hidden">Не видно</system:String>
+    <system:String
+        x:Key="PlanPicker.Unknown">Требует проверки</system:String>
+    <system:String
+        x:Key="PlanPicker.Checking">Проверка…</system:String>
+    <system:String
+        x:Key="PlanPicker.Unchecked">Не проверено</system:String>
+    <system:String
+        x:Key="PlanPicker.UncheckedHint">
+        Видимость помещения ещё не проверена. Проверка видимых строк начнётся через секунду после остановки прокрутки.
+    </system:String>
+    <system:String
+        x:Key="PlanPicker.InCrop">В границах вида</system:String>
+    <system:String
+        x:Key="PlanPicker.Cropped">Контур обрезан</system:String>
+    <system:String
+        x:Key="PlanPicker.Outside">За обрезкой</system:String>
+    <system:String
+        x:Key="PlanPicker.OtherPhase">Другая стадия</system:String>
+    <system:String
+        x:Key="PlanPicker.CropUnknown">Обрезка не проверена</system:String>
+    <system:String
+        x:Key="PlanPicker.NoBoundary">Нет контура</system:String>
+    <system:String
+        x:Key="PlanPicker.Summary">Видно на {0} из {1} планов</system:String>
+    <system:String
+        x:Key="PlanPicker.SummaryOne">Видно на {0} из {1} плана</system:String>
+    <system:String
+        x:Key="PlanPicker.UncertainCount">Нужна проверка — {0}</system:String>
+    <system:String
+        x:Key="PlanPicker.Progress">Видно на {0} планах · Проверено {1} из {2}</system:String>
+    <system:String
+        x:Key="PlanPicker.ProgressOne">Видно на {0} плане · Проверено {1} из {2}</system:String>
+    <system:String
+        x:Key="PlanPicker.ProgressEndingOne">Видно на {0} плане · Проверено {1} из {2}</system:String>
+    <system:String
+        x:Key="PlanPicker.Empty">На уровне помещения нет планов этажей.</system:String>
+    <system:String
+        x:Key="PlanPicker.NoMatches">Нет планов, соответствующих условиям поиска.</system:String>
+    <system:String
+        x:Key="PlanPicker.Choose">Выбрать план</system:String>
+    <system:String
+        x:Key="PlanPicker.ShowAll">Показать контур</system:String>
+    <system:String
+        x:Key="PlanPicker.ShowGap">Показать разрыв</system:String>
+    <system:String
+        x:Key="PlanPicker.ShowCrossing">Показать пересечение</system:String>
+    <system:String
+        x:Key="PlanPicker.ShowOverlap">Показать совпадение</system:String>
+    <system:String
+        x:Key="PlanPicker.ShowIssue">Показать проблему</system:String>
+    <system:String
+        x:Key="PlanPicker.Open">Открыть план</system:String>
+    <system:String
+        x:Key="PlanPicker.Locate">Приблизить место</system:String>
+    <system:String
+        x:Key="PlanPicker.Cancel">Отмена</system:String>
+    <system:String
+        x:Key="PlanPicker.FitsAll">Весь контур попадает в область обрезки.</system:String>
+    <system:String
+        x:Key="PlanPicker.FitsIssue">Место проблемы полностью попадает в область обрезки.</system:String>
+    <system:String
+        x:Key="PlanPicker.CroppedAll">Контур не помещается в границах вида целиком.</system:String>
+    <system:String
+        x:Key="PlanPicker.CroppedIssue">Место проблемы выходит за границу обрезки.</system:String>
+    <system:String
+        x:Key="PlanNav.Active">Помещение видно на текущем плане</system:String>
+    <system:String
+        x:Key="PlanNav.Background">Выбран план из открытых вкладок</system:String>
+    <system:String
+        x:Key="PlanNav.Partial">Часть контура за границей обрезки.</system:String>
+    <system:String
+        x:Key="PlanNav.Outside">Место проблемы за границей обрезки.</system:String>
+    <system:String
+        x:Key="PlanNav.Check">
+        Не удалось проверить этот план. Выберите другой вид или повторите проверку.
+    </system:String>
+    <system:String
+        x:Key="PlanNav.Crop">Не удалось определить границы показа на этом плане.</system:String>
+    <system:String
+        x:Key="PlanNav.Changed">План или помещение изменились. Проверьте обновлённый список.</system:String>
+    <system:String
+        x:Key="PlanNav.Lost">Выбранной проблемы больше нет. Выберите другую строку.</system:String>
+    <system:String
+        x:Key="PlanNav.Opening">Открываем план «{0}»…</system:String>
+    <system:String
+        x:Key="PlanNav.OpenTimeout">
+        Revit не подтвердил открытие плана. Проверьте активную вкладку и повторите попытку.
+    </system:String>
+    <system:String
+        x:Key="PlanNav.OpenRefused">Revit отклонил переход. Повторите попытку или выберите другой план.</system:String>
+    <system:String
+        x:Key="PlanNav.OpenDetail">Не удалось открыть выбранный план. {0}</system:String>
+    <system:String
+        x:Key="PlanNav.OpenError">
+        Не удалось открыть выбранный план. Повторите попытку или выберите другой план.
+    </system:String>
+    <system:String
+        x:Key="PlanNav.ZoomError">План открыт, но не удалось приблизить нужное место. Повторите попытку.</system:String>
+    <system:String
+        x:Key="PlanNav.GraphicsError">
+        План открыт, но не удалось показать графику диагностики. Повторите попытку или выберите другой план.
+    </system:String>
+    <system:String
+        x:Key="PlanNav.Located">Место приближено. Видимость помещения не подтверждена.</system:String>
+    <system:String
+        x:Key="PlanNav.Opened">План открыт без приближения.</system:String>
+    <system:String
+        x:Key="PlanNav.Checking">Проверка открытых планов…</system:String>
+    <system:String
+        x:Key="RoomVisibility.Reference">
+        Постоянный показ опорных линий отключён. Наведите курсор на границу и нажмите Tab, чтобы выбрать помещение.
+    </system:String>
 </ResourceDictionary>
